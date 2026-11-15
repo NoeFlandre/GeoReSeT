@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # One-hour CPU job running the dispatcher, then resubmitting itself until the project is done.
 #   oarsub -n dispatch -p 'gpu_count=0' -l nodes=1,walltime=1:00 "bash ~/src/g5k-dispatch/scripts/dispatch_job.sh CONFIG"
+# Everything it installs lives in node-local /tmp and is deleted when it ends. The project's ``pending``
+# command may keep its own files in $DISPATCH_SCRATCH and use uv as $DISPATCH_UV.
 set -uo pipefail
 CONFIG="${1:?config file}"
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$HOME/jobs/dispatch-$(basename "$CONFIG" .yaml).log"
-export UV_CACHE_DIR="/tmp/uv-cache-${USER}" UV_PROJECT_ENVIRONMENT="/tmp/g5k-dispatch-venv-${USER}"
-UV="${UV:-$HOME/.local/bin/uv}"
-mkdir -p "$HOME/jobs"
+export DISPATCH_SCRATCH="/tmp/g5k-dispatch-${OAR_JOB_ID:-$$}"
+trap 'rm -rf "$DISPATCH_SCRATCH"' EXIT
+mkdir -p "$HOME/jobs" "$DISPATCH_SCRATCH"
+export UV_CACHE_DIR="$DISPATCH_SCRATCH/uv-cache" UV_PROJECT_ENVIRONMENT="$DISPATCH_SCRATCH/venv"
+python3 -m venv "$DISPATCH_SCRATCH/uv" && "$DISPATCH_SCRATCH/uv/bin/pip" install --quiet uv
+export DISPATCH_UV="$DISPATCH_SCRATCH/uv/bin/uv"
 echo "node: $(hostname)  start: $(date)" >> "$LOG"
-timeout 3300 "$UV" run --project "$SRC" --frozen --no-dev g5k-dispatch run "$CONFIG" >> "$LOG" 2>&1
+timeout 3300 "$DISPATCH_UV" run --project "$SRC" --frozen --no-dev g5k-dispatch run "$CONFIG" >> "$LOG" 2>&1
 status=$?
 echo "dispatcher stopped ($status): $(date)" >> "$LOG"
 if [ "$status" -eq 0 ]; then
