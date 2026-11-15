@@ -45,8 +45,9 @@ def test_sites_are_distinct_and_sorted():
 
 def test_work_items_parse_in_order_with_defaults():
     text = '[{"key": "a", "memory_gb": 16, "remaining": 3}, {"key": "b", "memory_gb": 8, "remaining": 0,'
-    text += ' "fp16_ok": true, "exclusive": true, "env": {"MODEL": "m"}}]'
+    text += ' "fp16_ok": true, "exclusive": true, "env": {"MODEL": "m"}, "done": 4}]'
     assert work_items(text) == [
         WorkItem("a", 16, 3),
-        WorkItem("b", 8, 0, fp16_ok=True, exclusive=True, env={"MODEL": "m"}),
+        WorkItem("b", 8, 0, fp16_ok=True, exclusive=True, env={"MODEL": "m"}, done=4),
     ]
+    assert work_items(text)[0].done is None

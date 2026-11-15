@@ -9,6 +9,7 @@ before any job is submitted so a killed dispatcher never counts an ended job twi
 from __future__ import annotations
 
 import json
+import math
 import subprocess
 import time
 from collections import Counter
@@ -62,10 +63,10 @@ def pending(command: str) -> list[WorkItem]:
 
 
 def refresh(
-    state: State, active: dict[str, list[oar.Job]], remaining: dict[str, int], now: float
+    state: State, active: dict[str, list[oar.Job]], progress: dict[str, int], now: float
 ) -> list[tuple[str, int]]:
     """Drop ended jobs and count those without progress; return the waiting jobs to cancel."""
-    live = _drop_ended(state, _states(active), remaining)
+    live = _drop_ended(state, _states(active), progress)
     state.jobs, stale = _split_stale(live, now)
     return stale
 
@@ -90,12 +91,12 @@ def _ref(job: dict[str, Any]) -> tuple[str, int]:
 
 
 def _drop_ended(
-    state: State, states: dict[tuple[str, int], str], remaining: dict[str, int]
+    state: State, states: dict[tuple[str, int], str], progress: dict[str, int]
 ) -> list[dict[str, Any]]:
     """Count the progress of jobs no longer listed; the others with their current state."""
     for job in state.jobs:
         if _ref(job) not in states:
-            _count_progress(state, job, remaining)
+            _count_progress(state, job, progress)
     return [{**job, "state": states[_ref(job)]} for job in state.jobs if _ref(job) in states]
 
 
@@ -103,9 +104,9 @@ def _stale(job: dict[str, Any], now: float) -> bool:
     return job["state"] == "Waiting" and now - job["submitted"] > STALE_WAIT_S
 
 
-def _count_progress(state: State, job: dict[str, Any], remaining: dict[str, int]) -> None:
+def _count_progress(state: State, job: dict[str, Any], progress: dict[str, int]) -> None:
     key = job["key"]
-    progressed = remaining.get(key, 0) < job["remaining_at_submit"]
+    progressed = progress.get(key, -math.inf) < job["progress_at_submit"]
     state.no_progress[key] = 0 if progressed else state.no_progress.get(key, 0) + 1
 
 
@@ -199,7 +200,7 @@ def launch(
                 "key": placement.key,
                 "submitted": now,
                 "state": "Waiting",
-                "remaining_at_submit": item.remaining,
+                "progress_at_submit": item.progress,
                 "queue": placement.queue,
             }
         )
@@ -227,7 +228,7 @@ class Dispatcher:
         state = State.load(self.state_file)
         items = pending(self.config.pending)
         active = self._active()
-        stale = refresh(state, active, {item.key: item.remaining for item in items}, now.timestamp())
+        stale = refresh(state, active, {item.key: item.progress for item in items}, now.timestamp())
         state.save(self.state_file)
         for site, job_id in dict.fromkeys(stale + orphans(self.config.name, state, active)):
             self.grid.cancel(site, job_id)

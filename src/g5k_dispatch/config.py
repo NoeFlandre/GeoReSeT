@@ -45,7 +45,9 @@ class Config:
 @dataclass(frozen=True)
 class WorkItem:
     """Pending work of one kind. ``exclusive``: start a new batch only once none of its jobs runs (each job
-    of a batch then takes its own ``SHARD_INDEX`` of ``SHARD_COUNT``). ``env`` is passed to its jobs."""
+    of a batch then takes its own ``SHARD_INDEX`` of ``SHARD_COUNT``). ``env`` is passed to its jobs.
+    ``done``, when given, counts the units finished so far: a job made progress when it grew. Without it,
+    when ``remaining`` shrank (wrong while work is still being added)."""
 
     key: str
     memory_gb: int
@@ -53,6 +55,12 @@ class WorkItem:
     fp16_ok: bool = False
     exclusive: bool = False
     env: dict[str, str] = field(default_factory=dict)
+    done: int | None = None
+
+    @property
+    def progress(self) -> int:
+        """A count that decreases as the work progresses."""
+        return self.remaining if self.done is None else -self.done
 
 
 def _pool(entry: dict[str, Any]) -> Pool:

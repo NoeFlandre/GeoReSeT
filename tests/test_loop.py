@@ -53,7 +53,7 @@ def _job(**overrides):
         "key": "w",
         "submitted": 0.0,
         "state": "Running",
-        "remaining_at_submit": 3,
+        "progress_at_submit": 3,
         "queue": "default",
     }
     return {**job, **overrides}
@@ -99,13 +99,13 @@ def test_refresh_drops_ended_jobs_and_counts_progress():
 
 
 def test_refresh_counts_a_missing_item_as_progress():
-    state = loop.State(jobs=[_job(remaining_at_submit=1)], no_progress={"w": 2})
+    state = loop.State(jobs=[_job(progress_at_submit=1)], no_progress={"w": 2})
     loop.refresh(state, {}, {}, now=0.0)
     assert state.no_progress == {"w": 0}
 
 
 def test_refresh_counts_a_first_job_without_progress():
-    state = loop.State(jobs=[_job(remaining_at_submit=1)])
+    state = loop.State(jobs=[_job(progress_at_submit=1)])
     loop.refresh(state, {}, {"w": 1}, now=0.0)
     assert state.no_progress == {"w": 1}
 
@@ -235,7 +235,7 @@ def test_launch_records_jobs_and_counts_refusals(out):
             "key": "w",
             "submitted": 5.0,
             "state": "Waiting",
-            "remaining_at_submit": 4,
+            "progress_at_submit": 4,
             "queue": "default",
         }
     ]
@@ -280,7 +280,7 @@ def _dispatcher(tmp_path, monkeypatch, items, grid, dry_run=False, config=CONFIG
 
 
 def test_a_night_cycle_places_jobs_on_free_gpus_and_saves_them(tmp_path, monkeypatch, out):
-    loop.State(jobs=[_job(id=7, remaining_at_submit=5)]).save(tmp_path / "state.json")
+    loop.State(jobs=[_job(id=7, progress_at_submit=5)]).save(tmp_path / "state.json")
     grid = FakeGrid(
         jobs={"nancy": [Job(9, "other", "Running", False)], "sophia": []},
         free={"nancy": Counter({"gres|L40S": 2}), "sophia": Counter({"esterel|A40": 1})},
@@ -390,3 +390,24 @@ def test_run_retries_failed_cycles_until_done(tmp_path, monkeypatch, out):
     loop.Dispatcher(CONFIG, tmp_path / "s.json", FakeGrid()).run(clock=lambda: NIGHT, sleep=sleep)
     assert sleeps == [loop.POLL_S, loop.POLL_S]
     assert out.lines() == ["cycle failed, retrying in 300s: RuntimeError('ssh down')"]
+
+
+def test_progress_is_the_done_count_when_given():
+    assert WorkItem("w", 8, remaining=5).progress == 5
+    assert WorkItem("w", 8, remaining=5, done=7).progress == -7
+
+
+def test_a_job_progressed_when_done_grew_even_if_remaining_grew_too():
+    state = loop.State(jobs=[_job(progress_at_submit=-10), _job(id=2, key="v", progress_at_submit=-4)])
+    items = [WorkItem("w", 8, remaining=900, done=11), WorkItem("v", 8, remaining=1, done=4)]
+    loop.refresh(state, {}, {item.key: item.progress for item in items}, now=0.0)
+    assert state.no_progress == {"w": 0, "v": 1}
+
+
+def test_launch_records_the_progress_count(tmp_path):
+    grid = FakeGrid(ids=[3])
+    state = loop.State()
+    loop.launch(
+        CONFIG, grid, state, [Placement("w", "nancy", "gres")], [WorkItem("w", 8, 4, done=9)], now=1.0
+    )
+    assert state.jobs[0]["progress_at_submit"] == -9
