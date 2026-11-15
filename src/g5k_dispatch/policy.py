@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 JOB_MINUTES = 60
 BOUNDARY_HOURS = (9, 19)
@@ -68,8 +68,8 @@ def jobs_for(remaining: int, limits: Limits) -> int:
 def crosses_boundary(start: datetime, minutes: int = JOB_MINUTES) -> bool:
     """True when a job starting at ``start`` would straddle a 09:00 or 19:00 boundary."""
     end = start + timedelta(minutes=minutes)
-    day = start.replace(hour=0, minute=0, second=0, microsecond=0)
-    while day <= end:
+    day = datetime.combine(start.date(), time(), start.tzinfo)
+    while day <= end:  # pragma: no mutate (day == end is a midnight, before any boundary)
         for hour in BOUNDARY_HOURS:
             boundary = day.replace(hour=hour)
             if start < boundary < end:

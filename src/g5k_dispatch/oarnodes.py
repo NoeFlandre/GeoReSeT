@@ -38,7 +38,7 @@ def parse_record(lines: Sequence[str]) -> dict[str, Any]:
         key, separator, value = line.partition(": ")
         if separator:
             fields[key.strip()] = value.strip()
-    props = dict(PROPERTY.findall(fields.get("properties", "")))
+    props = dict(PROPERTY.findall(fields.get("properties", "")))  # pragma: no mutate (no "=": no property)
     return {
         "state": fields.get("state", ""),
         "busy": "jobs" in fields,

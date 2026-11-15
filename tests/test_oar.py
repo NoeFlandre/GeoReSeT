@@ -21,7 +21,12 @@ def test_ssh_returns_stdout_without_bashrc_noise(monkeypatch):
     monkeypatch.setattr(oar.subprocess, "run", fake_run)
     assert oar.ssh("nancy", "true") == "keep\nlast"
     assert seen["argv"] == ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", "nancy", "true"]
-    assert seen["check"] is False
+    assert {key: seen[key] for key in ("capture_output", "text", "timeout", "check")} == {
+        "capture_output": True,
+        "text": True,
+        "timeout": 300,
+        "check": False,
+    }
 
 
 def test_free_gpus_counts_the_oarnodes_output(monkeypatch):
@@ -66,8 +71,11 @@ def test_submit_command_names_logs_queue_walltime_and_quotes_the_environment():
         '-O "$HOME/jobs/tr.%jobid%.out" -E "$HOME/jobs/tr.%jobid%.err" '
         "'A=1 B='\"'\"'two words'\"'\"' bash job.sh'"
     )
-    assert "-q" not in oar.submit_command("tr", "gres", "default", 60, {}, "j")
-    assert "walltime=1:00" in oar.submit_command("tr", "gres", "default", 60, {}, "j")
+    assert oar.submit_command("tr", "gres", "default", 60, {}, "j") == (
+        "mkdir -p $HOME/jobs && oarsub -n tr -p \"cluster='gres'\" -l gpu=1,walltime=1:00 "
+        '-O "$HOME/jobs/tr.%jobid%.out" -E "$HOME/jobs/tr.%jobid%.err" '
+        "' j'"
+    )
 
 
 def test_submit_returns_the_oar_job_id_or_none(monkeypatch):

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 
@@ -21,6 +21,16 @@ LIMITS = Limits()
 )
 def test_crosses_boundary(start, expected):
     assert crosses_boundary(start) is expected
+
+
+@pytest.mark.parametrize("start", [datetime(2026, 11, 13, 8, 0, 30), datetime(2026, 11, 13, 8, 0, 0, 500)])
+def test_a_job_starting_within_the_minute_before_the_hour_crosses_it(start):
+    assert crosses_boundary(start)
+
+
+def test_crosses_boundary_keeps_the_time_zone():
+    assert crosses_boundary(datetime(2026, 11, 13, 8, 30, tzinfo=UTC))
+    assert not crosses_boundary(datetime(2026, 11, 13, 11, 30, tzinfo=UTC))
 
 
 def test_a_long_job_crosses_the_next_mornings_boundary():
@@ -129,3 +139,16 @@ def test_jobs_for_scales_with_remaining_units():
     assert jobs_for(4, limits) == 1
     assert jobs_for(5, limits) == 2
     assert jobs_for(22, limits) == 6
+
+
+def test_a_site_with_no_running_job_starts_from_zero():
+    limits = Limits(per_site=1)
+    assert len(_place([Pending("w", 8, jobs=3)], [_pool("nancy", "gres", 48, 5)], limits=limits)) == 1
+
+
+def test_running_besteffort_defaults_to_none():
+    pools = [_pool("sophia", "esterel", 48, 5, besteffort=True)]
+    placements = choose_placements(
+        [Pending("w", 8, jobs=3)], pools, limits=Limits(besteffort=1), running_per_site={}
+    )
+    assert len(placements) == 1

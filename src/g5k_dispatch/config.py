@@ -67,7 +67,7 @@ def _pool(entry: dict[str, Any]) -> Pool:
 
 
 def load(path: Path) -> Config:
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = yaml.safe_load(path.read_bytes())
     return Config(
         name=raw["name"],
         pending=raw["pending"],

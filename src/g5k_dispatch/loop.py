@@ -48,11 +48,11 @@ class State:
 
     @classmethod
     def load(cls, path: Path) -> State:
-        return cls(**json.loads(path.read_text(encoding="utf-8"))) if path.exists() else cls()
+        return cls(**json.loads(path.read_bytes())) if path.exists() else cls()
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)  # pragma: no mutate (idempotent setup)
-        path.write_text(json.dumps(self.__dict__, indent=2), encoding="utf-8")
+        path.write_bytes(json.dumps(self.__dict__, indent=2).encode())
 
 
 def pending(command: str) -> list[WorkItem]:
