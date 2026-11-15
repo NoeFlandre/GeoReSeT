@@ -65,21 +65,29 @@ def pending(command: str) -> list[WorkItem]:
 def refresh(
     state: State, active: dict[str, list[oar.Job]], progress: dict[str, int], now: float
 ) -> list[tuple[str, int]]:
-    """Drop ended jobs and count those without progress; return the waiting jobs to cancel."""
+    """Drop ended jobs and count those without progress; return the waiting jobs to cancel.
+
+    A job left waiting counts as a failure of its cluster: one that shows free GPUs but does not start
+    this user's jobs (another queue has them) is left alone after ``MAX_FAILURES_PER_CLUSTER``.
+    """
     live = _drop_ended(state, _states(active), progress)
     state.jobs, stale = _split_stale(live, now)
-    return stale
+    for job in stale:
+        _fail(state, f"{job['site']}/{job['cluster']}")
+    return [_ref(job) for job in stale]
+
+
+def _fail(state: State, cluster: str) -> None:
+    state.failures[cluster] = state.failures.get(cluster, 0) + 1
 
 
 def _states(active: dict[str, list[oar.Job]]) -> dict[tuple[str, int], str]:
     return {(site, job.id): job.state for site, job in _flat(active)}
 
 
-def _split_stale(
-    live: list[dict[str, Any]], now: float
-) -> tuple[list[dict[str, Any]], list[tuple[str, int]]]:
-    """Jobs to keep, and the references of those waiting too long."""
-    return [job for job in live if not _stale(job, now)], [_ref(job) for job in live if _stale(job, now)]
+def _split_stale(live: list[dict[str, Any]], now: float) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Jobs to keep, and those waiting too long."""
+    return [job for job in live if not _stale(job, now)], [job for job in live if _stale(job, now)]
 
 
 def _flat(active: dict[str, list[oar.Job]]) -> list[tuple[str, oar.Job]]:
@@ -190,7 +198,7 @@ def launch(
         cluster = f"{placement.site}/{placement.cluster}"
         print(f"  -> {placement.key} on {cluster} ({placement.queue}): {job_id or 'refused'}", flush=True)
         if job_id is None:
-            state.failures[cluster] = state.failures.get(cluster, 0) + 1
+            _fail(state, cluster)
             continue
         state.jobs.append(
             {

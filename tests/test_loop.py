@@ -123,6 +123,14 @@ def test_refresh_keeps_live_jobs_and_returns_stale_waiting_ones():
     assert loop.refresh(state, active, {"w": 3}, now) == [("nancy", 2)]
     assert [(job["id"], job["state"]) for job in state.jobs] == [(1, "Running"), (3, "Waiting")]
     assert state.no_progress == {}
+    assert state.failures == {"nancy/gres": 1}
+
+
+def test_stale_jobs_add_up_as_failures_of_their_cluster():
+    active = {"nancy": [Job(1, "tr", "Waiting", False), Job(2, "tr", "Waiting", False)]}
+    state = loop.State(jobs=[_job(id=1), _job(id=2, cluster="gruss")], failures={"nancy/gres": 1})
+    assert loop.refresh(state, active, {"w": 3}, now=loop.STALE_WAIT_S + 1.0) == [("nancy", 1), ("nancy", 2)]
+    assert state.failures == {"nancy/gres": 2, "nancy/gruss": 1}
 
 
 def test_orphans_are_untracked_waiting_jobs_of_this_dispatcher():
