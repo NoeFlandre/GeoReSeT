@@ -71,6 +71,7 @@ def refresh(
     this user's jobs (another queue has them) is left alone after ``MAX_FAILURES_PER_CLUSTER``.
     """
     live = _drop_ended(state, _states(active), progress)
+    _forgive(state, live)
     state.jobs, stale = _split_stale(live, now)
     for job in stale:
         _fail(state, f"{job['site']}/{job['cluster']}")
@@ -79,6 +80,13 @@ def refresh(
 
 def _fail(state: State, cluster: str) -> None:
     state.failures[cluster] = state.failures.get(cluster, 0) + 1
+
+
+def _forgive(state: State, live: list[dict[str, Any]]) -> None:
+    """A cluster that runs one of the jobs is healthy again: only consecutive failures drop it."""
+    for job in live:
+        if job["state"] == "Running":
+            state.failures.pop(f"{job['site']}/{job['cluster']}", None)
 
 
 def _states(active: dict[str, list[oar.Job]]) -> dict[tuple[str, int], str]:

@@ -133,6 +133,18 @@ def test_stale_jobs_add_up_as_failures_of_their_cluster():
     assert state.failures == {"nancy/gres": 2, "nancy/gruss": 1}
 
 
+def test_a_running_job_clears_the_failures_of_its_cluster_only():
+    active = {"nancy": [Job(1, "tr", "Running", False), Job(2, "tr", "Waiting", False)]}
+    state = loop.State(
+        jobs=[_job(id=1, cluster="gruss"), _job(id=2, cluster="grue")],
+        failures={"nancy/gres": 1, "nancy/gruss": 5, "nancy/grue": 1},
+    )
+    loop.refresh(state, active, {"w": 3}, now=0.0)
+    assert state.failures == {"nancy/gres": 1, "nancy/grue": 1}
+    loop.refresh(state, active, {"w": 3}, now=0.0)
+    assert state.failures == {"nancy/gres": 1, "nancy/grue": 1}
+
+
 def test_orphans_are_untracked_waiting_jobs_of_this_dispatcher():
     active = {
         "nancy": [
