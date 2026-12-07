@@ -225,11 +225,13 @@ def test_the_zoom_sets_the_detail_when_it_is_automatic(explorer):
     assert all(isinstance(out, type(gr.skip())) for out in kept)
 
 
-def test_the_detail_choice_pins_a_size_or_leaves_it_to_the_zoom(explorer):
-    demo = ui.blocks(explorer)
-    set_detail = next(d for d in demo.fns.values() if d.name == "set_detail")
-    assert set_detail.fn(str(COARSE)) == (COARSE, False)
-    assert set_detail.fn("auto")[1] is True
+def test_the_detail_choice_pins_a_size_and_redraws_at_once_or_leaves_it_to_the_zoom(explorer):
+    pinned = explorer.detail(str(COARSE), "", "", None, [], [])
+    resolution, auto, world, *_ = pinned
+    assert (resolution, auto) == (COARSE, False) and json.loads(world)["resolution"] == COARSE
+    resolution, auto, *redraw = explorer.detail(ui.AUTO, "", "", None, [], [])
+    assert auto is True
+    assert all(isinstance(out, type(gr.skip())) for out in (resolution, *redraw))
 
 
 def test_the_page_offers_only_the_search_as_an_api(explorer):
