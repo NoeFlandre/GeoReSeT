@@ -15,6 +15,7 @@ dependencies = [
     "langcodes>=3.5",
     "language-data>=1.4",
     "polars>=1.30",
+    "scipy>=1.14",
     "sentence-transformers>=5.1",
     "spaces>=0.40",
     "torch>=2.8,<2.14",

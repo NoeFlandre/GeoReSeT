@@ -43,6 +43,7 @@ let layer = "density";
 let labels;
 let top = 1;
 let cells = [];
+let shown = {};  // the map's state: `props.value`, parsed once per redraw
 
 const share = (n) => Math.min(1, Math.log1p(n) / Math.log1p(top));
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -62,13 +63,11 @@ function colour(d) {
   return [...ramp(d[1]), alpha];
 }
 
-function state() {
-  try { return JSON.parse(props.value || "{}"); } catch { return {}; }
-}
-
-// The cells of the layers the filters keep, and the colour scale's top (the 99th percentile of their counts).
-function refreshLayers() {
-  cells = state().cells || [];
+// The new state, its cells (the layers the filters keep), and the colour scale's top (the 99th percentile of
+// their counts). A layer button only re-renders the state it already has.
+function refreshState() {
+  try { shown = JSON.parse(props.value || "{}"); } catch { shown = {}; }
+  cells = shown.cells || [];
   const sorted = cells.map((d) => d[1]).sort((a, b) => a - b);
   top = sorted[Math.floor(sorted.length * 0.99)] || 1;
 }
@@ -102,7 +101,7 @@ function overlayLayers(id, data, fill, radius) {
 
 // PCA is offered when the filters keep two places to colour; otherwise its button is off and the map shows density.
 function offerPca() {
-  const off = !state().cells.some((d) => d[2]);
+  const off = !cells.some((d) => d[2]);
   const button = element.querySelector('.gx-layers button[data-layer="pca"]');
   button.disabled = off;
   button.title = off ? "Too few places with enough sentences for a PCA of these filters" : "";
@@ -115,9 +114,8 @@ function switchLayer(name) {
 }
 
 function render() {
-  refreshLayers();
   offerPca();
-  const { matches = [], similar = [], compare = [], selected } = state();
+  const { matches = [], similar = [], compare = [], selected } = shown;
   const busy = matches.length + similar.length + compare.length > 0;
   const most = matches.reduce((m, d) => Math.max(m, d[1]), 1);
   const widest = compare.reduce((m, d) => Math.max(m, Math.abs(d[1])), 1e-6);
@@ -142,7 +140,7 @@ function render() {
     ],
   });
   element.querySelector(".gx-alike").hidden = !selected || compare.length > 0;
-  legend(matches.length > 0, similar.length > 0, compare.length > 0, state().pca_label);
+  legend(matches.length > 0, similar.length > 0, compare.length > 0, shown.pca_label);
 }
 
 function swatch(colour, text, round) {
@@ -165,7 +163,7 @@ function legend(matches, similar, compare, pcaLabel) {
 }
 
 function focus() {
-  const { focus: cell } = state();
+  const { focus: cell } = shown;
   if (cell) map.flyTo({ center: center(cell), zoom: Math.max(map.getZoom(), 5), speed: 1.4 });
 }
 
@@ -176,7 +174,7 @@ element.querySelectorAll(".gx-layers button").forEach((button) => {
     render();
   });
 });
-element.querySelector(".gx-alike").addEventListener("click", () => trigger("similar", { cell: state().selected }));
+element.querySelector(".gx-alike").addEventListener("click", () => trigger("similar", { cell: shown.selected }));
 
 // The detail follows the zoom: each band of zoom asks Python for its resolution, once when it changes.
 let zoomed = null;
@@ -198,8 +196,9 @@ map.on("moveend", followZoom);
 
 map.on("load", () => {
   labels = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
+  refreshState();
   render();
   focus();
   followZoom();
 });
-watch("value", () => { render(); focus(); });
+watch("value", () => { refreshState(); render(); focus(); });

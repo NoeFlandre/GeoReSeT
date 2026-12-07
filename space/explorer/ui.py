@@ -240,6 +240,23 @@ class Explorer:
             return (*self.pick(cell, {}, sources, languages, resolution), {})
         return map_value(self.corpus, sources, languages, resolution=resolution), gr.skip(), gr.skip()
 
+    def detail(
+        self,
+        choice: str,
+        query: str,
+        other: str,
+        cell: str | None,
+        sources: Sequence[str],
+        languages: Sequence[str],
+        k: int = K,
+    ) -> tuple:
+        """The Detail choice: a size pins the detail and redraws the map at it, in one round trip; auto
+        leaves the detail and the map to the zoom. Returns the detail, whether it is auto, and the redraw."""
+        if choice == AUTO:
+            return gr.skip(), True, gr.skip(), gr.skip(), gr.skip()
+        resolution = int(choice)
+        return resolution, False, *self.refresh(query, other, cell, sources, languages, resolution, k)
+
     def clear(
         self, sources: Sequence[str], languages: Sequence[str], resolution: int | None = None
     ) -> tuple[str, str, Scores, None, str, str]:
@@ -378,18 +395,19 @@ def blocks(explorer: Explorer) -> gr.Blocks:
             chip.click(lambda text=chip.value: text, outputs=query, api_visibility=PRIVATE).then(
                 *search, api_visibility=PRIVATE
             )
-        redraw = [query, other, selected, *filters, current, k]
+        shown = [world, panel, scores]
         for control in (*filters, k):
-            control.change(explorer.refresh, redraw, [world, panel, scores], api_visibility=PRIVATE)
-
-        def set_detail(choice: str) -> tuple:
-            """The Detail choice: auto leaves the detail to the zoom; a size pins it."""
-            if choice == AUTO:
-                return gr.skip(), True
-            return int(choice), False
-
-        detail.change(set_detail, [detail], [current, auto], api_visibility=PRIVATE).then(
-            explorer.refresh, redraw, [world, panel, scores], api_visibility=PRIVATE
+            control.change(
+                explorer.refresh,
+                [query, other, selected, *filters, current, k],
+                shown,
+                api_visibility=PRIVATE,
+            )
+        detail.change(
+            explorer.detail,
+            [detail, query, other, selected, *filters, k],
+            [current, auto, *shown],
+            api_visibility=PRIVATE,
         )
 
         def pick(
