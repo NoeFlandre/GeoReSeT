@@ -184,11 +184,12 @@ in `<token file>`, mode 600).
 
 ### The explorer Space
 
-The [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) shows a sample of about
-219,000 openly licensed photos: at most 24 per H3 cell of resolution 3, one of each platform before a second of
-any, with a WebP thumbnail, both captions and both caption embeddings each. One CPU job builds it from one commit
-of the dataset (about 1 hour: it reads every image shard once) and sends it, with the code of `space/`, to the
-Space:
+The [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) maps every openly
+licensed photo: counts and mean caption embeddings per H3 cell and platform (`explorer counts`, `explorer means`).
+Search and the photos listed use a sample of about 192,000: one openly licensed photo in each occupied H3 cell of
+resolution 6 (about 36 km²), the one with the smallest hash of its platform and id, with a WebP thumbnail, both
+captions and both caption embeddings. One CPU job builds the sample from one commit of the dataset (about 1 hour:
+it reads every image shard once) and sends it, with the code of `space/`, to the Space:
 
 ```bash
 oarsub -q abaca -p gpu_count=0 -l host=1,walltime=4:00 -O georeset-work/logs/%jobid%.out \

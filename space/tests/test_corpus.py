@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 from conftest import write_means
 
-from photos_explorer.corpus import PLATFORMS, Corpus
+from photos_explorer.corpus import MIN_CELL_PHOTOS, PLATFORMS, Corpus, Places
 
 CELL_A = h3.latlng_to_cell(48.85, 2.35, 4)
 CELL_B = h3.latlng_to_cell(-33.86, 151.2, 4)
@@ -20,7 +20,7 @@ def test_the_manifest_names_the_two_sizes_and_the_model(corpus):
     assert corpus.resolutions == [2, 3, 4, 5, 6] and corpus.resolution == 4
     assert set(corpus.areas) == {"2", "3", "4", "5", "6"}
     assert corpus.manifest["model"] == "microsoft/harrier-oss-v1-0.6b"
-    assert corpus.relevant == 4
+    assert (corpus.total, corpus.sampled) == (40, 4)  # every open photo (counts scale by 10), the sample
 
 
 def test_each_photo_knows_its_coarse_cell(corpus):
@@ -123,7 +123,10 @@ def test_compare_leans_each_cell_to_the_query_that_matches_it(corpus):
 
 
 def test_cell_info_totals_the_photos_the_filters_keep(corpus):
-    assert corpus.cell_info(CELL_A)["relevant"] == 2
+    # As the map counts them: every open photo of the dataset, per platform; and those of the sample.
+    by_platform = dict.fromkeys(PLATFORMS, 0) | {"flickr": 10, "mapillary": 10}
+    assert corpus.cell_info(CELL_A) == {"relevant": 20, "sampled": 2, **by_platform}
+    assert corpus.cell_info(CELL_A, platforms=["flickr"])["relevant"] == 10
     assert corpus.cell_info(CELL_A, platforms=["wildobs"]) is None
     assert corpus.cell_info("8000000ffffffff") is None
 
@@ -171,12 +174,22 @@ def test_a_crowded_cell_lists_a_random_few(corpus, monkeypatch):
     assert rows.height == 1 and rows["cell"][0] == CELL_A
 
 
-def test_a_platform_filter_still_filters_the_map_when_the_means_are_per_cell_only(sample):
-    # The means of an older sample have no platform column: the filter keeps its cells, without a PCA.
-    means = pl.read_parquet(sample / "means.parquet")
-    pooled = means.group_by("resolution", "cell").agg(pl.col("photos").sum(), pl.col("vector").first())
-    pooled.write_parquet(sample / "means.parquet")
-    corpus = Corpus(sample)
-    rows = corpus.layers(["inaturalist"])
-    assert rows and {r[3] for r in rows} == {"inaturalist"} and all(r[2] is None for r in rows)
-    assert any(r[2] is not None for r in corpus.layers())
+def test_places_pool_the_means_of_the_platforms_kept_weighted_by_their_photos():
+    rng = np.random.default_rng(0)
+    rows = pl.DataFrame(
+        {
+            "cell": rng.choice(["c", "a", "b", "d"], 40),
+            "platform": rng.choice(["flickr", "mapillary", "wikimedia"], 40),
+            "photos": rng.integers(1, 4, 40),
+            "vector": rng.normal(size=(40, 3)).astype(np.float32).tolist(),
+        }
+    ).unique(["cell", "platform"])
+    kept = ["flickr", "mapillary"]
+    expected = {}
+    for (cell,), group in rows.filter(pl.col("platform").is_in(kept)).group_by("cell"):
+        if group["photos"].sum() >= MIN_CELL_PHOTOS:
+            total = (np.array(group["vector"].to_list()) * group["photos"].to_numpy()[:, None]).sum(axis=0)
+            expected[cell] = total / np.linalg.norm(total)
+    cells, vectors = Places(rows).pool(tuple(kept))
+    assert list(cells) == sorted(expected)
+    assert vectors == pytest.approx(np.array([expected[c] for c in cells]), abs=1e-6)

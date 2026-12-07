@@ -29,24 +29,6 @@ def index_rows(**columns) -> pl.DataFrame:
     return pl.DataFrame(base | columns)
 
 
-def test_cap_is_the_largest_number_keeping_the_total_within_the_target():
-    sizes = np.array([10, 1, 3])
-    assert explorer.cap(sizes, 8) == 4  # 4 + 1 + 3 = 8 fits; 5 + 1 + 3 = 9 does not
-    assert np.minimum(sizes, 5).sum() > 8
-
-
-def test_the_solved_sample_keeps_the_smallest_hash_ids_of_each_cell_and_platform():
-    frame = pl.DataFrame(
-        {
-            "cell": ["a"] * 4,
-            "platform": ["flickr"] * 4,
-            "id": ["d", "b", "c", "a"],
-        }
-    )
-    kept = explorer.solved(frame, 2)
-    assert sorted(kept["id"].to_list()) == ["a", "b"]
-
-
 def test_photo_ids_are_stable_hashes_not_random():
     assert explorer.photo_id("flickr", "1") == explorer.photo_id("flickr", "1")
     assert explorer.photo_id("flickr", "1") != explorer.photo_id("mapillary", "1")
@@ -57,7 +39,7 @@ def test_plan_keeps_stored_openly_licensed_photos_with_their_credit():
         license=["CC BY 2.0", "All Rights Reserved", "CC-BY-NC"],
         status=["ok", "ok", "http_404"],
     )
-    plan = explorer.plan(rows, target=10_000)
+    plan = explorer.plan(rows)
     assert plan.select("photo_id", "license_name", "license_url", "credit", "page").to_dicts() == [
         {
             "photo_id": "0",
@@ -71,7 +53,7 @@ def test_plan_keeps_stored_openly_licensed_photos_with_their_credit():
 
 def test_plan_gives_each_photo_its_h3_cell_and_sorts_by_cell():
     rows = index_rows(lat=[48.85, -33.86, 48.85], lon=[2.35, 151.2, 2.35])
-    plan = explorer.plan(rows, target=10_000)
+    plan = explorer.plan(rows)
     assert plan["cell"].to_list() == sorted(plan["cell"].to_list())
     assert plan["cell"].n_unique() == 2
     assert all(len(cell) == 15 for cell in plan["cell"].to_list())
@@ -87,7 +69,7 @@ def test_plan_credits_known_authors_and_links_their_pages():
             "page": ["https://c.org/File:A"],
         }
     )
-    plan = explorer.plan(rows, target=10_000, sources=sources).sort("platform")
+    plan = explorer.plan(rows, sources=sources).sort("platform")
     assert plan.select("credit", "page").rows() == [
         ("Author on Flickr", "https://www.flickr.com/photo.gne?id=7"),
         ("Jane Doe, via Wikimedia Commons", "https://c.org/File:A"),
@@ -109,7 +91,7 @@ def test_wikimedia_sources_come_from_the_landmarks_attribution_file(tmp_path):
 
 def test_plan_drops_photos_without_coordinates():
     rows = index_rows(lat=[None, 10.0], lon=[1.0, 10.0])
-    assert explorer.plan(rows, target=10_000)["photo_id"].to_list() == ["1"]
+    assert explorer.plan(rows)["photo_id"].to_list() == ["1"]
 
 
 def jpeg(width: int, height: int) -> bytes:
@@ -251,7 +233,13 @@ def test_a_part_without_planned_shards_writes_nothing(repo, tmp_path):
 
 def test_the_command_line_names_the_step_the_revision_and_the_part():
     args = explorer._parser().parse_args(["thumbs", "--revision", REV, "--out", "w", "--part", "3/8"])
-    assert (args.step, args.revision, args.part, args.target) == ("thumbs", REV, (3, 8), explorer.SAMPLE)
+    assert (args.step, args.revision, args.part) == ("thumbs", REV, (3, 8))
+
+
+def test_the_sample_has_no_size_to_ask_for():
+    # It is one photo per occupied finest cell, whatever the dataset holds.
+    with pytest.raises(SystemExit):
+        explorer._parser().parse_args(["plan", "--revision", REV, "--target", "1000"])
 
 
 def test_the_work_folder_defaults_to_the_run_folder(monkeypatch):
@@ -311,8 +299,8 @@ def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path)
     explorer.publish(FakeSpaceApi(), tmp_path / "code", sample, "me/space", REV)
     card = (sample / "README.md").read_text()
     assert card.startswith("---\nlicense: other\npretty_name: GeoReSeT Photos Explorer data\n")
-    assert f"at revision\n`{REV[:7]}`" in card
-    assert "1,234 photos" in card
+    assert f"at revision `{REV[:7]}`" in card
+    assert "1,234 openly licensed photos, one in each occupied" in card
     for name in ("photos.parquet", "thumbs.parquet", "vectors-lfm.npy", "means.parquet", "meta.json"):
         assert f"`{name}`" in card
 

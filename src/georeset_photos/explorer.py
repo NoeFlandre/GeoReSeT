@@ -1,11 +1,14 @@
 """The sample of photos behind the GeoReSeT photos explorer Space.
 
 The Space cannot read single photos from the Hub (an image shard is one 40 MB row group), so it ships its own
-sample: a few hundred thousand openly licensed photos spread evenly over the Earth, each with a small WebP
-thumbnail, both captions, both caption embeddings and its landscape score. Built in steps from one pinned
-revision of the dataset, on Grid'5000 CPU jobs:
+sample: one openly licensed photo in each occupied H3 cell of resolution 6 (about 36 km²), the one with the
+smallest hash, each with a small WebP thumbnail, both captions, both caption embeddings and its landscape
+score. The map's counts and place means cover every openly licensed photo instead. Built in steps from one
+pinned revision of the dataset, on Grid'5000 CPU jobs:
 
-    plan      the photos of the sample, at most --per-cell per H3 cell     -> <out>/plan.parquet
+    counts    photos per H3 cell and platform, over the whole dataset       -> <out>/counts.parquet
+    means     the mean caption embedding per H3 cell and platform           -> <out>/means.parquet
+    plan      the photos of the sample, one per occupied H3 6 cell          -> <out>/plan.parquet
     thumbs    the thumbnails of the planned photos of a part of the shards  -> <out>/thumbs/part-NNNNN.parquet
     captions  both captions and both caption embeddings of the planned photos
               -> <out>/captions/part-NNNNN.parquet, one part per job
@@ -14,14 +17,14 @@ revision of the dataset, on Grid'5000 CPU jobs:
 
 `assemble` writes `photos.parquet` (one row per photo, in H3 cell order, with its captions and credit),
 `thumbs.parquet` (the thumbnails, same order), `vectors-<model>.npy` (the caption embeddings, float16, same
-order) and `meta.json` (the revision and the counts).
+order), `counts.parquet` (from `counts`) and `meta.json` (the revision and the counts).
 
 Only the image shards are read by name (`data/<platform>/shard-NNNNN.parquet`, from the `shard` column of
 the index): the derived tables are read by folder and joined on platform and photo_id, whatever their files
 are called.
 
-`all` runs every step in one job (`--parts` thumbnail processes at once, and the captions beside them). On
-Grid'5000:
+`all` runs plan to publish in one job (`--parts` thumbnail processes at once, and the captions beside them),
+after `counts` and `means`. On Grid'5000:
 
     bash scripts/g5k/cpu_job.sh explorer all --revision <dataset commit> --workers 16
 """
@@ -52,25 +55,12 @@ from georeset_photos.hub import HubFs
 FINEST = 6  # the finest Detail size: the sample takes one photo in each of its occupied cells
 CELL_RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes of the map: the sample has a cell column for each
 CAPTION_DIMS = 1024  # the dimensions of a caption vector (Harrier)
-RESOLUTION = 4  # the cells of the sample and of the map's own detail (H3 4, as in the corpus explorer)
-SAMPLE = 219_000  # photos in the sample, the cap per (cell, platform) is solved to this total
+RESOLUTION = 4  # the sample's `cell` column and the map's own detail (H3 4, as in the corpus explorer)
 THUMB_SIDE = 384
 THUMB_QUALITY = 70
 INDEX_COLUMNS = ["platform", "photo_id", "lat", "lon", "license", "status", "shard"]
 MODELS = {"gemma": layout.GEMMA, "lfm": layout.LFM}
 KEYS = ["platform", "photo_id"]
-
-
-def cap(sizes: np.ndarray, target: int) -> int:
-    """The largest per-group number keeping the total of ``min(size, cap)`` within ``target`` (1 at least)."""
-    low, high = 1, int(sizes.max())
-    while low < high:
-        mid = (low + high + 1) // 2
-        if np.minimum(sizes, mid).sum() <= target:
-            low = mid
-        else:
-            high = mid - 1
-    return low
 
 
 def photo_id(platform: str, photo_id: str) -> str:
@@ -87,13 +77,6 @@ def finest(frame: pl.DataFrame, resolution: int = FINEST) -> pl.DataFrame:
         .unique("_finest", keep="first", maintain_order=True)
         .drop("_finest")
     )
-
-
-def solved(frame: pl.DataFrame, target: int) -> pl.DataFrame:
-    """At most ``cap`` photos per (cell, platform), the smallest hash ids, the cap solved to ``target``."""
-    keep = cap(frame.group_by("cell", "platform").len()["len"].to_numpy(), target)
-    ranked = frame.with_columns(rank=pl.col("id").rank("ordinal").over("cell", "platform"))
-    return ranked.filter(pl.col("rank") <= keep).drop("rank")
 
 
 def _cells(lat: pl.Series, lon: pl.Series, resolution: int = RESOLUTION) -> pl.Series:
@@ -126,11 +109,11 @@ def wikimedia_sources(csv: Path | str) -> pl.DataFrame:
     )
 
 
-def plan(index: pl.DataFrame, target: int = SAMPLE, sources: pl.DataFrame | None = None) -> pl.DataFrame:
+def plan(index: pl.DataFrame, sources: pl.DataFrame | None = None) -> pl.DataFrame:
     """The photos of the sample, sorted by cell.
 
-    They are stored, openly licensed and located, at most a cap per (H3 4 cell, platform), the cap solved to
-    ``target``.
+    They are stored, openly licensed and located: one per occupied H3 cell of resolution ``FINEST``
+    (`finest`), with its cell at each Detail size (``cell`` at ``RESOLUTION``, ``cell_r<n>`` at the others).
 
     `sources` gives the author and page of photos the index lacks: platform, photo_id, author, page.
     """
@@ -226,13 +209,12 @@ def build_plan(
     fs: HubFs,
     files: list[str],
     revision: str,
-    target: int = SAMPLE,
     sources: pl.DataFrame | None = None,
     workers: int = hub.READ_WORKERS,
 ) -> pl.DataFrame:
     """The plan of the dataset at `revision` (whose files are `files`), with each photo's landscape score."""
     tables = hub.read_each(fs, _under(files, "index/"), INDEX_COLUMNS, workers, revision)
-    sample = plan(pl.concat(map(pl.DataFrame, tables), how="vertical_relaxed"), target, sources=sources)
+    sample = plan(pl.concat(map(pl.DataFrame, tables), how="vertical_relaxed"), sources=sources)
     keys = sample.select(KEYS)
     scores = read_matching(fs, _under(files, "scores/"), ["score_landscape"], keys, revision, workers)
     return sample.join(scores.unique(KEYS), on=KEYS, how="left", maintain_order="left")
@@ -389,10 +371,10 @@ tags: [geospatial, image-captioning, landscape, photos]
 
 # GeoReSeT Photos Explorer data
 
-What the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/{space}) Space reads: {photos:,} photos
-spread evenly over the Earth, sampled from [GeoReSeT geotagged photos](https://huggingface.co/datasets/{dataset})
-at revision
-`{revision}`:
+What the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/{space}) Space reads, from
+[GeoReSeT geotagged photos](https://huggingface.co/datasets/{dataset}) at revision `{revision}`: a sample of
+{photos:,} openly licensed photos, one in each occupied [H3](https://h3geo.org) cell of resolution 6 (about
+36 km²), and counts and mean caption embeddings per cell over every openly licensed photo.
 
 * `photos.parquet`: one row per photo, in H3 cell order, with its place, captions, landscape score and credit.
 * `thumbs.parquet`: a small WebP thumbnail of each photo, in the same order.
@@ -447,7 +429,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out", type=Path, default=work_root() / "explorer", help="work folder shared by the steps"
     )
-    parser.add_argument("--target", type=int, default=SAMPLE, help="plan: photos in the sample")
     parser.add_argument(
         "--part", type=shards.parse_part, default=(0, 1), help="i/n: this job's part of the shards"
     )
@@ -584,7 +565,6 @@ def _plan(api: Any, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int])
         fs,
         _files(api, args),
         args.revision,
-        args.target,
         wikimedia_sources(LANDMARKS_ATTRIBUTION),
         args.workers,
     )

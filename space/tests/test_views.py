@@ -46,7 +46,9 @@ def test_cards_show_the_photos_or_say_there_are_none(corpus):
 
 
 def test_the_headers_count_in_the_same_words_as_the_corpus(corpus):
-    assert "2 photos in this cell" in views.cell_header({"relevant": 2, "flickr": 1, "mapillary": 1}, 2)
+    header = views.cell_header({"relevant": 20, "sampled": 3, "flickr": 10, "mapillary": 10}, 2)
+    assert "20 photos in this cell" in header and "Flickr 10" in header
+    assert "Showing 2 of the 3 sampled here" in header
     assert "1 closest photo" in views.results_header("beach", 1, 1)
     assert "beach" in views.results_header("beach", 1, 1)
     assert "1 place that read alike" in views.similar_header({"relevant": 2}, 1)

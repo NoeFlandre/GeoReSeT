@@ -45,7 +45,7 @@ def test_a_comparison_shows_both_queries_and_their_closest_photos(explorer):
 
 def test_a_click_shows_the_cell_and_its_photos(explorer):
     world, panel = explorer.pick(CELL_A, {}, [])
-    assert "2 photos in this cell" in panel
+    assert "20 photos in this cell" in panel
     assert f'"selected": "{CELL_A}"' in world
 
 
@@ -115,11 +115,13 @@ def test_a_pick_with_matches_puts_the_best_photo_first(explorer):
 
 def test_refresh_of_a_selected_place_keeps_it(explorer):
     _, panel, scores = explorer.refresh("", "", CELL_A, [])
-    assert "2 photos in this cell" in panel and scores == {}
+    assert "20 photos in this cell" in panel and scores == {}
 
 
 def test_the_about_text_states_the_counts_and_the_model(explorer):
-    assert "4 openly licensed photos" in ui._about(explorer.corpus)
+    about = ui._about(explorer.corpus)
+    assert "40 openly licensed photos" in about  # every open photo, as the map counts them
+    assert "a sample of 4" in about
     assert "microsoft/harrier-oss-v1-0.6b" in ui._method(explorer.corpus)
 
 

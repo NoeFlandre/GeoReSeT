@@ -66,11 +66,12 @@ def cards(corpus: Corpus, rows: pl.DataFrame, empty: str = "No photo matches the
 
 
 def cell_header(info: dict, shown: int) -> str:
-    """Above a cell's photos: how many it has, per platform, and how many are shown."""
+    """Above a cell's photos: how many the dataset has, per platform, and how many of the sample are shown."""
     parts = [f"{PLATFORMS[p]} {info[p]:,}" for p in PLATFORMS if info.get(p)]
     return (
         f'<div class="gx-head"><h3>{count(info["relevant"], "photo")} in this cell</h3>'
-        f'<p>{" · ".join(parts)}</p><p class="gx-muted">Showing {count(shown, "photo")}.</p></div>'
+        f"<p>{' · '.join(parts)}</p>"
+        f'<p class="gx-muted">Showing {shown:,} of the {info["sampled"]:,} sampled here.</p></div>'
     )
 
 

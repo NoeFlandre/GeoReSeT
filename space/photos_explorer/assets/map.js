@@ -62,8 +62,15 @@ function colour(d) {
   return [...ramp(d[1]), alpha];
 }
 
+// The state, parsed once per value: at the finest Detail it is megabytes of cells.
+let parsed = { value: null, state: {} };
 function state() {
-  try { return JSON.parse(props.value || "{}"); } catch { return {}; }
+  if (parsed.value !== props.value) {
+    let next = {};
+    try { next = JSON.parse(props.value || "{}"); } catch { /* an unreadable value shows an empty map */ }
+    parsed = { value: props.value, state: next };
+  }
+  return parsed.state;
 }
 
 // The cells of the layers the filters keep, and the colour scale's top (the 99th percentile of their counts).

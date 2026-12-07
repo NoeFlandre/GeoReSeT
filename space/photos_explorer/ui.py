@@ -276,16 +276,17 @@ NO_SIMILAR_PLACES = '<p class="gx-empty">This cell has too few photos to compare
 
 def _about(corpus: Corpus) -> str:
     """What the page shows, where it comes from, and how to download and cite it."""
-    m = corpus.manifest
-    return f"""**{corpus.relevant:,} openly licensed photos** from {len(views.PLATFORMS)} platforms,
-each with a
-thumbnail, a licence, a credit and two descriptions by vision-language models. The map counts every one
-of them; search and reading use the sample of {m["photos"]:,}, spread over the Earth.
+    revision = corpus.manifest["revision"][:7]
+    return f"""**{corpus.total:,} openly licensed photos** from {len(views.PLATFORMS)} platforms, each with a
+licence, a credit and two descriptions by vision-language models. The map counts every one of them, and
+colours each place by the mean of all their captions. Search and the photos listed use
+a sample of {corpus.sampled:,}: one photo in each occupied H3 cell of resolution 6 (about
+{corpus.areas["6"]} km²), with a thumbnail.
 
 {_method(corpus)}
 
 * **Data:** [GeoReSeT Geotagged Photos]({DATASET}) · the sample [GeoReSeT Photos Explorer data]({SAMPLE})
-  at revision `{m["revision"][:7]}` · [code]({CODE})
+  at revision `{revision}` · [code]({CODE})
 * **Licences:** each photo keeps its licence, linked on its card, with a link to the page naming its author.
   Photos marked "All Rights Reserved" are not shown.
 

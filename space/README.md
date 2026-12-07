@@ -23,10 +23,11 @@ tags:
 
 # GeoReSeT photos explorer
 
-Explore a sample of [GeoReSeT geotagged photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos):
-about 219,000 openly licensed outdoor photos from Flickr, Mapillary, iNaturalist, Wikimedia Commons and four
-camera-trap collections, spread evenly over the Earth. Two vision-language models, Gemma 4 E4B and LFM3-VL 2B,
-described each photo in a paragraph.
+Explore [GeoReSeT geotagged photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos):
+about 6.7 million openly licensed outdoor photos from Flickr, Mapillary, iNaturalist, Wikimedia Commons and four
+camera-trap collections. Two vision-language models, Gemma 4 E4B and LFM3-VL 2B, described each photo in a
+paragraph. The map counts every photo; search and the photos listed use a sample of about 192,000, one in each
+occupied place of about 36 km².
 
 - **Places.** Click the map to see the photos taken nearest to a point, or press *Surprise me*.
 - **Search.** Describe a landscape in a few words. The photos whose captions say the most similar thing come up,
@@ -39,9 +40,11 @@ described each photo in a paragraph.
 
 ## How it works
 
-The sample keeps at most 24 photos per [H3](https://h3geo.org) cell of resolution 3 (about 12,000 km²), one of each
-platform before a second of any, drawn with a fixed seed from one pinned revision of the dataset. Each photo comes
-with a WebP thumbnail (at most 384 px), both captions, the embeddings of both captions and its landscape score.
+The map's counts and each place's mean caption embedding, per [H3](https://h3geo.org) cell and platform, cover
+every openly licensed photo of one pinned revision of the dataset. The sample keeps one of them in each occupied H3
+cell of resolution 6 (about 36 km²): the one with the smallest SHA-256 of its platform and id, so the draw needs no
+seed. Each photo of the sample comes with a WebP thumbnail (at most 384 px), both captions, the embeddings of both
+captions and its landscape score.
 The sample (about 3.6 GB) is in the dataset repo [NoeFlandre/GeoReSeT-Photos-Explorer-data](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Photos-Explorer-data), which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
 [code repository](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
 
@@ -77,19 +80,19 @@ uv sync --group gpu
 EXPLORER_DATA=/path/to/sample uv run python app.py
 ```
 
-The sample folder holds `photos.parquet`, `thumbs.parquet`, `vectors-gemma.npy`, `vectors-lfm.npy` and
-`meta.json`. Without a GPU the encoder runs on the CPU.
+The sample folder holds `photos.parquet`, `thumbs.parquet`, `vectors-gemma.npy`, `vectors-lfm.npy`,
+`counts.parquet`, `means.parquet` and `meta.json`. Without a GPU the encoder runs on the CPU.
 
 | path | what |
 |---|---|
-| `app.py` | the Space: loads the sample and the query encoder |
+| `app.py` | the Space: downloads the sample, loads the query encoder, serves the page |
 | `photos_explorer/catalog.py` | the photos, thumbnails and caption embeddings of the sample |
+| `photos_explorer/corpus.py` | what the map and the panels ask: cells, counts, PCA colours, searches, places alike |
 | `photos_explorer/search.py` | the query encoder and the ranking |
-| `photos_explorer/explore.py` | what each action shows (click, search, select, surprise, compare) |
+| `photos_explorer/encoder.py` | the ZeroGPU encoder with its CPU fallback |
 | `photos_explorer/views.py` | the HTML of the photo panels, escaped |
-| `photos_explorer/mapview.py`, `assets/map.js` | the dark map (MapLibre and deck.gl) as a Gradio HTML component |
-| `photos_explorer/theme.py`, `assets/style.css` | the look shared with the GeoReSeT corpus explorer |
-| `photos_explorer/app.py` | the Gradio layout and events |
+| `photos_explorer/ui.py` | the Gradio layout and events, and what each action shows |
+| `photos_explorer/assets/map.js`, `assets/style.css` | the dark map (MapLibre and deck.gl) and the look shared with the GeoReSeT corpus explorer |
 
 `make check` runs ruff, ty, the tests with 100% branch coverage and the CRAP score. `make requirements` writes
 `requirements.txt`, which the Space installs, from `uv.lock`.

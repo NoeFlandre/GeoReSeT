@@ -5,6 +5,11 @@ which places read alike, which of two queries a place leans to, and a random pla
 search, with the better score of its two captions (Gemma's and LFM's), as a corpus sentence counts once.
 Map layers use the same shape as the corpus: the cell's count, a PCA colour and its most frequent platform.
 The only filter is the platform.
+
+Counts are over every openly licensed photo of the dataset (``counts.parquet``), as are the places' mean
+caption vectors (``means.parquet``); the photos listed and searched are the sample. The means are held as one
+float32 matrix per Detail size and pooled with NumPy, so a new Detail size or platform filter takes seconds at
+most.
 """
 
 from __future__ import annotations
@@ -23,6 +28,8 @@ from photos_explorer.catalog import MODELS, Catalog
 RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes: the sample is drawn at H3 4 and has a cell column for each
 RESOLUTION = 4  # the sample's own cells, and the map's default
 MIN_CELL_PHOTOS = 5  # cells with fewer photos are left off the map: too sparse to read
+CHUNK = 16_384  # rows of mean vectors added at once when pooling, to bound the memory of a pool
+PCA_FIT = 50_000  # places whose covariance gives the PCA axes, at most
 CANDIDATES = 2_000  # vector scores kept per search, before the best per photo
 ZOOM_TO_RESOLUTION = ((2.5, 2), (3.5, 3), (4.5, 4), (5.5, 5))  # map zoom below which each Detail size shows
 SHOWN_PER_CELL = 24  # photos listed for a cell, drawn at random when it has more
@@ -65,38 +72,77 @@ def _pca_colours(means: np.ndarray) -> list[str]:
     """Each row's first three principal components as a hex colour.
 
     Each channel is stretched between its 2nd and 98th percentile. An axis points to where its largest loading
-    is positive, so that close filters get close colours; a flat axis stays at 0.
+    is positive, so that close filters get close colours; a flat axis stays at 0. The axes are the top
+    eigenvectors of the covariance of at most ``PCA_FIT`` rows, evenly spaced: as good, and much quicker than
+    an SVD of hundreds of thousands of places.
     """
-    centred = means - means.mean(axis=0)
-    _, spread, axes = np.linalg.svd(centred, full_matrices=False)
-    axes = axes[:3] * (spread[:3, None] > 1e-6 * spread[0])
+    fit = means[:: -(-len(means) // PCA_FIT)]
+    centre = fit.mean(axis=0)
+    covariance = np.zeros((means.shape[1], means.shape[1]))
+    for start in range(0, len(fit), CHUNK):
+        part = fit[start : start + CHUNK] - centre
+        covariance += part.T @ part
+    variance, vectors = np.linalg.eigh(covariance)
+    variance, axes = variance[::-1][:3], vectors[:, ::-1][:, :3].T
+    axes = axes * (variance > 1e-6 * variance[0])[:, None]
     axes *= np.where(axes[np.arange(len(axes)), np.abs(axes).argmax(axis=1)] < 0, -1, 1)[:, None]
-    scores = np.pad(centred @ axes.T, ((0, 0), (0, 3 - len(axes))))
+    scores = means @ axes.T - centre @ axes.T
     low, high = np.percentile(scores, [2, 98], axis=0)
     channels = np.clip((scores - low) / np.where(high > low, high - low, 1), 0, 1) * 255
     return [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in channels.round().astype(int)]
 
 
-def _places(means: pl.DataFrame, platforms: Sequence[str], resolution: int) -> dict[str, np.ndarray]:
-    """The unit mean caption vector of each place at ``resolution`` over the photos of ``platforms``.
+class Places:
+    """The full-data mean caption vectors of the places of one Detail size, pooled for any platform filter.
 
-    It pools the full-data means per platform, weighted by their photos; no filter keeps every platform.
-    Places with fewer than ``MIN_CELL_PHOTOS`` such photos are left out. Means of one cell over every platform
-    (an older sample) have none for a filter.
+    ``rows`` has one row per cell and platform: ``cell``, ``platform``, ``photos`` and ``vector``, the mean of
+    its photos' unit caption vectors. Each row is kept multiplied by its photos, so the sum of a cell's rows
+    over some platforms points to the mean of those photos.
     """
-    if platforms and "platform" not in means.columns:
-        return {}
-    rows = _filter(means.filter(pl.col("resolution") == resolution), platforms)
-    if rows.is_empty():
-        return {}
-    cells, place = np.unique(rows["cell"].to_numpy(), return_inverse=True)
-    photos = rows["photos"].to_numpy()
-    vectors = np.array(rows["vector"].to_list(), dtype=np.float64)
-    sums = np.zeros((len(cells), vectors.shape[1]))
-    np.add.at(sums, place, vectors * photos[:, None])
-    totals = np.bincount(place, weights=photos, minlength=len(cells))
-    kept = totals >= MIN_CELL_PHOTOS
-    return dict(zip(cells[kept].tolist(), _unit(sums[kept]).astype(np.float32), strict=True))
+
+    def __init__(self, rows: pl.DataFrame) -> None:
+        dims = len(rows["vector"][0]) if rows.height else 0
+        self.cells, self.code = np.unique(rows["cell"].to_numpy(), return_inverse=True)
+        self.platform = rows["platform"].to_numpy()
+        self.photos = rows["photos"].to_numpy()
+        self.weighted = rows["vector"].list.to_array(dims).to_numpy(writable=True)
+        self.weighted *= self.photos[:, None].astype(np.float32)
+        # Rows in cell order, and each row's rank in its cell: the rows of one rank are of distinct cells.
+        order = np.argsort(self.code, kind="stable")
+        ordered = self.code[order]
+        self.rank = np.empty_like(self.code)
+        self.rank[order] = np.arange(len(ordered)) - np.searchsorted(ordered, ordered)
+
+    def pool(self, platforms: tuple[str, ...]) -> tuple[np.ndarray, np.ndarray]:
+        """The places with enough photos of ``platforms``, sorted, and the unit mean of their caption vectors.
+
+        A place needs ``MIN_CELL_PHOTOS`` photos of those platforms; no platform keeps them all.
+        """
+        kept = np.isin(self.platform, platforms) if platforms else np.ones(len(self.code), dtype=bool)
+        totals = np.bincount(self.code[kept], weights=self.photos[kept], minlength=len(self.cells))
+        places = totals >= MIN_CELL_PHOTOS
+        slot = np.cumsum(places) - 1
+        sums = np.zeros((int(places.sum()), self.weighted.shape[1]), dtype=np.float32)
+        rows = kept & places[self.code]
+        for rank in range(int(self.rank.max(initial=-1)) + 1):
+            at = np.flatnonzero(rows & (self.rank == rank))
+            for start in range(0, len(at), CHUNK):
+                part = at[start : start + CHUNK]
+                sums[slot[self.code[part]]] += self.weighted[part]
+        return self.cells[places], _unit(sums)
+
+
+def _full_data(folder: Path, resolutions: Sequence[int]) -> tuple[dict[int, pl.DataFrame], dict[int, Places]]:
+    """Per Detail size, the photos of every cell and platform of the dataset, and the places' mean vectors.
+
+    The means are read a Detail size at a time, to bound the memory.
+    """
+    counts = pl.read_parquet(folder / "counts.parquet")
+    means = pl.scan_parquet(folder / "means.parquet")
+    return (
+        {r: counts.filter(pl.col("resolution") == r) for r in resolutions},
+        {r: Places(means.filter(pl.col("resolution") == r).collect()) for r in resolutions},
+    )
 
 
 class Corpus:
@@ -107,11 +153,9 @@ class Corpus:
         self.resolution = RESOLUTION
         self.resolutions: list[int] = list(RESOLUTIONS)
         self.sentences = self.catalog.photos.with_row_index("row")
-        self.relevant = self.sentences.height
-        self.counts = pl.read_parquet(folder / "counts.parquet")  # every open photo, per cell and platform
-        self.means = pl.read_parquet(
-            folder / "means.parquet"
-        )  # the full-data mean caption vector per platform
+        self.sampled = self.sentences.height
+        self.counts, self.means = _full_data(folder, self.resolutions)
+        self.total = int(self.counts[self.resolution]["photos"].sum())
         self.areas = {str(r): f"{h3.average_hexagon_area(r, unit='km^2'):,.0f}" for r in self.resolutions}
         self.manifest: dict[str, Any] = {
             "model": "microsoft/harrier-oss-v1-0.6b",
@@ -119,15 +163,18 @@ class Corpus:
             "resolutions": self.resolutions,
             "areas": self.areas,
             "revision": self.catalog.revision,
-            "photos": self.relevant,
         }
         # Caption vectors: row 2*i is photo i's Gemma caption, row 2*i+1 its LFM caption.
         stacked = np.stack([self.catalog.vectors[m] for m in MODELS], axis=1).reshape(
             -1, self.catalog.vectors["gemma"].shape[1]
         )
         self.index = _unit(stacked).astype(np.float32)
-        self.places = functools.lru_cache(maxsize=64)(functools.partial(_places, self.means))
-        self.pca = functools.lru_cache(maxsize=64)(self._pca)
+        # Pools are big (1.4 GB at the finest size): only those of the map's own size, for similar places, are
+        # kept. Colours are small: many are.
+        self.places = functools.lru_cache(maxsize=8)(self.means[self.resolution].pool)
+        self.pca = functools.lru_cache(maxsize=32)(self._pca)
+        for resolution in self.resolutions:  # the map with no filter, at any Detail size, is ready at once
+            self.pca((), resolution)
 
     def column(self, resolution: int | None = None) -> str:
         """The cell column of the sample at ``resolution``."""
@@ -140,11 +187,10 @@ class Corpus:
         It is the PCA of the places' full-data mean caption vectors over those platforms, at any Detail size.
         No colour without two places.
         """
-        places = self.places(platforms, resolution)
-        cells = sorted(places)
+        cells, vectors = self.means[resolution].pool(platforms)
         if len(cells) < 2:
             return {}
-        return dict(zip(cells, _pca_colours(np.array([places[c] for c in cells])), strict=True))
+        return dict(zip(cells.tolist(), _pca_colours(vectors), strict=True))
 
     def layers(self, platforms: Sequence[str] = (), resolution: int | None = None) -> list[tuple]:
         """The map's layers for the photos the platforms keep, at ``resolution``.
@@ -153,9 +199,7 @@ class Corpus:
         Counts are over every open photo; cells with fewer than ``MIN_CELL_PHOTOS`` are left off.
         """
         resolution = self.resolution if resolution is None else resolution
-        rows = self.counts.filter(pl.col("resolution") == resolution)
-        if platforms:
-            rows = rows.filter(pl.col("platform").is_in(list(platforms)))
+        rows = _filter(self.counts[resolution], platforms)
         totals = rows.group_by("cell").agg(relevant=pl.col("photos").sum())
         totals = totals.filter(pl.col("relevant") >= MIN_CELL_PHOTOS)
         top = (
@@ -171,23 +215,20 @@ class Corpus:
         )
         return out.sort("relevant", descending=True).select("cell", "relevant", "pca", "platform").rows()
 
-    def similar(
-        self, cell: str, platforms: Sequence[str] = (), k: int = 40, resolution: int | None = None
-    ) -> pl.DataFrame:
-        """The ``k`` places at ``resolution`` the platforms keep whose photos read most like ``cell``'s.
+    def similar(self, cell: str, platforms: Sequence[str] = (), k: int = 40) -> pl.DataFrame:
+        """The ``k`` places of the map's own size the platforms keep whose photos read most like ``cell``'s.
 
         Both sides are the places' full-data mean caption vectors over the photos of those platforms.
         Returns ``cell`` and ``similarity``, closest first.
         """
-        resolution = self.resolution if resolution is None else resolution
-        platforms = tuple(sorted(platforms))
-        places = self.places(platforms, resolution)
-        if cell not in places:
+        cells, vectors = self.places(tuple(sorted(platforms)))
+        at = int(np.searchsorted(cells, cell))
+        if at == len(cells) or cells[at] != cell:
             return _no_places()
-        cells = sorted(places.keys() - {cell})
-        scores = np.array([places[c] @ places[cell] for c in cells], dtype=np.float32)
-        order = np.argsort(-scores, kind="stable")[:k]
-        return pl.DataFrame({"cell": [cells[i] for i in order], "similarity": scores[order]}, schema=_SIMILAR)
+        scores = vectors @ vectors[at]
+        scores[at] = -np.inf
+        order = np.argsort(-scores, kind="stable")[: min(k, len(cells) - 1)]
+        return pl.DataFrame({"cell": cells[order].tolist(), "similarity": scores[order]}, schema=_SIMILAR)
 
     def search(
         self,
@@ -241,13 +282,21 @@ class Corpus:
         platforms: Sequence[str] = (),
         resolution: int | None = None,
     ) -> dict | None:
-        """A cell's photos the filters keep, in total (``relevant``) and per platform; ``None`` when none."""
-        rows = _filter(self.sentences.filter(pl.col(self.column(resolution)) == cell), platforms)
+        """A cell's photos the filters keep; ``None`` when none.
+
+        As the map counts them, every open photo of the dataset, in total (``relevant``) and per platform; and
+        how many of them are in the sample (``sampled``).
+        """
+        resolution = self.resolution if resolution is None else resolution
+        rows = _filter(self.counts[resolution].filter(pl.col("cell") == cell), platforms)
         if rows.height == 0:
             return None
-        info = {"relevant": rows.height}
-        info.update({p: rows.filter(pl.col("platform") == p).height for p in PLATFORMS})
-        return info
+        per_platform = dict(rows.group_by("platform").agg(pl.col("photos").sum()).iter_rows())
+        return {
+            "relevant": int(rows["photos"].sum()),
+            "sampled": self.in_cell(cell, platforms, resolution).height,
+            **{p: per_platform.get(p, 0) for p in PLATFORMS},
+        }
 
     def sample_in_cell(
         self,
