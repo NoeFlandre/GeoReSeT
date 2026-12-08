@@ -1,4 +1,5 @@
 import json
+import runpy
 from pathlib import Path
 
 import h3
@@ -15,6 +16,8 @@ from georeset.embedding import vector_column
 from georeset.hub import Revision
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
+
+SPACE_TESTS = Path(__file__).parents[1] / "space" / "tests"
 
 PARIS = (48.85, 2.35)
 LYON = (45.76, 4.84)
@@ -175,6 +178,14 @@ def test_build_writes_the_space_data_and_its_manifest(release, tmp_path):
     assert own["embedded"].sum() == 7
     assert own["relevant"].sum() == 9
     assert not (out / "scoped_places.parquet").exists()
+
+
+def test_build_writes_the_files_the_space_reads(release, tmp_path):
+    out = tmp_path / "space-data"
+    explorer.build(release, out, revision=Revision("abc123"), target=10, factory="IVF1,Flat")
+    # The Space has its own environment: its contract module is run from its file.
+    contract = runpy.run_path(str(SPACE_TESTS / "contract.py"))
+    assert contract["describe"](out) == contract["contract"]()
 
 
 def test_the_command_builds_from_the_tagged_release(release, tmp_path, monkeypatch):
