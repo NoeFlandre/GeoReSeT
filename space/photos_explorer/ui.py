@@ -9,8 +9,10 @@ values, so they are tested without a browser; ``blocks`` lays them out, and ``la
 import json
 from collections.abc import Callable, Sequence
 from importlib.resources import files
+from typing import TypeGuard
 
 import gradio as gr
+import h3
 import numpy as np
 import polars as pl
 
@@ -257,12 +259,21 @@ class Explorer:
         resolution: int | None = None,
         k: int = K,
     ) -> tuple:
-        """After a filter or the detail changes: the search again, else the selected cell, else the map."""
+        """After a filter or the detail changes: the search again, else the selected cell, else the map.
+
+        A selected cell of another Detail size is dropped: it is no place at the new size.
+        """
         if query.strip() or other.strip():
             return self.run(query, other, platforms, resolution, k)
-        if cell:
+        if self._of_size(cell, resolution):
             return (*self.pick(cell, {}, platforms, resolution), {})
-        return map_value(self.corpus, platforms, resolution=resolution), gr.skip(), gr.skip()
+        world = map_value(self.corpus, platforms, resolution=resolution)
+        return (world, HINT, {}) if cell else (world, gr.skip(), gr.skip())
+
+    def _of_size(self, cell: Cell | None, resolution: int | None) -> TypeGuard[Cell]:
+        """Whether ``cell`` is a cell of the Detail size ``resolution`` (the corpus's own when None)."""
+        size = self.corpus.resolution if resolution is None else resolution
+        return bool(cell) and h3.get_resolution(cell) == size
 
     def zoom(self, sources: list[str], scores: Scores, is_auto: bool, shown: int, evt: gr.EventData) -> tuple:
         """The map at the detail of the new zoom, when the Detail is automatic and that detail is new.

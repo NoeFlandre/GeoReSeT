@@ -131,6 +131,13 @@ def test_refresh_of_a_selected_place_keeps_it(explorer):
     assert scores == {}
 
 
+def test_a_new_detail_size_drops_the_selected_place_of_the_old_size(explorer):
+    # The cell is of size 4: at size 5 it is no place, not a place without photos.
+    world, panel, _ = explorer.refresh("", "", CELL_A, [], resolution=5)
+    assert panel == ui.HINT
+    assert json.loads(world)["selected"] is None
+
+
 def test_the_about_text_states_the_counts_and_the_model(explorer):
     about = ui._about(explorer.corpus)
     assert "40 openly licensed photos" in about  # every open photo, as the map counts them
