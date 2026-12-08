@@ -171,7 +171,7 @@ def test_plan_in_process_needs_glotlid_and_plans_with_the_real_bucket(tmp_path, 
     monkeypatch.setattr(jobs, "Bucket", lambda: "bucket")
     monkeypatch.setattr(jobs, "plan_unit", lambda *args: calls.append(args))
     monkeypatch.setattr(jobs, "_IDENTIFY", None)
-    with pytest.raises(AssertionError):
+    with pytest.raises(RuntimeError, match="_init_identify"):
         jobs._plan_in_process("fra_Latn", "sha", tmp_path)
     monkeypatch.setattr(jobs, "_IDENTIFY", _identify)
     jobs._plan_in_process("fra_Latn", "sha", tmp_path)

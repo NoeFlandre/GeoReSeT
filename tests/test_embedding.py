@@ -1,8 +1,11 @@
 import inspect
 import io
 import json
+import sys
 import typing
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import polars as pl
@@ -12,6 +15,12 @@ import pytest
 
 from georeset import embedding
 from georeset.label import attach
+from georeset.publish import themes
+
+if typing.TYPE_CHECKING:
+    from georeset.bucket import Bucket
+
+BUCKET = cast("Bucket", "bucket")  # a stand-in: assemble only hands it to fetch
 
 
 def _rows():
@@ -131,7 +140,7 @@ def test_fetch_gets_the_release_its_context_and_the_vectors(bucket, tmp_path, mo
     monkeypatch.setattr(embedding.hub, "revision_of", lambda repo, ref: f"{repo}@{ref}")
     monkeypatch.setattr(embedding.release, "fetch_corpus", lambda *a: calls.append(("corpus", *a)))
     monkeypatch.setattr(embedding.hub, "snapshot", lambda *a: calls.append(("snapshot", *a)))
-    monkeypatch.setattr(embedding.release, "restore_context", lambda w: calls.append(("context", w)))
+    monkeypatch.setattr(embedding.next_release, "restore_context", lambda w: calls.append(("context", w)))
     embedding.fetch(out, work, bucket)
     rev = f"{embedding.REPO}@v1.2"
     assert calls == [
@@ -212,11 +221,11 @@ def test_assemble_refuses_vectors_that_do_not_fit(tmp_path, monkeypatch):
     monkeypatch.setattr(embedding, "fetch", lambda out, work, bucket: fetched.append((out, work, bucket)))
     monkeypatch.setattr(embedding, "check", lambda out: checked.append(out) or ["a: 1", "b: 2"])
     with pytest.raises(ValueError, match=r"^a: 1; b: 2$"):
-        embedding.assemble(tmp_path / "out", tmp_path / "work", "bucket")
-    assert fetched == [(tmp_path / "out", tmp_path / "work", "bucket")]
+        embedding.assemble(tmp_path / "out", tmp_path / "work", BUCKET)
+    assert fetched == [(tmp_path / "out", tmp_path / "work", BUCKET)]
     assert checked == [tmp_path / "out"]
     monkeypatch.setattr(embedding, "check", lambda out: [])
-    embedding.assemble(tmp_path / "out", tmp_path / "work", "bucket")
+    embedding.assemble(tmp_path / "out", tmp_path / "work", BUCKET)
 
 
 def test_propose_leaves_the_release_files_out(tmp_path, monkeypatch):
@@ -233,7 +242,6 @@ def test_propose_leaves_the_release_files_out(tmp_path, monkeypatch):
 
 
 def test_the_vectors_read_back_as_themes_reads_embeddings(tmp_path):
-    from georeset.publish import themes
 
     work = pl.DataFrame({"id": ["a"], "text": ["t"], "lat": [1.0], "lon": [2.0]})
     table = embedding.embed_shard(lambda texts: np.ones((1, 4), dtype=np.float32), work)
@@ -259,8 +267,6 @@ class FakeModel:
 
 
 def test_encoder_loads_the_model_on_the_gpu_with_the_settings_of_embeddings(monkeypatch):
-    import sys
-    from types import SimpleNamespace
 
     FakeModel.made = []
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(SentenceTransformer=FakeModel))

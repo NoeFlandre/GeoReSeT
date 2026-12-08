@@ -19,7 +19,7 @@ NEW_COLUMNS = ("text_en", "translation", "translation_language", "translation_fl
 TRANSLATIONS_SCHEMA = {"key": pl.Binary, "text_en": pl.String, "translation_flags": pl.List(pl.String)}
 
 
-class MissingTranslation(RuntimeError):
+class MissingTranslationError(RuntimeError):
     """A row routed to NLLB has no translation: the plan and the results disagree."""
 
 
@@ -36,7 +36,7 @@ def translation_columns(
     is_nllb = pl.col("translation") == route.NLLB
     missing = joined.filter(is_nllb & pl.col("text_en").is_null()).height
     if missing:
-        raise MissingTranslation(f"{missing} rows")
+        raise MissingTranslationError(f"{missing} rows")
     return joined.select(
         text_en=pl.when(pl.col("translation") == route.ORIGINAL).then("text").otherwise("text_en"),
         translation="translation",

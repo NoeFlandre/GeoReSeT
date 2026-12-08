@@ -1,8 +1,9 @@
 from pathlib import Path
+from typing import cast
 
 import polars as pl
 import pytest
-from huggingface_hub import CommitOperationAdd, CommitOperationDelete
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
 from georeset import reshard
 
@@ -100,7 +101,7 @@ def test_run_reshards_a_folder_of_the_pinned_revision_in_one_commit(tmp_path, mo
         return dest
 
     monkeypatch.setattr(reshard.hub, "snapshot", snapshot)
-    names = reshard.run("me/data", "embeddings", tmp_path, target_bytes=10**9, api=api)
+    names = reshard.run("me/data", "embeddings", tmp_path, target_bytes=10**9, api=cast("HfApi", api))
     assert names == ["train-00000-of-00001.parquet"]
     (commit,) = api.commits
     assert commit["repo_id"] == "me/data"
@@ -118,4 +119,4 @@ def test_run_refuses_an_empty_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(reshard.hub, "revision", lambda repo: "abc")
     monkeypatch.setattr(reshard.hub, "list_files", lambda repo, rev: frozenset())
     with pytest.raises(ValueError, match=r"^me/data has no Parquet file in nothing$"):
-        reshard.run("me/data", "nothing", tmp_path, target_bytes=1, api=FakeApi())
+        reshard.run("me/data", "nothing", tmp_path, target_bytes=1, api=cast("HfApi", FakeApi()))

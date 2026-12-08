@@ -1,10 +1,26 @@
 # Development
 
 ```bash
-make check    # ruff, vulture, pylint duplicates, ty, pytest with 100% branch coverage, CRAP < 6, docs
+make check    # every check below, on the package and on the Space, as CI runs it
 make mutate   # mutation testing with mutmut
 make docs     # this site
 ```
+
+What `make check` enforces, and where each rule is set (`pyproject.toml` unless named):
+
+| Check | Tool | Rule |
+| --- | --- | --- |
+| Format and lint | ruff | every rule (`select = ["ALL"]`); the few ignored ones are listed with their reason |
+| Hub downloads | ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `georeset/hub.py` |
+| Complexity | ruff `C901` | at most 5 per function, so CRAP stays under 6 even where tests cannot reach (GPU code) |
+| Types | ty | `--error-on-warning`, tests included, with no rule turned off |
+| Import boundaries | import-linter | layers from `cli` down to `hub`/`bucket`, no cycle between sibling modules, no GPU library outside the workers |
+| Dependencies | deptry | every import declared, every dependency used |
+| Dead code | vulture | on src, tests and tools; then on src and tools alone, which finds code only tests use |
+| Duplicate code | pylint | 4 similar lines or more |
+| Tests | pytest | 100% branch coverage; any warning fails |
+| CRAP | `tools/crap.py` | every function under 6 |
+| Docs | mkdocs | `--strict` |
 
 * **Tests** are written first and run on small synthetic tables shaped like the upstream files; no network.
 * **Mutation testing** (`make mutate`, mutmut in fork-server mode because polars' thread pool does not

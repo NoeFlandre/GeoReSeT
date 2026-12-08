@@ -64,6 +64,7 @@ def write_stream(
     total: int,
     out: Path,
     rows_per_shard: int,
+    *,
     row_group_size: int = ROW_GROUP_SIZE,
     geometry: str | None = None,
 ) -> list[Path]:

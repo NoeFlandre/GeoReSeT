@@ -1,7 +1,11 @@
 from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
-from georeset.translate import store
+from georeset import bucket as store
+
+if TYPE_CHECKING:
+    from huggingface_hub import HfApi
 
 
 class _Api:
@@ -24,7 +28,7 @@ class _Api:
 
 def test_bucket_calls_the_hub_with_its_id():
     api = _Api()
-    bucket = store.Bucket("me/b", api)
+    bucket = store.Bucket("me/b", cast("HfApi", api))
     bucket.create()
     assert bucket.files("work/") == ["work/a.parquet", "work/b.parquet"]
     bucket.put([(b"", "claims/x")])
@@ -47,7 +51,7 @@ def test_bucket_calls_the_hub_with_its_id():
 
 
 def test_default_bucket_is_private_and_named():
-    bucket = store.Bucket(api=_Api())
+    bucket = store.Bucket(api=cast("HfApi", _Api()))
     assert bucket.id == store.BUCKET == "NoeFlandre/georeset-translation"
 
 

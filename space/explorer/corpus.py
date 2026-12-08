@@ -18,6 +18,7 @@ from scipy import sparse
 
 CANDIDATES = 2_000  # vectors fetched per search, before merging and filtering
 MIN_CELL_SENTENCES = 5  # cells with fewer relevant sentences are left off the map: too sparse to read
+MIN_PLACES = 2  # a PCA of the places needs at least two
 NPROBE = 48  # inverted lists visited per search
 PLACE_MIN = 5  # texts with a vector a place needs for a colour in the PCA of a filter
 SOURCES = ("website", "osm_description", "wikipedia", "wikivoyage")
@@ -51,12 +52,15 @@ def pooled(rows: pl.DataFrame, reduced: np.ndarray) -> tuple[list[str], np.ndarr
 
 
 def pca_colours(means: np.ndarray) -> list[str]:
-    """Each row's first three principal components as a hex colour, each channel stretched between its 2nd and
-    98th percentile. An axis points to where its largest loading is positive, so that close filters get close
-    colours; an axis along which the rows do not differ stays at zero.
+    """Each row's first three principal components as a hex colour.
+
+    Each channel is stretched between its 2nd and 98th percentile. An axis points to where its largest loading
+    is positive, so that close filters get close colours; an axis along which the rows do not differ stays at
+    zero.
 
     The axes are the top eigenvectors of the rows' covariance: the same as an SVD of the rows, and much
-    quicker for hundreds of thousands of places."""
+    quicker for hundreds of thousands of places.
+    """
     centred = means - means.mean(axis=0)
     variance, vectors = np.linalg.eigh(centred.T.astype(np.float64) @ centred)
     variance, axes = variance[::-1][:3], vectors[:, ::-1][:, :3].T
@@ -100,12 +104,13 @@ class Corpus:
         """The PCA colour (``pca``) of each ``cell`` at ``resolution`` for the sentences the filters keep.
 
         With no filter it is the PCA of every relevant text; otherwise, of the mean vector of each place with
-        ``PLACE_MIN`` texts with a vector the filters keep. No colour without two such places."""
+        ``PLACE_MIN`` texts with a vector the filters keep. No colour without two such places.
+        """
         if not sources and not languages:
             return self.everything.filter(pl.col("resolution") == resolution).select("cell", "pca")
         rows = _filter(self.breakdown[resolution], sources, languages)
         enough = rows.filter((pl.col("embedded").sum().over("cell") >= PLACE_MIN) & (pl.col("embedded") > 0))
-        if enough["cell"].n_unique() < 2:
+        if enough["cell"].n_unique() < MIN_PLACES:
             return pl.DataFrame(schema={"cell": pl.String, "pca": pl.String})
         cells, means = pooled(enough, self.reduced)
         return pl.DataFrame({"cell": cells, "pca": pca_colours(means)})
@@ -113,14 +118,18 @@ class Corpus:
     def layers(
         self, sources: Sequence[str] = (), languages: Sequence[str] = (), resolution: int | None = None
     ) -> list[tuple]:
-        """The map's layers for the sentences the filters keep, one row per cell: ``(cell, relevant
-        sentences, PCA colour or None, most frequent language, source with the most sentences)``."""
+        """The map's layers for the sentences the filters keep, one row per cell.
+
+        Each row is ``(cell, relevant sentences, PCA colour or None, most frequent language, source with the
+        most sentences)``.
+        """
         return self._kept(sources, languages, resolution).rows()
 
     def _kept(self, sources: Sequence[str], languages: Sequence[str], resolution: int | None) -> pl.DataFrame:
         """``layers`` as a frame, computed once per filter and resolution, whatever the order of choices.
 
-        Every source is no filter, and so is no source."""
+        Every source is no filter, and so is no source.
+        """
         resolution = self.resolution if resolution is None else resolution
         sources = () if set(sources) == set(SOURCES) else tuple(sorted(sources))
         return self._layers(sources, tuple(sorted(languages)), resolution)
@@ -154,8 +163,10 @@ class Corpus:
         resolution: int | None = None,
         k: int = 40,
     ) -> pl.DataFrame:
-        """The ``k`` places at ``resolution`` the filters keep whose sentences read most like ``cell``'s
-        (``cell``, ``similarity``), closest first; none when ``cell`` has too few sampled sentences."""
+        """The ``k`` places at ``resolution`` the filters keep whose sentences read most like ``cell``'s.
+
+        Rows are (``cell``, ``similarity``), closest first; none when ``cell`` has too few sampled sentences.
+        """
         resolution = self.resolution if resolution is None else resolution
         same = self.places.filter(pl.col("resolution") == resolution)
         at = same.filter(pl.col("cell") == cell)["at"]
@@ -176,8 +187,11 @@ class Corpus:
         sources: Sequence[str] | None = None,
         languages: Sequence[str] | None = None,
     ) -> pl.DataFrame:
-        """Per cell among the ``k`` best matches of either query: each one's best score there (its weakest
-        kept match where it has none), and ``lean``, the first's minus the second's; first-leaning first."""
+        """Per cell among the ``k`` best matches of either query, how much it leans to the first.
+
+        Each query's best score there (its weakest kept match where it has none), and ``lean``, the first's
+        minus the second's; first-leaning first.
+        """
 
         def best(vector: np.ndarray, name: str) -> tuple[pl.DataFrame, float]:
             hits = self.search(vector, k, sources, languages)
@@ -209,8 +223,10 @@ class Corpus:
         languages: Sequence[str] = (),
         resolution: int | None = None,
     ) -> dict | None:
-        """A cell's relevant sentences the filters keep, in total (``relevant``) and per source; ``None``
-        when there are none."""
+        """A cell's relevant sentences the filters keep, in total (``relevant``) and per source.
+
+        ``None`` when there are none.
+        """
         resolution = self.resolution if resolution is None else resolution
         at = self.breakdown[resolution].filter(pl.col("cell") == cell)
         rows = _filter(at, sources, languages)
@@ -245,8 +261,10 @@ class Corpus:
         return _filter(hits, sources, languages).head(k)
 
     def per_cell(self, hits: pl.DataFrame, resolution: int | None = None) -> pl.DataFrame:
-        """``cell``, matches ``n`` and ``best`` score per cell of ``hits`` at ``resolution``, most matches
-        first."""
+        """``cell``, matches ``n`` and ``best`` score per cell of ``hits`` at ``resolution``.
+
+        Most matches first.
+        """
         column = self.column(resolution)
         cells = hits.group_by(column).agg(n=pl.len().cast(pl.Int64), best=pl.col("score").max())
         cells = cells.rename({column: "cell"})
@@ -259,8 +277,10 @@ class Corpus:
         languages: Sequence[str] = (),
         resolution: int | None = None,
     ) -> str | None:
-        """A random cell with a sampled sentence the filters keep, every such cell as likely; ``None`` when
-        there is none."""
+        """A random cell with a sampled sentence the filters keep, every such cell as likely.
+
+        ``None`` when there is none.
+        """
         column = self.column(resolution)
         cells = _filter(self.sentences, sources, languages)[column].unique().sort()
         if cells.len() == 0:

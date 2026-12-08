@@ -15,7 +15,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from georeset.translate.store import Bucket
+from georeset.bucket import Bucket
 
 CLAIM_S = 75 * 60  # longer than a one-hour job
 
@@ -63,7 +63,7 @@ def drain[T](
     return done
 
 
-def pending(bucket: Bucket, key: str, memory_gb: int, fp16_ok: bool = True) -> str:
+def pending(bucket: Bucket, key: str, memory_gb: int, *, fp16_ok: bool = True) -> str:
     """The dispatcher's work item (``g5k-dispatch``) of a job: the work shards left and the results done.
 
     Results only grow, so they measure progress; planning may still add work shards. ``fp16_ok`` False keeps

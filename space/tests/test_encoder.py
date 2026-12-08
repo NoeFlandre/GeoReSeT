@@ -19,5 +19,7 @@ def test_without_a_gpu_the_cpu_encoder_is_loaded_once_and_the_visitor_warned():
         return lambda q: np.zeros(2)
 
     encode = with_fallback(gpu, load, warnings.append)
-    assert encode("a").tolist() == [0, 0] and encode("b").tolist() == [0, 0]
-    assert loads == [1] and warnings == [SLOWER, SLOWER]
+    assert encode("a").tolist() == [0, 0]
+    assert encode("b").tolist() == [0, 0]
+    assert loads == [1]
+    assert warnings == [SLOWER, SLOWER]

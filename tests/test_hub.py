@@ -1,6 +1,8 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from georeset import hub
@@ -273,10 +275,13 @@ def test_propose_drops_the_given_folders_and_files_before_uploading(tmp_path, mo
     out = _out(tmp_path)
     (out / "notes.txt").write_text("x")
     hub.propose(out, "me/d", "Add translations", drop=("polygons", "notes.txt", "missing"))
-    assert not (out / "polygons").exists() and not (out / "notes.txt").exists()
-    assert (out / "assets").is_dir() and (out / "README.md").is_file()
+    assert not (out / "polygons").exists()
+    assert not (out / "notes.txt").exists()
+    assert (out / "assets").is_dir()
+    assert (out / "README.md").is_file()
     uploaded = [kwargs["path_in_repo"] for name, _, kwargs in api.calls if name == "upload_folder"]
-    assert "polygons" not in uploaded and "assets" in uploaded
+    assert "polygons" not in uploaded
+    assert "assets" in uploaded
 
 
 def test_labels_upload_keeps_the_rounds_already_on_the_hub(tmp_path, monkeypatch):
@@ -287,3 +292,92 @@ def test_labels_upload_keeps_the_rounds_already_on_the_hub(tmp_path, monkeypatch
     hub.publish(out, "me/d")
     uploads = [c for c in api.calls if c[0] == "upload_folder" and c[2]["path_in_repo"] == "labels"]
     assert uploads[0][2]["delete_patterns"] is None
+
+
+def test_retry_asks_again_until_the_last_try(monkeypatch):
+    monkeypatch.setattr(hub.time, "sleep", lambda seconds: None)
+    answers = iter([RuntimeError("429"), "ok"])
+
+    def load():
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    assert hub.retry(load, tries=3) == "ok"
+
+    def boom():
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        hub.retry(boom, tries=2)
+
+
+def test_retry_with_one_try_just_loads_once():
+    calls = []
+    assert hub.retry(lambda: calls.append(1) or "ok", tries=1) == "ok"
+    assert calls == [1]
+
+
+def test_pacer_spaces_the_calls_of_one_process():
+    now, slept = [0.0], []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    pacer = hub.Pacer(2.5, clock=lambda: now[0], sleep=sleep)
+    for _ in range(3):
+        pacer.wait()
+    assert slept == [0.4, 0.4]
+    assert hub.DOWNLOADS_PER_SECOND * 2 <= 5
+
+
+class ListingApi:
+    def __init__(self, files):
+        self.files = files
+
+    def list_repo_files(self, repo, repo_type, revision):
+        assert (repo, repo_type, revision) == ("me/d", "dataset", "refs/pr/7")
+        return self.files
+
+
+def test_hub_remote_lists_once_and_downloads_each_file_once(monkeypatch, tmp_path):
+    api = ListingApi(["embeddings/train-0.parquet", "embeddings/notes.txt", "other/x.parquet"])
+    monkeypatch.setattr(hub, "HfApi", lambda: api)
+    local = tmp_path / "train-0.parquet"
+    pq.write_table(pa.table({"k": ["a", "b"], "v": [1, 2]}), local)
+    downloads = []
+
+    def download(repo, path, repo_type, revision, cache_dir):
+        downloads.append((repo, path, repo_type, revision, cache_dir))
+        return str(local)
+
+    monkeypatch.setattr(hub, "hf_hub_download", download)
+    remote = hub.HubRemote("me/d", "refs/pr/7", cache=tmp_path / "cache")
+    assert remote.files("embeddings") == ["embeddings/train-0.parquet"]
+    api.files = []
+    assert remote.files("embeddings") == ["embeddings/train-0.parquet"]
+    assert remote.read("embeddings/train-0.parquet", ["k"]).to_pydict() == {"k": ["a", "b"]}
+    assert remote.read("embeddings/train-0.parquet", ["v"]).to_pydict() == {"v": [1, 2]}
+    assert downloads == [
+        ("me/d", "embeddings/train-0.parquet", "dataset", "refs/pr/7", str(tmp_path / "cache"))
+    ]
+
+
+def test_commit_to_pr_retries_one_commit_on_the_pull_request(monkeypatch):
+    monkeypatch.setattr(hub.time, "sleep", lambda seconds: None)
+    seen = []
+
+    class Api:
+        fail = 2
+
+        def create_commit(self, repo, operations, repo_type, revision, commit_message):
+            if self.fail:
+                self.fail -= 1
+                raise RuntimeError("429 too many commits")
+            seen.append((repo, operations, repo_type, revision, commit_message))
+
+    monkeypatch.setattr(hub, "HfApi", Api)
+    hub.commit_to_pr("me/d", 7, ["op"], "message")
+    assert seen == [("me/d", ["op"], "dataset", "refs/pr/7", "message")]

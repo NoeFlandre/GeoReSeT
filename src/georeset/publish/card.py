@@ -45,13 +45,16 @@ def pct(x: float) -> str:
     return f"{x:.1%}"
 
 
+HECTARE, KM2 = 10_000, 1_000_000  # in m²
+
+
 def area(m2: float) -> str:
     """Readable area: m² below a hectare, hectares below a km², then km²."""
-    if m2 < 10_000:
+    if m2 < HECTARE:
         return f"{m2:,.0f} m²"
-    if m2 < 1_000_000:
-        return f"{m2 / 10_000:,.1f} ha"
-    return f"{m2 / 1_000_000:,.1f} km²"
+    if m2 < KM2:
+        return f"{m2 / HECTARE:,.1f} ha"
+    return f"{m2 / KM2:,.1f} km²"
 
 
 Column = tuple[str, Callable]
@@ -292,7 +295,7 @@ def key_text(key: str) -> str:
     return f"with their `{key}`; join on `{key}` for the rest"
 
 
-def _theme_values(ctx: Context, themes: Themes, step: int) -> dict[str, str]:
+def _theme_values(themes: Themes, step: int) -> dict[str, str]:
     corpus = themes.corpus
     folder = vectors_path(corpus.folder)
     return {
@@ -323,7 +326,7 @@ def _rendered_themes(ctx: Context) -> list[tuple[Themes, dict[str, str], bool]]:
     for themes in ctx.themes:
         new = themes.corpus.folder not in folders
         step = folders.setdefault(themes.corpus.folder, first + len(folders))
-        values = _theme_values(ctx, themes, step)
+        values = _theme_values(themes, step)
         rendered.append((themes, _fill(THEMES_TEMPLATE, values), new))
     return rendered
 

@@ -24,15 +24,18 @@ def test_a_search_lights_up_the_matching_cells_and_lists_the_matches(explorer):
     world, panel, scores = explorer.search(" rhone ", [], [], k=2)
     state = json.loads(world)
     assert [m[0] for m in state["matches"]] == [cell(LYON), cell(PARIS)]
-    assert state["selected"] is None and state["focus"] is None
-    assert "“rhone”" in panel and "2 closest sentences in 2 places" in panel
+    assert state["selected"] is None
+    assert state["focus"] is None
+    assert "“rhone”" in panel
+    assert "2 closest sentences in 2 places" in panel
     assert panel.index("Le Rhône") < panel.index("Des vignes")
     assert len(scores) == 2
 
 
 def test_an_empty_search_clears_the_matches(explorer):
     world, panel, scores = explorer.search("  ", [], [])
-    assert json.loads(world)["matches"] == [] and scores == {}
+    assert json.loads(world)["matches"] == []
+    assert scores == {}
     assert "Type what a place looks like" in panel
 
 
@@ -40,11 +43,14 @@ def test_picking_a_cell_lists_its_sentences_with_the_last_matches_first(explorer
     _, _, scores = explorer.search("rhone", [], [], k=2)
     world, panel = explorer.pick(cell(PARIS), scores, [], [])
     state = json.loads(world)
-    assert state["selected"] == cell(PARIS) and state["focus"] is None and len(state["matches"]) == 2
+    assert state["selected"] == cell(PARIS)
+    assert state["focus"] is None
+    assert len(state["matches"]) == 2
     assert "120 relevant sentences in this cell" in panel
     assert panel.index("Des vignes") < panel.index("Wheat fields")  # the match first
     _, website = explorer.pick(cell(PARIS), {}, ["website"], [])
-    assert "Des vignes" in website and "Wheat" not in website
+    assert "Des vignes" in website
+    assert "Wheat" not in website
 
 
 def test_picking_an_empty_cell_says_so(explorer):
@@ -57,7 +63,8 @@ def test_surprise_flies_to_a_place_and_forgets_the_search(explorer):
     world, panel, scores, chosen = explorer.surprise([], [])
     state = json.loads(world)
     assert state["focus"] == state["selected"] == chosen in {cell(PARIS), cell(LYON)}
-    assert "in this cell" in panel and scores == {}
+    assert "in this cell" in panel
+    assert scores == {}
 
 
 def test_the_page_wires_the_map_search_and_panel(explorer):
@@ -68,7 +75,8 @@ def test_the_page_wires_the_map_search_and_panel(explorer):
     pick = next(d for d in demo.fns.values() if d.name == "pick")
     event = gr.EventData(world, {"cell": cell(LYON)})
     _, panel, chosen = pick.fn({}, [], [], None, event)
-    assert "Le Rhône" in panel and chosen == cell(LYON)
+    assert "Le Rhône" in panel
+    assert chosen == cell(LYON)
     chip = next(d for d in demo.fns.values() if d.name == "<lambda>")
     assert chip.fn() in ui.EXAMPLES
 
@@ -78,40 +86,50 @@ def test_launch_serves_the_page_dark_with_its_theme_and_style(explorer, monkeypa
     seen = {}
     monkeypatch.setattr(demo, "launch", lambda **options: seen.update(options))
     ui.launch(demo)
-    assert seen["theme"] is ui.THEME and "gx-card" in seen["css"] and "dark" in seen["js"]
+    assert seen["theme"] is ui.THEME
+    assert "gx-card" in seen["css"]
+    assert "dark" in seen["js"]
     assert "**160 sentences that describe the land**, in 2 languages" in ui._about(explorer.corpus)
 
 
 def test_a_filter_change_redoes_the_search_else_the_selected_cell_else_nothing(explorer):
     world, panel, _ = explorer.refresh("rhone", "", cell(PARIS), ["website"], [], k=10)
-    assert "Le Rhône" in panel and "Wheat" not in panel and json.loads(world)["matches"]
+    assert "Le Rhône" in panel
+    assert "Wheat" not in panel
+    assert json.loads(world)["matches"]
     world, panel, scores = explorer.refresh(" ", "", cell(PARIS), [], ["eng_Latn"])
-    assert "Wheat fields" in panel and "Des vignes" not in panel and scores == {}
+    assert "Wheat fields" in panel
+    assert "Des vignes" not in panel
+    assert scores == {}
     assert json.loads(world)["selected"] == cell(PARIS)
     world, panel, scores = explorer.refresh("", "", None, [], [])
-    assert (
-        json.loads(world)["cells"]
-        and isinstance(panel, type(gr.skip()))
-        and isinstance(scores, type(gr.skip()))
-    )
+    assert json.loads(world)["cells"]
+    assert isinstance(panel, type(gr.skip()))
+    assert isinstance(scores, type(gr.skip()))
 
 
 def test_two_queries_compare_and_one_searches(explorer):
     world, panel, scores = explorer.run("lyon", "vines", [], [], k=2)
     lean = json.loads(world)["compare"]
-    assert [c for c, _ in lean] == [cell(LYON), cell(PARIS)] and lean[0][1] > 0 > lean[1][1]
-    assert "gx-columns" in panel and "“lyon”</span> vs" in panel and scores == {}
+    assert [c for c, _ in lean] == [cell(LYON), cell(PARIS)]
+    assert lean[0][1] > 0 > lean[1][1]
+    assert "gx-columns" in panel
+    assert "“lyon”</span> vs" in panel
+    assert scores == {}
     assert panel.index("Le Rhône") < panel.index("Des vignes")  # each query's own column first
     _, alone, _ = explorer.run("", "vines", [], [])
-    assert "“vines”" in alone and "gx-columns" not in alone
+    assert "“vines”" in alone
+    assert "gx-columns" not in alone
     assert explorer.refresh("", "vines", None, [], [])[1] == alone
 
 
 def test_similar_places_glow_and_show_one_sentence_each(explorer):
     world, panel = explorer.similar(cell(PARIS), [], [])
     state = json.loads(world)
-    assert state["selected"] == cell(PARIS) and [c for c, _ in state["similar"]] == [cell(LYON)]
-    assert "1 place that read alike" in panel and "Le Rhône" in panel
+    assert state["selected"] == cell(PARIS)
+    assert [c for c, _ in state["similar"]] == [cell(LYON)]
+    assert "1 place that read alike" in panel
+    assert "Le Rhône" in panel
     assert "too few" in explorer.similar("8a2a1072b59ffff", [], [])[1]
 
 
@@ -128,8 +146,11 @@ def test_clear_puts_the_plain_map_back_and_forgets_the_search_and_selection(expl
     explorer.search("rhone", [], [], k=2)
     world, panel, scores, selected, query, other = explorer.clear([], [])
     assert json.loads(world) == json.loads(ui.map_value(explorer.corpus))
-    assert json.loads(world)["matches"] == [] and json.loads(world)["selected"] is None
-    assert panel == ui.HINT and scores == {} and selected is None
+    assert json.loads(world)["matches"] == []
+    assert json.loads(world)["selected"] is None
+    assert panel == ui.HINT
+    assert scores == {}
+    assert selected is None
     assert (query, other) == ("", "")
 
 
@@ -172,7 +193,8 @@ def test_the_pca_is_named_for_its_sources_and_languages(sources, languages, labe
 def test_changing_a_filter_redraws_the_map_even_without_a_search(explorer):
     world, panel, scores = explorer.refresh("", "", None, ["wikipedia"], [])
     assert [c[0] for c in json.loads(world)["cells"]] == [cell(PARIS)]
-    assert panel is not None and scores is not None
+    assert panel is not None
+    assert scores is not None
 
 
 def test_surprise_respects_the_language_filter(explorer):
@@ -183,9 +205,11 @@ def test_surprise_respects_the_language_filter(explorer):
 
 def test_the_header_counts_only_what_the_filters_keep(explorer):
     _, panel = explorer.pick(cell(PARIS), {}, ["wikipedia"], [])
-    assert "40 relevant sentences in this cell" in panel and "Wikipedia 40" in panel
+    assert "40 relevant sentences in this cell" in panel
+    assert "Wikipedia 40" in panel
     world, panel = explorer.pick(cell(LYON), {}, ["wikipedia"], [])
-    assert "No sentence here matches these filters" in panel and json.loads(world)["selected"] == cell(LYON)
+    assert "No sentence here matches these filters" in panel
+    assert json.loads(world)["selected"] == cell(LYON)
 
 
 def test_similar_places_are_only_those_the_filters_keep(explorer):
@@ -195,24 +219,29 @@ def test_similar_places_are_only_those_the_filters_keep(explorer):
 
 def test_surprise_with_no_place_in_the_filters_says_so(explorer):
     world, panel, scores, chosen = explorer.surprise([], ["rus_Cyrl"])
-    assert "nothing to surprise you with" in panel and chosen is None and scores == {}
+    assert "nothing to surprise you with" in panel
+    assert chosen is None
+    assert scores == {}
     assert json.loads(world)["selected"] is None
 
 
 def test_the_map_names_its_resolution_and_counts_at_it(explorer):
     state = json.loads(ui.map_value(explorer.corpus, resolution=COARSE))
-    assert state["resolution"] == COARSE and sum(c[1] for c in state["cells"]) == 160
+    assert state["resolution"] == COARSE
+    assert sum(c[1] for c in state["cells"]) == 160
     assert json.loads(ui.map_value(explorer.corpus))["resolution"] == 4
 
 
 def test_a_coarse_cell_lists_the_sentences_inside_it(explorer):
     world, panel = explorer.pick(cell_at(PARIS, COARSE), {}, [], [], resolution=COARSE)
-    assert "Des vignes en terrasses" in panel and json.loads(world)["resolution"] == COARSE
+    assert "Des vignes en terrasses" in panel
+    assert json.loads(world)["resolution"] == COARSE
 
 
 def test_places_like_this_work_at_any_detail(explorer):
     world, panel = explorer.similar(cell_at(PARIS, COARSE), [], [], COARSE)
-    assert json.loads(world)["resolution"] == COARSE and "read alike" in panel
+    assert json.loads(world)["resolution"] == COARSE
+    assert "read alike" in panel
 
 
 def test_the_zoom_sets_the_detail_when_it_is_automatic(explorer):
@@ -220,7 +249,9 @@ def test_the_zoom_sets_the_detail_when_it_is_automatic(explorer):
     world = next(b for b in demo.blocks.values() if getattr(b, "elem_id", None) == "gx-world")
     zoom = next(d for d in demo.fns.values() if d.name == "zoom")
     state, resolution, selected = zoom.fn([], [], {}, True, gr.EventData(world, {"resolution": COARSE}))
-    assert json.loads(state)["resolution"] == COARSE and resolution == COARSE and selected is None
+    assert json.loads(state)["resolution"] == COARSE
+    assert resolution == COARSE
+    assert selected is None
     kept = zoom.fn([], [], {}, False, gr.EventData(world, {"resolution": COARSE}))
     assert all(isinstance(out, type(gr.skip())) for out in kept)
 
@@ -228,7 +259,8 @@ def test_the_zoom_sets_the_detail_when_it_is_automatic(explorer):
 def test_the_detail_choice_pins_a_size_and_redraws_at_once_or_leaves_it_to_the_zoom(explorer):
     pinned = explorer.detail(str(COARSE), "", "", None, [], [])
     resolution, auto, world, *_ = pinned
-    assert (resolution, auto) == (COARSE, False) and json.loads(world)["resolution"] == COARSE
+    assert (resolution, auto) == (COARSE, False)
+    assert json.loads(world)["resolution"] == COARSE
     resolution, auto, *redraw = explorer.detail(ui.AUTO, "", "", None, [], [])
     assert auto is True
     assert all(isinstance(out, type(gr.skip())) for out in (resolution, *redraw))

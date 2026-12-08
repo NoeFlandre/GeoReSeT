@@ -1,13 +1,9 @@
-import json
-from types import SimpleNamespace
-
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 from typer.testing import CliRunner
 
-from georeset import cli, translation_drop
-from georeset.embed_queue import Queue
+from georeset import cli, hub, translation_drop
 from georeset.label.text import sha256_text
 
 
@@ -31,36 +27,9 @@ def test_a_key_goes_only_when_every_row_of_its_text_is_flagged():
     assert translation_drop.dropped([]).to_list() == []
 
 
-def _queue(tmp_path):
-    queue = Queue(tmp_path / "queue")
-    queue.ensure()
-    for name, keys in (
-        ("embeddings_en__en-00000", ["k1", "k2"]),
-        ("embeddings_en__en-00001", ["k3"]),
-        ("embeddings__orig-00000", ["k1"]),
-    ):
-        pl.DataFrame({"folder": "x", "part": "p", "key": keys, "text": keys}).write_parquet(
-            queue.items / f"{name}.parquet"
-        )
-    pl.DataFrame({"track": ["en", "en", "en", "orig"], "key": ["k1", "k2", "k3", "k1"]}).write_parquet(
-        queue.root / "targets.parquet"
-    )
-    return queue
-
-
-def test_prune_takes_the_keys_out_of_the_english_items_and_targets(tmp_path):
-    queue = _queue(tmp_path)
-    assert translation_drop.prune(queue, pl.Series(["k1", "k3"])) == 2
-    assert sorted(p.name for p in queue.items.iterdir()) == [
-        "embeddings__orig-00000.parquet",
-        "embeddings_en__en-00000.parquet",
-    ]
-    assert pl.read_parquet(queue.items / "embeddings_en__en-00000.parquet")["key"].to_list() == ["k2"]
-    assert pl.read_parquet(queue.root / "targets.parquet").rows() == [("en", "k2"), ("orig", "k1")]
-    assert translation_drop.prune(queue, pl.Series(["zz"])) == 0
-
-
 class Remote:
+    ref = "refs/pr/4"
+
     def __init__(self, files):
         self.data = files
 
@@ -93,7 +62,7 @@ def _vectors(keys):
     )
 
 
-def test_rewrite_uploads_only_the_files_holding_dropped_keys(tmp_path):
+def test_rewrite_uploads_only_the_files_holding_dropped_keys(tmp_path, monkeypatch):
     remote = Remote(
         {
             "embeddings_en/train-0.parquet": _vectors(["k1", "k2"]),
@@ -103,7 +72,8 @@ def test_rewrite_uploads_only_the_files_holding_dropped_keys(tmp_path):
         }
     )
     api = Api()
-    assert translation_drop.rewrite(api, 4, remote, pl.Series(["k1", "k4", "k6"]), tmp_path, limit=2) == 3
+    monkeypatch.setattr(hub, "HfApi", lambda: api)
+    assert translation_drop.rewrite(4, remote, pl.Series(["k1", "k4", "k6"]), tmp_path, limit=2) == 3
     assert api.commits == [
         ("refs/pr/4", [("embeddings_en/train-0.parquet", ["k2"]), ("embeddings_en/train-2.parquet", [])]),
         ("refs/pr/4", [("embeddings_en/train-3.parquet", ["k5"])]),
@@ -112,28 +82,26 @@ def test_rewrite_uploads_only_the_files_holding_dropped_keys(tmp_path):
 
 
 def test_commands_call_their_steps(tmp_path, monkeypatch):
-    queue = Queue(tmp_path / "queue")
-    queue.ensure()
-    (queue.root / "plan.json").write_text(json.dumps({"pr": 8}))
-    pl.DataFrame({"text_en_sha256": ["k"]}).write_parquet(queue.root / "dropped.parquet")
-    monkeypatch.setattr(cli.embed_missing, "HubRemote", lambda ref: ref)
-    monkeypatch.setattr(
-        translation_drop, "keys", lambda q, remote: 3 if remote == cli.embed_missing.BASE else -1
-    )
-    monkeypatch.setattr(translation_drop, "prune", lambda q, keys: keys.len() + 6)
-    runner = CliRunner()
-    result = runner.invoke(cli.app, ["translation-drop-keys", "--queue", str(queue.root)])
-    assert result.output == "3 keys to drop; 7 texts pruned\n"
-    monkeypatch.setattr(cli.embed_missing, "pr_remote", lambda q: SimpleNamespace(ref="refs/pr/8"))
-    monkeypatch.setattr(cli, "HfApi", lambda: "api")
+    keys = tmp_path / "dropped.parquet"
+    pl.DataFrame({"text_en_sha256": ["k"]}).write_parquet(keys)
     seen = []
+    monkeypatch.setattr(
+        translation_drop, "keys", lambda remote, out: seen.append((remote.repo, remote.ref, out)) or 3
+    )
+    runner = CliRunner()
+    result = runner.invoke(cli.app, ["translation-drop-keys", "--revision", "v2.5", "--out", str(keys)])
+    assert result.output == "3 keys to drop\n"
     monkeypatch.setattr(
         translation_drop,
         "rewrite",
-        lambda api, pr, remote, keys, scratch: seen.append((api, pr, keys.to_list(), scratch)) or 2,
+        lambda pr, remote, keys, scratch: seen.append((pr, remote.ref, keys.to_list(), scratch)) or 2,
     )
     result = runner.invoke(
-        cli.app, ["translation-drop-rewrite", "--queue", str(queue.root), "--scratch", str(tmp_path / "s")]
+        cli.app,
+        ["translation-drop-rewrite", "--pr", "8", "--keys", str(keys), "--scratch", str(tmp_path / "s")],
     )
     assert result.output == "2 files rewritten\n"
-    assert seen == [("api", 8, ["k"], tmp_path / "s")]
+    assert seen == [
+        (cli.REPO, "v2.5", keys),
+        (8, "refs/pr/8", ["k"], tmp_path / "s"),
+    ]

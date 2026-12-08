@@ -241,5 +241,5 @@ def render(work: Path, assets: Path, corpus: card.Corpus = LANDUSE) -> card.Them
         label = f"PC{i + 1} ({card.pct(axes.explained[i])} of variance) ({grey})"
         values = scores[:, i]
         path = assets / f"map_pc{i + 1}{corpus.suffix}.png"
-        figures.diverging_map(index, values, stats.symmetric_limit(values), label, path, land)
+        figures.diverging_map(index, values, stats.symmetric_limit(values), label, path, land=land)
     return axes

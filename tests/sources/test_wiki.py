@@ -24,7 +24,7 @@ def _wiki_project(write, project, rows):
             "failure_reason": [None] * len(rows),
             "language": [r[5] for r in rows],
         },
-        schema={k: pl.String for k in ["sentence_id", "decision", "failure_reason", "language"]},
+        schema=dict.fromkeys(["sentence_id", "decision", "failure_reason", "language"], pl.String),
     )
     return {f"{project}_sentences": sentences, f"{project}_labels": labels}
 
@@ -92,7 +92,6 @@ def test_wiki_files_lists_both_projects():
 
 
 def test_bracket_only_rows_are_dropped_but_bracketed_prose_is_kept():
-    import polars as pl
 
     texts = [
         "[ edit | edit source ]",

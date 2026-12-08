@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from georeset import hub
 from georeset.translate.worker import MAX_INPUT_TOKENS, Output
 
 NLLB_REPO = "facebook/nllb-200-3.3B"
@@ -69,9 +70,8 @@ class GlotLid:
     def __init__(self, model: Any = None) -> None:
         if model is None:  # pragma: no cover (downloads the model)
             import fasttext  # ty: ignore[unresolved-import]
-            from huggingface_hub import hf_hub_download
 
-            model = fasttext.load_model(hf_hub_download(repo_id=GLOTLID_REPO, filename=GLOTLID_FILE))
+            model = fasttext.load_model(str(hub.download(GLOTLID_REPO, GLOTLID_FILE, repo_type="model")))
         self.model = model
 
     def predict(self, texts: Sequence[str]) -> tuple[list[str], list[float]]:

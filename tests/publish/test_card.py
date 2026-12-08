@@ -259,7 +259,8 @@ def test_english_pca_shares_the_sentences_vectors():
 def test_card_without_themes_has_no_embeddings():
     assert card.theme_parts(_context()) == dict.fromkeys(card.THEME_PARTS, "")
     text = card.render(_context())
-    assert "embeddings" not in text and "map_pca" not in text
+    assert "embeddings" not in text
+    assert "map_pca" not in text
 
 
 def test_themes_template_has_every_part():
@@ -428,7 +429,8 @@ def test_pca_section_has_both_maps_and_a_method():
         "![Colour map of the relevant sentences: red, green, blue = axes 1, 2, 3](assets/map_pca.png)" in text
     )
     assert "(assets/map_pc3_english_pool.png)" in text
-    assert "Principal component analysis (PCA)" in text and "Each sentence is turned into" in text
+    assert "Principal component analysis (PCA)" in text
+    assert "Each sentence is turned into" in text
     assert "| 2 (green) | 20.0% |" in text
 
 

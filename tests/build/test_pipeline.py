@@ -1,8 +1,14 @@
-import polars as pl
-import pytest
-from conftest import build_all
+import json
 
-from georeset.build.pipeline import build_meta, build_rows, region_chunks
+import polars as pl
+import pyarrow.parquet as pq
+import pytest
+from conftest import _polygons, _sentences, build_all
+
+from georeset.build import pipeline
+from georeset.build.pipeline import Layout, build_meta, build_rows, region_chunks
+from georeset.build.stage import write_staged
+from georeset.sources.base import Staged
 
 
 def test_end_to_end(layout):
@@ -58,7 +64,6 @@ def test_region_chunks_groups_consecutive_regions_within_budget():
 
 
 def test_large_partition_is_sorted_across_chunks(layout, monkeypatch):
-    from georeset.build import pipeline
 
     monkeypatch.setattr(pipeline, "SORT_CHUNK_ROWS", 1)
     monkeypatch.setattr(pipeline, "ROWS_PER_SHARD", 1)
@@ -74,7 +79,6 @@ def test_large_partition_is_sorted_across_chunks(layout, monkeypatch):
 
 @pytest.mark.parametrize("chunk_rows", [1, 100])
 def test_shards_are_sorted_by_region_then_document_then_position(layout, monkeypatch, chunk_rows):
-    from georeset.build import pipeline
 
     monkeypatch.setattr(pipeline, "SORT_CHUNK_ROWS", chunk_rows)
     rows = layout.work / "rows" / "data" / "s" / "l"
@@ -97,11 +101,6 @@ def test_shards_are_sorted_by_region_then_document_then_position(layout, monkeyp
 
 
 def test_rows_leave_a_done_marker_and_polygons_are_geoparquet_sorted(layout, monkeypatch):
-    import json
-
-    import pyarrow.parquet as pq
-
-    from georeset.build import pipeline
 
     monkeypatch.setattr(pipeline, "POLYGONS_PER_SHARD", 2)
     monkeypatch.setattr(pipeline, "POLYGON_ROW_GROUP", 1)
@@ -124,11 +123,6 @@ def test_rows_leave_a_done_marker_and_polygons_are_geoparquet_sorted(layout, mon
 
 
 def test_meta_prefers_the_smaller_extract_even_when_it_sorts_last(tmp_path):
-    from conftest import _polygons, _sentences
-
-    from georeset.build.pipeline import Layout
-    from georeset.build.stage import write_staged
-    from georeset.sources.base import Staged
 
     layout = Layout(tmp_path / "work", tmp_path / "out")
     for stem, ids in [("andorra-latest", ["way/1", "way/2", "way/3"]), ("zimbabwe-latest", ["way/1"])]:

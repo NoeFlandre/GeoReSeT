@@ -174,14 +174,14 @@ def test_to_rows_drops_sentences_without_meta():
 
 
 @pytest.mark.parametrize(
-    ("source", "license"),
+    ("source", "expected"),
     [
         ("osm_description", "ODbL-1.0"),
         ("wikivoyage", "CC-BY-SA-4.0"),
         ("website", "other"),
     ],
 )
-def test_licenses(source, license):
+def test_licenses(source, expected):
     sentences = _sentences().with_columns(source=pl.lit(source))
     clean, _ = to_rows(sentences, _meta())
-    assert set(clean["license"]) == {license}
+    assert set(clean["license"]) == {expected}

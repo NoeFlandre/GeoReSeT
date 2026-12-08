@@ -27,7 +27,7 @@ def test_pca_maps_write_png(tmp_path):
     rgb = figures.rgb_map(
         cells, np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.5]]), tmp_path / "rgb.png", land, "x"
     )
-    pc = figures.diverging_map(cells, np.array([-1.0, 2.0]), 1.5, "PC1", tmp_path / "pc.png", land)
+    pc = figures.diverging_map(cells, np.array([-1.0, 2.0]), 1.5, "PC1", tmp_path / "pc.png", land=land)
     assert rgb.read_bytes()[:4] == pc.read_bytes()[:4] == b"\x89PNG"
 
 
@@ -40,4 +40,5 @@ def test_language_bars_writes_png(tmp_path):
 def test_long_captions_are_wrapped_to_the_map_width():
     text = figures._wrapped("word " * 60 + "\nshort")
     lines = text.split("\n")
-    assert max(len(line) for line in lines) <= figures.CAPTION_WIDTH and lines[-1] == "short"
+    assert max(len(line) for line in lines) <= figures.CAPTION_WIDTH
+    assert lines[-1] == "short"

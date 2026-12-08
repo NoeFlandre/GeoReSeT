@@ -1,4 +1,4 @@
-.PHONY: sync format check lint dead-code duplicates type test crap mutate docs run hero
+.PHONY: sync format check lint dead-code duplicates imports deps type test crap mutate docs run hero space
 
 sync:
 	uv sync
@@ -7,20 +7,27 @@ format:
 	uv run ruff format .
 	uv run ruff check --fix .
 
-check: lint type test crap docs  ## Everything CI runs
+check: lint type test crap space docs  ## Everything CI runs
 
-lint: dead-code duplicates
+lint: dead-code duplicates imports deps
 	uv run ruff format --check .
 	uv run ruff check .
 
-dead-code:
+imports:  ## Import boundaries: layers, no cycles (the contracts in pyproject.toml)
+	uv run lint-imports
+
+deps:  ## Every import declared, every dependency used
+	uv run deptry src
+
+dead-code:  ## Unused code, then code only the tests use
 	uv run vulture
+	uv run vulture src tools
 
 duplicates:
 	uv run pylint --disable=all --enable=duplicate-code src tests tools
 
 type:
-	uv run ty check src tools tests
+	uv run ty check --error-on-warning src tools tests
 
 test:
 	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json --cov-fail-under=100
@@ -31,6 +38,10 @@ crap: test
 mutate:
 	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES uv run mutmut run --max-children 4  # macOS: forked children may touch Objective-C
 	uv run mutmut results
+
+# The Space in space/ has its own environment (space/.venv: Python 3.12, Gradio) and the same checks.
+space:
+	env -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON $(MAKE) -C space check
 
 docs:
 	uv run mkdocs build --strict

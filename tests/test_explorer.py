@@ -7,12 +7,13 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from huggingface_hub.errors import EntryNotFoundError
+from typer.testing import CliRunner
 
-from georeset import explorer
-from georeset.embed_queue import KEY_COLUMN
+from georeset import cli, explorer, hub
 from georeset.embedding import vector_column
 from georeset.label import attach
-from georeset.label.text import sha256_text
+from georeset.label.text import KEY_COLUMN, sha256_text
 
 PARIS = (48.85, 2.35)
 LYON = (45.76, 4.84)
@@ -170,14 +171,12 @@ def test_build_writes_the_space_data_and_its_manifest(release, tmp_path):
     assert np.load(out / "breakdown.npy").shape == (breakdown.height, explorer.REDUCED_DIMS)
     own = breakdown.filter(pl.col("resolution") == explorer.RESOLUTION)
     # Every relevant text with a vector, once per place, source and language: a5 repeats a1, c3 has none.
-    assert own["embedded"].sum() == 7 and own["relevant"].sum() == 9
+    assert own["embedded"].sum() == 7
+    assert own["relevant"].sum() == 9
     assert not (out / "scoped_places.parquet").exists()
 
 
 def test_the_command_builds_from_the_tagged_release(release, tmp_path, monkeypatch):
-    from typer.testing import CliRunner
-
-    from georeset import cli, hub
 
     fetched = []
     monkeypatch.setattr(hub, "revision_of", lambda repo, ref: f"{repo}@{ref}")
@@ -192,9 +191,6 @@ def test_the_command_builds_from_the_tagged_release(release, tmp_path, monkeypat
 
 
 def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, monkeypatch):
-    from typer.testing import CliRunner
-
-    from georeset import cli
 
     calls = []
 
@@ -242,7 +238,6 @@ def test_principal_axes_keep_the_sample_s_text_vectors_on_its_main_axes(release)
 
 
 def test_publish_app_still_uploads_when_the_space_never_had_data(tmp_path, monkeypatch):
-    from huggingface_hub.errors import EntryNotFoundError
 
     calls = []
 
@@ -284,7 +279,7 @@ def _texts(rows: list[tuple]) -> pl.DataFrame:
     )
 
 
-def _paris(key: str, source: str = "website", language: str = "fra_Latn", first: bool = True) -> tuple:
+def _paris(key: str, source: str = "website", language: str = "fra_Latn", *, first: bool = True) -> tuple:
     return (key, *PARIS, source, language, first)
 
 
@@ -321,7 +316,8 @@ def test_place_means_average_every_text_of_each_place_across_shards(tmp_path):
     paris = vectors[cells.index(_cell(PARIS))]
     assert np.allclose(paris, e[:5].mean(axis=0), atol=1e-3)  # five texts, averaged over both shards
     colours, alike = explorer.full_places(means.places)[explorer.RESOLUTION]
-    assert sorted(colours["cell"]) == sorted(cells) and alike.shape[0] == 2  # two places: one axis
+    assert sorted(colours["cell"]) == sorted(cells)
+    assert alike.shape[0] == 2
 
 
 def test_place_means_also_average_each_place_source_and_language_on_the_main_axes(tmp_path):
@@ -356,7 +352,8 @@ def test_one_place_has_no_pca_and_an_unmatched_shard_is_skipped(tmp_path):
     _shard(emb, "train-00001.parquet", [("unknown", e[0])])  # no relevant text has this key
     places = explorer.place_means(texts, emb, IDENTITY, (explorer.RESOLUTION,)).places
     colours, alike = explorer.full_places(places)[explorer.RESOLUTION]
-    assert colours.height == 0 and alike.shape == (0, explorer.PLACE_DIMS)
+    assert colours.height == 0
+    assert alike.shape == (0, explorer.PLACE_DIMS)
 
 
 def test_places_with_too_few_texts_are_left_out(tmp_path):
@@ -366,7 +363,8 @@ def test_places_with_too_few_texts_are_left_out(tmp_path):
     _shard(emb, "train-00000.parquet", [("a", e[0]), ("b", e[1])])
     means = explorer.place_means(texts, emb, IDENTITY, (explorer.RESOLUTION,))
     cells, vectors = means.places[explorer.RESOLUTION]
-    assert cells == [] and vectors.shape == (0, 0)
+    assert cells == []
+    assert vectors.shape == (0, 0)
     assert means.groups["embedded"].to_list() == [2]  # a filter's places pool their groups: none is dropped
 
 

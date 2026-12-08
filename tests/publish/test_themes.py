@@ -1,6 +1,7 @@
 import json
 from dataclasses import replace
 
+import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
 import pyarrow as pa
@@ -28,8 +29,9 @@ def _data(per_place: int) -> pl.LazyFrame:
     rng = np.random.default_rng(0)
     rows = []
     for p, ((lat, lon), language) in enumerate(zip(PLACES, LANGUAGES, strict=True)):
-        for i in range(per_place):
-            rows.append((f"{p:02d}{i:04d}", f"place {p} sentence {i}", True, language, lat, lon))
+        rows.extend(
+            (f"{p:02d}{i:04d}", f"place {p} sentence {i}", True, language, lat, lon) for i in range(per_place)
+        )
     rows.append(("zz", "not relevant", False, "eng_Latn", 0.0, 0.0))
     rows.append(("zy", "place 0 sentence 0", True, "eng_Latn", 1.0, 1.0))  # duplicate text, larger id
     frame = pl.DataFrame(rows, schema=["id", "text", "landuse", "language", "lat", "lon"], orient="row")
@@ -80,7 +82,8 @@ def test_read_vectors(tmp_path):
     (path,) = _embed(sorted((tmp_path / "s").glob("*.parquet")), tmp_path / "e")
     ids, vectors = themes.read_vectors(str(path))
     assert ids.to_list() == pl.read_parquet(path)["id"].to_list()
-    assert vectors.dtype == np.float16 and vectors.shape == (10, 4)
+    assert vectors.dtype == np.float16
+    assert vectors.shape == (10, 4)
 
 
 def test_compute(computed):
@@ -91,7 +94,8 @@ def test_compute(computed):
     assert hexagons["n"].to_list() == [12] * 5
     assert hexagons.columns == ["hexagon", "n", "pc1", "pc2", "pc3"]
     summary = json.loads((out / "summary.json").read_text())
-    assert summary["sentences"] == n and summary["cells"] == 5
+    assert summary["sentences"] == n
+    assert summary["cells"] == 5
     assert summary["explained"][0] > summary["explained"][1] > summary["explained"][2] > 0
     assert not (out / "ends.parquet").exists()
 
@@ -109,7 +113,8 @@ def test_render(computed, monkeypatch):
     corpus = replace(themes.LANDUSE, min_texts=10)
     result = themes.render(tmp_path / "work", tmp_path / "assets", corpus)
     assert isinstance(result, card.Themes)
-    assert result.hexagons == 5 and result.corpus.min_texts == 10
+    assert result.hexagons == 5
+    assert result.corpus.min_texts == 10
     assert result.explained == pytest.approx(
         json.loads((tmp_path / "work/themes/landuse/summary.json").read_text())["explained"]
     )
@@ -135,7 +140,8 @@ def test_pairs_keep_only_one_language_with_its_vectors(tmp_path):
     embeddings = _embed(sentences, tmp_path / "e")
     pairs = list(themes._pairs(sentences, embeddings, ["eng_Latn"] * len(sentences)))
     rows = pl.concat([rows for rows, _ in pairs])
-    assert rows["language"].unique().to_list() == ["eng_Latn"] and rows.height == 4
+    assert rows["language"].unique().to_list() == ["eng_Latn"]
+    assert rows.height == 4
     for rows, vectors in pairs:
         assert len(vectors) == rows.height
         # Place 3 (English) has the longest vectors, 4 times the unit one plus noise.
@@ -152,7 +158,6 @@ def test_prefetched_keeps_order_whatever_the_lookahead():
 def test_cell_means_average_each_text_in_its_cell_once(tmp_path):
     # Two neighbouring resolution-4 cells: 3 texts in one, 1 in the other. Each cell's mean is over its own
     # texts, each counted once.
-    import h3.api.basic_int as h3_int
 
     cell = int(geo.h3_cells(np.array([2.35]), np.array([48.85]))[0])
     parent = h3_int.cell_to_parent(cell, geo.CELL_RESOLUTION - 1)
@@ -170,12 +175,14 @@ def test_cell_means_average_each_text_in_its_cell_once(tmp_path):
     (tmp_path / "s").mkdir()
     rows.write_parquet(tmp_path / "s" / "x.parquet")
     cells = themes._locate([tmp_path / "s" / "x.parquet"], [""])
-    assert cells.ids.tolist() == [int(c) for c in near] and cells.texts.tolist() == [3, 1]
+    assert cells.ids.tolist() == [int(c) for c in near]
+    assert cells.texts.tolist() == [3, 1]
     vectors = np.array([[1.0, 0.0], [1.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
     means = themes._cell_means([(rows, vectors)], cells)
     assert means.tolist() == [[1.0, 0.0], [0.0, 1.0]]
     kept, display_means, texts = themes._display(cells, means, 1)
-    assert kept.tolist() == [int(c) for c in near] and display_means.tolist() == [[1.0, 0.0], [0.0, 1.0]]
+    assert kept.tolist() == [int(c) for c in near]
+    assert display_means.tolist() == [[1.0, 0.0], [0.0, 1.0]]
     assert texts.tolist() == [3, 1]
     assert themes._display(cells, means, 5)[0].size == 0
 
@@ -184,7 +191,9 @@ def test_read_vectors_takes_the_text_key_as_id(tmp_path):
     vector = pa.array([[1.0, 2.0]], type=pa.list_(pa.float16(), 2))
     pq.write_table(pa.table({"text_en_sha256": ["k"], "vector": vector}), tmp_path / "v.parquet")
     ids, vectors = themes.read_vectors(tmp_path / "v.parquet")
-    assert ids.name == "id" and ids.to_list() == ["k"] and vectors.tolist() == [[1.0, 2.0]]
+    assert ids.name == "id"
+    assert ids.to_list() == ["k"]
+    assert vectors.tolist() == [[1.0, 2.0]]
 
 
 def test_pairs_leave_out_vectors_without_a_place(tmp_path):
@@ -194,4 +203,5 @@ def test_pairs_leave_out_vectors_without_a_place(tmp_path):
         {"id": ["a", "c"], "language": ["x", "x"], "lat": [0.0, 0.0], "lon": [0.0, 0.0]}
     ).write_parquet(tmp_path / "s.parquet")
     ((rows, vectors),) = themes._pairs([tmp_path / "s.parquet"], [tmp_path / "v.parquet"], [""])
-    assert rows["id"].to_list() == ["a", "c"] and vectors.tolist() == [[1.0], [3.0]]
+    assert rows["id"].to_list() == ["a", "c"]
+    assert vectors.tolist() == [[1.0], [3.0]]

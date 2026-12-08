@@ -12,15 +12,13 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset import hub
-from georeset.build import release
+from georeset import hub, next_release
+from georeset.bucket import Bucket
 from georeset.build.pipeline import Layout
 from georeset.build.release import REPO
-from georeset.embed_queue import KEY_COLUMN
 from georeset.label import attach
-from georeset.label.text import sha256_text
+from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import report, stats, themes
-from georeset.translate.store import Bucket
 from georeset.translation_drop import flagged
 
 BUCKET = "NoeFlandre/georeset-pca"
@@ -117,7 +115,9 @@ def fetch_themes(work: Path, bucket: Bucket) -> None:
 def propose(out: Path, work: Path, bucket: Bucket) -> str:  # pragma: no cover (Grid'5000 CPU job)
     """The card with the maps, and a pull request with only the figures and the card."""
     # The release, with the folders the card counts (vectors, decisions) and the context its card keeps.
-    release.fetch_release(out, work, RELEASE, ("embeddings", "embeddings_en", f"labels/{attach.CURRENT}"))
+    next_release.fetch_release(
+        out, work, RELEASE, ("embeddings", "embeddings_en", f"labels/{attach.CURRENT}")
+    )
     fetch_themes(work, bucket)
     report.build_card(Layout(work, out), REPO)
     drop = [path.name for path in out.iterdir() if path.name not in KEPT_ON_PR]

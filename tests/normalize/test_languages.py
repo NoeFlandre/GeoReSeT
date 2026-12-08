@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.normalize.languages import UNDETERMINED, normalize
+from georeset.normalize.languages import UNDETERMINED, display_name, normalize
 
 
 @pytest.mark.parametrize(
@@ -148,6 +148,5 @@ def test_iso639_3_macrolanguages_fold_like_glotlid(code, expected):
     ],
 )
 def test_display_name(label, expected):
-    from georeset.normalize.languages import display_name
 
     assert display_name(label) == expected

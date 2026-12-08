@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# CPU job, once per queue, before the workers: the English keys whose every translation is flagged, out of the
-# English work items and targets; the English items held back in $Q/hold come back into the queue.
+# CPU job: the English keys whose every translation is flagged, from the data files of $REVISION; then, when $PR
+# is set, the embeddings_en files without them, committed to that dataset pull request.
 set -euo pipefail
-source "$(dirname "$0")/embed_missing_env.sh"
-H="$Q/hold"
-georeset translation-drop-keys --queue "$H"
-cp "$H/dropped.parquet" "$QUEUE/dropped.parquet"
-cp "$H/targets.parquet" "$QUEUE/targets.parquet"
-mv "$H"/items/*.parquet "$QUEUE/items/"
-echo "English items in the queue: $(ls "$QUEUE/items" | grep -c embeddings_en__)"
+source "$(dirname "$0")/env.sh"
+OUT="$HOME/georeset-drop/dropped.parquet"
+mkdir -p "$(dirname "$OUT")"
+georeset translation-drop-keys --revision "${REVISION:?the release to read, e.g. v2.5}" --out "$OUT"
+if [ -n "${PR:-}" ]; then
+  georeset translation-drop-rewrite --pr "$PR" --keys "$OUT" --scratch "$WORK/drop"
+fi
