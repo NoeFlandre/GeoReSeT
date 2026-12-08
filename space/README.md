@@ -41,9 +41,9 @@ occupied place of about 36 km².
 ## How it works
 
 The map's counts and each place's mean caption embedding, per [H3](https://h3geo.org) cell and platform, cover
-every openly licensed photo of one pinned revision of the dataset. The sample keeps one of them in each occupied H3
-cell of resolution 6 (about 36 km²): the one with the smallest SHA-256 of its platform and id, so the draw needs no
-seed. Each photo of the sample comes with a WebP thumbnail (at most 384 px), both captions, the embeddings of both
+every openly licensed photo of one pinned revision of the dataset. The sample keeps, in each cell the map shows (5
+photos or more) at every Detail size, the photo of each platform with the smallest SHA-256 of its platform and id,
+so the draw needs no seed and every cell's panel has photos, whatever the platform filter. Each photo of the sample comes with a WebP thumbnail (at most 384 px), both captions, the embeddings of both
 captions and its landscape score.
 The sample (about 3.6 GB) is in the dataset repo [NoeFlandre/GeoReSeT-Photos-Explorer-data](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Photos-Explorer-data), which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
 [code repository](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).

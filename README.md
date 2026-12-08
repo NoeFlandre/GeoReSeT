@@ -190,9 +190,9 @@ in `<token file>`, mode 600).
 
 The [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) maps every openly
 licensed photo: counts and mean caption embeddings per H3 cell and platform (`explorer counts`, `explorer means`).
-Search and the photos listed use a sample of about 192,000: one openly licensed photo in each occupied H3 cell of
-resolution 6 (about 36 km²), the one with the smallest hash of its platform and id, with a WebP thumbnail, both
-captions and both caption embeddings. One CPU job builds the sample from one commit of the dataset (about 1 hour:
+Search and the photos listed use a sample of about 460,000: in each cell the map shows, at every Detail size,
+the openly licensed photo of each platform with the smallest hash of its platform and id, so every cell's panel has
+photos whatever the platform filter. Each comes with a WebP thumbnail, both captions and both caption embeddings. One CPU job builds the sample from one commit of the dataset (about 1 hour:
 it reads every image shard once) and sends it, with the code of `space/`, to the Space:
 
 ```bash

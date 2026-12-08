@@ -280,8 +280,8 @@ def _about(corpus: Corpus) -> str:
     return f"""**{corpus.total:,} openly licensed photos** from {len(views.PLATFORMS)} platforms, each with a
 licence, a credit and two descriptions by vision-language models. The map counts every one of them, and
 colours each place by the mean of all their captions. Search and the photos listed use
-a sample of {corpus.sampled:,}: one photo in each occupied H3 cell of resolution 6 (about
-{corpus.areas["6"]} km²), with a thumbnail.
+a sample of {corpus.sampled:,}, with a thumbnail: in each place on the map, at every Detail size, one photo
+of each of its platforms.
 
 {_method(corpus)}
 

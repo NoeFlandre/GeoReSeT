@@ -117,7 +117,7 @@ allowed-unresolved-imports = ["torch", "transformers", "vllm"]
 paths = ["src", "tests", "tools"]
 min_confidence = 60
 # Entry points that the CLI reaches by name (cli.COMMANDS), and autouse fixtures that every test uses.
-ignore_names = ["queue_main", "gap_main", "_no_pacing", "_offline"]
+ignore_names = ["queue_main", "gap_main", "_no_pacing", "_offline", "_every_cell_shown"]
 
 [tool.pylint.similarities]
 min-similarity-lines = 4

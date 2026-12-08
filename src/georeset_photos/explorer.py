@@ -1,14 +1,15 @@
 """The sample of photos behind the GeoReSeT photos explorer Space.
 
 The Space cannot read single photos from the Hub (an image shard is one 40 MB row group), so it ships its own
-sample: one openly licensed photo in each occupied H3 cell of resolution 6 (about 36 km²), the one with the
-smallest hash, each with a small WebP thumbnail, both captions, both caption embeddings and its landscape
-score. The map's counts and place means cover every openly licensed photo instead. Built in steps from one
-pinned revision of the dataset, on Grid'5000 CPU jobs:
+sample: in each H3 cell the map shows, at every Detail size, the openly licensed photo of each platform with
+the smallest hash, so every cell's panel has photos whatever the platform filter. Each has a small WebP
+thumbnail, both captions, both caption embeddings and its landscape score. The map's counts and place means
+cover every openly licensed photo instead. Built in steps from one pinned revision of the dataset, on
+Grid'5000 CPU jobs:
 
     counts    photos per H3 cell and platform, over the whole dataset       -> <out>/counts.parquet
     means     the mean caption embedding per H3 cell and platform           -> <out>/means.parquet
-    plan      the photos of the sample, one per occupied H3 6 cell          -> <out>/plan.parquet
+    plan      the photos of the sample, one per platform of each shown cell -> <out>/plan.parquet
     thumbs    the thumbnails of the planned photos of a part of the shards  -> <out>/thumbs/part-NNNNN.parquet
     captions  both captions and both caption embeddings of the planned photos
               -> <out>/captions/part-NNNNN.parquet, one part per job
@@ -52,8 +53,8 @@ from georeset_photos import attribution, hub, layout, shards
 from georeset_photos.config import work_root
 from georeset_photos.hub import HubFs
 
-FINEST = 6  # the finest Detail size: the sample takes one photo in each of its occupied cells
 CELL_RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes of the map: the sample has a cell column for each
+MIN_CELL_PHOTOS = 5  # the map leaves cells with fewer photos off (as the Space's corpus.MIN_CELL_PHOTOS)
 CAPTION_DIMS = 1024  # the dimensions of a caption vector (Harrier)
 RESOLUTION = 4  # the sample's `cell` column and the map's own detail (H3 4, as in the corpus explorer)
 THUMB_SIDE = 384
@@ -68,19 +69,29 @@ def photo_id(platform: str, photo_id: str) -> str:
     return hashlib.sha256(f"{platform}/{photo_id}".encode()).hexdigest()
 
 
-def finest(frame: pl.DataFrame, resolution: int = FINEST) -> pl.DataFrame:
-    """One photo per occupied cell at ``resolution``, the smallest hash id; coarser cells are covered too."""
-    cells = _cells(frame["lat"], frame["lon"], resolution)
-    return (
-        frame.with_columns(_finest=cells)
-        .sort("id")
-        .unique("_finest", keep="first", maintain_order=True)
-        .drop("_finest")
+def covering(frame: pl.DataFrame, columns: Sequence[str], min_photos: int) -> pl.DataFrame:
+    """In each cell the map shows, the photo with the smallest hash ``id`` of each of its platforms.
+
+    ``columns`` are the cell columns, one per Detail size; a cell is shown with ``min_photos`` photos. So the
+    panel of any cell on the map has a photo, whatever the Detail size and the platform filter.
+    """
+    shown = (
+        (pl.len().over(column) >= min_photos) & (pl.col("id") == pl.col("id").min().over(column, "platform"))
+        for column in columns
     )
+    return frame.filter(pl.any_horizontal(shown))
 
 
 def _cells(lat: pl.Series, lon: pl.Series, resolution: int = RESOLUTION) -> pl.Series:
     return pl.Series([h3.latlng_to_cell(a, b, resolution) for a, b in zip(lat, lon, strict=True)])
+
+
+def _open(index: pl.DataFrame) -> pl.DataFrame:
+    """The stored, located and openly licensed photos of ``index``, each once."""
+    rows = index.filter(
+        (pl.col("status") == "ok") & pl.col("lat").is_not_null() & pl.col("lon").is_not_null()
+    )
+    return _licensed(rows).unique(KEYS)
 
 
 def _licensed(rows: pl.DataFrame) -> pl.DataFrame:
@@ -112,21 +123,17 @@ def wikimedia_sources(csv: Path | str) -> pl.DataFrame:
 def plan(index: pl.DataFrame, sources: pl.DataFrame | None = None) -> pl.DataFrame:
     """The photos of the sample, sorted by cell.
 
-    They are stored, openly licensed and located: one per occupied H3 cell of resolution ``FINEST``
-    (`finest`), with its cell at each Detail size (``cell`` at ``RESOLUTION``, ``cell_r<n>`` at the others).
+    They are stored, openly licensed and located: in each cell the map shows, at every Detail size, the
+    smallest hash of each platform (`covering`), with its cell at each Detail size (`cell_column`).
 
     `sources` gives the author and page of photos the index lacks: platform, photo_id, author, page.
     """
-    rows = index.filter(
-        (pl.col("status") == "ok") & pl.col("lat").is_not_null() & pl.col("lon").is_not_null()
+    rows = _open(index)
+    rows = rows.with_columns(
+        id=pl.Series([photo_id(p, i) for p, i in rows.select(KEYS).iter_rows()]),
+        **{cell_column(r): _cells(rows["lat"], rows["lon"], r) for r in CELL_RESOLUTIONS},
     )
-    rows = _licensed(rows).unique(KEYS)
-    rows = rows.with_columns(cell=_cells(rows["lat"], rows["lon"]))
-    rows = rows.with_columns(id=pl.Series([photo_id(p, i) for p, i in rows.select(KEYS).iter_rows()]))
-    sample = finest(rows).drop("id")
-    sample = sample.with_columns(
-        **{f"cell_r{r}": _cells(sample["lat"], sample["lon"], r) for r in CELL_RESOLUTIONS if r != RESOLUTION}
-    )
+    sample = covering(rows, [cell_column(r) for r in CELL_RESOLUTIONS], MIN_CELL_PHOTOS).drop("id")
     known = pl.DataFrame(schema=SOURCES_SCHEMA) if sources is None else sources
     return _credited(sample.join(known, on=KEYS, how="left")).sort("cell", "platform", "photo_id")
 
@@ -228,10 +235,7 @@ def cell_counts(index: pl.DataFrame, resolutions: Sequence[int] = COUNT_RESOLUTI
 
     Columns: ``resolution``, ``cell``, ``platform``, ``photos``.
     """
-    rows = index.filter(
-        (pl.col("status") == "ok") & pl.col("lat").is_not_null() & pl.col("lon").is_not_null()
-    )
-    rows = _licensed(rows).select("platform", "lat", "lon")
+    rows = _open(index).select("platform", "lat", "lon")
     lat, lon = rows["lat"].to_list(), rows["lon"].to_list()
     frames = []
     for resolution in resolutions:
@@ -324,6 +328,22 @@ def run_thumbs(
     return _write(pl.concat(hub.each(todo, one, workers)), target)
 
 
+def uncovered(
+    photos: pl.DataFrame, counts: pl.DataFrame, resolutions: Sequence[int] = CELL_RESOLUTIONS
+) -> int:
+    """How many platforms of cells the map shows have no photo in ``photos``, over every Detail size.
+
+    ``counts`` is `cell_counts`. A planned photo left out by `assemble` can leave a platform of its cell bare.
+    """
+    missing = 0
+    for resolution in resolutions:
+        rows = counts.filter(pl.col("resolution") == resolution)
+        shown = rows.filter(pl.col("photos").sum().over("cell") >= MIN_CELL_PHOTOS).select("cell", "platform")
+        sampled = photos.select(pl.col(cell_column(resolution)).alias("cell"), "platform")
+        missing += shown.join(sampled, on=["cell", "platform"], how="anti").height
+    return missing
+
+
 def assemble(
     plan_frame: pl.DataFrame,
     thumbs: pl.DataFrame,
@@ -334,7 +354,8 @@ def assemble(
 ) -> dict[str, int]:
     """The files of the Space: photos.parquet, thumbs.parquet, vectors-<model>.npy and meta.json.
 
-    A planned photo without its thumbnail, a caption or a caption embedding is left out.
+    A planned photo without its thumbnail, a caption or a caption embedding is left out; ``uncovered`` counts
+    the platforms of shown cells it leaves without a photo.
     """
     extras = thumbs.join(captions, on=KEYS, how="inner")
     photos = plan_frame.join(extras, on=KEYS, how="inner", maintain_order="left")
@@ -349,7 +370,7 @@ def assemble(
         )
     embeddings = [f"embedding_{short}" for short in MODELS]
     _write(photos.drop("thumb", "shard", *embeddings), out / "photos.parquet")
-    totals = {"planned": plan_frame.height, "photos": photos.height}
+    totals = {"planned": plan_frame.height, "photos": photos.height, "uncovered": uncovered(photos, counts)}
     platforms = dict(photos.group_by("platform").len().sort("platform").iter_rows())
     meta = {"dataset": hub.REPO, "revision": revision, **totals, "platforms": platforms}
     (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
@@ -373,8 +394,9 @@ tags: [geospatial, image-captioning, landscape, photos]
 
 What the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/{space}) Space reads, from
 [GeoReSeT geotagged photos](https://huggingface.co/datasets/{dataset}) at revision `{revision}`: a sample of
-{photos:,} openly licensed photos, one in each occupied [H3](https://h3geo.org) cell of resolution 6 (about
-36 km²), and counts and mean caption embeddings per cell over every openly licensed photo.
+{photos:,} openly licensed photos, one per platform in each [H3](https://h3geo.org) cell the map
+shows at every Detail size (resolutions 2 to 6), and counts and mean caption embeddings per cell over every
+openly licensed photo.
 
 * `photos.parquet`: one row per photo, in H3 cell order, with its place, captions, landscape score and credit.
 * `thumbs.parquet`: a small WebP thumbnail of each photo, in the same order.
@@ -515,10 +537,7 @@ def cell_column(resolution: int) -> str:
 
 def photo_cells(index: pl.DataFrame, resolutions: Sequence[int] = CELL_RESOLUTIONS) -> pl.DataFrame:
     """Every open, located, stored photo: its key and its cell at each resolution (``cell_column``)."""
-    rows = index.filter(
-        (pl.col("status") == "ok") & pl.col("lat").is_not_null() & pl.col("lon").is_not_null()
-    )
-    rows = _licensed(rows).unique(KEYS)
+    rows = _open(index)
     cells = {cell_column(r): _cells(rows["lat"], rows["lon"], r) for r in resolutions}
     return rows.select(KEYS).with_columns(**cells)
 

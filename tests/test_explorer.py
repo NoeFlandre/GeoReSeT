@@ -15,6 +15,12 @@ from georeset_photos import explorer
 from georeset_photos.hub import REPO
 
 
+@pytest.fixture(autouse=True)
+def _every_cell_shown(monkeypatch):
+    """Tests use a handful of photos: the map shows a cell with one, so the sample keeps them."""
+    monkeypatch.setattr(explorer, "MIN_CELL_PHOTOS", 1)
+
+
 def index_rows(**columns) -> pl.DataFrame:
     n = len(next(iter(columns.values())))
     base = {
@@ -207,7 +213,7 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     files = repo.list_repo_files(REPO, repo_type="dataset")
     captions = explorer.read_captions(repo, files, plan.select(explorer.KEYS), REV)
     counts = explorer.assemble(plan, thumbs, captions, COUNTS, REV, tmp_path / "space")
-    assert counts == {"planned": 2, "photos": 1}
+    assert counts == {"planned": 2, "photos": 1, "uncovered": 1}
     photos = pl.read_parquet(tmp_path / "space" / "photos.parquet")
     assert photos.select("photo_id", "caption_gemma", "caption_lfm", "score_landscape", "credit").row(0) == (
         "1",
@@ -219,7 +225,14 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     assert pl.read_parquet(tmp_path / "space" / "thumbs.parquet")["photo_id"].to_list() == ["1"]
     assert np.load(tmp_path / "space" / "vectors-lfm.npy").tolist() == [[1.0, 0.0]]
     meta = json.loads((tmp_path / "space" / "meta.json").read_text())
-    assert meta == {"dataset": REPO, "revision": REV, "planned": 2, "photos": 1, "platforms": {"flickr": 1}}
+    assert meta == {
+        "dataset": REPO,
+        "revision": REV,
+        "planned": 2,
+        "photos": 1,
+        "uncovered": 1,
+        "platforms": {"flickr": 1},
+    }
     # The Space reads what assemble writes.
     photo = Catalog(tmp_path / "space").photos.row(0, named=True)
     assert (photo["photo_id"], photo["caption_lfm"], photo["score_landscape"]) == ("1", "LFM3-VL-2B one", 0.5)
@@ -300,7 +313,7 @@ def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path)
     card = (sample / "README.md").read_text()
     assert card.startswith("---\nlicense: other\npretty_name: GeoReSeT Photos Explorer data\n")
     assert f"at revision `{REV[:7]}`" in card
-    assert "1,234 openly licensed photos, one in each occupied" in card
+    assert "1,234 openly licensed photos, one per platform in each" in card
     for name in ("photos.parquet", "thumbs.parquet", "vectors-lfm.npy", "means.parquet", "meta.json"):
         assert f"`{name}`" in card
 
@@ -437,12 +450,55 @@ def test_photo_cells_give_each_open_located_stored_photo_its_cell_at_every_resol
     assert cells.columns == ["platform", "photo_id", "cell_r2", "cell"]
 
 
-def test_finest_takes_the_smallest_hash_of_each_occupied_cell():
+def test_covering_takes_the_smallest_hash_of_each_platform_of_each_cell_shown():
     frame = pl.DataFrame(
-        {"lat": [1.0, 1.0, 40.0], "lon": [2.0, 2.0, 40.0], "id": ["b", "a", "c"], "photo_id": ["x", "y", "z"]}
+        {
+            "platform": ["flickr"] * 4 + ["mapillary", "flickr"],
+            "cell": ["A"] * 5 + ["B"],
+            "id": ["d", "b", "c", "e", "z", "a"],
+        }
     )
-    kept = explorer.finest(frame, resolution=6)
+    kept = explorer.covering(frame, ["cell"], min_photos=5)
+    # A shows five photos: its smallest flickr hash and its only mapillary one. B, with one, is not shown.
+    assert sorted(kept["id"].to_list()) == ["b", "z"]
+
+
+def test_covering_covers_each_detail_size():
+    frame = pl.DataFrame(
+        {"platform": ["flickr"] * 4, "coarse": ["A"] * 4, "fine": ["a", "a", "b", "b"], "id": list("dcba")}
+    )
+    kept = explorer.covering(frame, ["coarse", "fine"], min_photos=2)
     assert sorted(kept["id"].to_list()) == ["a", "c"]
+
+
+def test_every_platform_of_every_cell_shown_has_a_photo_in_the_plan_at_every_detail_size(monkeypatch):
+    monkeypatch.setattr(explorer, "MIN_CELL_PHOTOS", 5)
+    rng = np.random.default_rng(0)
+    n = 3_000
+    rows = index_rows(
+        platform=rng.choice(["flickr", "mapillary", "inaturalist"], n).tolist(),
+        lat=rng.normal(45.0, 0.5, n).tolist(),
+        lon=rng.normal(5.0, 0.5, n).tolist(),
+    )
+    sample = explorer.plan(rows)
+    assert explorer.uncovered(sample, explorer.cell_counts(rows)) == 0
+    assert sample.height < n
+
+
+def test_uncovered_counts_the_platforms_of_cells_shown_without_a_photo(monkeypatch):
+    monkeypatch.setattr(explorer, "MIN_CELL_PHOTOS", 5)
+    counts = pl.DataFrame(
+        {
+            "resolution": [4, 4, 4, 5],
+            "cell": ["A", "A", "B", "a"],
+            "platform": ["flickr", "mapillary", "flickr", "flickr"],
+            "photos": [6, 1, 2, 9],
+        },
+        schema_overrides={"resolution": pl.UInt8},
+    )
+    photos = pl.DataFrame({"platform": ["flickr"], "cell": ["A"], "cell_r5": ["a"]})
+    # A's mapillary photo has no sampled photo; B is too sparse to be shown.
+    assert explorer.uncovered(photos, counts, resolutions=(4, 5)) == 1
 
 
 def test_local_means_read_the_downloaded_index_and_caption_embeddings_of_both_models(tmp_path):
