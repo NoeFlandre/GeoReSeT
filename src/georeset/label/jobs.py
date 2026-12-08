@@ -15,15 +15,16 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi
 
+from georeset import hub
+from georeset.bucket import Bucket
 from georeset.build.release import REPO
 from georeset.label import config, prompt, tokenizer, worker
 from georeset.label.engine import SGLangEngine
 from georeset.label.parse import parse_generation
 from georeset.label.records import Generation
 from georeset.label.text import sha256_text
-from georeset.translate.store import Bucket
 
 SAMPLE = "work/sample.parquet"  # id, text_sha256, landuse of every sampled row
 TEXTS = "work/texts.parquet"  # text_sha256, text, input_ids of every distinct sampled text
@@ -108,10 +109,7 @@ def _corpus_sample(n: int, seed: int) -> pl.DataFrame:  # pragma: no cover
         if f.startswith("data/") and f.endswith(".parquet")
     )
     picked = files[:: max(1, len(files) // 4)][:4]
-    frames = [
-        pl.read_parquet(hf_hub_download(REPO, name, repo_type="dataset"), columns=["id", "text", "landuse"])
-        for name in picked
-    ]
+    frames = [pl.read_parquet(hub.download(REPO, name), columns=["id", "text", "landuse"]) for name in picked]
     frame = pl.concat(frames)
     half = n // 2
     relevant = frame.filter(pl.col("landuse")).sample(half, seed=seed)

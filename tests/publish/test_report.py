@@ -1,6 +1,7 @@
 import json
 import struct
 
+import polars as pl
 from conftest import build_all
 from huggingface_hub import DatasetCard
 
@@ -64,7 +65,6 @@ def test_theme_context_renders_each_computed_pca(tmp_path, monkeypatch):
 
 
 def _translated(out, folder, rows):
-    import polars as pl
 
     path = out / folder / "train-00000-of-00001.parquet"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -103,7 +103,6 @@ def test_translation_context_reads_the_summary_and_the_shards(tmp_path):
 
 
 def test_translation_context_reads_its_files_by_their_exact_names(tmp_path, monkeypatch):
-    import polars as pl
 
     names = []
 
@@ -126,7 +125,6 @@ def test_translation_context_reads_its_files_by_their_exact_names(tmp_path, monk
 
 
 def test_extras_context_counts_the_eunis_labels(tmp_path, monkeypatch):
-    import polars as pl
 
     out = tmp_path / "out"
     assert report.extras_context(out) is None
@@ -138,7 +136,6 @@ def test_extras_context_counts_the_eunis_labels(tmp_path, monkeypatch):
 
 
 def test_build_card_adds_the_eunis_labels(layout):
-    import polars as pl
 
     build_all(layout)
     (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
@@ -154,7 +151,6 @@ def test_build_card_adds_the_eunis_labels(layout):
 
 
 def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
-    import polars as pl
 
     out = tmp_path / "out"
     assert report.english_context(out) is None
@@ -169,7 +165,6 @@ def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
 
 
 def test_build_card_adds_the_english_vectors(layout):
-    import polars as pl
 
     build_all(layout)
     (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))

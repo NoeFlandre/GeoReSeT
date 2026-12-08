@@ -23,6 +23,7 @@ corpus = Corpus(DATA)
 
 
 def load(device: str, dtype: torch.dtype) -> SentenceTransformer:
+    """The corpus' embedding model on ``device``, cut to the corpus' token budget."""
     model = SentenceTransformer(corpus.manifest["model"], device=device, model_kwargs={"dtype": dtype})
     model.max_seq_length = corpus.manifest["max_tokens"]
     return model

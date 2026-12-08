@@ -115,10 +115,10 @@ def test_nllb_loads_the_model_on_the_gpu_in_float16(monkeypatch, tmp_path):
 
 
 def test_glotlid_downloads_the_benchmark_model(monkeypatch):
-    import huggingface_hub
-
     calls = []
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda **k: calls.append(k) or "glotlid.bin")
+    monkeypatch.setattr(
+        models.hub, "download", lambda *a, **k: calls.append((a, k)) or Path("/cache/glotlid.bin")
+    )
     monkeypatch.setitem(sys.modules, "fasttext", SimpleNamespace(load_model=lambda path: ("model", path)))
-    assert models.GlotLid().model == ("model", "glotlid.bin")
-    assert calls == [{"repo_id": models.GLOTLID_REPO, "filename": models.GLOTLID_FILE}]
+    assert models.GlotLid().model == ("model", "/cache/glotlid.bin")
+    assert calls == [((models.GLOTLID_REPO, models.GLOTLID_FILE), {"repo_type": "model"})]

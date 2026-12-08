@@ -92,7 +92,6 @@ def test_wiki_files_lists_both_projects():
 
 
 def test_bracket_only_rows_are_dropped_but_bracketed_prose_is_kept():
-    import polars as pl
 
     texts = [
         "[ edit | edit source ]",

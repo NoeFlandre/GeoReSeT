@@ -5,12 +5,12 @@ Excluded from mutation testing; the figures are checked by looking at them.
 
 from pathlib import Path
 
-import matplotlib
+import matplotlib as mpl
 
-matplotlib.use("Agg")
+mpl.use("Agg")
 import itertools
 import textwrap
-from typing import Any
+from typing import Any, cast
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -88,8 +88,7 @@ def _grey(ax: Axes, cells: np.ndarray) -> None:
 
 def _colour(hexes: PolyCollection) -> list[int]:
     """Bin the cells' means on log-spaced edges; return the edges."""
-    values = hexes.get_array()
-    assert values is not None  # _cells always sets the array when it colours by value
+    values = cast("np.ndarray", hexes.get_array())  # _cells always sets the array when it colours by value
     edges = log_edges(float(values.max()) if values.size else 1, LEVELS)
     bins = len(edges) - 1
     hexes.set_cmap(ListedColormap(LinearSegmentedColormap.from_list("ramp", RAMP)(np.linspace(0, 1, bins))))
@@ -155,7 +154,7 @@ def rgb_map(cells: np.ndarray, rgb: np.ndarray, path: Path, land: np.ndarray, ca
 
 
 def diverging_map(
-    cells: np.ndarray, values: np.ndarray, limit: float, label: str, path: Path, land: np.ndarray
+    cells: np.ndarray, values: np.ndarray, limit: float, label: str, path: Path, *, land: np.ndarray
 ) -> Path:
     """``cells`` coloured by ``values`` on a two-sided ramp from ``-limit`` to ``limit``, clipped beyond."""
     fig, ax = _figure(12, 6.4)

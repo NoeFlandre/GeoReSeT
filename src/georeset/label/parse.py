@@ -46,7 +46,7 @@ class Failure(StrEnum):
     UNCLOSED_THINK = "unclosed_think"
     EMPTY = "empty"
     AMBIGUOUS = "ambiguous"
-    NON_ENGLISH_TOKEN = "non_english_token"
+    NON_ENGLISH_TOKEN = "non_english_token"  # noqa: S105  a failure name, not a secret
     NO_LABEL = "no_label"
 
 

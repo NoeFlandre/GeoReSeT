@@ -3,6 +3,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
+from georeset.bucket import Bucket
 from georeset.build.pipeline import Layout, build_meta, build_rows, build_shards
 from georeset.build.stage import write_staged
 from georeset.sources.base import Staged
@@ -94,7 +95,7 @@ def build_all(layout):
     build_shards(layout, workers=2)
 
 
-class FakeBucket:
+class FakeBucket(Bucket):
     """An in-memory bucket: path -> bytes; records every call."""
 
     def __init__(self, files=None):

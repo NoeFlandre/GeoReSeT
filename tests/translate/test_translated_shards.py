@@ -6,7 +6,7 @@ import pytest
 from georeset.translate import assemble, route
 
 
-def _table(status=False):
+def _table(*, status=False):
     columns = {
         "id": ["1", "2", "3", "4"],
         "text": ["Bonjour", "Hello", "Salve", "Hallo"],
@@ -44,7 +44,7 @@ def test_translation_columns():
 
 
 def test_a_routed_row_without_translation_stops_everything():
-    with pytest.raises(assemble.MissingTranslation, match="2 rows"):
+    with pytest.raises(assemble.MissingTranslationError, match="2 rows"):
         assemble.translation_columns(pl.DataFrame(_table()), OVERRIDES, TRANSLATIONS.head(0))
 
 

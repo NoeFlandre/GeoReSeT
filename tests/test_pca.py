@@ -2,8 +2,10 @@ from pathlib import Path
 
 import polars as pl
 
+from georeset import bucket as store
 from georeset import pca
 from georeset.label.text import sha256_text
+from georeset.label.text import sha256_text as hash_text
 from georeset.publish import themes
 
 
@@ -87,7 +89,7 @@ def test_sentence_shards_line_up_both_folders(tmp_path):
 def test_fetch_themes_brings_each_corpus_outputs_back(tmp_path, monkeypatch):
     calls = []
 
-    class Bucket:
+    class Bucket(store.Bucket):
         def files(self, prefix):
             return [f"{prefix}summary.json"]
 
@@ -107,7 +109,6 @@ def test_corpora_are_the_landuse_and_the_english_pool():
 
 
 def test_originals_key_each_relevant_text_by_the_hash_of_its_text():
-    from georeset.label.text import sha256_text as hash_text
 
     rows = pl.LazyFrame(
         {

@@ -70,21 +70,27 @@ def map_value(
     compare: list | None = None,
     resolution: int | None = None,
 ) -> str:
-    """The map's state: the cells at ``resolution`` the filters keep, with their PCA; the search's cells of
-    matches; the selected cell and whether to fly to it; the places that read like it; and a comparison."""
+    """The map's state, as the page's script reads it.
+
+    The cells at ``resolution`` the filters keep, with their PCA; the search's cells of matches; the selected
+    cell and whether to fly to it; the places that read like it; and a comparison.
+    """
     resolution = corpus.resolution if resolution is None else resolution
-    matches = corpus.per_cell(_hits(corpus, scores), resolution).rows() if scores else []
-    focused = selected if focus else None
     state = {
         "resolution": resolution,
         "cells": corpus.layers(sources, languages, resolution),
         "pca_label": pca_label(sources, languages),
-        "matches": matches,
+        "matches": _matches(corpus, scores, resolution),
         "selected": selected,
-        "focus": focused,
+        "focus": selected if focus else None,
         "similar": similar or [],
     }
     return json.dumps({**state, "compare": compare or []})
+
+
+def _matches(corpus: Corpus, scores: Scores | None, resolution: int) -> list[tuple]:
+    """The search's matches per cell at ``resolution``, or none without a search."""
+    return corpus.per_cell(_hits(corpus, scores), resolution).rows() if scores else []
 
 
 def _names(names: list[str]) -> str:
@@ -94,12 +100,23 @@ def _names(names: list[str]) -> str:
 
 def pca_label(sources: Sequence[str], languages: Sequence[str]) -> str:
     """What the PCA the filters show is of: its sources, in its languages, or all sentences."""
-    sources = [] if set(sources) == set(views.SOURCES) else [s for s in views.SOURCES if s in sources]
-    kept = _names([views.SOURCES[source] for source in sources]) if sources else ""
-    spoken = _names([views.language_name(language) for language in languages]) if languages else ""
-    if kept and spoken:
-        return f"{kept}, in {spoken}"
-    return kept or spoken or "all sentences"
+    return (
+        ", in ".join(p for p in (_source_phrase(sources), _language_phrase(languages)) if p)
+        or "all sentences"
+    )
+
+
+def _source_phrase(sources: Sequence[str]) -> str:
+    """The sources a filter keeps, by name; nothing when it keeps them all (or none)."""
+    if set(sources) == set(views.SOURCES):
+        return ""
+    kept = [name for source, name in views.SOURCES.items() if source in sources]
+    return _names(kept) if kept else ""
+
+
+def _language_phrase(languages: Sequence[str]) -> str:
+    """The languages a filter keeps, by name; nothing when it keeps them all."""
+    return _names([views.language_name(language) for language in languages]) if languages else ""
 
 
 def _hits(corpus: Corpus, scores: Scores) -> pl.DataFrame:
@@ -250,12 +267,27 @@ class Explorer:
         languages: Sequence[str],
         k: int = K,
     ) -> tuple:
-        """The Detail choice: a size pins the detail and redraws the map at it, in one round trip; auto
-        leaves the detail and the map to the zoom. Returns the detail, whether it is auto, and the redraw."""
+        """The Detail choice: a size pins the detail and redraws the map at it, in one round trip.
+
+        Auto leaves the detail and the map to the zoom. Returns the detail, whether it is auto, and the
+        redraw.
+        """
         if choice == AUTO:
             return gr.skip(), True, gr.skip(), gr.skip(), gr.skip()
         resolution = int(choice)
         return resolution, False, *self.refresh(query, other, cell, sources, languages, resolution, k)
+
+    def zoom(
+        self, sources: list[str], languages: list[str], scores: Scores, is_auto: bool, evt: gr.EventData
+    ) -> tuple:
+        """The map at the detail the zoom asks for, when the Detail is automatic.
+
+        The old selection is for the old cells, so it goes.
+        """
+        if not is_auto:
+            return gr.skip(), gr.skip(), gr.skip()
+        resolution = int(evt.resolution)
+        return map_value(self.corpus, sources, languages, scores, resolution=resolution), resolution, None
 
     def clear(
         self, sources: Sequence[str], languages: Sequence[str], resolution: int | None = None
@@ -336,6 +368,24 @@ MAP = """<div class="gx-wrap"><div class="gx-map"></div>
 PRIVATE = "private"  # an event the page uses that is not part of its API
 
 
+def _search_on_click(chip: gr.Button, query: gr.Textbox, search: tuple) -> None:
+    """A click on ``chip`` writes its text in ``query``, then runs ``search``."""
+    chip.click(lambda text=chip.value: text, outputs=query, api_visibility=PRIVATE).then(
+        *search, api_visibility=PRIVATE
+    )
+
+
+def _refresh_on_change(
+    controls: Sequence[gr.CheckboxGroup | gr.Dropdown | gr.Slider],
+    refresh: Callable,
+    inputs: list,
+    outputs: list,
+) -> None:
+    """A change of any of ``controls`` redraws ``outputs`` with ``refresh``."""
+    for control in controls:
+        control.change(refresh, inputs, outputs, api_visibility=PRIVATE)
+
+
 def blocks(explorer: Explorer) -> gr.Blocks:
     """The whole page."""
     corpus = explorer.corpus
@@ -392,17 +442,11 @@ def blocks(explorer: Explorer) -> gr.Blocks:
         query.submit(*search, api_name="search")  # the one API endpoint; the page's other events stay private
         other.submit(*search, api_visibility=PRIVATE)
         for chip in chips:
-            chip.click(lambda text=chip.value: text, outputs=query, api_visibility=PRIVATE).then(
-                *search, api_visibility=PRIVATE
-            )
+            _search_on_click(chip, query, search)
         shown = [world, panel, scores]
-        for control in (*filters, k):
-            control.change(
-                explorer.refresh,
-                [query, other, selected, *filters, current, k],
-                shown,
-                api_visibility=PRIVATE,
-            )
+        _refresh_on_change(
+            (*filters, k), explorer.refresh, [query, other, selected, *filters, current, k], shown
+        )
         detail.change(
             explorer.detail,
             [detail, query, other, selected, *filters, k],
@@ -424,17 +468,9 @@ def blocks(explorer: Explorer) -> gr.Blocks:
 
         world.similar(similar, [*filters, current], [world, panel], api_visibility=PRIVATE)
 
-        def zoom(
-            sources: list[str], languages: list[str], scores: Scores, is_auto: bool, evt: gr.EventData
-        ) -> tuple:
-            """The map at the detail the zoom asks for, when the Detail is automatic. The old selection is for
-            the old cells, so it goes."""
-            if not is_auto:
-                return gr.skip(), gr.skip(), gr.skip()
-            resolution = int(evt.resolution)
-            return map_value(corpus, sources, languages, scores, resolution=resolution), resolution, None
-
-        world.zoom(zoom, [*filters, scores, auto], [world, current, selected], api_visibility=PRIVATE)
+        world.zoom(
+            explorer.zoom, [*filters, scores, auto], [world, current, selected], api_visibility=PRIVATE
+        )
         surprise.click(
             explorer.surprise, [*filters, current], [world, panel, scores, selected], api_visibility=PRIVATE
         )

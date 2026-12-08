@@ -6,15 +6,15 @@ from typing import Annotated
 
 import typer
 
-from georeset import embedding, explorer, hub, pca, reshard, translation_drop
-from georeset.build import pipeline, release, stage
+from georeset import embedding, explorer, hub, next_release, pca, reshard, translation_drop
+from georeset.bucket import Bucket
+from georeset.build import pipeline, stage
 from georeset.build.release import REPO
 from georeset.label import attach
 from georeset.label import jobs as labelling
 from georeset.publish import report
 from georeset.sources import description, website, wiki
 from georeset.translate import jobs as translation
-from georeset.translate.store import Bucket
 
 SOURCES = (website.SOURCE, description.SOURCE, wiki.SOURCE)
 
@@ -79,7 +79,7 @@ def publish(
     private: Annotated[bool, typer.Option(help="Create the repo private.")] = False,
 ) -> None:
     """Upload the dataset to the Hugging Face Hub."""
-    typer.echo(hub.publish(out, repo, private))
+    typer.echo(hub.publish(out, repo, private=private))
 
 
 @app.command()
@@ -151,7 +151,7 @@ def translate_upload_model(folder: Path) -> None:
 @app.command("translate-finalize")
 def translate_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
     """Merge the translations' pull request, tag v1.1, delete the bucket."""
-    release.finalize(pr, translation.NEXT_RELEASE, Bucket())
+    next_release.finalize(pr, translation.NEXT_RELEASE, Bucket())
 
 
 @app.command("embed-plan")
@@ -193,7 +193,7 @@ def embed_assemble(
 @app.command("embed-finalize")
 def embed_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
     """Merge the English vectors' pull request, tag v1.3, delete the bucket."""
-    release.finalize(pr, embedding.NEXT_RELEASE, Bucket(embedding.BUCKET))
+    next_release.finalize(pr, embedding.NEXT_RELEASE, Bucket(embedding.BUCKET))
 
 
 @app.command("translation-drop-keys")
@@ -212,7 +212,7 @@ def translation_drop_rewrite(
     keys: Annotated[Path, typer.Option(help="The keys to drop, from translation-drop-keys.")] = Path(
         "dropped.parquet"
     ),
-    scratch: Scratch = Path("/tmp/georeset-drop"),  # noqa: S108
+    scratch: Scratch = Path("/tmp/georeset-drop"),
 ) -> None:
     """Commit the pull request's embeddings_en files without the dropped keys (CPU job)."""
     remote = hub.HubRemote(REPO, f"refs/pr/{pr}")
@@ -244,7 +244,7 @@ def pca_propose(
 @app.command("pca-finalize")
 def pca_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
     """Merge the PCA pull request, tag v1.7, delete the bucket."""
-    release.finalize(pr, pca.NEXT_RELEASE, Bucket(pca.BUCKET))
+    next_release.finalize(pr, pca.NEXT_RELEASE, Bucket(pca.BUCKET))
 
 
 LabelBucket = Annotated[str, typer.Option(help="Private bucket of one labelling check.")]

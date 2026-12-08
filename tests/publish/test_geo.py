@@ -69,9 +69,11 @@ def test_cell_rings_split_cells_across_180():
 def test_land_cells():
     land = geo.land_cells()
     res = geo.CELL_RESOLUTION
-    assert _cell(48.85, 2.35, res) in land and _cell(-10.0, -140.0, res) not in land
+    assert _cell(48.85, 2.35, res) in land
+    assert _cell(-10.0, -140.0, res) not in land
     assert _cell(-80.0, 0.0, res) not in land  # Antarctica is south of the maps
-    assert land.dtype == np.uint64 and np.all(np.diff(land.astype(np.int64)) != 0)
+    assert land.dtype == np.uint64
+    assert np.all(np.diff(land.astype(np.int64)) != 0)
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,10 @@ import io
 import json
 
 import polars as pl
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
+from conftest import FakeBucket
 
 from georeset import workqueue
 
@@ -111,22 +114,19 @@ def test_worker_with_no_time_does_nothing(bucket, tmp_path, budget):
     assert workqueue.Worker(bucket, _upper, tmp_path, 0, budget_s=budget, clock=Clock(0.0)).run() == 0
 
 
-class RecordingBucket:
-    """Wraps the shared fake bucket and keeps the bytes of every upload."""
+class RecordingBucket(FakeBucket):
+    """Shares the files of a fake bucket and keeps the bytes of every upload."""
 
     def __init__(self, bucket):
-        self.inner, self.uploads = bucket, []
-
-    def __getattr__(self, name):
-        return getattr(self.inner, name)
+        super().__init__()
+        self.data, self.calls, self.uploads = bucket.data, bucket.calls, []
 
     def put(self, files):
         self.uploads += [(remote, local if isinstance(local, bytes) else None) for local, remote in files]
-        self.inner.put(files)
+        super().put(files)
 
 
 def test_process_claims_with_an_empty_file_keeps_two_scratch_files_and_reports(bucket, tmp_path, monkeypatch):
-    import pyarrow.parquet as pq
 
     _bucket_with(bucket, {"fra/00000": [(b"k", "fra_Latn", "salut"), (b"j", "fra_Latn", "oui")]})
     printed = []
@@ -167,7 +167,6 @@ def test_pending_reports_the_dispatch_item_of_the_bucket(bucket):
 
 
 def test_worker_writes_arrow_tables_as_they_are(bucket, tmp_path):
-    import pyarrow as pa
 
     _bucket_with(bucket, {"a/00000": [(b"k", "fra_Latn", "x")]})
     run = workqueue.Worker(

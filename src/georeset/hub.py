@@ -35,9 +35,14 @@ def list_files(repo: str, rev: str) -> frozenset[str]:
     return frozenset(HfApi().list_repo_files(repo, repo_type="dataset", revision=rev))
 
 
-def download(repo: str, path: str, rev: str, dest: Path) -> Path:
-    """Download one file of ``repo`` at ``rev`` into ``dest`` and return its local path."""
-    return Path(hf_hub_download(repo, path, repo_type="dataset", revision=rev, local_dir=dest))
+def download(
+    repo: str, path: str, rev: str | None = None, dest: Path | None = None, repo_type: str = "dataset"
+) -> Path:
+    """Download one file of ``repo`` at ``rev`` (default: main) and return its local path.
+
+    The file goes to ``dest``, or to the Hub cache, where a second call finds it without downloading.
+    """
+    return Path(hf_hub_download(repo, path, repo_type=repo_type, revision=rev, local_dir=dest))
 
 
 def snapshot(repo: str, rev: str, dest: Path, patterns: list[str]) -> Path:
@@ -58,7 +63,7 @@ def upload_units(folder: Path) -> list[str]:
     return [str(d.relative_to(folder)) for d in dirs if d.is_dir()]
 
 
-def publish(folder: Path, repo_id: str, private: bool = False) -> str:
+def publish(folder: Path, repo_id: str, *, private: bool = False) -> str:
     """Create the dataset repo if needed and upload ``folder``, one commit per unit.
 
     Re-running is cheap: content already on the Hub is deduplicated and not re-sent.
@@ -136,7 +141,7 @@ def retry[T](load: Callable[[], T], tries: int = 10, wait_s: float = 120) -> T:
         try:
             return load()
         except Exception as error:  # noqa: BLE001  the Hub's errors have no common base
-            print(f"failed ({error}); retry {attempt}/{tries - 1} in {wait_s:.0f} s", flush=True)  # noqa: T201
+            print(f"failed ({error}); retry {attempt}/{tries - 1} in {wait_s:.0f} s", flush=True)
             time.sleep(wait_s)
     return load()
 

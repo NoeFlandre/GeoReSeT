@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.label.tokenizer import SENTINEL, split_template
+from georeset.label.tokenizer import CHAT_TEMPLATE_KWARGS, SENTINEL, split_template
 
 
 def test_split_template_around_the_prompt():
@@ -17,6 +17,5 @@ def test_split_template_requires_exactly_one_prompt(rendered):
 
 
 def test_template_kwargs_are_the_benchmark_s_thinking_off():
-    from georeset.label.tokenizer import CHAT_TEMPLATE_KWARGS
 
     assert CHAT_TEMPLATE_KWARGS == {"enable_thinking": False}

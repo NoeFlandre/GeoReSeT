@@ -95,12 +95,15 @@ def test_compare_says_which_query_each_place_leans_to(corpus):
 
 def test_layers_follow_the_source_and_language_filters(corpus):
     everything = {row[0]: row for row in corpus.layers([], [])}
-    assert everything[cell(PARIS)][1] == 120 and everything[cell(LYON)][1] == 40
+    assert everything[cell(PARIS)][1] == 120
+    assert everything[cell(LYON)][1] == 40
     only_wikipedia = {row[0]: row for row in corpus.layers(["wikipedia"], [])}
-    assert set(only_wikipedia) == {cell(PARIS)} and only_wikipedia[cell(PARIS)][1] == 40
+    assert set(only_wikipedia) == {cell(PARIS)}
+    assert only_wikipedia[cell(PARIS)][1] == 40
     assert only_wikipedia[cell(PARIS)][3:] == ("eng_Latn", "wikipedia")
     only_french = {row[0]: row for row in corpus.layers([], ["fra_Latn"])}
-    assert only_french[cell(PARIS)][1] == 80 and only_french[cell(LYON)][1] == 40
+    assert only_french[cell(PARIS)][1] == 80
+    assert only_french[cell(LYON)][1] == 40
 
 
 def _pca(corpus, sources=(), languages=(), resolution=None) -> dict:
@@ -125,7 +128,8 @@ def test_a_filter_s_place_pools_its_sources_and_languages_by_their_texts():
 
 def test_no_filter_or_every_source_shows_the_pca_of_every_relevant_text(corpus):
     everything = _pca(corpus)
-    assert everything[cell(PARIS)] == "#ff1000" and everything[cell(LYON)] == "#0000ff"
+    assert everything[cell(PARIS)] == "#ff1000"
+    assert everything[cell(LYON)] == "#0000ff"
     assert _pca(corpus, list(corpus_module.SOURCES)) == everything
 
 

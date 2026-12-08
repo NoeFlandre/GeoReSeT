@@ -22,13 +22,13 @@ import numpy as np
 import polars as pl
 import pyarrow as pa
 
-from georeset import hub, workqueue
+from georeset import hub, next_release, workqueue
+from georeset.bucket import Bucket
 from georeset.build import release
 from georeset.build.release import REPO
 from georeset.label import attach
 from georeset.publish import themes
 from georeset.publish.card import EXTRAS_FOLDERS
-from georeset.translate.store import Bucket
 
 BUCKET = "NoeFlandre/georeset-embeddings"
 RELEASE, NEXT_RELEASE = "v1.2", "v1.3"
@@ -136,7 +136,7 @@ def fetch(out: Path, work_dir: Path, bucket: Bucket) -> None:
     """The release and its card context, then the vectors as ``out/embeddings_en``."""
     if bucket.files("work/"):
         raise RuntimeError("work shards are left: embedding is not finished")
-    release.fetch_release(out, work_dir, RELEASE, EXTRAS_FOLDERS)
+    next_release.fetch_release(out, work_dir, RELEASE, EXTRAS_FOLDERS)
     pairs = result_names(bucket.files("results/"))
     bucket.get([(path, out / attach.vectors(FOLDER) / name) for path, name in pairs])
 

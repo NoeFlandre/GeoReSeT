@@ -1,4 +1,5 @@
 import threading
+from typing import cast
 
 import polars as pl
 
@@ -106,5 +107,7 @@ def test_conversion_runs_inside_the_semaphore_but_downloads_do_not(tmp_path, mon
 
     monkeypatch.setattr(hub, "download", download)
     source = Source("fake", "me/fake", SOURCE.files, transform)
-    stage.run_task(stage.Task(source, "r", "rev1", frozenset({"a/r"})), tmp_path, Gate())
+    stage.run_task(
+        stage.Task(source, "r", "rev1", frozenset({"a/r"})), tmp_path, cast("threading.Semaphore", Gate())
+    )
     assert events == ["download", "enter", "transform", "exit"]

@@ -18,7 +18,7 @@ SOURCES = {
 
 def language_name(code: str) -> str:
     """``fra_Latn`` → ``French``; the code itself when it is not a known language."""
-    name = langcodes.get(code.split("_")[0]).display_name()
+    name = langcodes.get(code.split("_", maxsplit=1)[0]).display_name()
     return code if name.startswith("Unknown") else name
 
 
@@ -30,16 +30,30 @@ def _link(url: str | None) -> str:
 
 def card(row: dict) -> str:
     """One sentence: the original, its English translation when it was translated, and where it comes from."""
-    english = row["text_en"] if row["translation"] == "nllb" and row["text_en"] else None
-    translation = f'<p class="gx-en">{escape(english)}</p>' if english else ""
-    score = f'<span class="gx-score">{row["score"]:.2f}</span>' if row.get("score") is not None else ""
-    place = " · ".join(escape(p) for p in (row["name"], row["osm_tag"]) if p)
     return (
-        f'<article class="gx-card">{score}<p class="gx-text">{escape(row["text"])}</p>{translation}'
+        f'<article class="gx-card">{_score(row)}<p class="gx-text">{escape(row["text"])}</p>'
+        f"{_translation(row)}"
         f'<footer><span class="gx-badge gx-{row["source"]}">{SOURCES[row["source"]]}</span> '
-        f"{escape(language_name(row['language']))}{' · ' + place if place else ''}{_link(row['url'])}"
+        f"{escape(language_name(row['language']))}{_place(row)}{_link(row['url'])}"
         "</footer></article>"
     )
+
+
+def _score(row: dict) -> str:
+    """The match score of a search's sentence, or nothing."""
+    return f'<span class="gx-score">{row["score"]:.2f}</span>' if row.get("score") is not None else ""
+
+
+def _translation(row: dict) -> str:
+    """The English translation of a translated sentence, or nothing."""
+    english = row["text_en"] if row["translation"] == "nllb" and row["text_en"] else None
+    return f'<p class="gx-en">{escape(english)}</p>' if english else ""
+
+
+def _place(row: dict) -> str:
+    """`` · name · tag`` of the sentence's place, or nothing."""
+    place = " · ".join(escape(p) for p in (row["name"], row["osm_tag"]) if p)
+    return " · " + place if place else ""
 
 
 def cards(rows: pl.DataFrame, empty: str = "No sentence matches these filters.") -> str:

@@ -1,9 +1,9 @@
-.PHONY: check lint type test requirements
+.PHONY: check lint type test crap requirements
 
 # The Space is its own project (Python 3.12, as ZeroGPU runs it), with its own environment.
 export UV_PROJECT_ENVIRONMENT := .venv
 
-check: lint type test  ## Everything CI would run
+check: lint type crap  ## Everything CI runs
 
 lint:
 	uv run ruff format --check .
@@ -13,7 +13,10 @@ type:
 	uv run ty check explorer app.py
 
 test:
-	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-fail-under=100
+	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json --cov-fail-under=100
+
+crap: test
+	uv run python ../tools/crap.py coverage.json 6
 
 # The Space image installs gradio (its sdk_version), spaces and torch with its own extras and pins, and
 # resolves requirements.txt together with them: so it lists only our other direct dependencies, as ranges.

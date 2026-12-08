@@ -4,7 +4,7 @@ A key (``text_en_sha256``) goes only if every row of the release whose ``text_en
 one of ``DROPPED_FLAGS``: a text that passed on some row keeps its vector.
 
 keys     (CPU job) those keys, from the data files of a release, into a Parquet file
-rewrite  (CPU job) the ``embeddings_en`` files that hold any of them, without them, committed to a pull request
+rewrite  (CPU job) the ``embeddings_en`` files holding any of them, without them, committed to a pull request
 """
 
 from itertools import batched

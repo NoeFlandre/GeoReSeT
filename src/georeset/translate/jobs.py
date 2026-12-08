@@ -14,10 +14,10 @@ from pathlib import Path
 import polars as pl
 
 from georeset import hub, workqueue
+from georeset.bucket import Bucket
 from georeset.build import release
 from georeset.build.release import REPO
 from georeset.translate import assemble, models, plan, route, worker
-from georeset.translate.store import Bucket
 
 RELEASE = "v1.0"  # the release the translations are added to
 MEMORY_GB = 16  # NLLB 3.3B in float16 and its batches
@@ -50,12 +50,13 @@ _IDENTIFY: Callable[[list[str]], tuple[list[str], list[float]]] | None = None
 
 
 def _init_identify() -> None:  # pragma: no cover (loads GlotLID in a worker process)
-    global _IDENTIFY
+    global _IDENTIFY  # noqa: PLW0603  one GlotLID per worker process, loaded by the pool's initializer
     _IDENTIFY = models.GlotLid().predict
 
 
 def _plan_in_process(unit: str, rev: str, scratch: Path) -> None:  # pragma: no cover (worker process)
-    assert _IDENTIFY is not None
+    if _IDENTIFY is None:
+        raise RuntimeError("the worker process was started without _init_identify")
     plan_unit(unit, rev, Bucket(), scratch, _IDENTIFY)
 
 

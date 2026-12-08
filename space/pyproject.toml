@@ -28,10 +28,7 @@ dev = ["pytest>=9.0", "pytest-cov>=7.0", "radon>=6.0", "ruff>=0.17", "ty>=0.0.91
 package = false
 
 [tool.ruff]
-line-length = 110
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+extend = "../pyproject.toml"  # the same rules as the package
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

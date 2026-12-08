@@ -54,6 +54,7 @@ from georeset.publish import geo, stats, themes
 
 RESOLUTION = geo.CELL_RESOLUTION
 RESOLUTIONS = (2, 3, 4, 5, 6)  # the cells the map can show: its own, and coarser and finer ones
+MIN_PLACES = 2  # a PCA of the places needs at least two
 SAMPLE = 1_500_000  # sentences in the sample
 FACTORY = "OPQ128,IVF4096,PQ128"  # 128 bytes per vector, rotated for PQ; about 3M vectors in 4096 lists
 TRAIN = 262_144  # vectors the index is trained on
@@ -219,7 +220,7 @@ def _pca_places(cells: list[str], means: np.ndarray) -> tuple[pl.DataFrame, np.n
 
     Gives its colour (``r``, ``g``, ``b``) and its ``PLACE_DIMS`` vector; none without two places.
     """
-    if len(cells) < 2:
+    if len(cells) < MIN_PLACES:
         empty = pl.DataFrame(schema={"cell": pl.String, **dict.fromkeys("rgb", pl.UInt8)})
         return empty, np.zeros((0, PLACE_DIMS), np.float16)
     means = means / np.linalg.norm(means, axis=1, keepdims=True)

@@ -1,5 +1,6 @@
 import polars as pl
 
+from georeset import bucket as store
 from georeset.label import jobs
 
 from .fakes import FakeBucket, FakeEngine, completion
@@ -59,7 +60,7 @@ def test_unparsed_answers_are_counted_as_failed(tmp_path):
 
 
 def test_remove_deletes_the_whole_bucket():
-    class Bucket:
+    class Bucket(store.Bucket):
         removed = False
 
         def remove(self):

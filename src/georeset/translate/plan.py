@@ -16,12 +16,15 @@ from georeset.translate import route
 
 UNLABELLED = "unlabelled"
 SHARD_CHARS = 1_500_000
+DATA_FILE_DEPTH = 4  # data/<source>/<language>/<file>.parquet
 Identify = Callable[[list[str]], tuple[list[str], list[float]]]
 
 
 def units(paths: Iterable[str]) -> list[str]:
     """Language folders of ``data/<source>/<language>/`` (each once), then ``unlabelled``."""
-    languages = {Path(p).parts[2] for p in paths if p.startswith("data/") and len(Path(p).parts) == 4}
+    languages = {
+        Path(p).parts[2] for p in paths if p.startswith("data/") and len(Path(p).parts) == DATA_FILE_DEPTH
+    }
     return [*sorted(languages), UNLABELLED]
 
 

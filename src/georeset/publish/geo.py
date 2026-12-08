@@ -21,6 +21,7 @@ LATITUDES = (-60, 85)  # the maps' latitude range
 LAND = files("georeset.publish").joinpath("assets/ne_110m_land.geojson")
 # Equal Earth (Šavrič, Patterson and Jenny, 2018).
 _A1, _A2, _A3, _A4 = 1.340264, -0.081106, 0.000893, 0.003796
+HALF_TURN = 180  # degrees of longitude: a ring wider than this crosses the antimeridian
 _M = np.sqrt(3) / 2
 
 
@@ -65,7 +66,7 @@ def cell_rings(cells: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
     rings, owners = [], []
     for i, cell in enumerate(cells):
         lat, lon = np.array(h3_int.cell_to_boundary(int(cell))).T
-        if lon.max() - lon.min() > 180:
+        if lon.max() - lon.min() > HALF_TURN:
             lon = np.where(lon < 0, lon + 360, lon)
             rings.append(np.column_stack(equal_earth(lon - 360, lat)))
             owners.append(i)

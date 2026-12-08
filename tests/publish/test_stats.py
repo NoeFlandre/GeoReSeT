@@ -113,13 +113,16 @@ def test_group_sums():
     values = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]], dtype=np.float32)
     present, sums, sizes = stats.group_sums(np.array([3, -1, 3, 0]), values)
     assert present.tolist() == [0, 3]
-    assert sums.tolist() == [[7.0, 8.0], [6.0, 8.0]] and sums.dtype == np.float64
+    assert sums.tolist() == [[7.0, 8.0], [6.0, 8.0]]
+    assert sums.dtype == np.float64
     assert sizes.tolist() == [1, 2]
 
 
 def test_group_sums_of_nothing():
     present, sums, sizes = stats.group_sums(np.array([-1]), np.ones((1, 2)))
-    assert present.size == 0 and sums.shape == (0, 2) and sizes.size == 0
+    assert present.size == 0
+    assert sums.shape == (0, 2)
+    assert sizes.size == 0
 
 
 def test_pca_recovers_the_main_direction():
@@ -130,7 +133,8 @@ def test_pca_recovers_the_main_direction():
     assert fit.components.shape == (2, 3)
     assert np.allclose(np.abs(fit.components[0]), [2**-0.5, 2**-0.5, 0], atol=0.01)
     assert fit.components[0][np.abs(fit.components[0]).argmax()] > 0
-    assert fit.explained[0] > 0.99 and fit.explained.sum() <= 1
+    assert fit.explained[0] > 0.99
+    assert fit.explained.sum() <= 1
     assert np.allclose(fit.mean, x.mean(axis=0))
     scores = fit.scores(x)
     assert np.allclose(scores.mean(axis=0), 0)
@@ -146,9 +150,11 @@ def test_pca_sign_is_fixed_by_the_largest_loading():
 def test_unit_scale_clips_at_percentiles():
     scores = np.column_stack([np.arange(101.0), np.full(101, 4.0)])
     out = stats.unit_scale(scores)
-    assert out[0, 0] == 0 and out[100, 0] == 1
+    assert out[0, 0] == 0
+    assert out[100, 0] == 1
     assert out[50, 0] == pytest.approx(0.5)
-    assert out[2, 0] == 0 and out[98, 0] == 1
+    assert out[2, 0] == 0
+    assert out[98, 0] == 1
     assert out[3, 0] == pytest.approx(1 / 96)
     assert (out[:, 1] == 0).all()
 

@@ -58,7 +58,6 @@ def test_run_without_publish(tmp_path, monkeypatch):
 
 
 def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
-    from typer.testing import CliRunner
 
     calls = []
     monkeypatch.setattr(cli, "Bucket", lambda: "bucket")
@@ -75,7 +74,7 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
     )
     monkeypatch.setattr(cli.translation, "upload_model", lambda f, b: calls.append(("model", f, b)))
     monkeypatch.setattr(cli.translation, "propose", lambda o: f"pr {o}")
-    monkeypatch.setattr(cli.release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
+    monkeypatch.setattr(cli.next_release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
     runner = CliRunner()
     assert (
         runner.invoke(
@@ -103,7 +102,6 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
 
 
 def test_embed_commands_call_their_jobs(monkeypatch):
-    from typer.testing import CliRunner
 
     calls = []
     monkeypatch.setattr(cli, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
@@ -119,7 +117,7 @@ def test_embed_commands_call_their_jobs(monkeypatch):
         lambda layout, repo: calls.append(("card", layout, repo)) or "README.md",
     )
     monkeypatch.setattr(cli.embedding, "propose", lambda o: f"pr {o}")
-    monkeypatch.setattr(cli.release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
+    monkeypatch.setattr(cli.next_release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
     runner = CliRunner()
     bucket = f"bucket {cli.embedding.BUCKET}"
     assert runner.invoke(cli.app, ["embed-plan", "--scratch", "s"]).output == "5 texts to embed\n"
@@ -140,7 +138,6 @@ def test_embed_commands_call_their_jobs(monkeypatch):
 
 
 def test_embed_commands_default_to_node_local_folders(monkeypatch):
-    from typer.testing import CliRunner
 
     seen = []
     monkeypatch.setattr(cli, "Bucket", lambda bucket_id: "bucket")
@@ -160,13 +157,12 @@ def test_embed_commands_default_to_node_local_folders(monkeypatch):
 
 
 def test_pca_commands_call_their_jobs(monkeypatch):
-    from typer.testing import CliRunner
 
     calls = []
     monkeypatch.setattr(cli, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
     monkeypatch.setattr(cli.pca, "compute", lambda s, w, b: calls.append(("compute", s, w, b)))
     monkeypatch.setattr(cli.pca, "propose", lambda o, w, b: calls.append(("propose", o, w, b)) or "pr")
-    monkeypatch.setattr(cli.release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
+    monkeypatch.setattr(cli.next_release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
     runner = CliRunner()
     bucket = f"bucket {cli.pca.BUCKET}"
     assert runner.invoke(cli.app, ["pca-compute", "--scratch", "s", "--work", "w"]).exit_code == 0
@@ -182,7 +178,7 @@ def test_pca_commands_call_their_jobs(monkeypatch):
 def test_the_cli_loads_without_the_translation_benchmark():
     """``llms-xx-to-en-translation`` is a git dependency of the ``translate`` extra only, for the GPU jobs."""
     code = "import sys, georeset.cli; assert not any(m.startswith('xx_to_en') for m in sys.modules)"
-    subprocess.run([sys.executable, "-c", code], check=True)
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603  our own code, run in a fresh interpreter
 
 
 def test_reshard_command_calls_its_job(monkeypatch):

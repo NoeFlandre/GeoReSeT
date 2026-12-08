@@ -28,6 +28,8 @@ def test_a_key_goes_only_when_every_row_of_its_text_is_flagged():
 
 
 class Remote:
+    ref = "refs/pr/4"
+
     def __init__(self, files):
         self.data = files
 

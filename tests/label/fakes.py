@@ -4,6 +4,8 @@ import asyncio
 import shutil
 from pathlib import Path
 
+from georeset.bucket import Bucket
+
 
 class FakeEngine:
     """Answers each input (keyed by its token ids) after a delay; records the peak in flight."""
@@ -37,7 +39,7 @@ def completion(text, tokens=3):
     }
 
 
-class FakeBucket:
+class FakeBucket(Bucket):
     """The bucket's ``put``/``get`` on a folder: paths are relative to ``root``."""
 
     def __init__(self, root: Path):

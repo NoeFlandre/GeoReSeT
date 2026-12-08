@@ -24,6 +24,7 @@ dependencies = [
     "langcodes>=3.5.1",
     "language-data>=1.4.0",
     "matplotlib>=3.11.2",
+    "numpy>=2.3",
     "polars>=2.0.0",
     "pyarrow>=26.0.0",
     "shapely>=2.2.0",
@@ -94,6 +95,8 @@ dev = [
     "ruff>=0.17.2",
     "ty>=0.0.91",
     "vulture>=2.16",
+    "import-linter>=2.17",
+    "deptry>=0.25.1",
 ]
 
 [tool.ruff]
@@ -105,6 +108,9 @@ ignore = [
     "COM812", "ISC001",  # conflict with the formatter
     "CPY001",            # no copyright headers
     "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # a boolean passed to a library call (polars, matplotlib) is not our signature
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -122,16 +128,25 @@ allow-star-arg-any = true  # **kwargs passed through to matplotlib
 ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-# Hub reads and writes go through georeset.hub, which pins revisions and downloads each file once.
-"huggingface_hub.HfApi".msg = "Use georeset.hub: every Hub call goes through it."
-"huggingface_hub.hf_hub_download".msg = "Use georeset.hub.download."
+# Hub downloads go through georeset.hub, which pins a revision, downloads whole files once and backs off on
+# 429: never a file read byte range by byte range, nor one request per file in a loop of its own.
+"huggingface_hub.hf_hub_download".msg = "Use georeset.hub.download (or hub.snapshot for many files)."
 "huggingface_hub.snapshot_download".msg = "Use georeset.hub.snapshot."
-"huggingface_hub.HfFileSystem".msg = "Use georeset.hub: every Hub call goes through it."
+"huggingface_hub.HfFileSystem".msg = "Download with georeset.hub, then read the local files."
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D", "ANN", "S101", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
+"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251", "TID252"]
 "space/tests/**" = ["D", "ANN", "S101", "PLR2004", "INP001", "SLF001", "ARG"]
-"src/georeset/hub.py" = ["TID251"]
+"space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
+# Gradio hands an event's inputs to its handler positionally.
+"space/explorer/ui.py" = ["PLR0917", "FBT001", "FBT002", "ARG002"]
+"src/georeset/hub.py" = ["TID251", "T201"]  # T201: a retry is logged to the job's output
+# Typer reads the options from the signature; the scratch folders are node-local /tmp on Grid'5000.
+"src/georeset/cli.py" = ["FBT001", "FBT002", "PLR0917", "S108"]
+# Grid'5000 jobs: progress goes to the job's output.
+"src/georeset/{translate/jobs,workqueue}.py" = ["T201"]
+# Optional extras (GPU libraries, FAISS) are imported where they are used, so the base install runs.
+"src/georeset/{embedding,explorer,label/engine,label/tokenizer,translate/models,translate/worker}.py" = ["PLC0415"]
 # Wrappers of untyped GPU libraries (transformers, CTranslate2, fastText): their objects are Any.
 "src/georeset/label/tokenizer.py" = ["ANN401"]
 "src/georeset/translate/models.py" = ["ANN401"]
@@ -139,17 +154,21 @@ ban-relative-imports = "all"
 
 # --- Dead code (YAGNI) and duplicate code (DRY) ---------------------------------
 
-# Tests hand duck-typed fakes (buckets, Hub clients, semaphores) to code typed for the real thing.
-[[tool.ty.overrides]]
-include = ["tests/**"]
-rules = { invalid-argument-type = "ignore" }
-
 [tool.vulture]
 paths = ["src", "tests", "tools"]
 min_confidence = 60
 ignore_decorators = ["@app.command"]  # the CLI's commands, reached by name
-# Columns of the labelling run's rows, written to Parquet from the dataclass and never read in code.
-ignore_names = ["generated_tokens", "accepted_drafts", "proposed_drafts"]
+# `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
+# the tests use is reported too. Names reached from outside the code:
+ignore_names = [
+    # columns of the labelling run's rows, written to Parquet from the dataclass and never read in code
+    "generated_tokens", "accepted_drafts", "proposed_drafts", "finish_reason", "verify_steps", "latency_s",
+    # settings of library objects (sentence-transformers, the NLLB tokenizer) and enum values parsed from text
+    "max_seq_length", "src_lang", "YES", "NO",
+    # tools/abaca.py: the Grid'5000 helpers that jobs and agents call (docs/abaca.md)
+    "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
+    "with_backoff",
+]
 
 [tool.pylint.similarities]
 min-similarity-lines = 4
@@ -159,6 +178,7 @@ ignore-imports = true
 ignore-signatures = true
 
 [tool.pytest.ini_options]
+filterwarnings = ["error"]  # a warning is a bug to fix, or to silence here with its reason
 pythonpath = [".", "tests"]
 testpaths = ["tests"]
 norecursedirs = [".*", "data", "__pycache__"]
@@ -181,3 +201,62 @@ omit = ["src/georeset/label/engine.py", "src/georeset/label/tokenizer.py"]
 
 [tool.coverage.report]
 exclude_also = ["if __name__ == .__main__.:"]
+
+# --- Architecture: import boundaries (lint-imports) -----------------------------
+
+[tool.importlinter]
+root_packages = ["georeset"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: the command line on top, the Hub and the bucket at the bottom"
+type = "layers"
+layers = [
+    "georeset.cli",
+    "georeset.embedding | georeset.explorer | georeset.pca | georeset.reshard",
+    "georeset.next_release | georeset.translation_drop",
+    "georeset.publish",
+    "georeset.label | georeset.translate",
+    "georeset.workqueue",
+    "georeset.build",
+    "georeset.sources",
+    "georeset.normalize",
+    "georeset.bucket | georeset.hub",
+]
+
+[[tool.importlinter.contracts]]
+name = "No import cycle between the modules of a package"
+type = "acyclic_siblings"
+ancestors = ["georeset"]
+
+[[tool.importlinter.contracts]]
+name = "The card is rendered from files: it never runs a job nor calls the Hub"
+type = "forbidden"
+source_modules = ["georeset.publish"]
+forbidden_modules = ["georeset.hub", "georeset.bucket", "georeset.workqueue", "huggingface_hub"]
+allow_indirect_imports = true  # the release's constants live beside its Hub reads
+
+[[tool.importlinter.contracts]]
+name = "GPU libraries are imported only by the GPU workers"
+type = "forbidden"
+source_modules = [
+    "georeset.build", "georeset.publish", "georeset.sources", "georeset.normalize", "georeset.hub",
+    "georeset.bucket", "georeset.workqueue", "georeset.next_release", "georeset.reshard", "georeset.cli",
+]
+forbidden_modules = ["torch", "sglang", "ctranslate2", "transformers", "sentence_transformers", "faiss"]
+allow_indirect_imports = true
+
+# --- Dependencies: every import declared, every declaration used (deptry) ------
+
+[tool.deptry.package_module_name_map]
+fasttext-turbo = "fasttext"
+llms-xx-to-en-translation = "xx_to_en"
+
+[tool.deptry.per_rule_ignores]
+# Needed at run time by a library we call, never imported by our code: language-data (langcodes' names),
+# torch (sentence-transformers), sentencepiece (NLLB's tokenizer), the CUDA libraries (CTranslate2), cuda-tile
+# and flash-attn-4 (SGLang's kernels) and jinja2 (the chat template of transformers).
+DEP002 = [
+    "language-data", "torch", "sentencepiece", "nvidia-cublas-cu12", "nvidia-cudnn-cu12", "cuda-tile",
+    "flash-attn-4", "jinja2",
+]
