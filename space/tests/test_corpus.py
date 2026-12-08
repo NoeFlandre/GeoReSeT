@@ -1,4 +1,5 @@
 import numpy as np
+import polars as pl
 import pytest
 from conftest import COARSE, LYON, PARIS, cell, cell_at, vector
 
@@ -106,13 +107,20 @@ def _pca(corpus, sources=(), languages=(), resolution=None) -> dict:
     return {row[0]: row[2] for row in corpus.layers(sources, languages, resolution)}
 
 
-def test_the_pca_follows_any_filter_at_every_resolution(corpus, monkeypatch):
-    monkeypatch.setattr(corpus_module, "PLACE_MIN", 1)
-    # Paris's website sentence and Lyon's sit at opposite ends of the first axis: red and black.
+def test_the_pca_follows_any_filter_at_every_resolution(corpus):
+    # Paris's website texts and Lyon's sit at opposite ends of the first axis: red and black.
     assert _pca(corpus, ["website"]) == {cell(PARIS): "#ff0000", cell(LYON): "#000000"}
     assert _pca(corpus, [], ["fra_Latn"]) == {cell(PARIS): "#ff0000", cell(LYON): "#000000"}
     coarse = _pca(corpus, ["website", "osm_description"], ["fra_Latn"], COARSE)
     assert coarse == {cell_at(PARIS, COARSE): "#ff0000", cell_at(LYON, COARSE): "#000000"}
+
+
+def test_a_filter_s_place_pools_its_sources_and_languages_by_their_texts():
+    rows = pl.DataFrame({"at": [0, 1, 2], "cell": ["p", "p", "l"], "embedded": [6, 2, 5]})
+    reduced = np.array([[1, 0], [0, 1], [-1, 0]], np.float16)
+    cells, means = corpus_module.pooled(rows, reduced)
+    assert cells == ["l", "p"]
+    np.testing.assert_allclose(means, [[-1, 0], [0.75, 0.25]])
 
 
 def test_no_filter_or_every_source_shows_the_pca_of_every_relevant_text(corpus):
@@ -121,10 +129,10 @@ def test_no_filter_or_every_source_shows_the_pca_of_every_relevant_text(corpus):
     assert _pca(corpus, list(corpus_module.SOURCES)) == everything
 
 
-def test_a_filter_with_fewer_than_two_places_of_enough_sentences_has_no_pca(corpus, monkeypatch):
-    assert set(_pca(corpus, ["website"]).values()) == {None}  # one sampled sentence each, PLACE_MIN is 5
-    monkeypatch.setattr(corpus_module, "PLACE_MIN", 1)
+def test_a_filter_with_fewer_than_two_places_of_enough_texts_has_no_pca(corpus, monkeypatch):
     assert _pca(corpus, ["wikipedia"]) == {cell(PARIS): None}  # one place: no axis to colour along
+    monkeypatch.setattr(corpus_module, "PLACE_MIN", 6)
+    assert set(_pca(corpus, ["website"]).values()) == {None}  # Lyon has 5 texts with a vector
 
 
 def test_layers_at_a_coarser_resolution_count_its_own_cells(corpus):
@@ -134,8 +142,9 @@ def test_layers_at_a_coarser_resolution_count_its_own_cells(corpus):
     assert all(row[2] is not None for row in layers)  # every resolution has its own all-sentences PCA
 
 
-def test_a_cell_with_too_few_sentences_is_hidden(corpus, monkeypatch):
+def test_a_cell_with_too_few_sentences_is_hidden(data, monkeypatch):
     monkeypatch.setattr(corpus_module, "MIN_CELL_SENTENCES", 50)  # Lyon has 40, Paris 120
+    corpus = Corpus(data)
     assert {row[0] for row in corpus.layers([], [], COARSE)} == {cell_at(PARIS, COARSE)}
     assert {row[0] for row in corpus.layers([], [])} == {cell(PARIS)}
 
@@ -146,3 +155,30 @@ def test_places_like_this_at_a_coarser_resolution(corpus):
         assert alike["cell"].to_list() == [cell_at(LYON, COARSE)]
         assert alike["similarity"][0] == pytest.approx(0.6, abs=1e-3)
     assert corpus.similar(cell_at(PARIS, COARSE), resolution=COARSE).columns == ["cell", "similarity"]
+
+
+def test_the_unfiltered_map_is_ready_at_every_resolution_once_loaded(corpus, monkeypatch):
+    def unexpected(*_):
+        raise AssertionError("the unfiltered layers were computed again")
+
+    monkeypatch.setattr(corpus_module, "_filter", unexpected)
+    for resolution in corpus.resolutions:
+        assert corpus.layers(resolution=resolution)
+
+
+def test_a_filter_s_layers_are_computed_once_whatever_the_order_of_its_choices(corpus, monkeypatch):
+    first = corpus.layers(["wikipedia", "website"], ["fra_Latn", "eng_Latn"])
+    monkeypatch.setattr(corpus_module, "_filter", lambda *_: pytest.fail("computed again"))
+    assert corpus.layers(["website", "wikipedia"], ["eng_Latn", "fra_Latn"]) == first
+
+
+def test_the_pca_colours_are_those_of_the_principal_axes():
+    means = np.random.default_rng(0).normal(size=(500, 16)) * np.linspace(3, 0.1, 16)
+    centred = means - means.mean(axis=0)
+    axes = np.linalg.svd(centred, full_matrices=False)[2][:3]
+    axes *= np.sign(axes[np.arange(3), np.abs(axes).argmax(axis=1)])[:, None]
+    scores = centred @ axes.T
+    low, high = np.percentile(scores, [2, 98], axis=0)
+    channels = (np.clip((scores - low) / (high - low), 0, 1) * 255).round().astype(int)
+    expected = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in channels]
+    assert corpus_module.pca_colours(means.astype(np.float32)) == expected

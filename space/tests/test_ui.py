@@ -144,10 +144,10 @@ def test_the_page_has_a_clear_button_that_resets_the_search(explorer):
 def test_the_map_state_carries_the_filtered_layers_and_names_their_pca(explorer):
     state = json.loads(ui.map_value(explorer.corpus, ["website"], []))
     paris, lyon = (
-        [cell(PARIS), 70, None, "fra_Latn", "website"],
-        [cell(LYON), 40, None, "fra_Latn", "website"],
+        [cell(PARIS), 70, "#ff0000", "fra_Latn", "website"],
+        [cell(LYON), 40, "#000000", "fra_Latn", "website"],
     )
-    assert state["cells"] == [paris, lyon]  # one sampled sentence each: too few for a PCA
+    assert state["cells"] == [paris, lyon]
     assert state["pca_label"] == "Website"
     assert json.loads(ui.map_value(explorer.corpus))["pca_label"] == "all sentences"
 
@@ -225,14 +225,22 @@ def test_the_zoom_sets_the_detail_when_it_is_automatic(explorer):
     assert all(isinstance(out, type(gr.skip())) for out in kept)
 
 
-def test_the_detail_choice_pins_a_size_or_leaves_it_to_the_zoom(explorer):
-    demo = ui.blocks(explorer)
-    set_detail = next(d for d in demo.fns.values() if d.name == "set_detail")
-    assert set_detail.fn(str(COARSE)) == (COARSE, False)
-    assert set_detail.fn("auto")[1] is True
+def test_the_detail_choice_pins_a_size_and_redraws_at_once_or_leaves_it_to_the_zoom(explorer):
+    pinned = explorer.detail(str(COARSE), "", "", None, [], [])
+    resolution, auto, world, *_ = pinned
+    assert (resolution, auto) == (COARSE, False) and json.loads(world)["resolution"] == COARSE
+    resolution, auto, *redraw = explorer.detail(ui.AUTO, "", "", None, [], [])
+    assert auto is True
+    assert all(isinstance(out, type(gr.skip())) for out in (resolution, *redraw))
 
 
 def test_the_page_offers_only_the_search_as_an_api(explorer):
     api = ui.blocks(explorer).get_api_info()
     assert list(api["named_endpoints"]) == ["/search"]
     assert api["unnamed_endpoints"] == {}
+
+
+def test_the_method_names_the_judge_of_relevance(explorer):
+    method = ui._about(explorer.corpus)
+    assert "judged relevant by\n[`LiquidAI/LFM2.5-2.6B`]" in method
+    assert "Gemma" in method

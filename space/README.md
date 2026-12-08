@@ -41,7 +41,11 @@ website, its OpenStreetMap description, and its Wikipedia and Wikivoyage article
 
 ## What is shown
 
-The map counts every sentence labelled relevant to land use in the dataset release named under "About". Reading
+The sentences are those that [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B), acting as
+the judge, labelled relevant: they describe land use, land cover or a geographic environment observable by remote
+sensing. The corpus' second judge, Gemma, is not used here.
+
+The map counts every one of them in the dataset release named under "About". Reading
 and search use a sample of about 1.5 million of them, with at most the same number per place and source, so
 quiet corners of the world and small sources keep their voice.
 
@@ -50,9 +54,10 @@ and the instruction the corpus was embedded with. Sentences are found in a [FAIS
 index of their vectors, compressed to 128 bytes each.
 
 The PCA layer colours each place by the first three principal components of its mean sentence vector: similar
-colours, similar sentences. With no filter it covers every relevant sentence. With any choice of sources and
-languages, at any zoom, it is computed on the spot from the sampled sentences the filters keep (places with at
-least 5 of them), each kept as its vector on the sample's first 64 principal axes.
+colours, similar sentences. It covers every relevant sentence, with or without filters. With any choice of
+sources and languages, at any zoom, it is computed on the spot from each place's mean vector per source and
+language (places with at least 5 sentences the filters keep), precomputed over the whole corpus on 64
+principal axes.
 
 How good are the relevance labels? See [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
 

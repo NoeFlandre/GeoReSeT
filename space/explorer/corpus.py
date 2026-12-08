@@ -14,11 +14,12 @@ from pathlib import Path
 import faiss
 import numpy as np
 import polars as pl
+from scipy import sparse
 
 CANDIDATES = 2_000  # vectors fetched per search, before merging and filtering
 MIN_CELL_SENTENCES = 5  # cells with fewer relevant sentences are left off the map: too sparse to read
 NPROBE = 48  # inverted lists visited per search
-PLACE_MIN = 5  # sampled sentences a place needs for a colour in the PCA of a filter
+PLACE_MIN = 5  # texts with a vector a place needs for a colour in the PCA of a filter
 SOURCES = ("website", "osm_description", "wikipedia", "wikivoyage")
 
 
@@ -33,13 +34,33 @@ def _filter(
     return frame
 
 
+def pooled(rows: pl.DataFrame, reduced: np.ndarray) -> tuple[list[str], np.ndarray]:
+    """The mean vector of each ``cell`` of ``rows``, sorted by cell.
+
+    It pools the cell's rows' means (``reduced[at]``), weighted by their texts with a vector (``embedded``).
+    """
+    rows = rows.sort("cell", "at")
+    groups = rows.group_by("cell", maintain_order=True).agg(n=pl.len(), texts=pl.col("embedded").sum())
+    # One sparse row of weights per cell, over its rows: a sum per cell in one product, unlike reduceat,
+    # which is slow with hundreds of thousands of short groups.
+    bounds = np.concatenate([[0], np.cumsum(groups["n"].to_numpy())])
+    weights = rows["embedded"].to_numpy().astype(np.float32)
+    cells = sparse.csr_array((weights, np.arange(rows.height), bounds), shape=(groups.height, rows.height))
+    sums = cells @ reduced[rows["at"].to_numpy()].astype(np.float32)
+    return groups["cell"].to_list(), sums / groups["texts"].to_numpy()[:, None]
+
+
 def pca_colours(means: np.ndarray) -> list[str]:
     """Each row's first three principal components as a hex colour, each channel stretched between its 2nd and
     98th percentile. An axis points to where its largest loading is positive, so that close filters get close
-    colours; an axis along which the rows do not differ stays at zero."""
+    colours; an axis along which the rows do not differ stays at zero.
+
+    The axes are the top eigenvectors of the rows' covariance: the same as an SVD of the rows, and much
+    quicker for hundreds of thousands of places."""
     centred = means - means.mean(axis=0)
-    _, spread, axes = np.linalg.svd(centred, full_matrices=False)
-    axes = axes[:3] * (spread[:3, None] > 1e-6 * spread[0])
+    variance, vectors = np.linalg.eigh(centred.T.astype(np.float64) @ centred)
+    variance, axes = variance[::-1][:3], vectors[:, ::-1][:, :3].T
+    axes = axes * (variance[:, None] > 1e-12 * variance[0])
     axes *= np.where(axes[np.arange(len(axes)), np.abs(axes).argmax(axis=1)] < 0, -1, 1)[:, None]
     scores = np.pad(centred @ axes.T, ((0, 0), (0, 3 - len(axes))))
     low, high = np.percentile(scores, [2, 98], axis=0)
@@ -64,49 +85,49 @@ class Corpus:
         self.areas: dict[str, str] = self.manifest["areas"]  # the mean area of a cell, km², per resolution
         self.places = pl.read_parquet(folder / "places.parquet")  # per resolution: colour and vector row
         self.alike = np.load(folder / "places.npy").astype(np.float32)  # each place's vector, by its ``at``
-        self.breakdown = pl.read_parquet(folder / "breakdown.parquet")
-        self.reduced = np.load(folder / "reduced.npy")  # each sampled sentence's vector on the main axes
+        breakdown = pl.read_parquet(folder / "breakdown.parquet").with_row_index("at")
+        self.breakdown = {  # per resolution: relevant sentences per cell, source and language
+            key[0]: rows for key, rows in breakdown.partition_by("resolution", as_dict=True).items()
+        }
+        self.reduced = np.load(folder / "breakdown.npy")  # each breakdown row's mean vector on the main axes
         hexes = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in self.places.select("r", "g", "b").iter_rows()]
         self.everything = self.places.select("resolution", "cell", pca=pl.Series(hexes, dtype=pl.String))
-        self._filtered_pca = functools.lru_cache(maxsize=64)(self._sample_pca)
+        self._layers = functools.lru_cache(maxsize=32)(self._cells)
+        for resolution in self.resolutions:  # the map with no filter is ready at once, at every Detail size
+            self._layers((), (), resolution)
 
-    def pca(
-        self, sources: Sequence[str] = (), languages: Sequence[str] = (), resolution: int | None = None
-    ) -> pl.DataFrame:
+    def _pca(self, sources: tuple[str, ...], languages: tuple[str, ...], resolution: int) -> pl.DataFrame:
         """The PCA colour (``pca``) of each ``cell`` at ``resolution`` for the sentences the filters keep.
 
-        With no filter (or every source) it is the PCA of every relevant text; otherwise, of the places with
-        ``PLACE_MIN`` sampled sentences the filters keep."""
-        resolution = self.resolution if resolution is None else resolution
-        sources = () if set(sources) == set(SOURCES) else tuple(sorted(sources))
+        With no filter it is the PCA of every relevant text; otherwise, of the mean vector of each place with
+        ``PLACE_MIN`` texts with a vector the filters keep. No colour without two such places."""
         if not sources and not languages:
             return self.everything.filter(pl.col("resolution") == resolution).select("cell", "pca")
-        return self._filtered_pca(sources, tuple(sorted(languages)), resolution)
-
-    def _sample_pca(
-        self, sources: tuple[str, ...], languages: tuple[str, ...], resolution: int
-    ) -> pl.DataFrame:
-        """The PCA of the mean reduced vector of each place with ``PLACE_MIN`` sampled sentences the filters
-        keep; no colour without two such places."""
-        column = self.column(resolution)
-        kept = _filter(self.sentences, sources, languages).select("row", cell=column).sort("cell", "row")
-        groups = kept.group_by("cell", maintain_order=True).agg(n=pl.len())
-        counts = groups["n"].to_numpy()
-        enough = counts >= PLACE_MIN
-        if enough.sum() < 2:
+        rows = _filter(self.breakdown[resolution], sources, languages)
+        enough = rows.filter((pl.col("embedded").sum().over("cell") >= PLACE_MIN) & (pl.col("embedded") > 0))
+        if enough["cell"].n_unique() < 2:
             return pl.DataFrame(schema={"cell": pl.String, "pca": pl.String})
-        starts = np.concatenate([[0], np.cumsum(counts)[:-1]]).astype(np.int64)
-        sums = np.add.reduceat(self.reduced[kept["row"].to_numpy()].astype(np.float32), starts, axis=0)
-        means = sums[enough] / counts[enough, None]
-        return pl.DataFrame({"cell": groups["cell"].filter(pl.Series(enough)), "pca": pca_colours(means)})
+        cells, means = pooled(enough, self.reduced)
+        return pl.DataFrame({"cell": cells, "pca": pca_colours(means)})
 
     def layers(
         self, sources: Sequence[str] = (), languages: Sequence[str] = (), resolution: int | None = None
     ) -> list[tuple]:
         """The map's layers for the sentences the filters keep, one row per cell: ``(cell, relevant
         sentences, PCA colour or None, most frequent language, source with the most sentences)``."""
+        return self._kept(sources, languages, resolution).rows()
+
+    def _kept(self, sources: Sequence[str], languages: Sequence[str], resolution: int | None) -> pl.DataFrame:
+        """``layers`` as a frame, computed once per filter and resolution, whatever the order of choices.
+
+        Every source is no filter, and so is no source."""
         resolution = self.resolution if resolution is None else resolution
-        rows = _filter(self.breakdown.filter(pl.col("resolution") == resolution), sources, languages)
+        sources = () if set(sources) == set(SOURCES) else tuple(sorted(sources))
+        return self._layers(sources, tuple(sorted(languages)), resolution)
+
+    def _cells(self, sources: tuple[str, ...], languages: tuple[str, ...], resolution: int) -> pl.DataFrame:
+        """The rows of ``layers``, most relevant sentences first."""
+        rows = _filter(self.breakdown[resolution], sources, languages)
         totals = rows.group_by("cell").agg(relevant=pl.col("relevant").sum())
         top = {
             name: rows.group_by("cell", name)
@@ -116,14 +137,13 @@ class Corpus:
             .select("cell", name)
             for name in ("language", "source")
         }
-        colours = self.pca(sources, languages, resolution)
+        colours = self._pca(sources, languages, resolution)
         totals = totals.filter(pl.col("relevant") >= MIN_CELL_SENTENCES)
         out = totals.join(top["language"], on="cell").join(top["source"], on="cell")
         return (
             out.join(colours, on="cell", how="left")
             .sort("relevant", descending=True)
             .select("cell", "relevant", "pca", "language", "source")
-            .rows()
         )
 
     def similar(
@@ -142,7 +162,7 @@ class Corpus:
         if at.len() == 0:
             return pl.DataFrame(schema={"cell": pl.String, "similarity": pl.Float32})
         scores = self.alike[same["at"].to_numpy()] @ self.alike[at[0]]
-        kept = [row[0] for row in self.layers(sources, languages, resolution)]
+        kept = self._kept(sources, languages, resolution)["cell"].implode()
         found = same.select("cell", similarity=pl.Series(scores)).filter(
             (pl.col("cell") != cell) & pl.col("cell").is_in(kept)
         )
@@ -179,7 +199,7 @@ class Corpus:
     def has_cell(self, cell: str, resolution: int | None = None) -> bool:
         """Whether ``cell`` holds any relevant sentence of the release at ``resolution``."""
         resolution = self.resolution if resolution is None else resolution
-        at = self.breakdown.filter((pl.col("resolution") == resolution) & (pl.col("cell") == cell))
+        at = self.breakdown[resolution].filter(pl.col("cell") == cell)
         return at.height > 0
 
     def cell_info(
@@ -192,7 +212,7 @@ class Corpus:
         """A cell's relevant sentences the filters keep, in total (``relevant``) and per source; ``None``
         when there are none."""
         resolution = self.resolution if resolution is None else resolution
-        at = self.breakdown.filter((pl.col("resolution") == resolution) & (pl.col("cell") == cell))
+        at = self.breakdown[resolution].filter(pl.col("cell") == cell)
         rows = _filter(at, sources, languages)
         if rows.height == 0:
             return None

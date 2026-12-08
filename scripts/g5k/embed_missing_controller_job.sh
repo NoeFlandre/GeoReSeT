@@ -42,8 +42,8 @@ fi
 
 while true; do
   alive=$(oarstat -u 2>/dev/null | awk 'NR>2 && $2 ~ /^embed-missing-/ {print $1}' | paste -sd, - || true)
-  "$GEORESET" embed-missing-requeue --queue "$QUEUE" --alive "$alive"
-  "$GEORESET" embed-missing-commit --queue "$QUEUE"
+  georeset embed-missing-requeue --queue "$QUEUE" --alive "$alive"
+  georeset embed-missing-commit --queue "$QUEUE"
   if [ "$(pending)" -eq 0 ] && [ -z "$(find "$QUEUE/outbox" -name '*.parquet' 2>/dev/null)" ]; then
     if [ -s "$Q/controller.successor" ]; then RUN "oardel $(cat "$Q/controller.successor")" || true; fi
     echo "queue done"

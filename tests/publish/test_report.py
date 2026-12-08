@@ -4,6 +4,7 @@ import struct
 from conftest import build_all
 from huggingface_hub import DatasetCard
 
+from georeset.build import release
 from georeset.publish import card, report
 
 
@@ -14,7 +15,7 @@ def test_build_card(layout):
     assert readme == layout.out / "README.md"
     text = readme.read_text()
     assert 'load_dataset("me/data"' in text
-    assert f"Code: {report.CODE_URL}" in text
+    assert f"Code: {release.CODE_URL}" in text
     assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
     assert "**4 sentences in 2 languages, tied to 3 OpenStreetMap polygons in 2 regions" in text
     for name in ["map.png", *report.SENTENCE_MAPS]:
@@ -176,3 +177,12 @@ def test_build_card_adds_the_english_vectors(layout):
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings_en" / "train-0.parquet")
     text = report.build_card(layout, "me/data").read_text()
     assert "7. **Embeddings of the English translations.** The 1 distinct" in text
+
+
+def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
+    image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "b" * 64
+    monkeypatch.setenv("GEORESET_IMAGE", image)
+    build_all(layout)
+    (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
+    text = report.build_card(layout, "me/data").read_text()
+    assert f"Code: {release.CODE_URL}, run from the container image `{image}`" in text
