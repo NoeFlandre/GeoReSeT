@@ -43,22 +43,25 @@ image_digest() {
 }
 
 # image_pull IMAGE: pull IMAGE into the node's cache once (other jobs wait for it) and print the SIF's path.
+# A failed pull leaves nothing behind and fails the call.
 image_pull() {
   local sif="$IMAGE_CACHE/${1##*@sha256:}.sif"
   mkdir -p "$IMAGE_CACHE"
   (
     flock 9
     if [ ! -s "$sif" ]; then
+      rm -f "$sif" "$sif.partial"
       APPTAINER_CACHEDIR="$IMAGE_CACHE/cache.$$" APPTAINER_TMPDIR="$IMAGE_CACHE" \
         APPTAINER_DOCKER_USERNAME=oauth2 APPTAINER_DOCKER_PASSWORD="$(image_token)" \
-        apptainer pull --quiet "$sif.partial" "docker://$1" >&2
+        apptainer --quiet pull "$sif.partial" "docker://$1" >&2 || status=$?
       rm -rf "$IMAGE_CACHE/cache.$$"
+      [ "${status:-0}" -eq 0 ] && [ -s "$sif.partial" ] || { rm -f "$sif.partial"; exit 1; }
       mv "$sif.partial" "$sif"
     fi
     # Images no job has started from for a day go; a job still running keeps its open file.
     touch "$sif"
     find "$IMAGE_CACHE" -maxdepth 1 -name '*.sif' -mmin +1440 -delete
-  ) 9> "$IMAGE_CACHE/lock"
+  ) 9> "$IMAGE_CACHE/lock" || { echo "could not pull $1" >&2; return 1; }
   echo "$sif"
 }
 
@@ -78,6 +81,6 @@ if [ -z "$image_hex" ]; then
   exit 5
 fi
 IMAGE="cr.hf.co/$image_name@$image_hex"
-IMAGE_SIF="$(image_pull "$IMAGE")"
+IMAGE_SIF="$(image_pull "$IMAGE")" || exit 6
 export GEORESET_IMAGE="$IMAGE"
 echo "image: $IMAGE (tag $image_tag)"
