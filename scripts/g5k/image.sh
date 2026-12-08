@@ -36,7 +36,7 @@ image_token() { echo "${HF_TOKEN:-$(cat "$HOME/.hf_token")}"; }
 image_digest() {
   local token
   token="$(curl -fsS -u "oauth2:$(image_token)" \
-    "$IMAGE_TOKEN_URL?service=container_registry&scope=repository:$1:pull" \
+    "$IMAGE_TOKEN_URL?service=$IMAGE_REGISTRY&scope=repository:$1:pull" \
     | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
   curl -fsSI -H "Authorization: Bearer $token" -H "Accept: $IMAGE_MEDIA_TYPES" \
     "$IMAGE_REGISTRY/v2/$1/manifests/$2" | tr -d '\r' | sed -n 's/^docker-content-digest: *//Ip'
