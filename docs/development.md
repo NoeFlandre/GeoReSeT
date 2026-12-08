@@ -49,6 +49,9 @@ broken release raises `ContractError` and nothing is sent.
   It is too slow for every pull request, so the Mutation workflow runs it on `main` every night. `tools/mutation.py`
   fails the run when the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the Makefile.
   The floor only goes up: the gate asks to raise it once the score is a point above it.
+* **Dataset card** (`make card`, `tools/card_check.py`): the card on the Hub must keep its promises about the
+  dataset's files. Every config's `data_files` pattern matches a file, and every column a field table names
+  is held by a Parquet file (one footer read per table). The Card workflow runs it every night.
 * **CRAP** (`tools/crap.py`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
   Every function must stay under 6.
 * **Speed**: polars throughout, list columns exploded before joins, streaming scans for large text columns,
