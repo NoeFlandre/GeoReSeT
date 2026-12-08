@@ -170,7 +170,7 @@ exclude_also = ['if __name__ == "__main__":']
 [tool.mutmut]
 source_paths = ["src/"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["tools/"]
+also_copy = ["tools/", "scripts/", "CITATION.cff"]  # read by the tools, job-script and version tests
 
 # --- Dependencies: every import declared, every declaration used (deptry) ------
 

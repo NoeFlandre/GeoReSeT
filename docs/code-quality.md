@@ -62,12 +62,17 @@ make type        # ty
 make test        # pytest with coverage (fails under 100%)
 make crap        # CRAP gate, depends on test
 make docs        # strict MkDocs build
-make mutate      # mutation testing (slow, not part of make check)
+make mutate      # mutation testing and its floor (slow: nightly, not in make check)
 make check       # lint, type, test, crap, docs
 ```
 
 ## Mutation testing
 
 `make mutate` runs mutmut over `src/`. Surviving mutants mean the tests do not
-pin down the behaviour. Review them and add tests that kill them. There is no
-automatic mutation-score threshold yet.
+pin down the behaviour. Review them (`mutmut results`) and add tests that kill them.
+It is too slow for every pull request, so the Mutation workflow runs it on `main`
+every night. `tools/mutation.py` (a copy of GeoReSeT-Corpus's) fails the run when
+the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the
+Makefile. The floor only goes up: the gate asks to raise it once the score is a
+point above it. Protocol classes are marked `# pragma: no mutate block`: they hold
+signatures only.

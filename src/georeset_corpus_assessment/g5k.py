@@ -24,7 +24,7 @@ class CommandError(RuntimeError):
     """A remote command failed."""
 
 
-class Runner(Protocol):
+class Runner(Protocol):  # pragma: no mutate block (signatures only)
     """Run a command and return its standard output, or raise CommandError."""
 
     def __call__(self, command: list[str]) -> str:

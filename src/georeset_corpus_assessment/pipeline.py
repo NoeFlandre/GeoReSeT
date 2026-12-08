@@ -31,7 +31,7 @@ class Generation:
     finish_reason: str
 
 
-class Engine(Protocol):
+class Engine(Protocol):  # pragma: no mutate block (signatures only)
     """Anything that answers a batch of chat prompts."""
 
     def generate(self, prompts: Sequence[list[dict[str, str]]]) -> list[Generation]:

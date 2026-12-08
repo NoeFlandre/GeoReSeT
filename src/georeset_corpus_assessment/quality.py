@@ -48,7 +48,7 @@ SCORE_SCHEMA = {
 _KEY = "_sample_key"
 
 
-class LanguageIdentifier(Protocol):
+class LanguageIdentifier(Protocol):  # pragma: no mutate block (signatures only)
     """The part of a language-identification model that GlotLID scoring needs."""
 
     def predict_pairs(self, text: str) -> Sequence[tuple[float, str]]:

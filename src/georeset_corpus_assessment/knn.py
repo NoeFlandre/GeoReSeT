@@ -207,7 +207,7 @@ def score_languages(
     )
 
 
-class Nearest(Protocol):
+class Nearest(Protocol):  # pragma: no mutate block (signatures only)
     """Return, for each query row, its k most similar keys and their similarities."""
 
     def __call__(self, queries: np.ndarray, keys: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
