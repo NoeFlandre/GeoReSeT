@@ -12,7 +12,7 @@ $front_matter
 
 📊 **[How much do the sentences say?](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)** GeoReSeT Corpus Assessment measures how well an LLM or a nearest-neighbour vote recovers the habitat and land cover of each place from these sentences.
 
-Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage articles linked to OpenStreetMap polygons. Every row is one sentence with a boolean `landuse` label, the language, and the location of the polygon it describes. Polygon shapes are in a separate `shapes` config.
+Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage articles linked to OpenStreetMap polygons. Every row is one sentence with its language and the location of the polygon it describes. Its relevance labels, one per LLM, are beside the rows in `labels/` (see [Labels](#labels)). Polygon shapes are in a separate `shapes` config.
 
 **The full dataset**, all sentences:
 
@@ -29,15 +29,19 @@ ds = load_dataset("$repo_id", split="train")  # everything
 afg = load_dataset(
     "$repo_id", "wikipedia", split="train", filters=[("region", "==", "afghanistan")]
 )  # one region
+labels = load_dataset(
+    "$repo_id", data_files="$labels_dir/decisions.parquet", split="train"
+)  # LFM2.5's label of every sentence, joined on id
 ```
 
-Join sentences to polygon shapes with DuckDB, reading only what the query needs:
+Join the relevant sentences to their polygon shapes with DuckDB, reading only what the query needs:
 
 ```sql
-SELECT s.text, s.landuse, p.osm_tag, p.geometry
+SELECT s.text, p.osm_tag, p.geometry
 FROM 'hf://datasets/$repo_id/data/wikipedia/*/*.parquet' s
+JOIN 'hf://datasets/$repo_id/$labels_dir/decisions.parquet' l USING (id)
 JOIN 'hf://datasets/$repo_id/$polygons_dir/*.parquet' p ON p.polygon_id = s.polygon_ids[1]
-WHERE s.region = 'afghanistan' AND s.landuse;
+WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 ```
 $translation_quickstart
 ## Sentences
@@ -50,7 +54,7 @@ $translation_quickstart
 
 ![Wikipedia and Wikivoyage sentences per H3 cell](assets/map_wikimedia.png)
 
-**Sentences LFM2.5 labelled relevant** (`landuse` is true):
+**Sentences LFM2.5 labelled relevant** (`decision` is `yes`):
 
 ![Sentences labelled relevant per H3 cell](assets/map_landuse.png)
 
@@ -72,7 +76,6 @@ $areas
 |---|---|---|
 | `id` | string | Stable id of the sentence (128-bit hex) |
 | `text` | string | The sentence, byte-exact as labelled |
-| `landuse` | bool | The sentence describes land use, land cover or a geographic environment observable by remote sensing (LFM2.5 label; Gemma's is in `labels/`, see [Methodology](#methodology)) |
 | `language` | string | ISO 639-3 + script (`fra_Latn`), see [Languages](#languages) |
 | `source` | string | `website`, `osm_description`, `wikipedia` or `wikivoyage` |
 | `polygon_ids` | list[string] | All polygons the sentence's document is linked to (`way/123`, `relation/45`) |
@@ -86,6 +89,19 @@ $areas
 | `license` | string | License of the text: `ODbL-1.0`, `CC-BY-SA-4.0` or `other` |$translation_fields
 
 The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id`, `name`, `osm_tag`, `region`, `continent`, `lat`, `lon`, `area_m2` and `geometry` (WKB, [GeoParquet](https://geoparquet.org) 1.1, WGS 84).
+
+### Labels
+
+Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | The sentence's `id` |
+| `text_sha256` | string | SHA-256 (hex) of the sentence's `text` |
+| `decision` | string | `yes`: the sentence describes land use, land cover or a geographic environment observable by remote sensing; `no`; or `failed`: no usable answer (Gemma only, since LFM2.5's are in `unlabelled`) |
+| `failure` | string | Why the answer was not usable (`unclosed_think`); null otherwise |
+
+`raw/` holds each model's full output, with its reasoning, keyed by `text_sha256`.
 
 ### Languages
 
@@ -101,7 +117,7 @@ and scripts (`srp_Cyrl` and `srp_Latn`) stay distinct. Other languages appear on
 
 ### Unlabelled sentences
 
-The `unlabelled` config holds sentences without a usable label, kept to be labelled later. It has the same fields, with `status` and `failure_reason` instead of `landuse`:
+The `unlabelled` config holds sentences without a usable label, kept to be labelled later. It has the same fields, with `status` and `failure_reason` after `text`:
 
 * `failed`: the model gave no usable yes/no answer (`failure_reason`, nearly always `truncated`).
 * `unsplit`: text the upstream splitter could not segment (unsupported language); `text` is a whole page, description or paragraph.
@@ -113,6 +129,8 @@ $pca_section$translation_section$extras_section
 ```
 data/<source>/<language>/train-*.parquet   labelled sentences, sorted by region
 unlabelled/train-*.parquet                 sentences without a label (see above)
+labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
+labels/<round>/raw/train-*.parquet         the model's full outputs, by round
 $polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$english_files
 ```
 
@@ -127,7 +145,7 @@ Configs: `all` (default), one per source, one per language, `unlabelled`, `shape
    * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`osm-polygon-wikidata-and-wikipedia`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-and-wikipedia) ([code](https://github.com/NoeFlandre/osm-polygon-wikidata-only)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
 4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm) in its 85 languages; text in other languages is left whole (`unsplit`).
-5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmark-llms-landuse-relevance`](https://huggingface.co/datasets/NoeFlandre/benchmark-llms-landuse-relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. `landuse` is the LFM2.5 label. Each round's decisions (`id`, `text_sha256`, `decision`) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
+5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmark-llms-landuse-relevance`](https://huggingface.co/datasets/NoeFlandre/benchmark-llms-landuse-relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|

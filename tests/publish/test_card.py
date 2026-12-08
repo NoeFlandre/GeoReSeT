@@ -144,12 +144,34 @@ def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
     ctx = _context()
     by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
     text = card.render(replace(ctx, by_source=by_source))
-    assert "| `landuse` share (LFM2.5) | Gemma share | Gemma no answer |" in text
+    assert "| Relevant (LFM2.5) | Relevant (Gemma) | Gemma no answer |" in text
     assert "| 40.0% | 45.0% | 5.0% |" in text
 
 
-def test_source_table_names_the_landuse_model_without_gemma():
-    assert "| `landuse` share (LFM2.5) |\n" in card.render(_context())
+def test_source_table_names_the_labelling_model_without_gemma():
+    assert "| Relevant (LFM2.5) |\n" in card.render(_context())
+
+
+def test_card_documents_no_label_column_on_the_rows():
+    """From v2.0 the rows carry no label: the card never offers a ``landuse`` column to read."""
+    text = card.render(_context())
+    assert "`landuse`" not in text
+    assert "s.landuse" not in text
+    assert '"landuse"' not in text
+
+
+def test_card_reads_the_labels_from_the_current_rounds_decisions():
+    text = card.render(_context())
+    decisions = "hf://datasets/me/data/labels/lfm25-dspark-p2fb4856/decisions.parquet"
+    assert f"JOIN '{decisions}' l USING (id)" in text
+    assert "l.decision = 'yes'" in text
+    assert 'data_files="labels/lfm25-dspark-p2fb4856/decisions.parquet"' in text
+
+
+def test_card_describes_the_columns_of_the_decisions():
+    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    for column in ("id", "text_sha256", "decision", "failure"):
+        assert f"| `{column}` | string |" in labels
 
 
 def test_card_has_no_scene_text():

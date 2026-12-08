@@ -1,4 +1,4 @@
-.PHONY: sync format check lint dead-code duplicates imports deps type test crap mutate docs run hero space
+.PHONY: card sync format check lint dead-code duplicates imports deps type test crap mutate docs run hero space
 
 sync:
 	uv sync
@@ -43,6 +43,12 @@ mutate:
 	uv run mutmut results
 	uv run mutmut export-cicd-stats
 	uv run python -m tools.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
+
+# The dataset card's promises about the Hub files (configs, documented columns); the Card workflow runs it
+# every night.
+DATASET := NoeFlandre/GeoReSeT-Corpus
+card:
+	uv run python -m tools.card_check $(DATASET)
 
 # The Space in space/ has its own environment (space/.venv: Python 3.12, Gradio) and the same checks.
 space:
