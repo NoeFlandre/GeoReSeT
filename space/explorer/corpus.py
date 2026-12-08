@@ -10,12 +10,15 @@ import functools
 import json
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NewType
 
 import faiss
 import numpy as np
 import polars as pl
 from scipy import sparse
 
+# An H3 cell, as the hex string h3 writes (``841fb47ffffffff``): never a place's name or a row's id.
+Cell = NewType("Cell", str)
 CANDIDATES = 2_000  # vectors fetched per search, before merging and filtering
 MIN_CELL_SENTENCES = 5  # cells with fewer relevant sentences are left off the map: too sparse to read
 MIN_PLACES = 2  # a PCA of the places needs at least two
@@ -157,7 +160,7 @@ class Corpus:
 
     def similar(
         self,
-        cell: str,
+        cell: Cell,
         sources: Sequence[str] = (),
         languages: Sequence[str] = (),
         resolution: int | None = None,
@@ -210,7 +213,7 @@ class Corpus:
         resolution = self.resolution if resolution is None else resolution
         return "cell" if resolution == self.resolution else f"cell_r{resolution}"
 
-    def has_cell(self, cell: str, resolution: int | None = None) -> bool:
+    def has_cell(self, cell: Cell, resolution: int | None = None) -> bool:
         """Whether ``cell`` holds any relevant sentence of the release at ``resolution``."""
         resolution = self.resolution if resolution is None else resolution
         at = self.breakdown[resolution].filter(pl.col("cell") == cell)
@@ -218,7 +221,7 @@ class Corpus:
 
     def cell_info(
         self,
-        cell: str,
+        cell: Cell,
         sources: Sequence[str] = (),
         languages: Sequence[str] = (),
         resolution: int | None = None,
@@ -238,7 +241,7 @@ class Corpus:
 
     def in_cell(
         self,
-        cell: str,
+        cell: Cell,
         sources: Sequence[str] | None = None,
         languages: Sequence[str] | None = None,
         resolution: int | None = None,
@@ -276,7 +279,7 @@ class Corpus:
         sources: Sequence[str] = (),
         languages: Sequence[str] = (),
         resolution: int | None = None,
-    ) -> str | None:
+    ) -> Cell | None:
         """A random cell with a sampled sentence the filters keep, every such cell as likely.
 
         ``None`` when there is none.
@@ -285,4 +288,4 @@ class Corpus:
         cells = _filter(self.sentences, sources, languages)[column].unique().sort()
         if cells.len() == 0:
             return None
-        return str(cells[int(rng.integers(cells.len()))])
+        return Cell(str(cells[int(rng.integers(cells.len()))]))

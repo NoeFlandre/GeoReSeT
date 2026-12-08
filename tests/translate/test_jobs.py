@@ -5,6 +5,7 @@ from typing import ClassVar
 import polars as pl
 import pytest
 
+from georeset.hub import Revision
 from georeset.translate import assemble, jobs, plan, route
 
 
@@ -35,14 +36,14 @@ def test_plan_unit_uploads_the_summary_last_and_cleans_up(bucket, tmp_path, monk
         _shard(dest / "data/website/fra_Latn/train-0.parquet", [("2", "Oui", "fra_Latn", "website")])
 
     monkeypatch.setattr(jobs.hub, "snapshot", snapshot)
-    jobs.plan_unit("fra_Latn", "sha", bucket, tmp_path, _identify)
+    jobs.plan_unit("fra_Latn", Revision("sha"), bucket, tmp_path, _identify)
     assert bucket.calls == [
         ("put", ["work/fra_Latn/00000.parquet", "routes/fra_Latn.parquet"]),
         ("put", ["plan/fra_Latn.json"]),
     ]
     assert json.loads(bucket.data["plan/fra_Latn.json"])["distinct"] == 2
     assert list(tmp_path.iterdir()) == []
-    jobs.plan_unit("fra_Latn", "sha", bucket, tmp_path, _identify)
+    jobs.plan_unit("fra_Latn", Revision("sha"), bucket, tmp_path, _identify)
     assert len(bucket.calls) == 2
 
 
@@ -87,7 +88,7 @@ def test_assemble_unit_rewrites_its_shards_with_the_results(bucket, tmp_path):
 def test_summary_adds_up_the_plans(bucket, tmp_path):
     bucket.data["plan/a.json"] = b'{"distinct": 2}'
     bucket.data["plan/b.json"] = b'{"distinct": 3}'
-    assert jobs.summary(bucket, tmp_path, "sha") == {
+    assert jobs.summary(bucket, tmp_path, Revision("sha")) == {
         "distinct": 5,
         "model": "facebook/nllb-200-3.3B",
         "revision": "1a07f7d195896b2114afcb79b7b57ab512e7b43e",
@@ -123,7 +124,7 @@ def test_plan_unit_paths_and_report(bucket, tmp_path, monkeypatch):
     monkeypatch.setattr(plan, "write", lambda u, p, s: seen["write"].append(s) or write(u, p, s))
     printed = []
     monkeypatch.setattr(jobs, "print", lambda *a, **k: printed.append((a, k)), raising=False)
-    jobs.plan_unit("fra_Latn", "sha", bucket, tmp_path, _identify)
+    jobs.plan_unit("fra_Latn", Revision("sha"), bucket, tmp_path, _identify)
     folder = tmp_path / "fra_Latn"
     assert seen == {
         "dest": [folder / "in"],
@@ -172,9 +173,9 @@ def test_plan_in_process_needs_glotlid_and_plans_with_the_real_bucket(tmp_path, 
     monkeypatch.setattr(jobs, "plan_unit", lambda *args: calls.append(args))
     monkeypatch.setattr(jobs, "_IDENTIFY", None)
     with pytest.raises(RuntimeError, match="_init_identify"):
-        jobs._plan_in_process("fra_Latn", "sha", tmp_path)
+        jobs._plan_in_process("fra_Latn", Revision("sha"), tmp_path)
     monkeypatch.setattr(jobs, "_IDENTIFY", _identify)
-    jobs._plan_in_process("fra_Latn", "sha", tmp_path)
+    jobs._plan_in_process("fra_Latn", Revision("sha"), tmp_path)
     assert calls == [("fra_Latn", "sha", "bucket", tmp_path, _identify)]
 
 
