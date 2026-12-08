@@ -44,6 +44,8 @@ let layer = "density";
 let labels;
 let top = 1;
 let cells = [];
+let drawn = new Set();  // the ids of `cells`, for clicks
+let size = null;  // their H3 resolution
 
 const share = (n) => Math.min(1, Math.log1p(n) / Math.log1p(top));
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -76,6 +78,8 @@ function state() {
 // The cells of the layers the filters keep, and the colour scale's top (the 99th percentile of their counts).
 function refreshLayers() {
   cells = state().cells || [];
+  drawn = new Set(cells.map((d) => d[0]));
+  size = cells.length ? h3.getResolution(cells[0][0]) : null;
   const sorted = cells.map((d) => d[1]).sort((a, b) => a - b);
   top = sorted[Math.floor(sorted.length * 0.99)] || 1;
 }
@@ -130,7 +134,6 @@ function render() {
   const lean = (d) => [...(d[1] >= 0 ? FIRST : SECOND), Math.round(80 + 175 * Math.abs(d[1]) / widest)];
   overlay.setProps({
     getTooltip: tooltip,
-    onClick: ({ object }) => object && trigger("pick", { cell: object[0] }),
     layers: [
       new H3HexagonLayer({
         id: "cells", data: cells, beforeId: labels, getHexagon: (d) => d[0], getFillColor: colour,
@@ -183,6 +186,12 @@ element.querySelectorAll(".gx-layers button").forEach((button) => {
 });
 element.querySelector(".gx-alike").addEventListener("click", () => trigger("similar", { cell: state().selected }));
 map.on("zoomend", () => trigger("zoom", { zoom: map.getZoom() }));
+// A click picks the cell under it from its coordinates, not from deck.gl: deck.gl picks on the press and drops
+// the click when that takes longer than a tap, as it does over the few hundred thousand cells of the finest Detail.
+map.on("click", ({ lngLat }) => {
+  const cell = size === null ? null : h3.latLngToCell(lngLat.lat, lngLat.lng, size);
+  if (drawn.has(cell)) trigger("pick", { cell });
+});
 
 map.on("load", () => {
   labels = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
