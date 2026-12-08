@@ -24,10 +24,12 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
     PATH=/opt/venv/bin:$PATH
 
 # The locked dependencies, a layer that changes only with uv.lock. Git fetches the benchmark (a git source);
-# a compiler and Rust build the packages that have no wheel (outlines-core, cuda-tile).
+# a compiler and Rust (with OpenSSL, found by pkg-config) build the packages that have no wheel (outlines-core,
+# cuda-tile).
 FROM base AS deps
 ARG EXTRAS="--extra translate --extra embed --extra tokenize --extra explorer"
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl git \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl git libssl-dev pkg-config \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
 RUN --mount=type=cache,target=/root/.cache/uv \
