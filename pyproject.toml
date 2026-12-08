@@ -118,7 +118,8 @@ ban-relative-imports = "all"
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 "src/georeset_corpus_assessment/cli.py" = ["FBT001", "FBT002", "PLR0917"]  # Typer reads the options from the signature
 # Card templates: a Markdown paragraph is one line.
-"src/georeset_corpus_assessment/{card,comparison,translated_card}.py" = ["E501"]
+"src/georeset_corpus_assessment/{card,translated_card}.py" = ["E501"]
+"src/georeset_corpus_assessment/comparison/*.py" = ["E501"]
 
 # --- Type checking ----------------------------------------------------------
 
