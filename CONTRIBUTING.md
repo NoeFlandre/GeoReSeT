@@ -28,7 +28,11 @@ make check
 2. Write a failing test first, then the code that makes it pass.
 3. Keep functions small: ruff, ty, 100% branch coverage and a CRAP score below 6 are enforced.
 4. Document every public module, class and function with a docstring.
-5. Run `make check`, then open a pull request against `main`. Fill in the template.
+5. Every bug gets a permanent test: first a test that fails because of the bug, then the fix. The test
+   stays, so the bug cannot come back.
+6. Record a decision that shapes the code as a short record in [`docs/adr/`](docs/adr/index.md), and a known
+   weakness, with its cause and cleanup, in [`docs/tech-debt.md`](docs/tech-debt.md).
+7. Run `make check`, then open a pull request against `main`. Fill in the template.
 
 Pull requests are squash-merged, so the title becomes the commit message and the line in the release
 notes. Write it in the imperative, as a sentence: "Retry the legend download on server errors".
