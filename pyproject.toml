@@ -223,3 +223,15 @@ ignore_imports = [
     "georeset_corpus_assessment.embedding -> vllm",
     "georeset_corpus_assessment.search -> torch",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Frontend tools use the standard library only: they run on the system Python (docs/adr/0004)"
+type = "forbidden"
+source_modules = [
+    "georeset_corpus_assessment.siteops", "georeset_corpus_assessment.status",
+    "georeset_corpus_assessment.workqueue",
+]
+forbidden_modules = [
+    "affine", "fasttext", "h3", "huggingface_hub", "matplotlib", "numpy", "PIL", "polars", "rasterio",
+    "shapely", "torch", "vllm",
+]
