@@ -44,7 +44,7 @@ def dropped(parts: list[pl.DataFrame]) -> pl.Series:
     return pl.Series(KEY, sorted(sha256_text(text) for text in texts.to_list()), dtype=pl.String)
 
 
-def keys(remote: hub.Remote, out: Path) -> int:  # pragma: no cover (reads every data file of the release)
+def keys(remote: hub.Remote, out: Path) -> int:
     """The keys to drop, from the data files of ``remote``, written to ``out``; returns how many."""
     parts = [verdicts(pl.DataFrame(remote.read(path, COLUMNS))) for path in remote.files("data")]
     found = dropped(parts)
