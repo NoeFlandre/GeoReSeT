@@ -401,3 +401,15 @@ def test_publish_data_never_pushes_data_that_breaks_its_contracts(tmp_path, monk
     pl.DataFrame({"id": [1], "lat": [91.0], "lon": [0.0]}).write_parquet(tmp_path / "sentences.parquet")
     with pytest.raises(contracts.ContractError, match=r"\.: lat: 1 outside \[-90, 90\]"):
         explorer.publish_data(tmp_path)
+
+
+def test_cap_of_no_group_is_one():
+    # Found by the property tests: a pool with no text to sample (all short, or none with a vector).
+    assert explorer.cap(np.array([], dtype=np.int64), 10) == 1
+
+
+def test_a_release_with_no_text_to_sample_gives_an_empty_sample(release):
+    rows = explorer.relevant(release).with_columns(text=pl.lit("Short."))
+    sample = explorer.sample(rows, release / "embeddings", target=5)
+    assert sample.height == 0
+    assert sample.columns == list(explorer.SENTENCE_COLUMNS)
