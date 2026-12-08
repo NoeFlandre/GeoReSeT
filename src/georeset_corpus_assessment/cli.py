@@ -1190,8 +1190,10 @@ def _experiment_folders(root: Path) -> list[Path]:  # pragma: no cover
     return [folder for folder in (root / KNN_DIR, root / PLACES_DIR) if folder.is_dir()]
 
 
-def _token() -> str:  # pragma: no cover
-    return os.environ.get("HF_TOKEN") or (Path.home() / ".hf_token").read_text().strip()
+def _token() -> str:
+    """Return the Hub token: ``HF_TOKEN``, else the file ``HF_TOKEN_PATH`` (default ``~/.hf_token``)."""
+    path = os.environ.get("HF_TOKEN_PATH") or Path.home() / ".hf_token"
+    return os.environ.get("HF_TOKEN") or Path(path).read_text(encoding="utf-8").strip()
 
 
 def _commit(commit_operations: list, message: str, parent: str | None = None) -> str:  # pragma: no cover

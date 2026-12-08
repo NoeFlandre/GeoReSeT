@@ -10,5 +10,5 @@ W="/tmp/gr-run-$OAR_JOB_ID"
 trap 'rm -rf "$W"' EXIT
 start_image
 # Downloads stay on the node, never in the 25 GB home.
-export HF_HOME="$W/hf" HF_TOKEN="$(cat ~/.hf_token)" HF_XET_HIGH_PERFORMANCE=1
+export HF_HOME="$W/hf" HF_XET_HIGH_PERFORMANCE=1
 georeset-assess "$@" --root "$ROOT"

@@ -11,15 +11,15 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 # A pool root other than gr-eval shares its code and model by link.
-if [ "$ROOT" != "$HOME/gr-eval" ]; then
-  mkdir -p "$HOME/gr-eval/model" "$ROOT"
-  for d in code model; do [ -e "$ROOT/$d" ] || ln -s "$HOME/gr-eval/$d" "$ROOT/$d"; done
+if [ "$ROOT" != "$BASE" ]; then
+  mkdir -p "$BASE/model" "$ROOT"
+  for d in code model; do [ -e "$ROOT/$d" ] || ln -s "$BASE/$d" "$ROOT/$d"; done
 fi
 
 B="/tmp/gr-prep-$OAR_JOB_ID"
 mkdir -p "$B"
 trap 'rm -rf "$B"' EXIT
-export HF_HOME="$B/hf" HF_TOKEN="$(cat ~/.hf_token)" HF_XET_HIGH_PERFORMANCE=1
+export HF_HOME="$B/hf" HF_XET_HIGH_PERFORMANCE=1
 start_image
 
 setting() {
@@ -37,19 +37,19 @@ fi
 MODEL_ID="$(setting MODEL_ID)"
 MODEL_REV="$(setting MODEL_REVISION)"
 MODEL_PRINT="$MODEL_ID@$MODEL_REV"
-if [ "$(cat "$HOME/gr-eval/model/READY" 2>/dev/null)" != "$MODEL_PRINT" ]; then
-  rm -rf "$HOME/gr-eval/model"
-  in_image hf download "$MODEL_ID" --revision "$MODEL_REV" --local-dir "$HOME/gr-eval/model" \
+if [ "$(cat "$BASE/model/READY" 2>/dev/null)" != "$MODEL_PRINT" ]; then
+  rm -rf "$BASE/model"
+  in_image hf download "$MODEL_ID" --revision "$MODEL_REV" --local-dir "$BASE/model" \
     --exclude "assets/*" --exclude ".eval_results/*" > /dev/null
-  rm -rf "$HOME/gr-eval/model/.cache"
-  echo "$MODEL_PRINT" > "$HOME/gr-eval/model/READY"
+  rm -rf "$BASE/model/.cache"
+  echo "$MODEL_PRINT" > "$BASE/model/READY"
 fi
 # Copy the shared model to every other site, and this root's
 # order and legend next to the site's root. An unreachable site is reported, not fatal.
 copy_to() {
   local site="$1.grid5000.fr" name
   name="$(basename "$ROOT")"
-  rsync -a --delete -e "ssh -o ConnectTimeout=20" "$HOME/gr-eval/model/" "$site:gr-eval/model/" \
+  rsync -a --delete -e "ssh -o ConnectTimeout=20" "$BASE/model/" "$site:gr-eval/model/" \
     && rsync -a -e "ssh -o ConnectTimeout=20" "$ROOT/order.parquet" "$ROOT/legend.parquet" "$site:$name/" \
     && ssh -o ConnectTimeout=20 "$site" "mkdir -p $name/queue $name/outbox $name/logs $name/results && cd $name && for d in code model; do [ -e \$d ] || ln -s ../gr-eval/\$d \$d; done" \
     && echo "copied to $1" || echo "NOT copied to $1"

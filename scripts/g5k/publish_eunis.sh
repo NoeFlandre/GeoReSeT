@@ -5,7 +5,7 @@
 #     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err "bash gr-eval/code/scripts/g5k/publish_eunis.sh"
 set -euo pipefail
 for root in gr-eval gr-eval-no gr-eval-gemma; do
-  GR_ROOT="$root" bash "$HOME/gr-eval/code/scripts/g5k/run.sh" finalize
+  GR_ROOT="$root" bash "$(dirname "${BASH_SOURCE[0]}")/run.sh" finalize
 done
-bash "$HOME/gr-eval/code/scripts/g5k/compare.sh"
+bash "$(dirname "${BASH_SOURCE[0]}")/compare.sh"
 echo "PUBLISHED EUNIS"

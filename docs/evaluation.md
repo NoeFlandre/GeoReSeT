@@ -208,7 +208,20 @@ PYTHONPATH=<code>/src python3 -m georeset_corpus_assessment.status <root>/status
 
 `<code>` is the shared `code/` folder of the default root, and `<root>` is the folder of the run.
 
-The publish step reads the write token from a file on the home site (mode 600).
+The job scripts name no machine path: they run the code folder they sit in, and read
+the rest from the environment, with these defaults.
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `HF_TOKEN` | read from `HF_TOKEN_PATH` | the Hub write token of the jobs and the publish steps |
+| `HF_TOKEN_PATH` | `~/.hf_token` (mode 600) | the file that holds it |
+| `GR_ROOT` | `gr-eval` | the run root, under the home of each site |
+| `ROUND` | `settings.DEFAULT_ROUND` | the labelling round `prepare.sh` builds |
+| `GR_QUALITY` | `~/gr-quality` | the scores, report and logs of the text quality audit |
+
+`~/gr-eval` is the shared root: its `code/` and `model/` serve every other root
+(`common.sh`, `prepare.sh`).
+
 Only the abaca queue is used, so the daytime rules of the default queue do not
 apply. Check `usagepolicycheck -t` from time to time.
 
@@ -225,6 +238,7 @@ holds the locked environment with the `gpu`, `labelling` and `quality` extras; m
 weights stay out of it, downloaded once per site at the revision pinned in `settings.py`.
 To try a branch before merging, push it, run the Image workflow on it ("Run workflow"),
 then deploy it with `deploy.sh <login> <branch>`.
+
 ## Nearest-neighbour test
 
 A second test of the corpus, with no language model. Each sentence's H3 cell

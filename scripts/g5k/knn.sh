@@ -13,13 +13,13 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 W="/tmp/gr-knn-$OAR_JOB_ID"
 trap 'rm -rf "$W"' EXIT
 start_image
-export HF_HOME="$W/hf" HF_TOKEN="$(cat ~/.hf_token)" HF_XET_HIGH_PERFORMANCE=1
+export HF_HOME="$W/hf" HF_XET_HIGH_PERFORMANCE=1
 R="$W/root"
 mkdir -p "$R" "$W/harrier"
 cp "$ROOT/order.parquet" "$ROOT/legend.parquet" "$ROOT/variant.json" "$R/"
 if [ -z "${POOL:-}" ] && [ -f "$ROOT/pool.parquet" ]; then POOL="$ROOT/pool.parquet"; fi
 if [ -n "${POOL:-}" ]; then rsync -a "$POOL" "$R/pool.parquet"; fi
-rsync -a "$HOME/gr-eval/harrier/" "$W/harrier/"
+rsync -a "$BASE/harrier/" "$W/harrier/"
 run() { georeset-assess "$@" --root "$R"; }
 run knn-vectors
 rm -rf "$HF_HOME"

@@ -10,10 +10,12 @@
 #   oarsub -q abaca -p gpu_count=0 -l core=8,walltime=3:00:00 -n gr-quality-corpus \
 #     -O gr-quality/logs/%jobid%.out -E gr-quality/logs/%jobid%.err \
 #     "bash gr-quality/code/scripts/g5k/quality.sh score corpus"
-# The code is copied from ~/gr-quality/code, which only this workstream uses.
+# The code is the checkout this script sits in (~/gr-quality/code, which only this workstream uses); the
+# scores, report and logs go to GR_QUALITY (default ~/gr-quality).
 set -euo pipefail
 MODE="${1:?usage: quality.sh test | check | score <dataset> | report}"
-CODE="$HOME/gr-quality/code"
+CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+OUT="${GR_QUALITY:-$HOME/gr-quality}"
 UV_VERSION=0.11.32
 W="/tmp/gr-quality-${OAR_JOB_ID:-local}"
 trap 'rm -rf "$W"' EXIT
@@ -25,9 +27,10 @@ export PATH="$W/bin:$PATH" UV_CACHE_DIR="$W/cache" UV_LINK_MODE=copy \
   UV_PYTHON_PREFERENCE=only-system UV_PYTHON=3.13 UV_PROJECT_ENVIRONMENT="$W/venv"
 # fasttext-wheel 0.9.2 has no Python 3.13 wheel, and its sdist misses <cstdint> on GCC 13.
 export CXXFLAGS="-include cstdint"
-# Downloads stay on the node; the Hub token, when present, is read from the home folder.
+# Downloads stay on the node; the Hub token, when there is one: HF_TOKEN, else the file HF_TOKEN_PATH.
 export HF_HOME="$W/hf" HF_XET_HIGH_PERFORMANCE=1
-if [ -f "$HOME/.hf_token" ]; then export HF_TOKEN="$(cat "$HOME/.hf_token")"; fi
+TOKEN_FILE="${HF_TOKEN_PATH:-$HOME/.hf_token}"
+if [ -z "${HF_TOKEN:-}" ] && [ -f "$TOKEN_FILE" ]; then HF_TOKEN="$(cat "$TOKEN_FILE")"; export HF_TOKEN; fi
 
 cp -r "$CODE" "$W/code"
 cd "$W/code"
@@ -43,18 +46,18 @@ case "$MODE" in
     ;;
   score)
     DATASET="${2:?usage: quality.sh score corpus | captions-gemma | captions-lfm}"
-    mkdir -p "$HOME/gr-quality/scores"
+    mkdir -p "$OUT/scores"
     uv run --no-sync georeset-assess quality score \
-      --dataset "$DATASET" --out "$HOME/gr-quality/scores"
+      --dataset "$DATASET" --out "$OUT/scores"
     ;;
   report)
-    mkdir -p "$HOME/gr-quality/report"
+    mkdir -p "$OUT/report"
     uv run --no-sync georeset-assess quality report \
-      --scores "$HOME/gr-quality/scores" --out "$HOME/gr-quality/report"
+      --scores "$OUT/scores" --out "$OUT/report"
     ;;
   card)
     uv run --no-sync georeset-assess quality card \
-      --report "$HOME/gr-quality/report"
+      --report "$OUT/report"
     ;;
   *)
     echo "unknown mode: $MODE" >&2

@@ -156,3 +156,24 @@ def test_the_entry_point_runs_the_app(
         cli.main()
     assert stop.value.code == 0
     assert "Usage: georeset-assess" in capsys.readouterr().out
+
+
+def test_the_token_comes_from_the_environment_first(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("HF_TOKEN", "from-env")
+    monkeypatch.setenv("HF_TOKEN_PATH", str(tmp_path / "missing"))
+    assert cli._token() == "from-env"
+
+
+def test_the_token_file_is_hf_token_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / "token").write_text("from-file\n")
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.setenv("HF_TOKEN_PATH", str(tmp_path / "token"))
+    assert cli._token() == "from-file"
+
+
+def test_the_token_file_defaults_to_the_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / ".hf_token").write_text("from-home\n")
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.delenv("HF_TOKEN_PATH", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert cli._token() == "from-home"
