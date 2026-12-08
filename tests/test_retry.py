@@ -1,5 +1,7 @@
 """``georeset.retry``: which failures are waited out, how long, and how often."""
 
+from urllib.error import URLError
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -27,6 +29,10 @@ class UrlError(Exception):
     def __init__(self, code: int) -> None:
         super().__init__(f"HTTP {code}")
         self.code = code
+
+
+class DroppedError(OSError):
+    """Shaped as a ``requests`` connection error or timeout: an ``OSError`` with no answer."""
 
 
 class Failing:
@@ -64,10 +70,13 @@ def test_the_status_is_read_from_a_hub_or_urllib_error(error, status):
         (HttpError(503), True),
         (ConnectionError("reset"), True),
         (TimeoutError(), True),
+        (DroppedError("connection aborted"), True),
+        (URLError("name or service not known"), True),
         (HttpError(404), False),
         (HttpError(401), False),
         (HttpError(412), False),
         (ValueError("a bug"), False),
+        (FileNotFoundError("data/missing.parquet"), False),
     ],
 )
 def test_only_a_missing_answer_a_rate_limit_or_a_server_error_is_transient(error, expected):
