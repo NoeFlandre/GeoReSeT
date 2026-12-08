@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import card_title
+from georeset_corpus_assessment.identifiers import Revision
 from georeset_corpus_assessment.publish import variant_prefix
 
 if TYPE_CHECKING:
@@ -70,9 +71,9 @@ class RunRecord:
         return f"Publish {self.prefix.rstrip('/')}: {title}"
 
     @property
-    def dataset_revision(self) -> str:
+    def dataset_revision(self) -> Revision:
         """Return the revision of the run's source: its own, or the pinned corpus."""
-        return self.source_revision or settings.SOURCE_DATASET_REVISION
+        return Revision(self.source_revision) if self.source_revision else settings.SOURCE_DATASET_REVISION
 
 
 def write_record(root: Path, record: Mapping[str, str | int]) -> None:

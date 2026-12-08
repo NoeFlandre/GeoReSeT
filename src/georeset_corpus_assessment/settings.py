@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from georeset_corpus_assessment.identifiers import Revision
+
 SOURCE_DATASET = "NoeFlandre/GeoReSeT-Corpus"
-SOURCE_DATASET_REVISION = "2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e"
+SOURCE_DATASET_REVISION = Revision("2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e")
 SOURCE_DATASET_TAG = "v2.2"  # the corpus tag on SOURCE_DATASET_REVISION
 # The corpus vectors keyed by text (``embeddings/``: text_sha256, vector), from v2.3 on.
 EMBEDDINGS_REVISION = "v2.3"
@@ -31,15 +33,15 @@ PHOTO_DATASET = "NoeFlandre/GeoReSeT-geotagged-photos"
 # Last commit before the shard renumber of 2026-12-02 ("Update the dataset card").
 # The photo tables were fetched by their pre-renumber names; read and cite this
 # revision so later renames and deletes on `main` cannot change the inputs.
-PHOTO_DATASET_REVISION = "67fb36de102a1f0c49e1a011dafeb5fde3a30795"
+PHOTO_DATASET_REVISION = Revision("67fb36de102a1f0c49e1a011dafeb5fde3a30795")
 # The photos' landscape scores are read after the shard renumber, where they sit in
 # a few thousand files instead of about 19,000, so one download stays well under the
 # Hub's request limits. Photos are joined by platform and id, which do not change.
-PHOTO_SCORES_REVISION = "4e691a2fc5e8e1407ff6ec49c28b3512b8f17068"
+PHOTO_SCORES_REVISION = Revision("4e691a2fc5e8e1407ff6ec49c28b3512b8f17068")
 
 
 MODEL_ID = "Qwen/Qwen3.5-9B"
-MODEL_REVISION = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+MODEL_REVISION = Revision("c202236235762e1c871ad0ccb60c8ee5ba337b9a")
 DTYPE = "bfloat16"
 ENGINE = "vllm==0.34.0"
 MAX_NEW_TOKENS = 4096
@@ -71,4 +73,4 @@ QUALITY_SAMPLE_SIZE = 3000
 CAPTION_LANGUAGE = "eng_Latn"
 GLOTLID_MODEL = "cis-lmu/glotlid"
 GLOTLID_FILE = "model_v3.bin"
-GLOTLID_REVISION = "e9592e0a9bc3b6f2a946de94faaa188d1dd6f522"
+GLOTLID_REVISION = Revision("e9592e0a9bc3b6f2a946de94faaa188d1dd6f522")

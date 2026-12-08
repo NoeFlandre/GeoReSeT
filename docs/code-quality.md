@@ -29,6 +29,20 @@ folder and its experiment folders. Every Parquet file must keep the rules of the
 globe; every share and F1 score between 0 and 1, with the ends of its bootstrap interval in order. Broken
 results raise `ContractError` and nothing is pushed.
 
+## Tests beyond examples
+
+- **Property tests** (`tests/test_properties.py`, Hypothesis) state rules that must hold for any input: the
+  round-robin order is one position per sentence whatever the input order, and every prefix is balanced
+  across cells; F1 scores are shares, symmetric in gold and prediction, 1 for perfect answers; bootstrap
+  intervals are in order; the parser keeps the last `FINAL:` line's valid labels once, in order; the KNN
+  vote and the test area follow their definitions.
+- **Differential test**: the bootstrap's vectorised scoring of each resample against `metrics.score` on the
+  same drawn texts.
+- **End to end** (`tests/test_end_to_end.py`): a run of 300 sentences from the pool to the publish commit,
+  with only the model replaced, and the same run with an item delivered twice, which the contracts refuse.
+- **Identifiers** have types of their own (`identifiers.Revision`, `identifiers.Cell`), so ty catches a
+  branch name passed for a pinned commit, or a place passed for an H3 cell.
+
 ## CRAP score
 
 For each function, `CRAP = complexity² × (1 − coverage)³ + complexity`, where

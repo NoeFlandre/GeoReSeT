@@ -17,6 +17,7 @@ from georeset_corpus_assessment.prompt import (
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from georeset_corpus_assessment.identifiers import Revision
     from georeset_corpus_assessment.legend import Legend
 
 TRUNCATED = "length"
@@ -43,8 +44,8 @@ class RunConfig:
     """Everything that must be recorded with each result for reproducibility."""
 
     model_id: str
-    model_revision: str
-    dataset_revision: str
+    model_revision: Revision
+    dataset_revision: Revision
     seed: int
     engine: str
     gpu: str

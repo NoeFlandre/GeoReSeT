@@ -7,6 +7,7 @@ import polars as pl
 
 from georeset_corpus_assessment.card import KnnResults, PlaceResults, render
 from georeset_corpus_assessment.comparison import Variant
+from georeset_corpus_assessment.identifiers import Cell, Revision
 from georeset_corpus_assessment.landscape import landscape
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.pipeline import Generation, RunConfig, build_rows
@@ -14,8 +15,8 @@ from georeset_corpus_assessment.scoring import score_prefixes, summarize
 
 CONFIG = RunConfig(
     model_id="model",
-    model_revision="rev",
-    dataset_revision="data",
+    model_revision=Revision("rev"),
+    dataset_revision=Revision("data"),
     seed=1,
     engine="fake",
     gpu="A100",
@@ -133,9 +134,9 @@ def place_results() -> PlaceResults:
 PLACES = {"paris": (48.85, 2.35), "rome": (41.9, 12.5), "oslo": (59.9, 10.75)}
 
 
-def cell(place: str) -> str:
+def cell(place: str) -> Cell:
     lat, lon = PLACES[place]
-    return h3.latlng_to_cell(lat, lon, 5)
+    return Cell(h3.latlng_to_cell(lat, lon, 5))
 
 
 def nearest_by_dot(queries: np.ndarray, keys: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:

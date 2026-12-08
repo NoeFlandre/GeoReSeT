@@ -6,6 +6,7 @@ import numpy as np
 import polars as pl
 import pytest
 
+from georeset_corpus_assessment.identifiers import Cell
 from georeset_corpus_assessment.knn import (
     build_sets,
     choose_test_area,
@@ -49,7 +50,7 @@ def test_parent_cell_is_the_resolution_2_ancestor() -> None:
 
 
 def test_the_test_area_takes_a_seeded_share_of_the_cells() -> None:
-    parents = [f"cell{i}" for i in range(10)]
+    parents = [Cell(f"cell{i}") for i in range(10)]
     chosen = choose_test_area(parents * 3, seed=42, share=0.2)
     assert len(chosen) == 2
     assert chosen <= set(parents)

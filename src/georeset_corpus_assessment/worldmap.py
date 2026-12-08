@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     from shapely.geometry.base import BaseGeometry
 
+    from georeset_corpus_assessment.identifiers import Cell
+
 LAND_FILE = "assets/ne_110m_land.geojson"  # Natural Earth 5.1.2, public domain
 Ring = list[tuple[float, float]]
 MARGIN = 3.0
@@ -133,7 +135,7 @@ def _unwrap(ring: Ring) -> tuple[Ring, float]:
     return unwrapped[: len(ring)], offset
 
 
-def outline(cell: str) -> Ring:
+def outline(cell: Cell) -> Ring:
     """Return the hexagon of an H3 cell as (lon, lat) points."""
     return [(lng, lat) for lat, lng in h3.cell_to_boundary(cell)]
 
@@ -296,7 +298,7 @@ def draw_polygons(geometries: Sequence[BaseGeometry], land: list[Ring], target: 
     return plot([layer], land, title, target)
 
 
-def draw_split(train: Sequence[str], test: Sequence[str], land: list[Ring], target: Path) -> Path:
+def draw_split(train: Sequence[Cell], test: Sequence[Cell], land: list[Ring], target: Path) -> Path:
     """Draw the map of the neighbour and test regions of the KNN split, as PNG."""
     layers = [
         Layer([outline(cell) for cell in train], "Neighbours"),

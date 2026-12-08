@@ -21,6 +21,7 @@ import h3
 import numpy as np
 import polars as pl
 
+from georeset_corpus_assessment.identifiers import Cell
 from georeset_corpus_assessment.sampling import stable_key
 from georeset_corpus_assessment.scoring import (
     language_scores,
@@ -46,12 +47,12 @@ VECTOR_FOLDERS = {
 }
 
 
-def parent_cell(cell: str) -> str:
+def parent_cell(cell: Cell) -> Cell:
     """Return the resolution-2 ancestor of an H3 cell."""
-    return h3.cell_to_parent(cell, SPLIT_RESOLUTION)
+    return Cell(h3.cell_to_parent(cell, SPLIT_RESOLUTION))
 
 
-def choose_test_area(parents: Iterable[str], seed: int, share: float) -> frozenset[str]:
+def choose_test_area(parents: Iterable[Cell], seed: int, share: float) -> frozenset[Cell]:
     """Return a seeded share of the distinct parent cells: the test area."""
     distinct = sorted(set(parents), key=lambda parent: stable_key(seed, parent))
     return frozenset(distinct[: round(len(distinct) * share)])
@@ -72,7 +73,7 @@ class Split:
     dropped_copies: int
 
 
-def split(pool: pl.DataFrame, order: pl.DataFrame, area: frozenset[str]) -> Split:
+def split(pool: pl.DataFrame, order: pl.DataFrame, area: frozenset[Cell]) -> Split:
     """Return the training pool rows outside the test area and the test order rows."""
     in_test = pl.col("parent").is_in(list(area))
     test = with_parent(order).filter(in_test)
@@ -250,7 +251,7 @@ def build_sets(
     vectors: pl.DataFrame,
     *,
     legend: Legend,
-    area: frozenset[str],
+    area: frozenset[Cell],
 ) -> Sets:
     """Split by region and attach each sentence's vector from ``vectors``.
 
