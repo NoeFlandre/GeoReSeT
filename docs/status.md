@@ -8,7 +8,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 
 - **EUNIS, corpus sentences:** the `yes` and `no` pools of both labelling rounds (LFM2.5 and Gemma), the translated pool and its matched English pool, scored on corpus v2.2 (`2d89d7c`; the two first LFM pools on earlier revisions, named per folder).
 - **WorldCover, corpus sentences:** the same eight pools.
-- **Photo captions:** both captioners (LFM3-VL-2B and Gemma 4 E4B-it) on the same photos, for EUNIS and for WorldCover, pinned to the photo dataset at `67fb36d`, with scores per SigLIP2 landscape-score bin.
+- **Photo captions:** both captioners (LFM3-VL-2B and Gemma 4 E4B-it) on the same photos, for EUNIS and for WorldCover, pinned to the photo dataset at `f5e6790`, with scores per SigLIP2 landscape-score bin.
 - **Methods:** the LLM, the nearest-neighbour vote with held-out regions, and the per-place nearest neighbours, each with a one-word baseline and 95% bootstrap intervals; tables per source, per gold class and per source language.
 - **Card:** a short root card (headline table, takeaways, everything else folded) and one card per folder, all rebuilt from the published files by `refresh-card`.
 

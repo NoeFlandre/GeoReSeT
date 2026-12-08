@@ -150,7 +150,7 @@ def test_card_of_a_worldcover_photo_run_is_a_worldcover_photo_card(
         task="worldcover",
         unit="photo",
         captioner="gemma",
-        source_revision="67fb36de102a1f0c49e1a011dafeb5fde3a30795",
+        source_revision="f5e6790298c97426c132489d1e5489139421cbc9",
     )
     text = _card(metrics, summarize(rows), inputs)
     assert "WorldCover land cover, photo captions: Gemma 4 E4B-it captions" in text

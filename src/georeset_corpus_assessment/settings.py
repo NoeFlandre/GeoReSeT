@@ -30,14 +30,13 @@ DEFAULT_ROUND = "lfm25-dspark-p2fb4856"
 LANDUSE_CHOICES = ("yes", "no")
 RESULTS_DATASET = "NoeFlandre/GeoReSeT-Corpus-Assessment"
 PHOTO_DATASET = "NoeFlandre/GeoReSeT-geotagged-photos"
-# Last commit before the shard renumber of 2026-12-02 ("Update the dataset card").
-# The photo tables were fetched by their pre-renumber names; read and cite this
-# revision so later renames and deletes on `main` cannot change the inputs.
-PHOTO_DATASET_REVISION = Revision("67fb36de102a1f0c49e1a011dafeb5fde3a30795")
-# The photos' landscape scores are read after the shard renumber, where they sit in
-# a few thousand files instead of about 19,000, so one download stays well under the
-# Hub's request limits. Photos are joined by platform and id, which do not change.
-PHOTO_SCORES_REVISION = Revision("4e691a2fc5e8e1407ff6ec49c28b3512b8f17068")
+# Tag v2.0 of the photo dataset: its history was squashed on 2026-12-08, when the images whose
+# license does not allow sharing them moved to a private dataset. The captions, embeddings, scores
+# and index are the same as at 67fb36d and 4e691a2, the revisions the published results were first
+# computed at, which no longer exist. Photos are joined by platform and id, which do not change.
+PHOTO_DATASET_REVISION = Revision("f5e6790298c97426c132489d1e5489139421cbc9")
+# The photos' landscape scores, read at the same revision.
+PHOTO_SCORES_REVISION = PHOTO_DATASET_REVISION
 
 
 MODEL_ID = "Qwen/Qwen3.5-9B"
