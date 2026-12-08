@@ -126,6 +126,7 @@ ban-relative-imports = "all"
 "src/georeset_photos/g5k/{worksite,status}.py" = ["T201"]
 "space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
+"tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 # The GPU steps import torch, transformers and vllm where they load a model: the rest of the package runs without them.
 "src/georeset_photos/{caption,caption_embed,embed,landscape_score}.py" = ["PLC0415"]
 "space/photos_explorer/search.py" = ["PLC0415"]

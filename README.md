@@ -83,6 +83,22 @@ never captioned again.
 
 ## Grid'5000
 
+### Settings
+
+The job scripts (`scripts/g5k/`) name no machine path: each runs the checkout it sits in, and reads the rest from
+the environment, with these defaults.
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `HF_TOKEN` | read from `HF_TOKEN_PATH` | the Hub token of the jobs |
+| `HF_TOKEN_PATH` | `~/.hf_token` (mode 600) | the file that holds it ([docs/abaca.md](docs/abaca.md#container-images)) |
+| `MLY_TOKEN_FILE` | `~/.config/georeset/mapillary_token` | the Mapillary Graph API token, for `mapillary-fetch` |
+| `AUDIT_ROOT`, `RECOVERY_ROOT` | `.`, `recovery_work` | inputs and work files of the CPU steps (`cpu_job.sh` sets a node-local one) |
+
+The dispatcher reaches every site with paths relative to the home there, set once in
+`src/georeset_photos/g5k/`: the checkout `georeset/`, the work folder `georeset-work/` (`dispatch.py`, `oar.py`)
+and one caption environment per model, `georeset-*-env/` (`models.py`).
+
 ### Captions
 
 `python -m georeset_photos dispatch` keeps caption workers running on every suitable GPU of Grid'5000 until every photo

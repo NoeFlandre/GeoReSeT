@@ -15,8 +15,9 @@ BASE="/tmp/georeset-cpu-${OAR_JOB_ID:-$$}"
 trap 'rm -rf "$BASE"' EXIT
 mkdir -p "$BASE/work"
 export HF_HOME="$BASE/hf" HF_HUB_DISABLE_PROGRESS_BARS=1 RECOVERY_ROOT="$BASE/work"
-export HF_TOKEN="$(cat "$HOME/.hf_token")"
 IMAGE_REPO=cr.hf.co/noeflandre/georeset-geotagged-photos
 source "$CODE/scripts/g5k/image.sh"
+HF_TOKEN="$(hub_token)"
+export HF_TOKEN
 cd "$CODE"
 in_image python -m georeset_photos "$@"
