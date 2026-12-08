@@ -29,6 +29,10 @@ columns, where present, must be non-null, unique (ids), on the globe (coordinate
 broken release raises `ContractError` and nothing is sent.
 
 * **Tests** are written first and run on small synthetic tables shaped like the upstream files; no network.
+* **End to end** (`tests/test_end_to_end.py`): `georeset run --publish` on a tiny corpus of 720 sentences in
+  three regions, from the downloads to a dry-run push (the Hub API records what it is sent), and the same run
+  with a staging bug, which the data contracts stop before any push. The Space's smoke test
+  (`space/tests/test_smoke.py`) serves the page on a local port and sends it a click on a map cell.
 * **Property tests** (`tests/test_properties.py`, Hypothesis) state rules that must hold for any input: every
   row binned to the H3 cell of its place, every cell with a text to sample kept in the explorer's sample, no
   group over the cap, one row per polygon from its best region, one id per (source, document, position),
