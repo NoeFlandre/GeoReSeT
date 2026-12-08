@@ -108,7 +108,16 @@ def test_compute_rejects_mismatched_shards(tmp_path):
         themes.compute(sentences, embeddings[::-1], tmp_path / "w")
 
 
+def _little_land(monkeypatch):
+    """A few land cells instead of the world's 75,000: drawing those takes 10 s a test."""
+    land = np.array(
+        sorted(h3_int.latlng_to_cell(lat, lon, geo.CELL_RESOLUTION) for lat, lon in PLACES), np.uint64
+    )
+    monkeypatch.setattr(themes.geo, "land_cells", lambda resolution: land)
+
+
 def test_render(computed, monkeypatch):
+    _little_land(monkeypatch)
     _, _, tmp_path = computed
     corpus = replace(themes.LANDUSE, min_texts=10)
     result = themes.render(tmp_path / "work", tmp_path / "assets", corpus)
@@ -123,7 +132,8 @@ def test_render(computed, monkeypatch):
     assert not (tmp_path / "work" / "pca_axes.md").exists()
 
 
-def test_render_names_files_by_corpus(computed):
+def test_render_names_files_by_corpus(computed, monkeypatch):
+    _little_land(monkeypatch)
     _, out, tmp_path = computed
     work = tmp_path / "work"
     out.rename(work / "themes" / "english")
