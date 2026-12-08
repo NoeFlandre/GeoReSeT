@@ -151,6 +151,7 @@ ban-relative-imports = "all"
 "src/georeset/label/tokenizer.py" = ["ANN401"]
 "src/georeset/translate/models.py" = ["ANN401"]
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
+"tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 
 # --- Dead code (YAGNI) and duplicate code (DRY) ---------------------------------
 

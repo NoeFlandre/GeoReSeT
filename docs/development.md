@@ -31,3 +31,16 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
   Every function must stay under 6.
 * **Speed**: polars throughout, list columns exploded before joins, streaming scans for large text columns,
   parallel downloads with a cap on concurrent conversions.
+
+## Grid'5000 settings
+
+Job scripts (`scripts/g5k/`) name no machine path. The Hub token comes from `HF_TOKEN`, else the file
+`HF_TOKEN_PATH` (see [the abaca helper](abaca.md#container-images)). The rest:
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `GEORESET_SRC` | `~/georeset-src` | `site_setup.sh`: the clone a site runs |
+| `DROP_OUT` | `~/georeset-drop/dropped.parquet` | `translation_drop_job.sh`: the flagged English keys |
+| `ORIGIN`, `BRANCH`, `REPO_URL` | `nancy.grid5000.fr`, `main`, this repository | `site_setup.sh` |
+
+Every job writes its scratch files to node-local `/tmp/georeset-<job id>`, deleted when the job ends.

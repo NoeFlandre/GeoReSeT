@@ -8,7 +8,7 @@ ORIGIN="${ORIGIN:-nancy.grid5000.fr}"
 BRANCH="${BRANCH:-main}"
 REPO_URL="${REPO_URL:-https://github.com/NoeFlandre/GeoReSeT-Corpus.git}"
 SITE_TMP="/tmp/georeset-site"
-SRC="$HOME/georeset-src"
+SRC="${GEORESET_SRC:-$HOME/georeset-src}"  # the clone this site runs
 mkdir -p "$SITE_TMP"
 if [ -d "$SRC/.git" ]; then
   git -C "$SRC" fetch -q origin "$BRANCH"

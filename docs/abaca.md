@@ -46,8 +46,17 @@ main, tagged with the commit SHA. `scripts/g5k/image.sh`, a shell helper that al
 | GeoReSeT-Corpus-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling, quality) |
 | GeoReSeT-geotagged-photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
 
-The images hold no model weights: those stay on the Hub at pinned revisions. Pulls use the Hub token
-of `~/.hf_token`, so they count against the account's rate limits rather than the site's address.
+The images hold no model weights: those stay on the Hub at pinned revisions. Pulls use the Hub token, so
+they count against the account's rate limits rather than the site's address.
+
+No script names a machine path. Each place comes from an environment variable with a default:
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `HF_TOKEN` | read from `HF_TOKEN_PATH` | the Hub token the jobs use (`hub_token` in `image.sh`) |
+| `HF_TOKEN_PATH` | `~/.hf_token`, else `~/.cache/huggingface/token` | the file that holds it, mode 600 |
+
+Each repo's own variables (its code and work folders on the frontend) are listed in its docs.
 To run a branch before merging it, run the repo's Image workflow on that branch ("Run workflow"),
 then check the branch out on the frontend.
 

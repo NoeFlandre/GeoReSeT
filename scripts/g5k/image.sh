@@ -20,7 +20,7 @@
 #                  commands that reach other frontends
 #
 # The image is pulled once per node into /tmp/georeset-images, never into the home (25 GB quota), with the
-# Hub token ($HF_TOKEN, else ~/.hf_token) so that pulls count against the account rather than the site's
+# Hub token (hub_token, below) so that pulls count against the account rather than the site's
 # address. Jobs on the same node share the pull.
 IMAGE_REGISTRY="https://cr.hf.co"
 IMAGE_TOKEN_URL="https://huggingface.co/api/registry/token"
@@ -29,13 +29,18 @@ IMAGE_MEDIA_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.oci.i
 IMAGE_MEDIA_TYPES+=",application/vnd.docker.distribution.manifest.list.v2+json"
 IMAGE_MEDIA_TYPES+=",application/vnd.docker.distribution.manifest.v2+json"
 
-# The Hub token: $HF_TOKEN, else ~/.hf_token.
-image_token() { echo "${HF_TOKEN:-$(cat "$HOME/.hf_token")}"; }
+# The Hub token: $HF_TOKEN, else the file $HF_TOKEN_PATH (default ~/.hf_token, mode 600), else the Hub's own
+# cache (~/.cache/huggingface/token). Job scripts export it as HF_TOKEN for the commands they run.
+hub_token() {
+  local file="${HF_TOKEN_PATH:-$HOME/.hf_token}"
+  [ -r "$file" ] || file="$HOME/.cache/huggingface/token"
+  echo "${HF_TOKEN:-$(cat "$file")}"
+}
 
 # image_digest NAME TAG: print the sha256:<hex> digest that TAG of NAME (<owner>/<repo>) points to.
 image_digest() {
   local token
-  token="$(curl -fsS -u "oauth2:$(image_token)" \
+  token="$(curl -fsS -u "oauth2:$(hub_token)" \
     "$IMAGE_TOKEN_URL?service=$IMAGE_REGISTRY&scope=repository:$1:pull" \
     | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
   curl -fsSI -H "Authorization: Bearer $token" -H "Accept: $IMAGE_MEDIA_TYPES" \
@@ -52,7 +57,7 @@ image_pull() {
     if [ ! -s "$sif" ]; then
       rm -f "$sif" "$sif.partial"
       APPTAINER_CACHEDIR="$IMAGE_CACHE/cache.$$" APPTAINER_TMPDIR="$IMAGE_CACHE" \
-        APPTAINER_DOCKER_USERNAME=oauth2 APPTAINER_DOCKER_PASSWORD="$(image_token)" \
+        APPTAINER_DOCKER_USERNAME=oauth2 APPTAINER_DOCKER_PASSWORD="$(hub_token)" \
         apptainer --quiet pull "$sif.partial" "docker://$1" >&2 || status=$?
       rm -rf "$IMAGE_CACHE/cache.$$"
       [ "${status:-0}" -eq 0 ] && [ -s "$sif.partial" ] || { rm -f "$sif.partial"; exit 1; }
