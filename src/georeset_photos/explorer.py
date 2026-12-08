@@ -50,7 +50,7 @@ import pyarrow.parquet as pq
 from huggingface_hub import SpaceHardware
 from PIL import Image, UnidentifiedImageError
 
-from georeset_photos import attribution, hub, layout, shards
+from georeset_photos import attribution, contracts, hub, layout, shards
 from georeset_photos.config import work_root
 from georeset_photos.log import say
 
@@ -438,7 +438,10 @@ def publish(
 
     The sample is too big for a Space (1 GB), so it goes to a dataset and the Space downloads it at startup.
     The Space is created on the first run, public, with the Gradio SDK, and asked to run on ZeroGPU.
+    A sample whose tables break their data contract (``contracts.enforce``) stops it before anything is sent.
     """
+    if sample is not None:
+        contracts.enforce(sample.rglob("*.parquet"))
     api.create_repo(space, repo_type="space", space_sdk="gradio", exist_ok=True)
     api.request_space_hardware(space, hardware=SPACE_HARDWARE)
     api.upload_folder(

@@ -1,0 +1,86 @@
+from pathlib import Path
+
+import polars as pl
+import pytest
+
+from georeset_photos import contracts
+
+PHOTOS = {
+    "platform": ["flickr", "mapillary"],
+    "photo_id": ["1", "1"],  # the same id on two platforms is two photos
+    "status": ["ok", "ok"],
+    "lat": [48.85, -12.5],
+    "lon": [2.35, 179.9],
+    "license": ["CC BY 4.0", "CC BY-SA 4.0"],
+    "score_landscape": [0.0, 1.0],
+}
+
+
+def _table(path: Path, columns: dict) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pl.DataFrame(columns).write_parquet(path)
+    return path
+
+
+def test_valid_tables_have_no_problem(tmp_path):
+    shard = _table(tmp_path / "shard-00000.parquet", PHOTOS)
+    embeddings = _table(
+        tmp_path / "embeddings.parquet", {"photo_id": ["1", "2"], "embedding": [[0.1], [0.2]]}
+    )
+    assert contracts.problems(shard) == contracts.problems(embeddings) == []
+    contracts.enforce([shard, embeddings, tmp_path / "README.md"])  # does not raise; a card is skipped
+
+
+@pytest.mark.parametrize(
+    ("changes", "problem"),
+    [
+        ({"platform": [None, "flickr"]}, "platform: 1 null"),
+        ({"photo_id": ["1", None]}, "photo_id: 1 null"),
+        ({"license": [None, "CC0"]}, "license: 1 null"),
+        ({"lat": [90.5, -90.0]}, "lat: 1 outside [-90, 90]"),
+        ({"lat": [90.0, -90.5]}, "lat: 1 outside [-90, 90]"),
+        ({"lat": [float("nan"), 0.0]}, "lat: 1 outside [-90, 90]"),
+        ({"lat": [None, 0.0]}, "lat: 1 outside [-90, 90]"),  # a stored photo has its coordinates
+        ({"lon": [180.5, -180.0]}, "lon: 1 outside [-180, 180]"),
+        ({"lon": [180.0, -180.5]}, "lon: 1 outside [-180, 180]"),
+        ({"score_landscape": [-0.01, 0.5]}, "score_landscape: 1 outside [0, 1]"),
+        ({"score_landscape": [0.5, 1.01]}, "score_landscape: 1 outside [0, 1]"),
+        ({"platform": ["flickr", "flickr"]}, "platform, photo_id: 1 repeated"),
+    ],
+)
+def test_a_broken_table_is_reported(tmp_path, changes, problem):
+    assert contracts.problems(_table(tmp_path / "t.parquet", PHOTOS | changes)) == [problem]
+
+
+def test_only_stored_photos_must_be_on_the_globe(tmp_path):
+    # The index keeps every attempt with the coordinates its source gave, as the 25 iNaturalist photos
+    # whose latitude and longitude are swapped there; they were never stored.
+    index = _table(
+        tmp_path / "part-00000.parquet", PHOTOS | {"lat": [114.4, 0.0], "status": ["not stored", "ok"]}
+    )
+    assert contracts.problems(index) == []
+
+
+def test_without_a_status_every_row_must_be_on_the_globe(tmp_path):
+    table = _table(tmp_path / "t.parquet", {"lat": [91.0], "lon": [0.0]})
+    assert contracts.problems(table) == ["lat: 1 outside [-90, 90]"]
+
+
+def test_a_photo_id_alone_is_unique_in_a_table_of_one_platform(tmp_path):
+    table = _table(tmp_path / "t.parquet", {"photo_id": ["1", "1"]})
+    assert contracts.problems(table) == ["photo_id: 1 repeated"]
+
+
+def test_columns_without_a_rule_are_free(tmp_path):
+    assert contracts.problems(_table(tmp_path / "t.parquet", {"caption": [None]})) == []
+
+
+def test_enforce_raises_every_problem_of_every_table(tmp_path):
+    first = _table(tmp_path / "a.parquet", PHOTOS | {"license": [None, None]})
+    second = _table(tmp_path / "b.parquet", {"photo_id": ["1", "1"]})
+    with pytest.raises(contracts.ContractError) as error:
+        contracts.enforce([first, second])
+    assert str(error.value) == (
+        "tables break their data contract, nothing was sent:\n"
+        f"{first}: license: 2 null\n{second}: photo_id: 1 repeated"
+    )

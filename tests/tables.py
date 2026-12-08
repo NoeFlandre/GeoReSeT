@@ -16,6 +16,20 @@ if TYPE_CHECKING:
 IMAGE_STRUCT = pa.struct([pa.field("bytes", pa.binary()), pa.field("path", pa.string())])
 
 
+def manifest(folder: Path, platforms: list[str], photo_ids: list[str]) -> None:
+    """Write the manifest of `fetch` to `folder`: placed, licensed photos, so shards keep the contract."""
+    pl.DataFrame(
+        {
+            "platform": platforms,
+            "photo_id": photo_ids,
+            "url": [f"https://{p[0]}/{i}.jpg" for p, i in zip(platforms, photo_ids, strict=True)],
+            "lat": 45.0,
+            "lon": 5.0,
+            "license": "CC BY 4.0",
+        }
+    ).write_parquet(folder / "manifest.parquet")
+
+
 def put(path: Path, table: pa.Table) -> Path:
     """Write `table` to `path`, creating its folder."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -24,7 +38,7 @@ def put(path: Path, table: pa.Table) -> Path:
 
 
 def data_shard(rows) -> pa.Table:
-    """A photo shard with the Hub schema. rows: (platform, photo_id, image bytes or None)."""
+    """A placed, licensed photo shard with the Hub schema. rows: (platform, photo_id, image or None)."""
     return pa.Table.from_pylist(
         [
             {
@@ -32,6 +46,9 @@ def data_shard(rows) -> pa.Table:
                 "platform": platform,
                 "photo_id": photo_id,
                 "status": "ok" if data is not None else "http_404",
+                "lat": 45.0,
+                "lon": 5.0,
+                "license": "CC BY 4.0",
             }
             for platform, photo_id, data in rows
         ],

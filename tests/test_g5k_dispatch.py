@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import polars as pl
 import pytest
 from fakes import FakeHub
 
@@ -92,6 +93,10 @@ class FakeGrid:
         (root / "READY").write_text(fingerprint)
 
 
+def _captions(path: Path) -> None:
+    pl.DataFrame({"photo_id": ["1"], "caption": ["a valley"]}).write_parquet(path)
+
+
 @pytest.fixture
 def grid(tmp_path):
     grid = FakeGrid(tmp_path / "sites")
@@ -142,7 +147,7 @@ def test_outbox_captions_reach_the_hub_in_one_commit_and_leave_the_site(grid, tm
     site = grid.site("nancy")
     site.enqueue(ITEMS[:2])
     for _ in range(2):
-        site.complete("1", site.claim("1"), lambda p: p.write_text("rows"))
+        site.complete("1", site.claim("1"), _captions)
     dispatcher.cycle(NOW)
     dispatcher.publish()
     assert {path for path, _ in hub.uploads} == {
@@ -160,7 +165,7 @@ def test_publish_waits_for_the_interval(grid, tmp_path):
     dispatcher = make(grid, tmp_path, hub)
     site = grid.site("nancy")
     site.enqueue(ITEMS[:1])
-    site.complete("1", site.claim("1"), lambda p: p.write_text("rows"))
+    site.complete("1", site.claim("1"), _captions)
     dispatcher.cycle(NOW)
     assert hub.uploads == []
     dispatcher.cycle(NOW + timedelta(seconds=dispatch.PUBLISH_S))
@@ -180,7 +185,7 @@ def test_large_publishes_are_split_into_several_commits(grid, tmp_path, monkeypa
     site = grid.site("nancy")
     site.enqueue(ITEMS)
     for _ in range(3):
-        site.complete("1", site.claim("1"), lambda p: p.write_text("rows"))
+        site.complete("1", site.claim("1"), _captions)
     dispatcher.cycle(NOW)
     dispatcher.publish()
     assert len({message for _, message in hub.uploads}) == 2
@@ -247,7 +252,7 @@ def test_a_worker_that_finished_shards_clears_the_failures(grid, tmp_path):
     dispatcher.cycle(NOW)
     dispatcher.failures["nancy/gres"] = 1
     site = grid.site("nancy")
-    site.complete(job_id, site.claim(job_id), lambda p: p.write_text("rows"))
+    site.complete(job_id, site.claim(job_id), _captions)
     grid.end("nancy", job_id)
     dispatcher.cycle(NOW)
     assert dispatcher.failures["nancy/gres"] == 0
@@ -295,7 +300,7 @@ def test_reclaim_and_dequeue_are_sent_to_the_sites(grid, tmp_path):
 def test_captions_already_on_the_hub_are_cleared_from_an_outbox(grid, tmp_path):
     site = grid.site("nancy")
     site.enqueue(ITEMS[:1])
-    site.complete("1", site.claim("1"), lambda p: p.write_text("rows"))
+    site.complete("1", site.claim("1"), _captions)
     make(grid, tmp_path, finished=ITEMS[:1]).cycle(NOW)
     assert site.snapshot()["outbox"] == []
 
@@ -392,7 +397,7 @@ def test_ssh_grid_reads_a_bad_snapshot_as_a_grid_error():
 def test_a_site_whose_outbox_cannot_be_pulled_keeps_its_captions(grid, tmp_path, monkeypatch):
     site = grid.site("nancy")
     site.enqueue(ITEMS[:1])
-    site.complete("1", site.claim("1"), lambda p: p.write_text("rows"))
+    site.complete("1", site.claim("1"), _captions)
     dispatcher = make(grid, tmp_path)
 
     def fail(name, dest):

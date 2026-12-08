@@ -1,6 +1,6 @@
-import polars as pl
 import pytest
 from fakes import FakeHub
+from tables import manifest
 from typer.testing import CliRunner
 
 from georeset_photos import cli, fetch, verify
@@ -16,13 +16,7 @@ def _download(item, tmp_dir):
 def dataset(tmp_path, monkeypatch, hub_root):
     monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
-    pl.DataFrame(
-        {
-            "platform": ["flickr", "flickr", "flickr"],
-            "photo_id": ["1", "2", "bad"],
-            "url": ["https://f/1.jpg", "https://f/2.jpg", "https://f/bad.jpg"],
-        }
-    ).write_parquet(tmp_path / "manifest.parquet")
+    manifest(tmp_path, ["flickr", "flickr", "flickr"], ["1", "2", "bad"])
     hub = FakeHub(hub_root)
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: hub)
     monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: hub)

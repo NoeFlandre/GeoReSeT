@@ -14,6 +14,7 @@ from PIL import Image
 from typer.testing import CliRunner
 
 from georeset_photos import cli, explorer
+from georeset_photos.contracts import ContractError
 from georeset_photos.hub import REPO
 
 if TYPE_CHECKING:
@@ -328,6 +329,17 @@ def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path)
     assert "1,234 openly licensed photos, one per platform in each" in card
     for name in ("photos.parquet", "thumbs.parquet", "vectors-lfm.npy", "means.parquet", "meta.json"):
         assert f"`{name}`" in card
+
+
+def test_publish_refuses_a_sample_that_breaks_its_contract_before_sending_anything(tmp_path):
+    sample = _sample(tmp_path)
+    pl.DataFrame({"platform": ["flickr"], "photo_id": ["1"], "license": [None]}).write_parquet(
+        sample / "photos.parquet"
+    )
+    api = FakeSpaceApi()
+    with pytest.raises(ContractError, match="license: 1 null"):
+        explorer.publish(cast("HfApi", api), tmp_path / "code", sample, "me/space", REV)
+    assert api.created == api.uploads == []
 
 
 def test_publish_without_a_sample_sends_only_the_code(tmp_path):

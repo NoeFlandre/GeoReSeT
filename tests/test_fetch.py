@@ -1,8 +1,8 @@
-import polars as pl
 import pyarrow.parquet as pq
 from fakes import FakeHub
 from hypothesis import given
 from hypothesis import strategies as st
+from tables import manifest
 
 from georeset_photos import fetch, schema
 from georeset_photos.hub import CommitBuffer
@@ -172,13 +172,7 @@ def test_run_source_without_rows_writes_nothing(tmp_path, hub_root):
 def test_main_fetches_only_what_is_missing(tmp_path, monkeypatch, hub_root):
     monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
-    pl.DataFrame(
-        {
-            "platform": ["flickr", "flickr", "kartaview"],
-            "photo_id": ["1", "2", "3"],
-            "url": ["https://f/1.jpg", "https://f/2.jpg", "https://k/3.jpg"],
-        }
-    ).write_parquet(tmp_path / "manifest.parquet")
+    manifest(tmp_path, ["flickr", "flickr", "kartaview"], ["1", "2", "3"])
     hub = FakeHub(hub_root)
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: hub)
     monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: hub)
@@ -201,13 +195,7 @@ def test_main_reads_the_manifest_in_slices_and_numbers_the_shards_across_them(
     monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     monkeypatch.setattr(fetch, "MANIFEST_SLICE_ROWS", 2)
-    pl.DataFrame(
-        {
-            "platform": ["flickr", "flickr", "flickr"],
-            "photo_id": ["1", "2", "3"],
-            "url": ["https://f/1.jpg", "https://f/2.jpg", "https://f/3.jpg"],
-        }
-    ).write_parquet(tmp_path / "manifest.parquet")
+    manifest(tmp_path, ["flickr", "flickr", "flickr"], ["1", "2", "3"])
     hub = FakeHub(hub_root)
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: hub)
     monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: hub)

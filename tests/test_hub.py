@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import httpx2
+import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -8,6 +9,7 @@ from fakes import FakeHub
 from huggingface_hub.errors import EntryNotFoundError
 
 from georeset_photos import hub
+from georeset_photos.contracts import ContractError
 from georeset_photos.hub import REPO
 
 
@@ -77,7 +79,7 @@ def test_read_table_keeps_the_schema_metadata(hub_root, write_table):
 
 def test_commit_adds_and_deletes_in_one_call(tmp_path, hub_root):
     fake = _seed(hub_root, ["data/a/old.parquet"])
-    local = tmp_path / "new.parquet"
+    local = tmp_path / "new.bin"
     local.write_bytes(b"new")
     hub.commit(fake, [(local, "data/a/new.parquet")], ["data/a/old.parquet"], "swap")
     assert fake.uploads == [("data/a/new.parquet", "swap")]
@@ -94,9 +96,9 @@ def test_commit_with_nothing_to_do_sends_nothing(hub_root):
 def test_commit_buffer_waits_for_the_limit_then_commits(tmp_path, hub_root):
     fake = FakeHub(hub_root)
     buffer = hub.CommitBuffer(fake, "batch", limit=10)
-    first = tmp_path / "a.parquet"
+    first = tmp_path / "a.bin"
     first.write_bytes(b"x" * 4)
-    second = tmp_path / "b.parquet"
+    second = tmp_path / "b.bin"
     second.write_bytes(b"x" * 6)
     buffer.add(first, "data/a/a.parquet")
     assert fake.uploads == []
@@ -109,7 +111,7 @@ def test_commit_buffer_waits_for_the_limit_then_commits(tmp_path, hub_root):
 def test_commit_buffer_flush_sends_the_rest_and_can_keep_local_files(tmp_path, hub_root):
     fake = FakeHub(hub_root)
     buffer = hub.CommitBuffer(fake, "batch", keep_local=True)
-    local = tmp_path / "a.parquet"
+    local = tmp_path / "a.bin"
     local.write_bytes(b"x")
     buffer.add(local, "index/part-00000.parquet")
     buffer.flush()
@@ -173,10 +175,10 @@ def test_fake_lists_what_it_stores(hub_root, names):
 def test_commit_buffer_starts_counting_again_after_a_flush(tmp_path, hub_root):
     fake = FakeHub(hub_root)
     buffer = hub.CommitBuffer(fake, "batch", limit=10)
-    big = tmp_path / "big.parquet"
+    big = tmp_path / "big.bin"
     big.write_bytes(b"x" * 10)
     buffer.add(big, "data/a/big.parquet")
-    small = tmp_path / "small.parquet"
+    small = tmp_path / "small.bin"
     small.write_bytes(b"x" * 9)
     buffer.add(small, "data/a/small.parquet")
     assert [p for p, _ in fake.uploads] == ["data/a/big.parquet"]
@@ -199,7 +201,7 @@ def test_stored_photos_only_counts_the_asked_source(hub_root, write_table, tmp_p
 
 def test_commit_message_is_passed_through(tmp_path, hub_root):
     fake = FakeHub(hub_root)
-    local = tmp_path / "x.parquet"
+    local = tmp_path / "x.bin"
     local.write_bytes(b"x")
     hub.commit(fake, [(local, "data/a/x.parquet")], [], "exact message")
     assert fake.uploads == [("data/a/x.parquet", "exact message")]
@@ -230,7 +232,7 @@ class _FlakyHub(FakeHub):
 
 
 def test_commit_waits_out_a_rate_limit_and_then_succeeds(tmp_path, hub_root):
-    local = tmp_path / "x.parquet"
+    local = tmp_path / "x.bin"
     local.write_bytes(b"x")
     waits = []
     fake = _FlakyHub(hub_root, refusals=2, error=_RateLimitError(429))
@@ -241,7 +243,7 @@ def test_commit_waits_out_a_rate_limit_and_then_succeeds(tmp_path, hub_root):
 
 
 def test_commit_gives_up_after_all_attempts(tmp_path, hub_root):
-    local = tmp_path / "x.parquet"
+    local = tmp_path / "x.bin"
     local.write_bytes(b"x")
     fake = _FlakyHub(hub_root, refusals=10**6, error=_RateLimitError(429))
     with pytest.raises(_RateLimitError):
@@ -251,7 +253,7 @@ def test_commit_gives_up_after_all_attempts(tmp_path, hub_root):
 
 
 def test_commit_raises_other_errors_at_once(tmp_path, hub_root):
-    local = tmp_path / "x.parquet"
+    local = tmp_path / "x.bin"
     local.write_bytes(b"x")
     waits = []
     fake = _FlakyHub(hub_root, refusals=1, error=_RateLimitError(500))
@@ -464,3 +466,12 @@ def test_download_file_fetches_one_file_of_another_repo_and_backs_off_on_a_rate_
     assert [(repo, name) for repo, name, _ in calls] == [("someone/table", "subset.parquet")] * 2
     assert calls[0][2]["repo_type"] == "dataset"
     assert waits == [2]
+
+
+def test_commit_refuses_a_table_that_breaks_its_contract(tmp_path, hub_root):
+    fake = FakeHub(hub_root)
+    broken = tmp_path / "shard-00000.parquet"
+    pl.DataFrame({"photo_id": ["1", "1"]}).write_parquet(broken)
+    with pytest.raises(ContractError, match="photo_id: 1 repeated"):
+        hub.commit(fake, [(broken, "data/a/shard-00000.parquet")], ["data/a/old.parquet"], "broken")
+    assert fake.uploads == fake.deletes == []

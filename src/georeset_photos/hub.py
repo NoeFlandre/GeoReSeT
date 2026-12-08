@@ -28,6 +28,7 @@ from huggingface_hub import (
 from huggingface_hub.errors import EntryNotFoundError
 from huggingface_hub.utils import build_hf_headers, get_session, hf_raise_for_status
 
+from georeset_photos import contracts
 from georeset_photos.config import hf_token
 from georeset_photos.download import FINAL_STATUSES, backoff_s
 from georeset_photos.log import say
@@ -235,7 +236,11 @@ def commit(
     *,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
-    """Add local files and delete repo files in one atomic commit. Nothing is sent if both lists are empty."""
+    """Add local files and delete repo files in one atomic commit. Nothing is sent if both lists are empty.
+
+    Every Parquet file added must keep its data contract (``contracts.enforce``), or nothing is sent.
+    """
+    contracts.enforce(local for local, _ in adds)
     send(api, _operations(adds, deletes), message, sleep=sleep)
 
 

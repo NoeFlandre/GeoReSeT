@@ -174,7 +174,7 @@ layers = [
     "georeset_photos.__main__",
     "georeset_photos.cli",
     "georeset_photos.hub",
-    "georeset_photos.download | georeset_photos.packs | georeset_photos.schema",
+    "georeset_photos.download | georeset_photos.packs | georeset_photos.schema | georeset_photos.contracts",
     "georeset_photos.config | georeset_photos.layout | georeset_photos.log",
 ]
 

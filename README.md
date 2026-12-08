@@ -240,6 +240,7 @@ uv run georeset-photos verify
 | `src/georeset_photos/config.py` | input and work folders and the token, from the environment |
 | `src/georeset_photos/schema.py` | Parquet columns, Hugging Face features (`Image` for the photo bytes), size limits |
 | `src/georeset_photos/hub.py` | every read and write on the dataset repo; batched commits |
+| `src/georeset_photos/contracts.py` | data contracts every Parquet file keeps before a commit sends it |
 | `src/georeset_photos/manifest.py`, `landscape.py` | the photos with a public link; the iNaturalist landscape subset |
 | `src/georeset_photos/download.py`, `fetch.py` | one download with retries; shards of images |
 | `src/georeset_photos/mapillary_fetch.py` | the mapillary:// photos through the Graph API |
@@ -275,6 +276,7 @@ make mutate    # mutation testing with mutmut, and its floor
 | Duplicates | pylint duplicate-code | no copied blocks of 4 lines or more |
 | Tests | pytest, warnings as errors | 100% branch coverage, no network |
 | Risk | `tools/crap.py` | CRAP score below 6 for every function, the Space's too |
+| Data | `contracts.py`, at run time | before any commit, and before the explorer sample is sent: photos named and unique, licensed, stored photos on the globe, landscape scores in [0, 1] |
 | Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `tools/mutation.py` |
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
