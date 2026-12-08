@@ -22,6 +22,12 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | CRAP | `tools/crap.py` | every function under 6 |
 | Docs | mkdocs | `--strict` |
 
+Every push to the Hub (`hub.publish`, `hub.propose`, `reshard`, the explorer's data) first runs
+`georeset.contracts.enforce` on the folder it uploads: each folder of Parquet files must have all its
+`train-XXXXX-of-YYYYY` shards and one schema, and its `id`, `polygon_id`, `text`, `lat`, `lon` and `license`
+columns, where present, must be non-null, unique (ids), on the globe (coordinates) and known (licences). A
+broken release raises `ContractError` and nothing is sent.
+
 * **Tests** are written first and run on small synthetic tables shaped like the upstream files; no network.
 * **Mutation testing** (`make mutate`, mutmut in fork-server mode because polars' thread pool does not
   survive `fork()`): every mutant is killed except equivalent ones, which are marked

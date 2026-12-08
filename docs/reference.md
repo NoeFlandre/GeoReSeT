@@ -20,3 +20,4 @@
 ::: georeset.publish.themes
 ::: georeset.publish.report
 ::: georeset.hub
+::: georeset.contracts

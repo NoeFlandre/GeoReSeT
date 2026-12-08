@@ -5,7 +5,7 @@ import polars as pl
 import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
-from georeset import reshard
+from georeset import contracts, reshard
 
 
 def _write(path: Path, start: int, stop: int) -> Path:
@@ -120,3 +120,20 @@ def test_run_refuses_an_empty_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(reshard.hub, "list_files", lambda repo, rev: frozenset())
     with pytest.raises(ValueError, match=r"^me/data has no Parquet file in nothing$"):
         reshard.run("me/data", "nothing", tmp_path, target_bytes=1, api=cast("HfApi", FakeApi()))
+
+
+def test_run_never_commits_a_folder_that_breaks_its_contracts(tmp_path, monkeypatch):
+    remote = ["embeddings/a.parquet", "embeddings/b.parquet"]
+    api = FakeApi()
+    monkeypatch.setattr(reshard.hub, "revision", lambda repo: "abc")
+    monkeypatch.setattr(reshard.hub, "list_files", lambda repo, rev: frozenset(remote))
+
+    def snapshot(repo, rev, dest, patterns):
+        _write(dest / remote[0], 0, 2)
+        _write(dest / remote[1], 1, 3)  # id 1 again
+        return dest
+
+    monkeypatch.setattr(reshard.hub, "snapshot", snapshot)
+    with pytest.raises(contracts.ContractError, match="embeddings: id: 1 repeated"):
+        reshard.run("me/data", "embeddings", tmp_path, target_bytes=10**9, api=cast("HfApi", api))
+    assert api.commits == []

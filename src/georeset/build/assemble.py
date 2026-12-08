@@ -4,15 +4,10 @@ import hashlib
 
 import polars as pl
 
+from georeset.contracts import LICENSES
 from georeset.normalize.regions import CONTINENT_OF, SUFFIX
 
 SOURCE_RANK = {"wiki": 0, "website": 1, "description": 2}
-LICENSES = {
-    "website": "other",
-    "osm_description": "ODbL-1.0",
-    "wikipedia": "CC-BY-SA-4.0",
-    "wikivoyage": "CC-BY-SA-4.0",
-}
 META_COLUMNS = [
     "polygon_ids",
     "region",
