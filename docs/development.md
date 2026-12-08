@@ -29,6 +29,10 @@ columns, where present, must be non-null, unique (ids), on the globe (coordinate
 broken release raises `ContractError` and nothing is sent.
 
 * **Tests** are written first and run on small synthetic tables shaped like the upstream files; no network.
+* **Property tests** (`tests/test_properties.py`, Hypothesis) state rules that must hold for any input: every
+  row binned to the H3 cell of its place, every cell with a text to sample kept in the explorer's sample, no
+  group over the cap, one row per polygon from its best region, one id per (source, document, position),
+  every row written to complete shards that keep the data contracts.
 * **Mutation testing** (`make mutate`, mutmut in fork-server mode because polars' thread pool does not
   survive `fork()`): every mutant is killed except equivalent ones, which are marked
   `# pragma: no mutate (<reason>)` (speed-only settings, idempotent setup, scratch names).
