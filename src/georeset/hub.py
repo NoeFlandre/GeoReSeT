@@ -14,6 +14,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
+from georeset import contracts
+
 # The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job. A download
 # makes two requests (a HEAD and a GET), so 2.5 downloads a second keeps a process at 5 requests a second.
 DOWNLOADS_PER_SECOND = 2.5
@@ -66,8 +68,10 @@ def upload_units(folder: Path) -> list[str]:
 def publish(folder: Path, repo_id: str, *, private: bool = False) -> str:
     """Create the dataset repo if needed and upload ``folder``, one commit per unit.
 
-    Re-running is cheap: content already on the Hub is deduplicated and not re-sent.
+    Re-running is cheap: content already on the Hub is deduplicated and not re-sent. A release that breaks its
+    data contracts raises ``contracts.ContractError`` before anything is sent.
     """
+    contracts.enforce(folder)
     api = HfApi()
     url = api.create_repo(repo_id, repo_type="dataset", private=private, exist_ok=True)
     _upload(api, folder, repo_id, None)
@@ -103,10 +107,12 @@ def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> Non
 def propose(folder: Path, repo_id: str, title: str, drop: Iterable[str] = ()) -> str:
     """Upload ``folder`` to a new pull request of the dataset repo, for review; returns its URL.
 
-    ``drop``: names in ``folder`` deleted first, so the pull request leaves them out (the release's own).
+    ``drop``: names in ``folder`` deleted first, so the pull request leaves them out (the release's own). What
+    is left must keep its data contracts (``contracts.enforce``), or no pull request is opened.
     """
     for name in drop:
         _delete(folder / name)
+    contracts.enforce(folder)
     api = HfApi()
     pr = api.create_pull_request(repo_id, title=title, repo_type="dataset")
     _upload(api, folder, repo_id, pr.git_reference)

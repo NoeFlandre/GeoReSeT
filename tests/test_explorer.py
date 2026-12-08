@@ -10,7 +10,7 @@ import pytest
 from huggingface_hub.errors import EntryNotFoundError
 from typer.testing import CliRunner
 
-from georeset import cli, explorer, hub
+from georeset import cli, contracts, explorer, hub
 from georeset.embedding import vector_column
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
@@ -391,3 +391,13 @@ def test_the_data_card_names_every_file_the_build_writes():
         "manifest.json",
     ):
         assert f"`{name}`" in card
+
+
+def test_publish_data_never_pushes_data_that_breaks_its_contracts(tmp_path, monkeypatch):
+    monkeypatch.setattr(explorer, "HfApi", lambda: pytest.fail("the Hub was called"))
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"revision": "b9975a6", "resolution": 4, "sentences": 1})
+    )
+    pl.DataFrame({"id": [1], "lat": [91.0], "lon": [0.0]}).write_parquet(tmp_path / "sentences.parquet")
+    with pytest.raises(contracts.ContractError, match=r"\.: lat: 1 outside \[-90, 90\]"):
+        explorer.publish_data(tmp_path)

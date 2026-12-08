@@ -2,9 +2,9 @@
 
 The folder's Parquet files are downloaded once at a pinned revision, streamed in name order (a file larger
 than memory is never loaded whole) and written back in order, so every row keeps its place: readers that align
-two folders row by row (vectors and sentences) still line up. The row count is checked before any upload.
-One commit adds the new files and deletes the old ones, with the pinned revision as its parent: if the folder
-changed meanwhile, the Hub refuses the commit and nothing happens.
+two folders row by row (vectors and sentences) still line up. The row count and the data contracts are checked
+before any upload. One commit adds the new files and deletes the old ones, with the pinned revision as its
+parent: if the folder changed meanwhile, the Hub refuses the commit and nothing happens.
 
 Run it on a node with about twice the folder's size free in its scratch directory:
     georeset reshard --folder embeddings --target-mb 300 --work /tmp/reshard
@@ -18,7 +18,7 @@ import polars as pl
 import pyarrow.parquet as pq
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
-from georeset import hub
+from georeset import contracts, hub
 from georeset.build.write import write_stream
 
 TARGET_BYTES = 300_000_000  # within the 100 to 500 MB the Hub recommends per Parquet file
@@ -73,6 +73,7 @@ def run(
         raise ValueError(f"{repo} has no Parquet file in {folder}")
     local = hub.snapshot(repo, rev, work / "in", old)
     new = reshard([local / path for path in old], work / "out" / folder, target_bytes)
+    contracts.enforce(work / "out")
     (api or HfApi()).create_commit(
         repo_id=repo,
         repo_type="dataset",
