@@ -18,7 +18,8 @@ Grid'5000 CPU jobs:
 
 `assemble` writes `photos.parquet` (one row per photo, in H3 cell order, with its captions and credit),
 `thumbs.parquet` (the thumbnails, same order), `vectors-<model>.npy` (the caption embeddings, float16, same
-order), `counts.parquet` (from `counts`) and `meta.json` (the revision and the counts).
+order), `counts.parquet` (from `counts`) and `meta.json` (the revision and the counts); the step then adds
+`means.parquet` (from `means`).
 
 Only the image shards are read by name (`data/<platform>/shard-NNNNN.parquet`, from the `shard` column of
 the index): the derived tables are read by folder and joined on platform and photo_id, whatever their files
@@ -469,7 +470,7 @@ def publish(
         )
 
 
-def _files(api: HfApi, options: Options) -> list[str]:  # pragma: no cover
+def _files(api: HfApi, options: Options) -> list[str]:
     return api.list_repo_files(hub.REPO, repo_type="dataset", revision=options.revision)
 
 
@@ -569,14 +570,14 @@ def local_means(
     return means.frame()
 
 
-def _means(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
+def _means(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:
     # The caption embeddings (about 35 GB) are downloaded once to the node's work folder, then read there.
     local = hub.download_folders(["index", "caption_embeddings"], work_root() / "means-hub", options.revision)
     _write(local_means(local), options.out / "means.parquet")
     shutil.rmtree(local)
 
 
-def _counts(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
+def _counts(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> None:
     tables = hub.read_each(
         fs, _under(_files(api, options), "index/"), INDEX_COLUMNS, options.workers, options.revision
     )
@@ -586,7 +587,7 @@ def _counts(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> 
     )
 
 
-def _plan(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
+def _plan(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> None:
     sample = build_plan(
         fs,
         _files(api, options),
@@ -597,13 +598,13 @@ def _plan(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> No
     _write(sample, options.out / "plan.parquet")
 
 
-def _thumbs(_api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -> None:  # pragma: no cover
+def _thumbs(_api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -> None:
     run_thumbs(
         pl.read_parquet(options.out / "plan.parquet"), part, options.revision, options.out, options.workers
     )
 
 
-def _captions(api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -> None:  # pragma: no cover
+def _captions(api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -> None:
     target = options.out / "captions" / f"part-{part[0]:05d}.parquet"
     if target.exists():  # done by an earlier run of the job
         return
@@ -611,7 +612,7 @@ def _captions(api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -
     _write(read_captions(_files(api, options), keys, options.revision, part, options.workers), target)
 
 
-def _assemble(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
+def _assemble(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:
     plan_frame = pl.read_parquet(options.out / "plan.parquet")
     thumbs = pl.read_parquet(options.out / "thumbs" / "*.parquet")
     parts = sorted((options.out / "captions").glob("part-*.parquet"))
@@ -624,9 +625,10 @@ def _assemble(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int])
             )
         )
     )
+    shutil.copyfile(options.out / "means.parquet", options.out / "space" / "means.parquet")
 
 
-def _publish(api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
+def _publish(api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:
     publish(
         api,
         SPACE_CODE,
