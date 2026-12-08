@@ -172,6 +172,9 @@ exclude_also = ['if __name__ == "__main__":']
 source_paths = ["src/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["tools/", "scripts/", "CITATION.cff"]  # read by the tools, job-script and version tests
+# Mutate only the lines the tests run: what coverage excludes (`pragma: no cover`, omitted files)
+# has no test that could kill its mutants.
+mutate_only_covered_lines = true
 
 # --- Dependencies: every import declared, every declaration used (deptry) ------
 
