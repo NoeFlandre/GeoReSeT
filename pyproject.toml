@@ -63,6 +63,10 @@ card = [
     "numpy>=2.0.0",
     "pillow>=11.0.0",
 ]
+location = [
+    "numpy>=2.0.0",
+    "shapely>=2.0.0",
+]
 explorer = [
     "h3>=4.1.0",
     "numpy>=2.0.0",
@@ -70,6 +74,7 @@ explorer = [
 ]
 dev = [
     {include-group = "maps"},
+    {include-group = "location"},
     {include-group = "explorer"},
     "deptry>=0.24",
     "hypothesis>=6.170.15",
@@ -225,9 +230,9 @@ forbidden_modules = [
 ]
 
 [tool.deptry.per_rule_ignores]
-# The step groups (embed, maps, card, explorer) are runtime dependencies of their steps: the Grid'5000 image
+# The step groups (embed, maps, card, explorer, location) are runtime dependencies of their steps: the Grid'5000 image
 # installs them (Dockerfile). The caption environment (scripts/g5k/caption-env) brings vllm.
-DEP004 = ["numpy", "PIL", "h3", "matplotlib", "torch", "transformers"]
+DEP004 = ["numpy", "PIL", "h3", "matplotlib", "shapely", "torch", "transformers"]
 DEP001 = ["vllm"]
 
 [tool.deptry.package_module_name_map]

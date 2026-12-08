@@ -185,6 +185,14 @@ def shape() -> None:
     step.main()
 
 
+@app.command()
+def location() -> None:
+    """Location artifacts of the stored photos (index and captions): writes them to the flags table."""
+    from georeset_photos import shape as step
+
+    step.locate()
+
+
 # --- Embeddings and scores ------------------------------------------------------------------------------
 
 

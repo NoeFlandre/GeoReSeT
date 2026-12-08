@@ -101,7 +101,7 @@ Every table joins on `platform` and `photo_id`.
 | `caption_embeddings_gemma-4-E4B-it` | caption | a text embedding of a Gemma caption, 1,024 numbers |
 | `caption_embeddings_LFM3-VL-2B` | caption | a text embedding of an LFM caption, 1,024 numbers |
 | `scores` | photo | how much the photo looks like a landscape, from 0 to 1 |
-| `flags` | photo | per-photo flags: `is_360` (an equirectangular 360° panorama) and the measures behind it |
+| `flags` | photo | per-photo flags: `is_360` (an equirectangular 360° panorama), location artifacts, and the measures behind them |
 | `index` | link | every link of the source table, stored or not, and why |
 
 The other folders: `assets/` holds the maps (`photos_*`, `captions_*` and `scores_landscape_*` files), `meta/` the rest: `meta/audits/` (reports on the platforms). In every folder, `inaturalist` means the landscape selection described below.
@@ -324,6 +324,24 @@ its 360° captures, so no photo was labelled by hand. It keeps 98% of those. A f
 
 {shape_table}
 
+## Location artifacts
+
+`flags` also marks photos whose location or timestamp is wrong, coarse or odd. No photo is removed: filter on the
+columns you need. Each check reads only `lat`, `lon`, `captured_at` and the Gemma caption, never the image.
+
+| flag | rule |
+|---|---|
+| `bad_location` | Null Island, a coordinate exactly 0, or a broken GPS track: two photos of one platform within 5 s that share one coordinate (within 0.002°) while the other moves more than 0.05° |
+| `coarse_location` | both coordinates rounded to 2 decimals or fewer, or to whole arcminutes, or one a whole degree |
+| `stacked_location` | 10 or more photos of the platform on exactly the same point (`pile`) |
+| `at_sea` | more than 20 km from the Natural Earth 1:10m coast (`sea_km`) |
+| `aircraft_view` | the caption says the photo was taken from an aircraft or above the clouds |
+| `not_photo` | the caption says the image is a map, drawing, scan or other non-photograph |
+| `bad_timestamp` | `captured_at` missing, unreadable, in the future, or a camera default date |
+
+iNaturalist dates have no time of day, so its photos get no track check. The two caption flags come from a list of
+phrases: expect some misses and some false hits. A photo without a caption has them null.
+
 ## Columns
 
 | column | meaning |
@@ -342,6 +360,8 @@ its 360° captures, so no photo was labelled by hand. It keeps 98% of those. A f
 | `score_landscape` | `scores`: the landscape score |
 | `shard` | `index`, `flags`: file that holds the photo |
 | `width`, `height`, `edge_score`, `is_360` | `flags`: the stored image's size, how well its edges join (2:1 photos only), and whether it is a 360° panorama |
+| `bad_location`, `coarse_location`, `stacked_location`, `at_sea`, `aircraft_view`, `not_photo`, `bad_timestamp` | `flags`: location artifacts (see above); null where the check has not run |
+| `sea_km`, `pile` | `flags`: distance to the coast in km (0 on land), and the photos of the platform on the same point |
 
 ## Licenses and limits
 

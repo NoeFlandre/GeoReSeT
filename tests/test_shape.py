@@ -39,14 +39,15 @@ def _square() -> bytes:
 
 def _rows(rows) -> pl.DataFrame:
     """A flags table from rows (platform, photo_id, shard number, edge score or None)."""
-    return pl.DataFrame(
+    measured = pl.DataFrame(
         [
-            (platform, photo_id, f"data/{platform}/shard-{number:05d}.parquet", 2000, 1000, score, None)
+            (platform, photo_id, f"data/{platform}/shard-{number:05d}.parquet", 2000, 1000, score)
             for platform, photo_id, number, score in rows
         ],
-        schema=shape.FLAGS_SCHEMA,
+        schema=["platform", "photo_id", "shard", "width", "height", "edge_score"],
         orient="row",
     )
+    return shape.unset(measured)
 
 
 def _old_flags(path, rows):

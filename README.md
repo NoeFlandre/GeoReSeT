@@ -34,6 +34,8 @@ cap                   the photos above the cap of 1,000 per H3 cell, seeded (no 
 rewrite-cap           remove those photos from the shards, the index and the flags
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
+location              location artifacts from the index and captions (bad, coarse, -> the same flags table
+                      stacked, at sea, aircraft view, not a photo, bad timestamp)
 
 # Image embeddings and landscape score
 embed                 SigLIP2 embedding of each stored photo                      -> embeddings/<source>/shard-NNNNN.parquet

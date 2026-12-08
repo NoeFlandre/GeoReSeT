@@ -1,0 +1,264 @@
+"""Location artifacts: photos whose coordinates or timestamp are wrong, coarse or odd, kept as flag columns.
+
+Every check reads only the index (`lat`, `lon`, `captured_at`) and the Gemma captions, never the images. No
+photo is dropped: each check is a boolean column of the `flags` table (see `shape.FLAGS_SCHEMA`).
+
+- `bad_location`: the coordinates are wrong. Null Island (both within NULL_DEGREES of 0), one coordinate
+  exactly 0 (the other axis was dropped), or a broken GPS track: two photos of one platform taken within
+  JUMP_SECONDS of each other that share one coordinate (within SAME_DEGREES) while the other moves more than
+  JUMP_DEGREES. No camera moves 5 km in 5 s; the Mapillary tracks of Yemen smeared over the Sahel are such.
+  iNaturalist dates carry no time of day, so its photos get no track check.
+- `coarse_location`: both coordinates have at most COARSE_DECIMALS decimals (600 m or worse), or both are
+  whole arcminutes (1.8 km), or one is a whole degree.
+- `stacked_location`: at least STACK_MIN photos of the platform sit on exactly the same point (`pile`).
+- `at_sea`: more than SEA_KM from the Natural Earth coast (`sea_km`; 0 on land).
+- `aircraft_view`, `not_photo`: the caption says the photo was taken from an aircraft, or is not a photograph
+  (a map, drawing, scan...). Null when the photo has no caption.
+- `bad_timestamp`: `captured_at` is missing, unreadable, after the run, or a camera default date.
+
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos location  (see `shape.locate`)
+"""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING
+
+import numpy as np
+import polars as pl
+
+from georeset_photos import hub
+
+if TYPE_CHECKING:
+    from datetime import datetime
+    from pathlib import Path
+
+    from shapely import MultiPolygon
+
+
+KEYS = ["platform", "photo_id"]
+NULL_DEGREES = 0.01
+JUMP_SECONDS = 5
+SAME_DEGREES = 0.002
+JUMP_DEGREES = 0.05
+COARSE_DECIMALS = 2
+STACK_MIN = 10
+SEA_KM = 20.0
+KM_PER_DEGREE = 111.2
+DEFAULT_DATES = ("1970-01-01", "1980-01-01", "2000-01-01", "1989-05-29")
+CAPTIONER = "gemma-4-E4B-it"
+AIRCRAFT_PHRASES = (
+    r"(from|through) (an?|the) (airplane|aircraft|plane|airliner|jet)\b",
+    r"(airplane|aircraft|plane|cabin|airliner) window",
+    r"wing of (an?|the) (aircraft|airplane|plane|jet)",
+    r"(aircraft|airplane|plane.?s?) wing",
+    r"in-flight",
+    r"above (a |the )?(layer of |sea of |blanket of )?clouds",
+    r"cruising altitude",
+)
+AIRCRAFT = "|".join(AIRCRAFT_PHRASES)
+KIND = r"(digital |scanned |historical |topographic |hand-drawn )?"
+NOT_PHOTO_NOUN = (
+    r"(map|screenshot|illustration|diagram|drawing|painting|document|poster|chart|artwork|logo|graphic)\b"
+)
+NOT_PHOTO_PHRASES = (
+    r"^(this|the) (image|scene|picture)? ?(is|depicts|shows) (a |an )?" + KIND + NOT_PHOTO_NOUN,
+    r"not a real-world photograph",
+    r"is not real-world photography",
+)
+NOT_PHOTO = "|".join(NOT_PHOTO_PHRASES)
+LAND_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/{}.geojson"
+LAND_LAYERS = ("ne_10m_land", "ne_10m_minor_islands")
+COLUMNS = pl.Schema(
+    {
+        "bad_location": pl.Boolean,
+        "coarse_location": pl.Boolean,
+        "stacked_location": pl.Boolean,
+        "at_sea": pl.Boolean,
+        "aircraft_view": pl.Boolean,
+        "not_photo": pl.Boolean,
+        "bad_timestamp": pl.Boolean,
+        "sea_km": pl.Float64,
+        "pile": pl.Int32,
+    }
+)
+
+
+def _near_multiple(values: pl.Expr, step: float) -> pl.Expr:
+    """True where `values` is a whole multiple of `step` (to 1e-7 of a step)."""
+    scaled = values / step
+    return (scaled - scaled.round()).abs() < 1e-7  # noqa: PLR2004
+
+
+def coarse(lat: pl.Expr, lon: pl.Expr) -> pl.Expr:
+    """Few decimals on both axes, whole arcminutes on both, or a whole degree on one."""
+    step = 10.0**-COARSE_DECIMALS
+    return (
+        (_near_multiple(lat, step) & _near_multiple(lon, step))
+        | (_near_multiple(lat, 1 / 60) & _near_multiple(lon, 1 / 60))
+        | _near_multiple(lat, 1.0)
+        | _near_multiple(lon, 1.0)
+    )
+
+
+def null_or_zero(lat: pl.Expr, lon: pl.Expr) -> pl.Expr:
+    """Null Island, or one coordinate exactly 0."""
+    null_island = (lat.abs() < NULL_DEGREES) & (lon.abs() < NULL_DEGREES)
+    return null_island | (lat == 0) | (lon == 0)
+
+
+def seconds(captured_at: pl.Expr) -> pl.Expr:
+    """Epoch seconds of a timestamp with a time of day; null for a date alone or an unreadable one."""
+    return (
+        pl.when(captured_at.str.len_chars() > len("2000-01-01"))
+        .then(captured_at.str.to_datetime(strict=False, time_zone="UTC").dt.epoch("s"))
+        .otherwise(None)
+    )
+
+
+def jumps(seconds: np.ndarray, lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """Photos (sorted by time) with a neighbour within JUMP_SECONDS keeping one axis and jumping the other."""
+    flagged = np.zeros(len(seconds), dtype=bool)
+    lag = 1
+    while lag < len(seconds):
+        close = np.flatnonzero(seconds[lag:] - seconds[:-lag] <= JUMP_SECONDS)
+        if not close.size:
+            break
+        later = close + lag
+        d_lat, d_lon = np.abs(lat[close] - lat[later]), np.abs(lon[close] - lon[later])
+        jump = ((d_lat < SAME_DEGREES) & (d_lon > JUMP_DEGREES)) | (
+            (d_lon < SAME_DEGREES) & (d_lat > JUMP_DEGREES)
+        )
+        flagged[close[jump]] = flagged[later[jump]] = True
+        lag += 1
+    return flagged
+
+
+def track_jumps(photos: pl.DataFrame) -> pl.DataFrame:
+    """KEYS of every photo flagged by `jumps`, platform by platform."""
+    timed = photos.with_columns(t=seconds(pl.col("captured_at"))).drop_nulls("t").sort("platform", "t")
+    flagged = [
+        group.filter(
+            pl.Series(jumps(group["t"].to_numpy(), group["lat"].to_numpy(), group["lon"].to_numpy()))
+        )
+        for _, group in timed.group_by("platform", maintain_order=True)
+    ]
+    empty = pl.DataFrame(schema=dict.fromkeys(KEYS, pl.String))
+    return pl.concat([empty, *(f.select(KEYS) for f in flagged)])
+
+
+def bad_timestamp(captured_at: pl.Expr, now: datetime) -> pl.Expr:
+    """Missing, unreadable, later than `now`, or a camera default date."""
+    parsed = captured_at.str.to_datetime(strict=False, time_zone="UTC")
+    return (
+        parsed.is_null()
+        | (parsed > pl.lit(now))
+        | captured_at.str.slice(0, len("2000-01-01")).is_in(DEFAULT_DATES)
+    )
+
+
+def caption_flags(captions: pl.DataFrame) -> pl.DataFrame:
+    """KEYS, `aircraft_view` and `not_photo` of each captioned photo."""
+    text = pl.col("caption").str.to_lowercase()
+    return captions.select(
+        *KEYS, aircraft_view=text.str.contains(AIRCRAFT), not_photo=text.str.contains(NOT_PHOTO)
+    )
+
+
+def sea_km(lat: np.ndarray, lon: np.ndarray, land: MultiPolygon) -> np.ndarray:
+    """Distance in km from each point to the nearest land (0 on land), approximated on a local flat plane."""
+    import shapely  # noqa: PLC0415
+
+    shapely.prepare(land)
+    distance = np.zeros(len(lat))
+    off = np.flatnonzero(~shapely.intersects_xy(land, lon, lat))
+    if off.size:
+        parts = shapely.get_parts(land)
+        points = shapely.points(lon[off], lat[off])
+        nearest = shapely.STRtree(parts).query_nearest(points, all_matches=False)[1]
+        ends = shapely.get_coordinates(shapely.shortest_line(points, parts[nearest])).reshape(-1, 2, 2)
+        d_lat = ends[:, 1, 1] - ends[:, 0, 1]
+        d_lon = (ends[:, 1, 0] - ends[:, 0, 0]) * np.cos(np.radians(ends[:, 0, 1]))
+        distance[off] = np.hypot(d_lat, d_lon) * KM_PER_DEGREE
+    return distance
+
+
+def load_land(paths: list[Path]) -> MultiPolygon:
+    """The polygons of GeoJSON files, as one multipolygon."""
+    import shapely  # noqa: PLC0415
+    from shapely.geometry import shape  # noqa: PLC0415
+
+    polygons = [
+        part
+        for path in paths
+        for feature in json.loads(path.read_text())["features"]
+        for part in shapely.get_parts(shape(feature["geometry"]))
+    ]
+    return shapely.MultiPolygon(polygons)
+
+
+def location_flags(
+    photos: pl.DataFrame, captions: pl.DataFrame, land: MultiPolygon, now: datetime
+) -> pl.DataFrame:
+    """KEYS and COLUMNS of every photo of `photos` (KEYS, `lat`, `lon`, `captured_at`)."""
+    lat, lon = pl.col("lat"), pl.col("lon")
+    distance = sea_km(photos["lat"].to_numpy(), photos["lon"].to_numpy(), land)
+    jumped = track_jumps(photos).with_columns(jumped=pl.lit(value=True))
+    return (
+        photos.with_columns(
+            sea_km=pl.Series(distance),
+            pile=pl.len().over("platform", lat.round(6), lon.round(6)).cast(pl.Int32),
+        )
+        .join(jumped, on=KEYS, how="left")
+        .join(caption_flags(captions), on=KEYS, how="left")
+        .select(
+            *KEYS,
+            bad_location=null_or_zero(lat, lon) | pl.col("jumped").fill_null(value=False),
+            coarse_location=coarse(lat, lon),
+            stacked_location=pl.col("pile") >= STACK_MIN,
+            at_sea=pl.col("sea_km") > SEA_KM,
+            aircraft_view="aircraft_view",
+            not_photo="not_photo",
+            bad_timestamp=bad_timestamp(pl.col("captured_at"), now),
+            sea_km="sea_km",
+            pile="pile",
+        )
+        .cast(dict(COLUMNS))
+    )
+
+
+def stored_photos(index: Path) -> pl.DataFrame:
+    """KEYS, `lat`, `lon` and `captured_at` of every stored photo of a local copy of `index/`."""
+    return (
+        pl.scan_parquet(index / "*.parquet")
+        .filter(pl.col("status") == "ok")
+        .select(*KEYS, "lat", "lon", "captured_at")
+        .collect()
+    )
+
+
+def read_captions(folder: Path) -> pl.DataFrame:
+    """KEYS and `caption` of a local copy of one captioner's caption folder."""
+    return pl.scan_parquet(folder / "**/*.parquet").select(*KEYS, "caption").unique(KEYS).collect()
+
+
+def download_land(work: Path) -> list[Path]:  # pragma: no cover
+    """The Natural Earth layers, downloaded once into `work`."""
+    from urllib.request import urlretrieve  # noqa: PLC0415
+
+    work.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for layer in LAND_LAYERS:
+        path = work / f"{layer}.geojson"
+        if not path.exists():
+            urlretrieve(LAND_URL.format(layer), path)  # noqa: S310 (a fixed https URL)
+        paths.append(path)
+    return paths
+
+
+def compute(work: Path, now: datetime) -> pl.DataFrame:  # pragma: no cover
+    """The location flags of every stored photo, from one download of the index and the captions."""
+    local = hub.download_folders(["index", f"captions/{CAPTIONER}"], work / "location-hub", hub.MAIN)
+    photos = stored_photos(local / "index")
+    captions = read_captions(local / "captions" / CAPTIONER)
+    return location_flags(photos, captions, load_land(download_land(work / "land")), now)

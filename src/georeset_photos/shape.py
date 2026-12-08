@@ -11,6 +11,7 @@ the WRAP_QUANTILE quantile of the edge scores of the Mapillary 2:1 photos (REFER
 
 The table is laid out like scores/: `flags/<source>/shards-AAAAA-BBBBB.parquet`, one row per stored photo
 with a readable image (FLAGS_SCHEMA), each row with its photo shard in `shard`.
+The location columns (see `location`) join the same rows: `locate` computes them and writes the table.
 
 The sweep reads every stored shard that the table does not cover yet, so new fetches are included and a
 rerun resumes where it stopped. It drops the rows of shards no longer on the Hub (resharded or removed), so
@@ -25,13 +26,14 @@ Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos shape
 from __future__ import annotations
 
 import io
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import polars as pl
 from PIL import Image
 
-from georeset_photos import hub
+from georeset_photos import hub, location
 from georeset_photos.config import work_root
 from georeset_photos.log import say
 from georeset_photos.schema import FLAGS_DIR
@@ -61,9 +63,10 @@ FLAGS_SCHEMA = pl.Schema(
         "height": pl.Int32,
         "edge_score": pl.Float64,
         "is_360": pl.Boolean,
+        **location.COLUMNS,
     }
 )
-_MEASURED = pl.Schema({name: kind for name, kind in FLAGS_SCHEMA.items() if name != "is_360"})
+_MEASURED = pl.Schema(list(FLAGS_SCHEMA.items())[: FLAGS_SCHEMA.names().index("is_360")])
 
 
 def dimensions(image: bytes) -> tuple[int, int] | None:
@@ -114,7 +117,15 @@ def check(table: pa.Table, shard: str) -> pl.DataFrame:
     keys = zip(table["platform"].to_pylist(), table["photo_id"].to_pylist(), strict=True)
     measured = zip(keys, map(_measured, map(_bytes, table["image"].to_pylist())), strict=True)
     rows = [(*key, shard, *size) for key, size in measured if size is not None]
-    return pl.DataFrame(rows, schema=_MEASURED, orient="row").with_columns(is_360=pl.lit(None, pl.Boolean))
+    return unset(pl.DataFrame(rows, schema=_MEASURED, orient="row"))
+
+
+def unset(flags: pl.DataFrame) -> pl.DataFrame:
+    """`flags` in FLAGS_SCHEMA, the checks it lacks set to null: a check not run is null, not false."""
+    missing = [
+        pl.lit(None, kind).alias(name) for name, kind in FLAGS_SCHEMA.items() if name not in flags.columns
+    ]
+    return flags.with_columns(missing).select(FLAGS_SCHEMA.names()).cast(dict(FLAGS_SCHEMA))
 
 
 def wrap_max(flags: pl.DataFrame) -> float | None:
@@ -136,7 +147,9 @@ def read_flags(api: HubApi, fs: HubFs) -> pl.DataFrame:
     """The flags table on the Hub, or the table of the older layout until the first write (empty at first)."""
     paths = hub.list_files(api, f"{FLAGS_DIR}/")
     if paths:
-        return pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], rechunk=False)
+        return unset(
+            pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], how="diagonal_relaxed")
+        )
     legacy = hub.list_files(api, f"{LEGACY_FLAGS_DIR}/")
     if not legacy:
         return pl.DataFrame(schema=FLAGS_SCHEMA)
@@ -148,9 +161,8 @@ def _from_legacy(old: pl.DataFrame) -> pl.DataFrame:
     return (
         old.unique(["platform", "photo_id"], keep="last", maintain_order=True)
         .rename({"score": "edge_score"})
-        .with_columns(is_360=pl.lit(None, pl.Boolean))
-        .select(FLAGS_SCHEMA.names())
-        .cast(dict(FLAGS_SCHEMA))
+        .select(_MEASURED.names())
+        .pipe(unset)
     )
 
 
@@ -201,7 +213,7 @@ def write(api: HubApi, flags: pl.DataFrame, work: Path) -> pl.DataFrame:
     files = pack(decided, work / "flags")
     kept = {repo for _, repo in files}
     stale = [path for path in _old_files(api) if path not in kept]
-    hub.commit(api, files, stale, "flags: is_360")
+    hub.commit(api, files, stale, "flags")
     return decided
 
 
@@ -247,6 +259,22 @@ def sweep(api: HubApi, fs: HubFs, work: Path) -> pl.DataFrame:
     for batch in _batches(_pending(flags, shards), changed=legacy or flags.height < read.height):
         flags = write(api, pl.concat([flags, *_checked(fs, batch)], how="vertical"), work)
     return decide(flags)
+
+
+def with_location(flags: pl.DataFrame, found: pl.DataFrame) -> pl.DataFrame:
+    """`flags` with its location columns replaced by those of `found` (null for a photo `found` lacks)."""
+    kept = flags.drop(location.COLUMNS.names())
+    return unset(kept.join(found, on=location.KEYS, how="left"))
+
+
+def locate() -> None:  # pragma: no cover
+    """Compute the location flags of every stored photo and write them into the table, with `is_360`."""
+    api, fs = hub.connect()
+    work = work_root()
+    found = location.compute(work, datetime.now(UTC))
+    flags = write(api, with_location(read_flags(api, fs), found), work)
+    counts = flags.select(pl.col(name).sum() for name, kind in location.COLUMNS.items() if kind == pl.Boolean)
+    say(f"location: {counts.row(0, named=True)}")
 
 
 def main() -> None:  # pragma: no cover

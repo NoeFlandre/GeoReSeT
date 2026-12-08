@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Runtime image of the Grid'5000 CPU jobs (scripts/g5k/cpu_job.sh), pushed by CI (.github/workflows/image.yml)
 # to cr.hf.co/noeflandre/georeset-geotagged-photos, tagged with the commit it was built from: the package with
-# the embed (SigLIP2 on CPU torch), maps, card and explorer groups. The caption GPU jobs keep their own
+# the embed (SigLIP2 on CPU torch), maps, card, explorer and location groups. The caption GPU jobs keep their own
 # environments (scripts/g5k/caption-env, lfm-env). Model weights are not included: jobs download them at the
 # revisions pinned in the code.
 #   docker build -t georeset-geotagged-photos .
@@ -14,7 +14,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 
 # The locked dependencies, a layer that changes only with uv.lock.
 FROM base AS deps
-ARG GROUPS="--group embed --group maps --group card --group explorer"
+ARG GROUPS="--group embed --group maps --group card --group explorer --group location"
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
