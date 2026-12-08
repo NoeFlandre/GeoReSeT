@@ -60,7 +60,7 @@ from georeset_corpus_assessment.ablation_card import (
 )
 from georeset_corpus_assessment.ablation_card import POOLS as FILTER_POOLS
 from georeset_corpus_assessment.ablation_card import RERUN as FILTERS_RERUN
-from georeset_corpus_assessment.ablation_hub import RESCORE_INPUTS, read_flags, rescore_pool
+from georeset_corpus_assessment.ablation_hub import KNN_METRICS, RESCORE_INPUTS, read_flags, rescore_pool
 from georeset_corpus_assessment.ablation_knn import rerun
 from georeset_corpus_assessment.breakdown import (
     breakdown,
@@ -1174,7 +1174,8 @@ def _ablate_knn(
 ) -> None:  # pragma: no cover
     # The pool is named, not read from the root: early roots record folder names of an earlier layout.
     legend = load_legend(pl.read_parquet(root / "legend.parquet"))
-    k = best_k(pl.read_parquet(root / KNN_DIR / "metrics.parquet"))
+    # The k of the published search, as in the rescoring: the job's node root holds no knn/.
+    k = best_k(pl.read_parquet(hub.download(settings.RESULTS_DATASET, f"{pool}/{KNN_METRICS}")))
     table = rerun(_sets(root, legend), read_flags(), legend, nearest=GpuNearest(), k=k)
     path = root / FILTERS_RERUN
     path.parent.mkdir(parents=True, exist_ok=True)
