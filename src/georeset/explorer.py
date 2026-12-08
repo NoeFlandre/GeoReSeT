@@ -47,6 +47,7 @@ from huggingface_hub.errors import EntryNotFoundError
 if TYPE_CHECKING:
     import faiss
 
+from georeset import contracts
 from georeset.build.release import EXPLORER_SPACE
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
@@ -474,7 +475,11 @@ def publish_app(app: Path, space: str = SPACE) -> str:
 
 
 def publish_data(data: Path, repo: str = DATA_REPO) -> str:
-    """Upload the explorer's ``data`` (``explorer-build``) to the dataset ``repo``, with its card."""
+    """Upload the explorer's ``data`` (``explorer-build``) to the dataset ``repo``, with its card.
+
+    Data that breaks its contracts (``contracts.enforce``) raises before anything is sent.
+    """
+    contracts.enforce(data)
     manifest = json.loads((data / "manifest.json").read_text())
     card = DATA_CARD.format(
         revision=manifest["revision"][:7],

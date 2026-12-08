@@ -1,11 +1,12 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from georeset import hub
+from georeset import contracts, hub
 
 
 class _FakeApi:
@@ -381,3 +382,20 @@ def test_commit_to_pr_retries_one_commit_on_the_pull_request(monkeypatch):
     monkeypatch.setattr(hub, "HfApi", Api)
     hub.commit_to_pr("me/d", 7, ["op"], "message")
     assert seen == [("me/d", ["op"], "dataset", "refs/pr/7", "message")]
+
+
+def _broken(out):
+    rows = out / "unlabelled"
+    pl.DataFrame({"id": ["a", "a"], "lat": [1.0, None]}).write_parquet(rows / "train-00000-of-00001.parquet")
+    return out
+
+
+@pytest.mark.parametrize(
+    "push", [lambda out: hub.publish(out, "me/d"), lambda out: hub.propose(out, "me/d", "Add")]
+)
+def test_a_release_that_breaks_its_contracts_is_never_pushed(tmp_path, monkeypatch, push):
+    api = _FakeApi()
+    monkeypatch.setattr(hub, "HfApi", lambda: api)
+    with pytest.raises(contracts.ContractError, match="unlabelled: lat: 1 null"):
+        push(_broken(_out(tmp_path)))
+    assert api.calls == []

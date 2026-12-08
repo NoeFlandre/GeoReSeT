@@ -186,7 +186,7 @@ norecursedirs = [".*", "data", "__pycache__"]
 [tool.mutmut]
 source_paths = ["src/georeset/"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["tools/"]
+also_copy = ["tools/", "CITATION.cff"]  # the version test reads the citation
 # Matplotlib styling only; checked visually (see the module docstring).
 do_not_mutate = ["src/georeset/publish/figures.py"]
 # polars' thread pool does not survive fork(): fork workers from a clean server instead.
@@ -222,6 +222,7 @@ layers = [
     "georeset.sources",
     "georeset.normalize",
     "georeset.bucket | georeset.hub",
+    "georeset.contracts",
 ]
 
 [[tool.importlinter.contracts]]
