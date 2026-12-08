@@ -6,6 +6,5 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 : "${FOLDER:?set FOLDER to the dataset folder to reshard}"
 df -h /tmp | tail -1
-"$UV" sync --project "$SRC" --frozen --no-dev --quiet
-"$UV" run --project "$SRC" --frozen --no-sync georeset reshard --folder "$FOLDER" --target-mb "${TARGET_MB:-300}" \
+georeset reshard --folder "$FOLDER" --target-mb "${TARGET_MB:-300}" \
   --work "$WORK/reshard"

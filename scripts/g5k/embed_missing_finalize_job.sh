@@ -3,5 +3,5 @@
 # remove the queue.
 set -euo pipefail
 source "$(dirname "$0")/embed_missing_env.sh"
-"$GEORESET" embed-missing-tidy --queue "$QUEUE"
-"$GEORESET" embed-missing-finalize --queue "$QUEUE"
+georeset embed-missing-tidy --queue "$QUEUE"
+georeset embed-missing-finalize --queue "$QUEUE"

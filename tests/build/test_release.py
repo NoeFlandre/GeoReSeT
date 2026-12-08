@@ -95,3 +95,14 @@ def test_finalize_merges_tags_then_deletes_the_bucket(monkeypatch):
 
     release.finalize(9, "v2.5", Bucket())
     assert calls == [("release", release.REPO, 9, "v2.5"), ("remove",)]
+
+
+def test_code_reference_is_the_repository_outside_an_image(monkeypatch):
+    monkeypatch.delenv("GEORESET_IMAGE", raising=False)
+    assert release.code_reference() == release.CODE_URL
+
+
+def test_code_reference_names_the_image_a_job_ran_from(monkeypatch):
+    image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "a" * 64
+    monkeypatch.setenv("GEORESET_IMAGE", image)
+    assert release.code_reference() == f"{release.CODE_URL}, run from the container image `{image}`"

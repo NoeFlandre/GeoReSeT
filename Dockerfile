@@ -1,0 +1,54 @@
+# syntax=docker/dockerfile:1
+# Runtime images of the Grid'5000 jobs (scripts/g5k), pushed by CI (.github/workflows/image.yml) to
+# cr.hf.co/noeflandre/georeset-corpus, tagged with the commit they were built from. Two flavours, as the
+# label extra cannot share an environment with the others (see the conflicts in pyproject.toml):
+#   FLAVOUR=jobs   (tag <sha>)        the translate, embed, tokenize and explorer extras
+#   FLAVOUR=label  (tag label-<sha>)  the label extra (SGLang), on the CUDA toolkit that its kernels compile
+#                                     against at run time
+# Model weights are not included: jobs download them at the revisions pinned in the code.
+#   docker build --build-arg FLAVOUR=jobs --build-arg EXTRAS="--extra embed" -t georeset-corpus .
+ARG FLAVOUR=jobs
+
+FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
+
+FROM python:3.13-slim-trixie AS jobs-base
+
+FROM nvidia/cuda:12.9.1-devel-ubuntu24.04 AS label-base
+ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_PREFERENCE=only-managed CUDA_HOME=/usr/local/cuda \
+    SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv uv python install 3.13
+
+FROM ${FLAVOUR}-base AS base
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH=/opt/venv/bin:$PATH
+
+# The locked dependencies, a layer that changes only with uv.lock. Git fetches the benchmark (a git source);
+# a compiler and Rust (with OpenSSL, found by pkg-config) build the packages that have no wheel (outlines-core,
+# cuda-tile).
+FROM base AS deps
+ARG EXTRAS="--extra translate --extra embed --extra tokenize --extra explorer"
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl git libssl-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    PATH="/root/.cargo/bin:$PATH" uv sync --frozen --no-dev --no-install-project $EXTRAS
+
+# The package itself, as a wheel: a small layer of its own on each commit.
+FROM base AS wheel
+WORKDIR /src
+COPY pyproject.toml README.md LICENSE ./
+COPY src src
+RUN uv build --wheel --out-dir /dist
+
+FROM base
+ARG FLAVOUR
+COPY --from=deps /opt/venv /opt/venv
+RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/venv --no-deps /dist/*.whl
+# CTranslate2 (jobs) loads cuBLAS and cuDNN from the nvidia-* wheels.
+RUN [ "$FLAVOUR" != jobs ] \
+    || { find /opt/venv -path '*/nvidia/*/lib' -type d > /etc/ld.so.conf.d/nvidia.conf && ldconfig; }
+CMD ["georeset", "--help"]

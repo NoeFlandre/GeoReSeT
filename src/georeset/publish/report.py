@@ -9,7 +9,7 @@ import numpy as np
 import polars as pl
 
 from georeset.build.pipeline import Layout
-from georeset.build.release import CODE_URL
+from georeset.build.release import code_reference
 from georeset.label import attach
 from georeset.publish import card, figures, geo, stats, themes
 
@@ -116,7 +116,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         polygons=polygons.select(pl.len()).collect().item(),
         areas=stats.polygon_areas(polygons),
         sources=json.loads((layout.work / "revisions.json").read_text()),
-        code_url=CODE_URL,
+        code_url=code_reference(),
         themes=theme_context(layout.work, layout.out / "assets"),
         translation=translation_context(layout.out, layout.work),
         extras=extras_context(layout.out),

@@ -5,4 +5,4 @@ source "$(dirname "$0")/embed_missing_env.sh"
 MODEL="/dev/shm/georeset-model-${OAR_JOB_ID:-$$}"
 cp -r "$HOME/georeset-embed/model" "$MODEL"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-"$GEORESET" embed-missing-work --queue "$QUEUE" --model "$MODEL" --job "$OAR_JOB_ID" --minutes "${MINUTES:-40}"
+georeset embed-missing-work --queue "$QUEUE" --model "$MODEL" --job "$OAR_JOB_ID" --minutes "${MINUTES:-40}"
