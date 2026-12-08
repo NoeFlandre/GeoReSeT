@@ -12,6 +12,7 @@ from string import Template
 import polars as pl
 
 from georeset.build.release import EXPLORER_SPACE
+from georeset.label import attach
 from georeset.normalize.languages import UNDETERMINED
 from georeset.publish import geo
 
@@ -221,7 +222,10 @@ def _total(ctx: Context) -> dict:
 
 TITLE = "GeoReSeT Corpus"
 # The Gemma round's columns of the source table, when the release has that round.
-GEMMA_SHARES: dict[str, Column] = {"gemma": ("Gemma share", pct), "gemma_failed": ("Gemma no answer", pct)}
+GEMMA_SHARES: dict[str, Column] = {
+    "gemma": ("Relevant (Gemma)", pct),
+    "gemma_failed": ("Gemma no answer", pct),
+}
 LICENSES = ("odbl", "cc-by-sa-4.0", "other")
 TAGS = ("openstreetmap", "land-use", "land-cover", "geospatial", "multilingual")
 EUNIS_DIR = "polygons/eunis"
@@ -509,6 +513,7 @@ def render(ctx: Context) -> str:
         hero_alt=HERO_ALT,
         repo_id=ctx.repo_id,
         polygons_dir=POLYGONS_DIR,
+        labels_dir=f"labels/{attach.CURRENT}",
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),
         polygons=fmt(ctx.polygons),
@@ -524,7 +529,7 @@ def render(ctx: Context) -> str:
                 "polygons": ("Polygons", fmt),
                 "languages": ("Languages", fmt),
                 "regions": ("Regions", fmt),
-                "landuse": ("`landuse` share (LFM2.5)", pct),
+                "landuse": ("Relevant (LFM2.5)", pct),
             }
             | (GEMMA_SHARES if "gemma" in ctx.by_source.columns else {}),
         ),
