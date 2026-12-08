@@ -139,18 +139,22 @@ corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-f
    scored without each filter's sentences, 1,000 control draws of each kind. Writes
    `<pool>/filters/rescored.parquet`, `removed.parquet` (flagged per source) and
    `examples.parquet` (50 flagged sentences per filter and source), in one commit.
-2. **Search again** (`run.sh ablate-knn`, one GPU job per run root): rescoring only takes
-   flagged sentences out of the test side. This searches the neighbours again with each
-   filter's sentences out of the pool: per sentence, on the test sentences that no filter
-   flags, and per place, on the test places that keep a sentence in every arm. Each arm
-   is a search, so 10 control draws of each kind. Commits `<pool>/filters/rerun.parquet`.
+2. **Search again** (`knn.sh ablate-knn --pool <folder>`, one GPU job per run root):
+   rescoring only takes flagged sentences out of the test side. This searches the
+   neighbours again with each filter's sentences out of the pool: per sentence, on the
+   test sentences that no filter flags, and per place, on the test places that keep a
+   sentence in every arm. Each arm is a search, so 10 control draws of each kind. The job
+   rebuilds the root's vectors in node storage as the nearest-neighbour job does, names
+   the pool folder (early roots record folder names of an earlier layout), and commits
+   `<pool>/filters/rerun.parquet`.
 3. **Card** (`georeset-assess ablation-card --snapshot <dir>`): the "Noise filters"
    section of the root card (level-1 macro F1 of the LFM `yes` pools) and one dataset
    config per eval and table, in one commit. `refresh-card` keeps both.
 
 ```bash
-oarsub -q abaca -l gpu=1,walltime=3:00 -n gr-ablate-knn -O <root>/logs/%jobid%.out -E <root>/logs/%jobid%.err \
-  "GR_ROOT=<root> bash <code>/scripts/g5k/run.sh ablate-knn"
+GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca -l gpu=1,walltime=6:00 -n gr-ablate-knn \
+  -O <root>/logs/%jobid%.out -E <root>/logs/%jobid%.err \
+  "bash <code>/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm"
 ```
 
 ## Land-use comparison

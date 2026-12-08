@@ -18,6 +18,17 @@
   "ablate-knn": {
    "handler": "_ablate_knn",
    "help": "Search the nearest neighbours again without each noise filter's sentences (GPU)",
+   "pool": {
+    "default": "None",
+    "flags": [
+     "--pool"
+    ],
+    "help": "The pool folder the root's run was published as",
+    "metavar": "eunis/sentences/yes/lfm|eunis/sentences/yes/gemma|eunis/sentences/no/lfm|eunis/sentences/no/gemma|worldcover/sentences/yes/lfm|worldcover/sentences/yes/gemma|worldcover/sentences/no/lfm|worldcover/sentences/no/gemma",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
    "root": {
     "default": "None",
     "flags": [

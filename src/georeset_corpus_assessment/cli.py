@@ -1166,9 +1166,14 @@ def _ablate_filters(snapshot: Snapshot) -> None:  # pragma: no cover
 @app.command(
     "ablate-knn", help="Search the nearest neighbours again without each noise filter's sentences (GPU)"
 )
-def _ablate_knn(root: Root) -> None:  # pragma: no cover
+def _ablate_knn(
+    root: Root,
+    pool: Annotated[
+        str, _choice(FILTER_POOLS, "--pool", help_text="The pool folder the root's run was published as")
+    ],
+) -> None:  # pragma: no cover
+    # The pool is named, not read from the root: early roots record folder names of an earlier layout.
     legend = load_legend(pl.read_parquet(root / "legend.parquet"))
-    pool = RunRecord.read(root).prefix.rstrip("/")
     k = best_k(pl.read_parquet(root / KNN_DIR / "metrics.parquet"))
     table = rerun(_sets(root, legend), read_flags(), legend, nearest=GpuNearest(), k=k)
     path = root / FILTERS_RERUN
