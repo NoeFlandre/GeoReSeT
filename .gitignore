@@ -6,7 +6,7 @@ __pycache__/
 .coverage
 coverage.json
 mutants/
-recovery_work/
+work/
 data/
 *.part
 

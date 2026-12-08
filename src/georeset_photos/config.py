@@ -4,14 +4,14 @@ import os
 from pathlib import Path
 
 
-def audit_root() -> Path:
+def inputs_root() -> Path:
     """Folder with raw/, ananthu/ and data/photos/ (see manifest.py for the files read)."""
-    return Path(os.environ.get("AUDIT_ROOT", "."))
+    return Path(os.environ.get("PHOTOS_INPUTS", "."))
 
 
 def work_root() -> Path:
     """Folder for the manifest and the temporary files of the run."""
-    return Path(os.environ.get("RECOVERY_ROOT", "recovery_work"))
+    return Path(os.environ.get("PHOTOS_WORK", "work"))
 
 
 def hf_token() -> str | None:

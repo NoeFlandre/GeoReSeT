@@ -15,8 +15,8 @@ score_landscape), overwritten by this version. The iNaturalist photos are read f
 
 Run (Grid'5000 CPU node)::
 
-    HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape-score [--source S] [--part K/N]
-    HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape-score --thresholds
+    HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-score [--source S] [--part K/N]
+    HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-score --thresholds
 """
 
 from __future__ import annotations

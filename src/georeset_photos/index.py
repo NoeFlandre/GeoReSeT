@@ -1,7 +1,7 @@
 """Index: one row per photo of the source table, with the status of its recovery. Holds no image bytes.
 
-Run:  AUDIT_ROOT=... RECOVERY_ROOT=... HF_TOKEN=... python -m georeset_photos index
-Writes RECOVERY_ROOT/index/part-NNNNN.parquet and uploads the parts to index/ in the dataset.
+Run:  PHOTOS_INPUTS=... PHOTOS_WORK=... HF_TOKEN=... python -m georeset_photos index
+Writes PHOTOS_WORK/index/part-NNNNN.parquet and uploads the parts to index/ in the dataset.
 
 status values
   ok                             stored in the shard named in `shard`
@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from georeset_photos import hub
-from georeset_photos.config import audit_root, work_root
+from georeset_photos.config import inputs_root, work_root
 from georeset_photos.manifest import PHOTO_COLUMNS, RAW_COLUMNS, normalize_raw, read_scene_ids
 from georeset_photos.schema import part_name
 
@@ -145,4 +145,4 @@ def run(api: HubApi, fs: HubFs, audit: Path, work: Path) -> pl.DataFrame:
 def main() -> None:
     """Command line: write the index of every photo of the source table."""
     api, fs = hub.connect()
-    run(api, fs, audit_root(), work_root())
+    run(api, fs, inputs_root(), work_root())

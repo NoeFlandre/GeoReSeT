@@ -118,7 +118,7 @@ def test_main_embeds_with_the_hub_clients(tmp_path, hub_root, monkeypatch, capsy
     put(hub_root / "data/flickr/shard-00000.parquet", photo_table([("flickr", "7", "ok", _jpeg())]))
     fake = FakeHub(hub_root)
     monkeypatch.setenv("HF_TOKEN", "hf_test")
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path))
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: fake)
     monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: fake)
     monkeypatch.setattr(embed, "SiglipEncoder", FakeEncoder)

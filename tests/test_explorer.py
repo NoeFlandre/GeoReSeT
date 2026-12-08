@@ -266,7 +266,7 @@ def test_the_sample_has_no_size_to_ask_for():
 
 
 def test_the_work_folder_defaults_to_the_run_folder(monkeypatch):
-    monkeypatch.setenv("RECOVERY_ROOT", "run")
+    monkeypatch.setenv("PHOTOS_WORK", "run")
     seen = []
     monkeypatch.setattr(explorer, "main", lambda **kwargs: seen.append(kwargs["options"]))
     assert CliRunner().invoke(cli.app, ["explorer", "all", "--revision", REV]).exit_code == 0

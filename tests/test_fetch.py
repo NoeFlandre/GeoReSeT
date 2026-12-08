@@ -170,7 +170,7 @@ def test_run_source_without_rows_writes_nothing(tmp_path, hub_root):
 
 
 def test_main_fetches_only_what_is_missing(tmp_path, monkeypatch, hub_root):
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     manifest(tmp_path, ["flickr", "flickr", "kartaview"], ["1", "2", "3"])
     hub = FakeHub(hub_root)
@@ -192,7 +192,7 @@ def test_main_fetches_only_what_is_missing(tmp_path, monkeypatch, hub_root):
 def test_main_reads_the_manifest_in_slices_and_numbers_the_shards_across_them(
     tmp_path, monkeypatch, hub_root
 ):
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     monkeypatch.setattr(fetch, "MANIFEST_SLICE_ROWS", 2)
     manifest(tmp_path, ["flickr", "flickr", "flickr"], ["1", "2", "3"])

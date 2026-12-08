@@ -12,7 +12,7 @@ a rerun resumes where it stopped. It also drops the flags of shards no longer on
 removed), so the table only names shards that exist. The flags table is committed as parts every
 CHECKPOINT_SHARDS shards, so a crash loses little.
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos shape
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos shape
 """
 
 from __future__ import annotations

@@ -1,11 +1,11 @@
 """Manifest: every photo with a public https link, from the source table and the cluster viewer data.
 
-Run:  AUDIT_ROOT=... RECOVERY_ROOT=... python -m georeset_photos manifest
-Reads, under AUDIT_ROOT:
+Run:  PHOTOS_INPUTS=... PHOTOS_WORK=... python -m georeset_photos manifest
+Reads, under PHOTOS_INPUTS:
     raw/geo_space_cleaned.parquet            source table: one row per photo, Image_URL
     ananthu/cluster_samples_k_40000_data.js  cluster viewer data: sample photos with platform ids
     data/photos/*.parquet                    audit table: scene_id per photo (optional)
-Writes RECOVERY_ROOT/manifest.parquet.
+Writes PHOTOS_WORK/manifest.parquet.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from georeset_photos.config import audit_root, work_root
+from georeset_photos.config import inputs_root, work_root
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
@@ -118,7 +118,7 @@ def build_manifest(raw: pl.DataFrame, samples: pl.DataFrame, ours: pl.DataFrame)
 
 def main() -> None:
     """Command line: write the manifest of the photos to download."""
-    audit = audit_root()
+    audit = inputs_root()
     raw = normalize_raw(pl.read_parquet(audit / "raw" / "geo_space_cleaned.parquet", columns=RAW_COLUMNS))
     text = (audit / "ananthu" / "cluster_samples_k_40000_data.js").read_text(encoding="utf-8")
     manifest = build_manifest(raw, parse_cluster_samples(text), read_scene_ids(audit))

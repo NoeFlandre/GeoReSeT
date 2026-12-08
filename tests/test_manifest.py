@@ -101,8 +101,8 @@ def audit_tree(tmp_path, write_table):
 
 
 def test_main_writes_the_manifest(audit_tree, tmp_path, monkeypatch):
-    monkeypatch.setenv("AUDIT_ROOT", str(audit_tree))
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path / "work"))
+    monkeypatch.setenv("PHOTOS_INPUTS", str(audit_tree))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
     manifest.main()
     written = pl.read_parquet(tmp_path / "work" / "manifest.parquet")
     assert written.columns == manifest.MANIFEST_COLUMNS
@@ -112,7 +112,7 @@ def test_main_writes_the_manifest(audit_tree, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("name", ["raw", "ananthu"])
 def test_main_needs_its_inputs(tmp_path, monkeypatch, name):
-    monkeypatch.setenv("AUDIT_ROOT", str(tmp_path))
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path / "work"))
+    monkeypatch.setenv("PHOTOS_INPUTS", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
     with pytest.raises(FileNotFoundError):
         manifest.main()

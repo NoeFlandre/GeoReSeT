@@ -7,7 +7,7 @@ captions/<model>/<source>/shard-NNNNN.parquet gets caption_embeddings/<model>/<s
 with one row per caption: platform, photo_id, embedding. A shard that already has its embedding
 file is skipped, so the job resumes from the Hub.
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos caption-embed --source mapillary
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-embed --source mapillary
 """
 
 from __future__ import annotations

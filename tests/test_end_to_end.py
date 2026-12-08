@@ -113,7 +113,7 @@ def dataset(hub_root, write_table, tmp_path, monkeypatch):
         return local_dir
 
     monkeypatch.setattr(explorer.hub, "download_folders", download_folders)
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path / "work"))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
     return DryRunHub(hub_root)
 
 

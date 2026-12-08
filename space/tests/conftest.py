@@ -1,4 +1,4 @@
-"""A small sample folder, written as `python -m recovery explorer assemble` writes it."""
+"""A small sample folder, written as `georeset-photos explorer assemble` writes it."""
 
 from __future__ import annotations
 

@@ -6,8 +6,8 @@ unit length, in embeddings/inaturalist/part-NNNNN.parquet files of ROWS_PER_SHAR
 preview size). It resumes: a photo already in the Hub is skipped, and new parts are numbered after the old
 ones.
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape-embeddings
-Needs the subset from georeset_photos.landscape (RECOVERY_ROOT/landscape/).
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-embeddings
+Needs the subset from georeset_photos.landscape (PHOTOS_WORK/landscape/).
 """
 
 from __future__ import annotations

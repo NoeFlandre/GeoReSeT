@@ -9,8 +9,8 @@ image in the dataset are drawn: for inaturalist, the stored photos of the landsc
   preview  rows at fixed quantiles of each source's scores, to choose the thresholds by eye (not published)
   publish  one mosaic per source at its thresholds, uploaded to assets/ of the dataset
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape-mosaic preview [--out DIR]
-      HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape-mosaic publish
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-mosaic preview [--out DIR]
+      HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-mosaic publish
 """
 
 from __future__ import annotations

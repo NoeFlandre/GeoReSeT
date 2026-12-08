@@ -14,7 +14,7 @@ def _download(item, tmp_dir):
 
 @pytest.fixture
 def dataset(tmp_path, monkeypatch, hub_root):
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     manifest(tmp_path, ["flickr", "flickr", "flickr"], ["1", "2", "bad"])
     hub = FakeHub(hub_root)

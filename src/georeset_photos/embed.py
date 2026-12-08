@@ -9,7 +9,7 @@ so the job resumes from the Hub. Several jobs can share a source: --part K/N tak
 whose number is K modulo N, and --budget-minutes stops before starting a shard once the budget is spent,
 so a short job flushes its commit before its walltime.
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos embed --source mapillary
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos embed --source mapillary
 """
 
 from __future__ import annotations

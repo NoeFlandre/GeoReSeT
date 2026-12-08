@@ -1,6 +1,6 @@
 """Fetch the photos of one source and store them as Parquet shards on the Hub.
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos fetch --source mapillary --workers 16
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos fetch --source mapillary --workers 16
 Resumes from the Hub: photos already stored with status ok, or refused for good (403, 404, 410), are skipped.
 Other failures are retried, and the index keeps the ok row when a photo was stored after a failure.
 """

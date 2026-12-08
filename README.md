@@ -65,7 +65,7 @@ Every step is a command of one command line: `georeset-photos <command>` (or `py
 is 0 when the step finished, 1 when it failed (or `verify` found a problem), 2 on a usage error (an unknown command
 or option, a bad value), and for `dispatch` 3 when its time budget is spent and 4 when an older dispatcher runs.
 Inputs and work files come from the environment:
-`AUDIT_ROOT` (folder with `raw/`, `ananthu/`, `data/photos/`), `RECOVERY_ROOT` (work folder), `HF_TOKEN` (write
+`PHOTOS_INPUTS` (folder with `raw/`, `ananthu/`, `data/photos/`), `PHOTOS_WORK` (work folder), `HF_TOKEN` (write
 token, never committed).
 
 Every Parquet file on the Hub stays under 50 MB so the Hub can preview it, and no folder holds more than 10,000
@@ -90,7 +90,7 @@ the environment, with these defaults.
 | `HF_TOKEN` | read from `HF_TOKEN_PATH` | the Hub token of the jobs |
 | `HF_TOKEN_PATH` | `~/.hf_token` (mode 600) | the file that holds it ([docs/abaca.md](docs/abaca.md#container-images)) |
 | `MLY_TOKEN_FILE` | `~/.config/georeset/mapillary_token` | the Mapillary Graph API token, for `mapillary-fetch` |
-| `AUDIT_ROOT`, `RECOVERY_ROOT` | `.`, `recovery_work` | inputs and work files of the CPU steps (`cpu_job.sh` sets a node-local one) |
+| `PHOTOS_INPUTS`, `PHOTOS_WORK` | `.`, `work` | inputs and work files of the CPU steps (`cpu_job.sh` sets a node-local one) |
 
 The dispatcher reaches every site with paths relative to the home there, set once in
 `src/georeset_photos/g5k/`: the checkout `georeset/`, the work folder `georeset-work/` (`dispatch.py`, `oar.py`)
@@ -220,7 +220,7 @@ credited with a link to its source page (`src/georeset_photos/attribution.py`); 
 
 ```bash
 uv sync
-export AUDIT_ROOT=/path/to/inputs RECOVERY_ROOT=/path/to/work HF_TOKEN=...
+export PHOTOS_INPUTS=/path/to/inputs PHOTOS_WORK=/path/to/work HF_TOKEN=...
 uv run georeset-photos manifest
 uv run georeset-photos fetch --source mapillary --workers 16
 uv run georeset-photos embed --source mapillary

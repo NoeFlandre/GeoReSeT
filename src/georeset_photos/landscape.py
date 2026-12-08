@@ -4,9 +4,9 @@ The subset is read from NoeFlandre/inat-landscape-filtering, which is only read,
 contrast_ge_0_04, the source's landscape selection with each photo's 500 px image (url_medium). The source
 lists a photo twice when it belongs to two observations; the copy keeps the first row of each photo.
 
-Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape
-Downloads the subset to RECOVERY_ROOT/landscape/ and replaces the inaturalist rows of
-RECOVERY_ROOT/manifest.parquet. Then run `python -m georeset_photos fetch --source inaturalist`.
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape
+Downloads the subset to PHOTOS_WORK/landscape/ and replaces the inaturalist rows of
+PHOTOS_WORK/manifest.parquet. Then run `python -m georeset_photos fetch --source inaturalist`.
 """
 
 from __future__ import annotations

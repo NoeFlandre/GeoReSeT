@@ -7,7 +7,7 @@ A 429 or a 5xx waits and tries again. The photos are a fixed random sample (SEED
 Photos that come back ok, and photos refused for good (403, 404, 410), are stored in data/mapillary/ as
 Parquet shards in the dataset schema. Other failures are not stored, so a later run can try them again.
 
-Run:  MLY_TOKEN_FILE=... HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos mapillary-fetch --limit 2000
+Run:  MLY_TOKEN_FILE=... HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos mapillary-fetch --limit 2000
 """
 
 from __future__ import annotations

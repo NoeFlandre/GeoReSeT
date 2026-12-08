@@ -14,7 +14,7 @@ CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BASE="/tmp/georeset-cpu-${OAR_JOB_ID:-$$}"
 trap 'rm -rf "$BASE"' EXIT
 mkdir -p "$BASE/work"
-export HF_HOME="$BASE/hf" HF_HUB_DISABLE_PROGRESS_BARS=1 RECOVERY_ROOT="$BASE/work"
+export HF_HOME="$BASE/hf" HF_HUB_DISABLE_PROGRESS_BARS=1 PHOTOS_WORK="$BASE/work"
 IMAGE_REPO=cr.hf.co/noeflandre/georeset-geotagged-photos
 source "$CODE/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"

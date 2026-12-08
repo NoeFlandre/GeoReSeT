@@ -117,7 +117,7 @@ def test_reshard_source_without_big_files_does_nothing(tmp_path, hub_root):
 
 
 def test_main_reshards_the_source_with_the_hub_clients(tmp_path, monkeypatch, hub_root, capsys):
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     fake = FakeHub(hub_root)
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: fake)

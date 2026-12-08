@@ -141,7 +141,7 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload):
         return local_dir
 
     monkeypatch.setenv("HF_TOKEN", "hf_test")
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path / "work"))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
     monkeypatch.setattr(card, "CARD_DIR", dataset)
     monkeypatch.setattr(hub_module, "HfApi", lambda token: hub)
     monkeypatch.setattr(hub_module, "HfFileSystem", lambda token: hub)

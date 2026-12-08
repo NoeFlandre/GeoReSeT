@@ -153,8 +153,8 @@ def test_run_uploads_the_parts_and_removes_stale_ones(tmp_path, hub_root, write_
 
 
 def test_main_builds_the_index_with_the_hub_clients(tmp_path, monkeypatch):
-    monkeypatch.setenv("AUDIT_ROOT", str(tmp_path))
-    monkeypatch.setenv("RECOVERY_ROOT", str(tmp_path / "work"))
+    monkeypatch.setenv("PHOTOS_INPUTS", str(tmp_path))
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     calls = []
     monkeypatch.setattr(index, "run", lambda api, fs, audit, work: calls.append((api, fs, audit, work)))

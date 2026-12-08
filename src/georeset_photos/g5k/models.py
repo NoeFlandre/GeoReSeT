@@ -31,7 +31,7 @@ class Profile:
     model_file: str  # the file naming the model and its revision
     env_files: tuple[str, ...]  # the files the environment is built from: its fingerprint
     items: str = "data"  # the Hub folder the work items come from: photo shards, or caption shards
-    command: str = "caption"  # the recovery command a worker runs
+    command: str = "caption"  # the georeset-photos command a worker runs
     arg: str = ""  # the --model value of that command (the name, when empty)
 
 

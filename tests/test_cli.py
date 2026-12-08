@@ -135,7 +135,7 @@ WITH_OPTIONS = [
         "main",
         {"source": "mapillary", "part": Part(0, 1), "budget_minutes": None, "reverse": False},
     ),
-    (["cap"], "cap", "main", {"out": Path("recovery_work/cap")}),
+    (["cap"], "cap", "main", {"out": Path("work/cap")}),
     (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
@@ -218,7 +218,7 @@ WITH_OPTIONS = [
         ["landscape-mosaic", "preview"],
         "landscape_mosaic",
         "preview_main",
-        {"out": Path("recovery_work/preview")},
+        {"out": Path("work/preview")},
     ),
     (
         ["landscape-mosaic", "publish", "--source", "flickr"],
