@@ -27,7 +27,7 @@ def card_revisions(card: str) -> dict[str, str]:
     return dict(_PINNED.findall(card))
 
 
-def fetch_corpus(repo: str, rev: str, out: Path, work: Path) -> None:
+def fetch_corpus(repo: str, rev: hub.Revision, out: Path, work: Path) -> None:
     """Copy the corpus files of ``repo`` at ``rev`` into ``out``; keep its upstream pins for the card."""
     hub.snapshot(repo, rev, out, [f"{folder}/*" for folder in CORPUS_FOLDERS])
     card = hub.download(repo, "README.md", rev, work / "corpus").read_text()

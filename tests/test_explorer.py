@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from georeset import cli, contracts, explorer, hub
 from georeset.embedding import vector_column
+from georeset.hub import Revision
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
 
@@ -153,7 +154,7 @@ def test_search_finds_each_sentence_by_either_vector_and_reports_its_row(release
 
 def test_build_writes_the_space_data_and_its_manifest(release, tmp_path):
     out = tmp_path / "space-data"
-    manifest = explorer.build(release, out, revision="abc123", target=10, factory="IVF1,Flat")
+    manifest = explorer.build(release, out, revision=Revision("abc123"), target=10, factory="IVF1,Flat")
     sentences = pl.read_parquet(out / "sentences.parquet")
     cells = pl.read_parquet(out / "cells.parquet")
     assert sentences.height == 6

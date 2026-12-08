@@ -1,6 +1,7 @@
 import json
 
 from georeset.build import release
+from georeset.hub import Revision
 
 SHA_A, SHA_B = "a" * 40, "0123456789" * 4
 CARD = "7 sentences were translated into English with NLLB (1,234 distinct texts from 3 source languages)."
@@ -22,7 +23,7 @@ def test_fetch_corpus(tmp_path, monkeypatch):
     monkeypatch.setattr(release.hub, "snapshot", lambda *a: calls.append(("snapshot", *a)))
     monkeypatch.setattr(release.hub, "download", lambda *a: calls.append(("download", *a)) or readme)
     work, out = tmp_path / "work", tmp_path / "out"
-    release.fetch_corpus("me/corpus", "v1.0", out, work)
+    release.fetch_corpus("me/corpus", Revision("v1.0"), out, work)
     assert calls == [
         ("snapshot", "me/corpus", "v1.0", out, ["data/*", "unlabelled/*", "polygons/*"]),
         ("download", "me/corpus", "README.md", "v1.0", work / "corpus"),

@@ -33,6 +33,11 @@ broken release raises `ContractError` and nothing is sent.
   three regions, from the downloads to a dry-run push (the Hub API records what it is sent), and the same run
   with a staging bug, which the data contracts stop before any push. The Space's smoke test
   (`space/tests/test_smoke.py`) serves the page on a local port and sends it a click on a map cell.
+* **Differential tests** (`space/tests/test_differential.py`): code rewritten for speed is checked against the
+  code it replaced, kept in the test as the reference, on the same random inputs (the explorer's pooling and
+  PCA colours, #61).
+* **Identifiers** have types of their own where they cross functions: `hub.Revision` (a pinned commit, never a
+  branch or tag) and the Space's `Cell` (an H3 cell's hex string), so ty catches one passed for another.
 * **Property tests** (`tests/test_properties.py`, Hypothesis) state rules that must hold for any input: every
   row binned to the H3 cell of its place, every cell with a text to sample kept in the explorer's sample, no
   group over the cap, one row per polygon from its best region, one id per (source, document, position),

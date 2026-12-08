@@ -5,6 +5,7 @@ import polars as pl
 
 from georeset import hub
 from georeset.build import stage
+from georeset.hub import Revision
 from georeset.sources.base import Source, Staged
 
 
@@ -29,7 +30,7 @@ def test_run_task_downloads_available_files_only(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "download", _fake_download)
     dests = []
     monkeypatch.setattr(hub, "download", lambda *a: dests.append(a[3]) or _fake_download(*a))
-    task = stage.Task(SOURCE, "r", "rev1", frozenset({"a/r"}))
+    task = stage.Task(SOURCE, "r", Revision("rev1"), frozenset({"a/r"}))
     out = stage.run_task(task, tmp_path, threading.Semaphore(1))
     assert out == tmp_path / "stage" / "fake" / "r"
     assert pl.read_parquet(out / "links.parquet")["files"].to_list() == ["a"]
@@ -43,7 +44,10 @@ def test_run_task_skips_done_region(tmp_path, monkeypatch):
     done.mkdir(parents=True)
     monkeypatch.setattr(hub, "download", lambda *a: (_ for _ in ()).throw(AssertionError("no download")))
     assert (
-        stage.run_task(stage.Task(SOURCE, "r", "rev", frozenset()), tmp_path, threading.Semaphore(1)) == done
+        stage.run_task(
+            stage.Task(SOURCE, "r", Revision("rev"), frozenset()), tmp_path, threading.Semaphore(1)
+        )
+        == done
     )
 
 
@@ -68,8 +72,8 @@ def test_tasks_pin_one_revision_per_source(monkeypatch):
 def test_stage_runs_tasks_and_records_revisions(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "download", _fake_download)
     todo = [
-        stage.Task(SOURCE, "r1", "rev1", frozenset({"a/r1", "b/r1"})),
-        stage.Task(SOURCE, "r2", "rev1", frozenset({"a/r2"})),
+        stage.Task(SOURCE, "r1", Revision("rev1"), frozenset({"a/r1", "b/r1"})),
+        stage.Task(SOURCE, "r2", Revision("rev1"), frozenset({"a/r2"})),
     ]
     outs = stage.stage(todo, tmp_path / "work", downloads=2, transforms=1)
     assert [pl.read_parquet(o / "links.parquet")["files"].item() for o in outs] == ["a,b", "a"]
@@ -108,6 +112,8 @@ def test_conversion_runs_inside_the_semaphore_but_downloads_do_not(tmp_path, mon
     monkeypatch.setattr(hub, "download", download)
     source = Source("fake", "me/fake", SOURCE.files, transform)
     stage.run_task(
-        stage.Task(source, "r", "rev1", frozenset({"a/r"})), tmp_path, cast("threading.Semaphore", Gate())
+        stage.Task(source, "r", Revision("rev1"), frozenset({"a/r"})),
+        tmp_path,
+        cast("threading.Semaphore", Gate()),
     )
     assert events == ["download", "enter", "transform", "exit"]
