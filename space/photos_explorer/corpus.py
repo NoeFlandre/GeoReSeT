@@ -36,6 +36,7 @@ CHUNK = 16_384  # rows of mean vectors added at once when pooling, to bound the 
 PCA_FIT = 50_000  # places whose covariance gives the PCA axes, at most
 CANDIDATES = 2_000  # vector scores kept per search, before the best per photo
 ZOOM_TO_RESOLUTION = ((2.5, 2), (3.5, 3), (4.5, 4), (5.5, 5))  # map zoom below which each Detail size shows
+PLACES_KEPT = 3  # pools of place vectors kept for similar places: the last platform filters and Detail sizes
 SHOWN_PER_CELL = 24  # photos listed for a cell, drawn at random when it has more
 _SIMILAR = {"cell": pl.String, "similarity": pl.Float32}  # the columns of ``Corpus.similar``
 PLATFORMS = (
@@ -173,9 +174,9 @@ class Corpus:
             -1, self.catalog.vectors["gemma"].shape[1]
         )
         self.index = _unit(stacked).astype(np.float32)
-        # Pools are big (1.4 GB at the finest size): only those of the map's own size, for similar places, are
-        # kept. Colours are small: many are.
-        self.places = functools.lru_cache(maxsize=8)(self.means[self.resolution].pool)
+        # Pools are big (about 1 GB at the finest size): only the last few, for similar places, are kept.
+        # Colours are small: many are.
+        self.places = functools.lru_cache(maxsize=PLACES_KEPT)(self._places)
         self.pca = functools.lru_cache(maxsize=32)(self._pca)
         for resolution in self.resolutions:  # the map with no filter, at any Detail size, is ready at once
             self.pca((), resolution)
@@ -184,6 +185,10 @@ class Corpus:
         """The cell column of the sample at ``resolution``."""
         resolution = self.resolution if resolution is None else resolution
         return "cell" if resolution == self.resolution else f"cell_r{resolution}"
+
+    def _places(self, platforms: tuple[str, ...], resolution: int) -> tuple[np.ndarray, np.ndarray]:
+        """The places of ``resolution`` the platforms keep, and their unit mean caption vectors."""
+        return self.means[resolution].pool(platforms)
 
     def _pca(self, platforms: tuple[str, ...], resolution: int) -> dict[str, str]:
         """The PCA colour of each place at ``resolution`` for the photos of ``platforms`` (all when empty).
@@ -219,13 +224,16 @@ class Corpus:
         )
         return out.sort("relevant", descending=True).select("cell", "relevant", "pca", "platform").rows()
 
-    def similar(self, cell: Cell, platforms: Sequence[str] = (), k: int = 40) -> pl.DataFrame:
-        """The ``k`` places of the map's own size the platforms keep whose photos read most like ``cell``'s.
+    def similar(
+        self, cell: Cell, platforms: Sequence[str] = (), k: int = 40, resolution: int | None = None
+    ) -> pl.DataFrame:
+        """The ``k`` places of ``cell``'s size the platforms keep whose photos read most like ``cell``'s.
 
-        Both sides are the places' full-data mean caption vectors over the photos of those platforms.
-        Returns ``cell`` and ``similarity``, closest first.
+        Both sides are the places' full-data mean caption vectors over the photos of those platforms, at
+        ``resolution`` (the map's own size when None). Returns ``cell`` and ``similarity``, closest first.
         """
-        cells, vectors = self.places(tuple(sorted(platforms)))
+        resolution = self.resolution if resolution is None else resolution
+        cells, vectors = self.places(tuple(sorted(platforms)), resolution)
         at = int(np.searchsorted(cells, cell))
         if at == len(cells) or cells[at] != cell:
             return _no_places()

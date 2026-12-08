@@ -4,6 +4,7 @@ import gradio as gr
 import h3
 import numpy as np
 import pytest
+from conftest import LATS, LONS, cell_of
 
 from photos_explorer import ui
 from photos_explorer.corpus import Corpus
@@ -64,9 +65,15 @@ def test_places_like_this_lists_the_alike_places_with_a_photo_each(explorer):
     assert '"similar"' in world
 
 
-def test_places_like_this_is_only_at_the_maps_own_detail(explorer):
-    _, panel = explorer.similar(CELL_A, [], resolution=2)
-    assert "pick it under Detail, or zoom to it" in panel
+@pytest.mark.parametrize("resolution", [3, 4, 5, 6])
+def test_places_like_this_lights_up_the_alike_places_at_every_detail_size(explorer, resolution):
+    cell = cell_of(LATS[0], LONS[0], resolution)
+    world, panel = explorer.similar(cell, [], resolution=resolution)
+    alike = json.loads(world)["similar"]
+    assert alike
+    assert all(h3.get_resolution(c) == resolution for c, _ in alike)
+    assert json.loads(world)["selected"] == cell
+    assert "that read alike" in panel
 
 
 def test_surprise_flies_to_a_place_and_selects_it(explorer):

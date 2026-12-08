@@ -38,10 +38,6 @@ START = resolution_for_zoom(START_ZOOM)  # the Detail size the page opens at, th
 AUTO = "auto"  # the Detail choice that follows the zoom
 HINT = '<p class="gx-empty">Click a cell, search, or press “Surprise me”.</p>'
 NOTHING_HERE = '<p class="gx-empty">No photo here matches these filters.</p>'
-NOT_SIMILAR = (
-    '<p class="gx-empty">Places like this are found at the map\'s own detail: '
-    "pick it under Detail, or zoom to it.</p>"
-)
 NO_SURPRISE = (
     '<p class="gx-empty">No photo matches these filters, so there is nothing to surprise you with.</p>'
 )
@@ -199,20 +195,18 @@ class Explorer:
     def similar(self, cell: Cell, platforms: Sequence[str], resolution: int | None = None) -> tuple[str, str]:
         """The map with the places that read like ``cell`` glowing, and one photo of each.
 
-        Only at the map's own cells: the places are described on them.
+        The places are of ``cell``'s Detail size, ``resolution`` (the map's own when None).
         """
-        resolution = self.corpus.resolution if resolution is None else resolution
-        if resolution != self.corpus.resolution:
-            return map_value(self.corpus, platforms, resolution=resolution), NOT_SIMILAR
-        alike = self.corpus.similar(cell, platforms)
+        alike = self.corpus.similar(cell, platforms, resolution=resolution)
+        photos = self.corpus.sentences.with_columns(cell=pl.col(self.corpus.column(resolution)))
         one = (
-            self.corpus.sentences.filter(pl.col("cell").is_in(alike["cell"].implode()))
+            photos.filter(pl.col("cell").is_in(alike["cell"].implode()))
             .group_by("cell", maintain_order=True)
             .first()
         )
         rows = alike.join(one, on="cell").sort("similarity", descending=True).rename({"similarity": "score"})
-        info = self.corpus.cell_info(cell, platforms) or {"relevant": 0}
-        world = map_value(self.corpus, platforms, selected=cell, similar=alike.rows())
+        info = self.corpus.cell_info(cell, platforms, resolution) or {"relevant": 0}
+        world = map_value(self.corpus, platforms, selected=cell, similar=alike.rows(), resolution=resolution)
         return world, views.similar_header(info, rows.height) + self._cards(rows, NO_SIMILAR_PLACES)
 
     def pick(
