@@ -135,6 +135,8 @@ ignore_decorators = ["@app.command", "@quality.command"]  # the commands, reache
 # `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
 # the tests use is reported too. Names reached from outside the code:
 ignore_names = [
+    # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
+    "pytest_configure", "HF_TOKEN_PATH",
     # tools/abaca.py: the Grid'5000 helpers that jobs and agents call (docs/abaca.md)
     "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
     "Pacer",

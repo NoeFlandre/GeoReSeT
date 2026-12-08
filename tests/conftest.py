@@ -1,5 +1,8 @@
+import os
+
 import polars as pl
 import pytest
+from huggingface_hub import constants
 
 from georeset_corpus_assessment.legend import Legend, load_legend
 
@@ -68,3 +71,15 @@ def legend_table() -> pl.DataFrame:
 @pytest.fixture
 def legend(legend_table: pl.DataFrame) -> Legend:
     return load_legend(legend_table)
+
+
+def pytest_configure() -> None:
+    """The tests never reach the Hub: no token, and huggingface_hub offline.
+
+    A test whose fake misses a call then fails instead of writing to the real repos with the runner's token.
+    """
+    for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+        os.environ.pop(name, None)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    constants.HF_HUB_OFFLINE = True
+    constants.HF_TOKEN_PATH = os.devnull
