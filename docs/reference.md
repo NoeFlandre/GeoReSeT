@@ -20,4 +20,5 @@
 ::: georeset.publish.themes
 ::: georeset.publish.report
 ::: georeset.hub
+::: georeset.retry
 ::: georeset.contracts

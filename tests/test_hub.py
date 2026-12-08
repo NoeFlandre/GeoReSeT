@@ -295,31 +295,6 @@ def test_labels_upload_keeps_the_rounds_already_on_the_hub(tmp_path, monkeypatch
     assert uploads[0][2]["delete_patterns"] is None
 
 
-def test_retry_asks_again_until_the_last_try(monkeypatch):
-    monkeypatch.setattr(hub.time, "sleep", lambda seconds: None)
-    answers = iter([RuntimeError("429"), "ok"])
-
-    def load():
-        answer = next(answers)
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
-    assert hub.retry(load, tries=3) == "ok"
-
-    def boom():
-        raise RuntimeError("boom")
-
-    with pytest.raises(RuntimeError, match="boom"):
-        hub.retry(boom, tries=2)
-
-
-def test_retry_with_one_try_just_loads_once():
-    calls = []
-    assert hub.retry(lambda: calls.append(1) or "ok", tries=1) == "ok"
-    assert calls == [1]
-
-
 def test_pacer_spaces_the_calls_of_one_process():
     now, slept = [0.0], []
 
@@ -366,22 +341,44 @@ def test_hub_remote_lists_once_and_downloads_each_file_once(monkeypatch, tmp_pat
     ]
 
 
-def test_commit_to_pr_retries_one_commit_on_the_pull_request(monkeypatch):
-    monkeypatch.setattr(hub.time, "sleep", lambda seconds: None)
-    seen = []
+class _RefusedError(Exception):
+    """A Hub error: the server's answer, with its status, is ``response``."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.response = type("Answer", (), {"status_code": status, "headers": {}})()
+
+
+def _api_failing(*errors: Exception) -> tuple[type, list]:
+    """An ``HfApi`` whose commits raise ``errors`` in turn, then succeed; and the commits it made."""
+    left, seen = list(errors), []
 
     class Api:
-        fail = 2
-
         def create_commit(self, repo, operations, repo_type, revision, commit_message):
-            if self.fail:
-                self.fail -= 1
-                raise RuntimeError("429 too many commits")
+            if left:
+                raise left.pop(0)
             seen.append((repo, operations, repo_type, revision, commit_message))
 
-    monkeypatch.setattr(hub, "HfApi", Api)
+    return Api, seen
+
+
+def test_commit_to_pr_waits_out_a_rate_limit_and_a_racing_commit(monkeypatch):
+    slept = []
+    monkeypatch.setattr(hub.retry.time, "sleep", slept.append)
+    api, seen = _api_failing(_RefusedError(429), _RefusedError(412), _RefusedError(409))
+    monkeypatch.setattr(hub, "HfApi", api)
     hub.commit_to_pr("me/d", 7, ["op"], "message")
     assert seen == [("me/d", ["op"], "dataset", "refs/pr/7", "message")]
+    assert slept == [60, 120, 240]
+
+
+def test_commit_to_pr_raises_a_refusal_at_once(monkeypatch):
+    monkeypatch.setattr(hub.retry.time, "sleep", lambda _: pytest.fail("waited"))
+    api, seen = _api_failing(_RefusedError(403))
+    monkeypatch.setattr(hub, "HfApi", api)
+    with pytest.raises(_RefusedError, match="403"):
+        hub.commit_to_pr("me/d", 7, ["op"], "message")
+    assert seen == []
 
 
 def _broken(out):

@@ -1,12 +1,14 @@
 """The Hugging Face Hub I/O layer: every read and write of the code goes through it.
 
-Reads pin a revision and download each file once; writes retry while the Hub answers 429.
+Reads pin a revision and download each file once; reads and writes are retried while the Hub's failure
+is transient (``georeset.retry``).
 """
 
 import shutil
 import threading
 import time
 from collections.abc import Callable, Iterable
+from http import HTTPStatus
 from pathlib import Path
 from typing import NewType, Protocol
 
@@ -14,7 +16,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
-from georeset import contracts
+from georeset import contracts, retry
 
 # The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job. A download
 # makes two requests (a HEAD and a GET), so 2.5 downloads a second keeps a process at 5 requests a second.
@@ -143,17 +145,6 @@ def release(repo_id: str, number: int, tag_name: str) -> None:
     api.create_tag(repo_id, tag=tag_name, repo_type="dataset")
 
 
-def retry[T](load: Callable[[], T], tries: int = 10, wait_s: float = 120) -> T:
-    """Call ``load``; while the Hub answers 429 or refuses a concurrent commit, wait and ask again."""
-    for attempt in range(1, tries):
-        try:
-            return load()
-        except Exception as error:  # noqa: BLE001  the Hub's errors have no common base
-            print(f"failed ({error}); retry {attempt}/{tries - 1} in {wait_s:.0f} s", flush=True)
-            time.sleep(wait_s)
-    return load()
-
-
 class Pacer:
     """Spaces the calls of one process so that it makes at most ``per_second`` of them, on average."""
 
@@ -225,7 +216,7 @@ class HubRemote:
                     )
                 )
 
-            self._local_paths[path] = retry(load)
+            self._local_paths[path] = retry.retry(load)
         return self._local_paths[path]
 
     def read(self, path: str, columns: list[str]) -> pa.Table:
@@ -234,12 +225,24 @@ class HubRemote:
 
 
 def commit_to_pr(repo: str, pr: int, operations: list, message: str) -> None:
-    """One commit of ``operations`` to pull request ``pr`` of the dataset ``repo``, retried on refusal."""
+    """One commit of ``operations`` to pull request ``pr`` of the dataset ``repo``.
+
+    Retried, a minute apart and more, on a transient failure or when the Hub refuses a commit that races
+    another (409 or 412).
+    """
     api = HfApi()
-    retry(
+    retry.retry(
         lambda: api.create_commit(
             repo, operations=operations, repo_type="dataset", revision=f"refs/pr/{pr}", commit_message=message
         ),
-        tries=6,
-        wait_s=60,
+        first_s=60,
+        again=_commit_again,
     )
+
+
+def _commit_again(error: BaseException) -> bool:
+    """True for a transient failure, or a commit refused because another one raced it."""
+    return retry.transient(error) or retry.status(error) in {
+        HTTPStatus.CONFLICT,
+        HTTPStatus.PRECONDITION_FAILED,
+    }
