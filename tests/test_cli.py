@@ -206,6 +206,7 @@ WITH_OPTIONS = [
     (["reshard", "--source", "flickr"], "reshard", "main", {"source": "flickr"}),
     (["shape"], "shape", "main", {}),
     (["location"], "shape", "locate", {}),
+    (["caption-similarity"], "shape", "compare_captions", {}),
     (["mapillary-fetch", "--limit", "5"], "mapillary_fetch", "main", {"limit": 5}),
     (
         ["landscape-score", "--source", "flickr", "--part", "1/2"],

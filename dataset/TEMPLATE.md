@@ -101,7 +101,7 @@ Every table joins on `platform` and `photo_id`.
 | `caption_embeddings_gemma-4-E4B-it` | caption | a text embedding of a Gemma caption, 1,024 numbers |
 | `caption_embeddings_LFM3-VL-2B` | caption | a text embedding of an LFM caption, 1,024 numbers |
 | `scores` | photo | how much the photo looks like a landscape, from 0 to 1 |
-| `flags` | photo | per-photo flags: `is_360` (an equirectangular 360° panorama), location artifacts, and the measures behind them |
+| `flags` | photo | per-photo flags: `is_360` (an equirectangular 360° panorama), location artifacts, the measures behind them, and `caption_similarity` |
 | `index` | link | every link of the source table, stored or not, and why |
 
 The other folders: `assets/` holds the maps (`photos_*`, `captions_*` and `scores_landscape_*` files), `meta/` the rest: `meta/audits/` (reports on the platforms). In every folder, `inaturalist` means the landscape selection described below.
@@ -167,6 +167,11 @@ Each caption has a text embedding: `caption_embeddings_gemma-4-E4B-it` for the G
 the LFM captions. The model is [microsoft/harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)
 (1,024 numbers, last-token pooling, L2-normalised, stored as float16), computed on the caption behind the GeoReSeT
 corpus instruction `Instruct: Identify the land use or land cover described`, on Grid'5000 GPUs.
+
+`flags` gives each photo `caption_similarity`, the cosine of its two caption embeddings: how alike its Gemma
+and LFM captions are. It is a number, not a flag. The captions of two random photos of one platform score about
+0.73 on average; a low score often means one captioner saw a photograph where the other saw a map, a chart or a
+text graphic.
 
 The captions are written by machines and nobody checked them: they can be wrong.
 
@@ -362,6 +367,7 @@ phrases: expect some misses and some false hits. A photo without a caption has t
 | `width`, `height`, `edge_score`, `is_360` | `flags`: the stored image's size, how well its edges join (2:1 photos only), and whether it is a 360° panorama |
 | `bad_location`, `coarse_location`, `stacked_location`, `at_sea`, `aircraft_view`, `not_photo`, `bad_timestamp` | `flags`: location artifacts (see above); null where the check has not run |
 | `sea_km`, `pile` | `flags`: distance to the coast in km (0 on land), and the photos of the platform on the same point |
+| `caption_similarity` | `flags`: cosine of the photo's Gemma and LFM caption embeddings (see Caption embeddings); null without both |
 
 ## Licenses and limits
 

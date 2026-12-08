@@ -181,7 +181,7 @@ def test_location_flags_follow_the_columns_of_the_flags_table():
     assert set(location.COLUMNS) <= set(shape.FLAGS_SCHEMA)
 
 
-def test_with_location_replaces_the_location_columns_and_leaves_null_for_photos_not_found():
+def test_with_found_replaces_the_location_columns_and_leaves_null_for_photos_not_found():
     measured = pl.DataFrame(
         [
             ("flickr", "a", "data/flickr/shard-00000.parquet", 10, 5, None),
@@ -196,8 +196,8 @@ def test_with_location_replaces_the_location_columns_and_leaves_null_for_photos_
         ISLAND,
         NOW,
     )
-    once = shape.with_location(shape.unset(measured), found)
-    twice = shape.with_location(once, found)
+    once = shape.with_found(shape.unset(measured), found)
+    twice = shape.with_found(once, found)
     assert twice.equals(once)
     assert once.schema == shape.FLAGS_SCHEMA
     assert once.filter(pl.col("photo_id") == "a")["bad_location"].to_list() == [True]

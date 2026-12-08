@@ -11,7 +11,8 @@ the WRAP_QUANTILE quantile of the edge scores of the Mapillary 2:1 photos (REFER
 
 The table is laid out like scores/: `flags/<source>/shards-AAAAA-BBBBB.parquet`, one row per stored photo
 with a readable image (FLAGS_SCHEMA), each row with its photo shard in `shard`.
-The location columns (see `location`) join the same rows: `locate` computes them and writes the table.
+The location columns (see `location`) and `caption_similarity` (see `caption_similarity`) join the same rows:
+`locate` and `compare_captions` compute them and write the table.
 
 The sweep reads every stored shard that the table does not cover yet, so new fetches are included and a
 rerun resumes where it stopped. It drops the rows of shards no longer on the Hub (resharded or removed), so
@@ -33,7 +34,7 @@ import numpy as np
 import polars as pl
 from PIL import Image
 
-from georeset_photos import hub, location
+from georeset_photos import caption_similarity, hub, location
 from georeset_photos.config import work_root
 from georeset_photos.log import say
 from georeset_photos.schema import FLAGS_DIR
@@ -64,6 +65,7 @@ FLAGS_SCHEMA = pl.Schema(
         "edge_score": pl.Float64,
         "is_360": pl.Boolean,
         **location.COLUMNS,
+        **caption_similarity.COLUMNS,
     }
 )
 _MEASURED = pl.Schema(list(FLAGS_SCHEMA.items())[: FLAGS_SCHEMA.names().index("is_360")])
@@ -261,9 +263,9 @@ def sweep(api: HubApi, fs: HubFs, work: Path) -> pl.DataFrame:
     return decide(flags)
 
 
-def with_location(flags: pl.DataFrame, found: pl.DataFrame) -> pl.DataFrame:
-    """`flags` with its location columns replaced by those of `found` (null for a photo `found` lacks)."""
-    kept = flags.drop(location.COLUMNS.names())
+def with_found(flags: pl.DataFrame, found: pl.DataFrame) -> pl.DataFrame:
+    """`flags` with the checks of `found` (KEYS, then checks) taken from it: null for a photo it lacks."""
+    kept = flags.drop([name for name in found.columns if name not in location.KEYS])
     return unset(kept.join(found, on=location.KEYS, how="left"))
 
 
@@ -272,9 +274,18 @@ def locate() -> None:  # pragma: no cover
     api, fs = hub.connect()
     work = work_root()
     found = location.compute(work, datetime.now(UTC))
-    flags = write(api, with_location(read_flags(api, fs), found), work)
+    flags = write(api, with_found(read_flags(api, fs), found), work)
     counts = flags.select(pl.col(name).sum() for name, kind in location.COLUMNS.items() if kind == pl.Boolean)
     say(f"location: {counts.row(0, named=True)}")
+
+
+def compare_captions() -> None:  # pragma: no cover
+    """Compute `caption_similarity` of every stored photo and write it into the table, with `is_360`."""
+    api, fs = hub.connect()
+    work = work_root()
+    flags = write(api, with_found(read_flags(api, fs), caption_similarity.compute(work)), work)
+    scored = flags["caption_similarity"]
+    say(f"caption similarity: {scored.count():,} photos, mean {scored.mean()}")
 
 
 def main() -> None:  # pragma: no cover

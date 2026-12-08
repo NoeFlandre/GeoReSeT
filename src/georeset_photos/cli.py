@@ -340,6 +340,14 @@ def caption_embed_queue(
     )
 
 
+@app.command("caption-similarity")
+def caption_similarity() -> None:
+    """Cosine of each photo's Gemma and LFM caption embeddings: writes it to the flags table."""
+    from georeset_photos import shape as step
+
+    step.compare_captions()
+
+
 @app.command("caption-pca")
 def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA) -> None:
     """PCA maps of the caption embeddings, per platform."""
