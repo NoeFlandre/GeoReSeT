@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
-from georeset_photos import hub, layout, packs
+from georeset_photos import attribution, hub, layout, packs
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
 from georeset_photos.schema import LANDSCAPE, SHAPE_FLAGS_DIR
@@ -104,6 +104,23 @@ def license_table(index: pl.DataFrame) -> str:
     counts = stored.group_by("license").len().sort("len", descending=True).head(TOP_LICENSES)
     rows = [[r["license"] or "n/a", f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
     return _markdown(["license", "stored photos"], rows)
+
+
+def _kinds(raw: str | None) -> set[str]:
+    """What a license asks of its reuse: "private" when it may not be shared, else the parts of its code."""
+    found = attribution.license_of(raw)
+    return set(found.code.split("-")) if found else {"private"}
+
+
+def license_kinds(index: pl.DataFrame) -> dict[str, str]:
+    """Stored photos with a private image, and those under a NonCommercial or NoDerivatives license."""
+    stored = index.filter(pl.col("status") == "ok")
+    kinds = {raw: _kinds(raw) for raw in stored["license"].unique().to_list()}
+    names = {"private_images": "private", "nc_photos": "nc", "nd_photos": "nd"}
+    return {
+        name: f"{stored.filter(pl.col('license').is_in([r for r, k in kinds.items() if kind in k])).height:,}"
+        for name, kind in names.items()
+    }
 
 
 def landscape_stats(index: pl.DataFrame) -> dict[str, str]:
@@ -295,6 +312,7 @@ def render(
         platform_table=platform_table(index),
         status_table=status_table(index),
         license_table=license_table(index),
+        **license_kinds(index),
         **landscape_stats(index),
         **shape_totals(shape),
         shape_table=shape_table(shape),

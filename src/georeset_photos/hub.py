@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
 
 REPO = "NoeFlandre/GeoReSeT-geotagged-photos"
+PRIVATE_REPO = "NoeFlandre/GeoReSeT-geotagged-photos-private"  # the images that may not be shared
 # A commit or a tag of the dataset repo: a step that reads a pinned revision says so in its types.
 Revision = NewType("Revision", str)
 MAIN = Revision("main")
@@ -215,9 +216,10 @@ def send(
     operations: list[Any],
     message: str,
     *,
+    repo: str = REPO,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
-    """Send the operations (adds, copies, deletes) as one atomic commit. Nothing is sent when there are none.
+    """Send the operations (adds, copies, deletes) to `repo` as one atomic commit; none are sent when empty.
 
     A rate-limited commit (429) is retried every COMMIT_RETRY_S seconds, so a run waits for the
     hourly limit to reset instead of failing. Any other error is raised at once.
@@ -226,7 +228,7 @@ def send(
         return
 
     def attempt() -> None:
-        api.create_commit(REPO, operations, commit_message=message, repo_type="dataset")
+        api.create_commit(repo, operations, commit_message=message, repo_type="dataset")
 
     _retried(attempt, COMMIT_ATTEMPTS, COMMIT_RETRY_S, sleep)
 
@@ -237,14 +239,16 @@ def commit(
     deletes: list[str],
     message: str,
     *,
+    repo: str = REPO,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
-    """Add local files and delete repo files in one atomic commit. Nothing is sent if both lists are empty.
+    """Add local files and delete files of `repo` in one atomic commit; nothing is sent when both are empty.
 
-    Every Parquet file added must keep its data contract (``contracts.enforce``), or nothing is sent.
+    Every Parquet file added must keep its data contract (``contracts.enforce``), or nothing is sent. Only the
+    private repo may hold the images of photos whose license does not allow sharing them.
     """
-    contracts.enforce(local for local, _ in adds)
-    send(api, _operations(adds, deletes), message, sleep=sleep)
+    contracts.enforce((local for local, _ in adds), shared=repo != PRIVATE_REPO)
+    send(api, _operations(adds, deletes), message, repo=repo, sleep=sleep)
 
 
 class CommitBuffer:
@@ -254,9 +258,16 @@ class CommitBuffer:
     """
 
     def __init__(
-        self, api: HubApi, message: str, *, limit: int = COMMIT_BYTES, keep_local: bool = False
+        self,
+        api: HubApi,
+        message: str,
+        *,
+        limit: int = COMMIT_BYTES,
+        keep_local: bool = False,
+        repo: str = REPO,
     ) -> None:
         self._api = api
+        self._repo = repo
         self._message = message
         self._limit = limit
         self._keep_local = keep_local
@@ -274,14 +285,14 @@ class CommitBuffer:
         """Commit the staged files, if any."""
         if not self._staged:
             return
-        commit(self._api, self._staged, [], self._message)
+        commit(self._api, self._staged, [], self._message, repo=self._repo)
         if not self._keep_local:
             for local, _ in self._staged:
                 local.unlink()
         self._staged, self._size = [], 0
 
 
-def _entries(api: HubApi, prefix: str) -> list[Any]:
+def _entries(api: HubApi, prefix: str, repo: str = REPO) -> list[Any]:
     """The entries under the folder of `prefix` whose path starts with it (none if the folder is missing).
 
     Only that folder is listed: a listing of the whole repo costs one Hub API request per page of entries,
@@ -289,15 +300,15 @@ def _entries(api: HubApi, prefix: str) -> list[Any]:
     """
     folder = prefix.rsplit("/", 1)[0] if "/" in prefix else None
     try:
-        entries = api.list_repo_tree(REPO, path_in_repo=folder, recursive=True, repo_type="dataset")
+        entries = api.list_repo_tree(repo, path_in_repo=folder, recursive=True, repo_type="dataset")
         return [e for e in entries if e.path.startswith(prefix)]
     except EntryNotFoundError:
         return []
 
 
-def list_files(api: HubApi, prefix: str) -> list[str]:
-    """Parquet files of the dataset repo whose path starts with `prefix`."""
-    return sorted(e.path for e in _entries(api, prefix) if e.path.endswith(".parquet"))
+def list_files(api: HubApi, prefix: str, repo: str = REPO) -> list[str]:
+    """Parquet files of the dataset repo (or of `repo`) whose path starts with `prefix`."""
+    return sorted(e.path for e in _entries(api, prefix, repo) if e.path.endswith(".parquet"))
 
 
 def list_shards(api: HubApi, source: str | None = None) -> list[str]:
@@ -357,10 +368,12 @@ def _paced_open(fs: HubFs, path: str) -> BinaryIO:
     return fs.open(path, "rb")
 
 
-def read_columns(fs: HubFs, path: str, columns: list[str], revision: Revision | None = None) -> pa.Table:
-    """Read some columns of one Parquet file on the Hub, at `revision` (a commit, a tag) or on main."""
-    repo = f"{REPO}@{revision}" if revision else REPO
-    with _paced_open(fs, f"datasets/{repo}/{path}") as handle:
+def read_columns(
+    fs: HubFs, path: str, columns: list[str], revision: Revision | None = None, repo: str = REPO
+) -> pa.Table:
+    """Read some columns of one Parquet file of `repo`, at `revision` (a commit, a tag) or on main."""
+    at = f"{repo}@{revision}" if revision else repo
+    with _paced_open(fs, f"datasets/{at}/{path}") as handle:
         return pq.read_table(handle, columns=columns)
 
 
@@ -397,9 +410,9 @@ def each[T](paths: list[str], one: Callable[[str], T], workers: int = READ_WORKE
         return list(pool.map(read, paths))
 
 
-def read_table(fs: HubFs, path: str) -> pa.Table:
-    """Read a whole Parquet file on the Hub, metadata included."""
-    with _paced_open(fs, f"datasets/{REPO}/{path}") as handle:
+def read_table(fs: HubFs, path: str, repo: str = REPO) -> pa.Table:
+    """Read a whole Parquet file of the dataset repo (or of `repo`), metadata included."""
+    with _paced_open(fs, f"datasets/{repo}/{path}") as handle:
         return pq.read_table(handle)
 
 

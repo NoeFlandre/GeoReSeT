@@ -52,10 +52,41 @@ def test_open_licenses_are_named_and_linked(raw, code, name, url):
 
 
 @pytest.mark.parametrize(
-    "raw", ["All Rights Reserved", "", None, "unknown", "GFDL", "GPL", "FAL", "Attribution", "CC", "CC SA"]
+    ("raw", "code", "name"),
+    [
+        ("CC BY SA 3.0de", "by-sa", "CC BY-SA 3.0 DE"),
+        ("CC BY SA 3.0nl", "by-sa", "CC BY-SA 3.0 NL"),
+        ("CC BY SA 3.0 igo", "by-sa", "CC BY-SA 3.0 IGO"),
+        ("CC SA 1.0", "sa", "CC SA 1.0"),
+        ("GFDL", "gfdl", "GNU FDL"),
+        ("GFDL 1.2", "gfdl", "GNU FDL"),
+        ("GFDL 1.3", "gfdl", "GNU FDL"),
+        ("GPL", "gpl", "GNU GPL"),
+        ("FAL", "fal", "Free Art License"),
+        ("CeCILL", "cecill", "CeCILL"),
+        ("OGL", "ogl", "Open Government Licence"),
+        ("BSD", "bsd", "BSD"),
+        ("ODbL", "odbl", "ODbL"),
+        ("GODL India", "godl-india", "GODL India"),
+        ("Attribution", "attribution", "Attribution"),
+        ("United States Government Work", "usgov", "US Government Work"),
+    ],
 )
+def test_free_licenses_of_wikimedia_commons_and_flickr_are_open(raw, code, name):
+    found = attribution.license_of(raw)
+    assert found is not None
+    assert (found.code, found.name) == (code, name)
+    assert found.url.startswith("https://")
+
+
+@pytest.mark.parametrize("raw", ["All Rights Reserved", "Do not reuse", "", " ", None, "unknown", "CC"])
 def test_other_licenses_are_not_open(raw):
     assert attribution.license_of(raw) is None
+    assert not attribution.is_open(raw)
+
+
+def test_an_open_license_may_be_shared():
+    assert attribution.is_open("CC BY-NC-ND 2.0")
 
 
 @pytest.mark.parametrize(

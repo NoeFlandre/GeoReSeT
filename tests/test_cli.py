@@ -139,6 +139,8 @@ WITH_OPTIONS = [
     (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
+    (["private", "--part", "1/4"], "private", "main", {"part": Part(1, 4), "check_only": False}),
+    (["private", "--check"], "private", "main", {"part": Part(0, 1), "check_only": True}),
     (
         ["platform-density", "--figures-only"],
         "platform_density",

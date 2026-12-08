@@ -330,3 +330,20 @@ def test_code_names_the_image_a_job_ran_from(monkeypatch):
     monkeypatch.setenv("GEORESET_IMAGE", image)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
     assert text.endswith(f", run from the container image `{image}`")
+
+
+def test_license_kinds_count_the_private_images_and_the_nc_and_nd_photos():
+    index = pl.DataFrame(
+        {
+            "status": ["ok", "ok", "ok", "ok", "ok", "http_404"],
+            "license": [
+                "All Rights Reserved",
+                " ",
+                "CC BY-NC-ND 2.0",
+                "CC-BY-NC",
+                "CC BY-ND 4.0",
+                "CC-BY-NC",
+            ],
+        }
+    )
+    assert card.license_kinds(index) == {"private_images": "2", "nc_photos": "2", "nd_photos": "2"}

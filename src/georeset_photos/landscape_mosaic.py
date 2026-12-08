@@ -3,8 +3,8 @@
 The bands of a source are cut by its six thresholds (dataset/landscape_thresholds.json). They follow
 NoeFlandre/inat-landscape-filtering: two bands below the lowest threshold show the photos the thresholds
 remove, then one band between each pair of thresholds, and one band above the highest. Each row of a mosaic is
-one band, the highest on top, with SAMPLE random photos of any licence (fixed seed). Only photos with an image
-in the dataset are drawn: for inaturalist, the stored photos of the landscape subset.
+one band, the highest on top, with SAMPLE random openly licensed photos (fixed seed). Only photos with an
+image in the dataset are drawn: for inaturalist, the stored photos of the landscape subset.
 
   preview  rows at fixed quantiles of each source's scores, to choose the thresholds by eye (not published)
   publish  one mosaic per source at its thresholds, uploaded to assets/ of the dataset
@@ -24,7 +24,7 @@ import numpy as np
 import polars as pl
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from georeset_photos import embed, hub
+from georeset_photos import attribution, embed, hub
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, SCORES_DIR, VERSION, load_thresholds
 from georeset_photos.log import say
@@ -130,22 +130,26 @@ _SCORE_SCHEMA = {"platform": pl.String, "photo_id": pl.String, SCORE: pl.Float64
 def read_scores(api: HubApi, fs: HubFs, source: str) -> pl.DataFrame:
     """Every score of a source on the Hub: platform, photo_id and the landscape score."""
     tables = hub.read_each(fs, hub.list_files(api, f"{SCORES_DIR}/{source}/"))
-    return pl.concat([pl.DataFrame(t) for t in tables]) if tables else pl.DataFrame(schema=_SCORE_SCHEMA)
+    frames = [pl.DataFrame(t).select(list(_SCORE_SCHEMA)) for t in tables]
+    return pl.concat(frames) if frames else pl.DataFrame(schema=_SCORE_SCHEMA)
 
 
 def shown_photos(api: HubApi, fs: HubFs, source: str) -> pl.DataFrame:
-    """(platform, photo_id) of the photos of `source` that have an image: their index rows with status ok."""
+    """(platform, photo_id) of the photos of `source` that may be shown: stored, and openly licensed."""
     kept: list[pl.DataFrame] = []
     paths = hub.list_files(api, "index/")
+    columns = ["platform", "photo_id", "status", "license"]
     for start in range(0, len(paths), INDEX_BATCH):
-        tables = hub.read_each(fs, paths[start : start + INDEX_BATCH], ["platform", "photo_id", "status"])
-        kept.extend(
-            pl.DataFrame(table)
-            .filter((pl.col("platform") == source) & (pl.col("status") == "ok"))
-            .select(["platform", "photo_id"])
-            for table in tables
-        )
+        tables = hub.read_each(fs, paths[start : start + INDEX_BATCH], columns)
+        kept.extend(_open_stored(pl.DataFrame(table), source) for table in tables)
     return pl.concat(kept) if kept else pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String})
+
+
+def _open_stored(index: pl.DataFrame, source: str) -> pl.DataFrame:
+    """(platform, photo_id) of the stored, openly licensed photos of `source` in an index part."""
+    stored = index.filter((pl.col("platform") == source) & (pl.col("status") == "ok"))
+    shared = [raw for raw in stored["license"].unique().to_list() if attribution.is_open(raw)]
+    return stored.filter(pl.col("license").is_in(shared)).select(["platform", "photo_id"])
 
 
 def with_images(scored: pl.DataFrame, shown: pl.DataFrame) -> pl.DataFrame:
@@ -312,7 +316,7 @@ def _mosaic(api: HubApi, fs: HubFs, work: Path, source: str, thresholds: Sequenc
     bands = score_bands(thresholds)
     members = band_members(scored[SCORE].to_numpy(), bands)
     rows = [(band_label(b), m) for b, m in zip(bands, members, strict=True)]
-    image = draw(_title(source, "any licence"), sampled_rows(api, fs, scored, rows[::-1]))
+    image = draw(_title(source, "open licences"), sampled_rows(api, fs, scored, rows[::-1]))
     repo_path = ASSET.format(source=source)
     local = work / Path(repo_path).name
     local.parent.mkdir(parents=True, exist_ok=True)

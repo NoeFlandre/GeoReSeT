@@ -1,9 +1,11 @@
 """Licenses and credits of the photos, for showing them in public.
 
-Only openly licensed photos are shown: Creative Commons licenses, CC0, the Public Domain Mark and CDLA
-Permissive. `license_of` names and links the license of a row, or returns None for "All Rights Reserved" and
-anything it does not know. Each platform has a public home and, when its photos have pages of their own, a
-link to each photo's page, which names the author.
+Only openly licensed photos are shown or shared: Creative Commons licenses, CC0, the Public Domain Mark, CDLA
+Permissive and the other free licenses of Wikimedia Commons and Flickr (GNU FDL, Free Art License, ...).
+`license_of` names and links the license of a row, or returns None for "All Rights Reserved", "Do not reuse",
+an empty license and anything it does not know; `is_open` says whether a photo may be shared. Each platform
+has a public home and, when its photos have pages of their own, a link to each photo's page, which names the
+author.
 """
 
 from __future__ import annotations
@@ -74,11 +76,30 @@ _FIXED: dict[str, License] = {
     "no known copyright restrictions": License(
         "nkcr", "No known copyright restrictions", "https://www.flickr.com/commons/usage/"
     ),
+    "united states government work": License(
+        "usgov", "US Government Work", "https://www.usa.gov/government-copyright"
+    ),
+    # The free licenses of Wikimedia Commons, as its license templates name them
+    "gfdl": License("gfdl", "GNU FDL", "https://www.gnu.org/licenses/fdl-1.3.html"),
+    "gpl": License("gpl", "GNU GPL", "https://www.gnu.org/licenses/gpl-3.0.html"),
+    "fal": License("fal", "Free Art License", "https://artlibre.org/licence/lal/en/"),
+    "cecill": License("cecill", "CeCILL", "https://cecill.info/licences.en.html"),
+    "ogl": License(
+        "ogl",
+        "Open Government Licence",
+        "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    ),
+    "bsd": License("bsd", "BSD", "https://commons.wikimedia.org/wiki/Template:BSD"),
+    "odbl": License("odbl", "ODbL", "https://opendatacommons.org/licenses/odbl/1-0/"),
+    "godl india": License("godl-india", "GODL India", "https://data.gov.in/Godl"),
+    "attribution": License(
+        "attribution", "Attribution", "https://commons.wikimedia.org/wiki/Template:Attribution"
+    ),
 }
 _CURRENT_CC = "4.0"  # the deed a Creative Commons license without a version links to
-# "cc by nc sa", then versions (the first one counts), then a national port: "cc by sa 3.0 2.5 nl"
+# "cc by nc sa" (or the retired "cc sa"), then versions (the first counts), then a port: "cc by sa 3.0 2.5 nl"
 _CC = re.compile(
-    r"cc (?P<parts>by(?: (?:nc|sa|nd))*)(?: (?P<version>\d\.\d))?(?: \d\.\d)*(?: (?P<port>[a-z]{2}))?"
+    r"cc (?P<parts>by(?: (?:nc|sa|nd))*|sa)(?: (?P<version>\d\.\d))?(?: \d\.\d)*(?: (?P<port>[a-z]{2,3}))?"
 )
 
 
@@ -88,9 +109,14 @@ def license_of(raw: str | None) -> License | None:
     Creative Commons names come in many spellings: "CC-BY-NC", "CC BY SA 3.0 nl" (a national port), "CC BY SA
     4.0 3.0 2.5 2.0 1.0" (any of these versions, so the first one).
     """
-    words = " ".join(re.split(r"[\s_-]+", (raw or "").strip().lower()))
+    words = " ".join(re.split(r"[\s_-]+|(?<=\d)(?=[a-z])", (raw or "").strip().lower()))
     match = _CC.fullmatch(words)
     return _FIXED.get(re.sub(r" \d\.\d$", "", words)) or (_creative_commons(match) if match else None)
+
+
+def is_open(raw: str | None) -> bool:
+    """Whether a photo of license `raw` may be shared: its license is one `license_of` knows."""
+    return license_of(raw) is not None
 
 
 def _creative_commons(match: re.Match[str]) -> License:

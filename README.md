@@ -54,6 +54,7 @@ maps                  two maps (counts, PCA) of each subset, landscape and platf
 card                  dataset card, statistics computed from the index            -> README.md of the dataset
 explorer              the sample of the explorer Space (plan, thumbs, assemble, publish) -> the Space and its data repository
 verify                every file under 50 MB, one file per shard number, each photo once -> report, exit status 1 on failure
+private               the images whose license does not allow sharing them, to the private repo -> the private dataset
 
 # Audits and repairs
 gaps                  stored photos with no caption, per platform and shard

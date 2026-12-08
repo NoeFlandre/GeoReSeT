@@ -341,6 +341,13 @@ eye, so treat it as a first pass.
 
 Every photo keeps its own license, in `license`. Reuse a photo under its license and credit its author.
 
+- **Images kept private.** The {private_images} stored photos whose license does not allow sharing them ("All Rights
+  Reserved", "Do not reuse" or none, nearly all from Flickr) keep their row, embedding, captions and scores here, but
+  their `image` is empty: the images stay in a private dataset, for research only. Their `url` links to the source.
+- **NonCommercial and NoDerivatives.** {nc_photos} photos are under a NonCommercial (NC) Creative Commons license and
+  {nd_photos} under a NoDerivatives (ND) one. They may not be used for commercial purposes (NC), or shared once
+  changed (ND). Check that your use, model training included, fits these terms.
+
 <details>
 <summary>Most common licenses</summary>
 

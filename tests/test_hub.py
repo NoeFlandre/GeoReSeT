@@ -479,3 +479,44 @@ def test_commit_refuses_a_table_that_breaks_its_contract(tmp_path, hub_root):
     with pytest.raises(ContractError, match="photo_id: 1 repeated"):
         hub.commit(fake, [(broken, "data/a/shard-00000.parquet")], ["data/a/old.parquet"], "broken")
     assert fake.uploads == fake.deletes == []
+
+
+def test_commit_and_list_reach_the_private_repo_when_asked(tmp_path, hub_root):
+    private = FakeHub(hub_root, repo=hub.PRIVATE_REPO)
+    local = tmp_path / "a.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "platform": ["flickr"],
+                "photo_id": ["1"],
+                "license": ["All Rights Reserved"],
+                "image": [{"bytes": b"x", "path": None}],
+            }
+        ),
+        local,
+    )
+    buffer = hub.CommitBuffer(private, "closed", repo=hub.PRIVATE_REPO)
+    buffer.add(local, "data/flickr/shard-00000.parquet")
+    buffer.flush()
+    assert hub.list_files(private, "data/flickr/", hub.PRIVATE_REPO) == ["data/flickr/shard-00000.parquet"]
+    table = hub.read_table(private, "data/flickr/shard-00000.parquet", hub.PRIVATE_REPO)
+    assert table["photo_id"].to_pylist() == ["1"]
+
+
+def test_a_public_commit_refuses_an_image_that_may_not_be_shared(tmp_path, hub_root):
+    public = FakeHub(hub_root)
+    local = tmp_path / "a.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "platform": ["flickr"],
+                "photo_id": ["1"],
+                "license": ["All Rights Reserved"],
+                "image": [{"bytes": b"x", "path": None}],
+            }
+        ),
+        local,
+    )
+    with pytest.raises(ContractError):
+        hub.commit(public, [(local, "data/flickr/shard-00000.parquet")], [], "leak")
+    assert public.uploads == []

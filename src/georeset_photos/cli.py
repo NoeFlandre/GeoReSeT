@@ -157,6 +157,19 @@ def rewrite_cap(
 
 
 @app.command()
+def private(
+    part: PartOption = NO_PART,
+    check: Annotated[
+        bool, typer.Option(help="compare the public files with the private repo (no change)")
+    ] = False,
+) -> None:
+    """Move the images whose license does not allow sharing them to the private repo."""
+    from georeset_photos import private as step
+
+    step.main(part=part, check_only=check)
+
+
+@app.command()
 def reshard(source: SourceOption) -> None:
     """Split the Parquet files above the size limit."""
     from georeset_photos import reshard as step

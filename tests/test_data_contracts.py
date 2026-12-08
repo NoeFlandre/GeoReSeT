@@ -84,3 +84,29 @@ def test_enforce_raises_every_problem_of_every_table(tmp_path):
         "tables break their data contract, nothing was sent:\n"
         f"{first}: license: 2 null\n{second}: photo_id: 1 repeated"
     )
+
+
+IMAGE = {"bytes": b"\xff\xd8", "path": None}
+CLOSED = {
+    "platform": ["flickr", "flickr", "flickr"],
+    "photo_id": ["1", "2", "3"],
+    "license": ["All Rights Reserved", "All Rights Reserved", "CC BY 2.0"],
+}
+
+
+def test_a_shared_table_holds_no_image_whose_license_forbids_sharing_it(tmp_path):
+    table = _table(tmp_path / "t.parquet", CLOSED | {"image": [IMAGE, None, IMAGE]})
+    assert contracts.problems(table) == ["image: 1 of a license that does not allow sharing"]
+    assert contracts.problems(table, shared=False) == []
+
+
+def test_a_closed_photo_without_its_image_may_be_shared(tmp_path):
+    table = _table(tmp_path / "t.parquet", CLOSED | {"image": [None, None, IMAGE]})
+    assert contracts.problems(table) == []
+
+
+def test_enforce_lets_the_private_repo_hold_closed_images(tmp_path):
+    table = _table(tmp_path / "t.parquet", CLOSED | {"image": [IMAGE, IMAGE, IMAGE]})
+    contracts.enforce([table], shared=False)
+    with pytest.raises(contracts.ContractError, match="does not allow sharing"):
+        contracts.enforce([table])

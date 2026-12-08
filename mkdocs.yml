@@ -15,6 +15,7 @@ nav:
       - adr/0002-jobs-run-from-container-images.md
       - adr/0003-density-cap.md
       - adr/0004-frontend-tools-are-standard-library.md
+      - adr/0005-closed-licence-images-are-private.md
   - Tech debt: tech-debt.md
   - Reference: reference.md
 plugins:

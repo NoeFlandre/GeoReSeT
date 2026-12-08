@@ -30,6 +30,7 @@ def _index_part(rows):
             "photo_id": [i for _, i, _ in rows],
             "shard": [s for _, _, s in rows],
             "status": ["ok" for _ in rows],
+            "license": ["CC0" for _ in rows],
         }
     )
 
@@ -156,7 +157,15 @@ def test_tiles_of_skips_photos_whose_bytes_are_no_image(hub_root, write_table, t
 
 def test_read_scores_concatenates_the_score_shards_of_a_source(hub_root, write_table, tmp_path):
     first = pl.DataFrame({"platform": ["flickr"], "photo_id": ["1"], "score_landscape": [0.5]})
-    second = pl.DataFrame({"platform": ["flickr"], "photo_id": ["2"], "score_landscape": [0.25]})
+    # a packed file carries the shard of each row too
+    second = pl.DataFrame(
+        {
+            "platform": ["flickr"],
+            "photo_id": ["2"],
+            "score_landscape": [0.25],
+            "shard": ["flickr/shard-00001"],
+        }
+    )
     files = {
         "scores/flickr/shard-00000.parquet": write_table(tmp_path / "a.parquet", first.to_arrow()),
         "scores/flickr/shard-00001.parquet": write_table(tmp_path / "b.parquet", second.to_arrow()),
@@ -254,12 +263,14 @@ def test_shown_photos_are_the_index_rows_of_the_source_with_an_image(hub_root, w
     part = write_table(
         tmp_path / "p.parquet",
         {
-            "platform": ["inaturalist", "inaturalist", "flickr"],
-            "photo_id": ["1", "2", "3"],
-            "status": ["ok", "not stored", "ok"],
+            "platform": ["inaturalist", "inaturalist", "flickr", "inaturalist"],
+            "photo_id": ["1", "2", "3", "4"],
+            "status": ["ok", "not stored", "ok", "ok"],
+            "license": ["CC-BY-NC", "CC-BY-NC", "CC0", "All Rights Reserved"],
         },
     )
     hub = FakeHub(hub_root, {"index/part-00000.parquet": part})
+    # a photo whose license does not allow sharing it is never drawn on the card
     assert mosaic.shown_photos(hub, hub, "inaturalist")["photo_id"].to_list() == ["1"]
 
 

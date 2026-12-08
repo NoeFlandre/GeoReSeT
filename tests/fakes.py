@@ -14,13 +14,14 @@ from georeset_photos.hub import REPO
 
 
 class FakeHub:
-    """Files live under `root`, so reads, writes, deletes and listings behave like the real repo.
+    """Files of `repo` live under `root`, so reads, writes, deletes and listings behave like the real repo.
 
     The same object stands in for HfApi (uploads, listings, deletes) and HfFileSystem (open, info).
     """
 
-    def __init__(self, root: Path, files: dict[str, Path] | None = None) -> None:
+    def __init__(self, root: Path, files: dict[str, Path] | None = None, repo: str = REPO) -> None:
         self.root = root
+        self.repo = repo
         self.uploads: list[tuple[str, str | None]] = []
         self.deletes: list[str] = []
         self.revisions: list[str | None] = []
@@ -35,11 +36,11 @@ class FakeHub:
     def _local(self, path: str) -> Path:
         """The local file of a repo path. The fake keeps one revision: a path at another (repo@rev) reads
         the same file, and the revision is recorded."""
-        revision = re.match(rf"datasets/{re.escape(REPO)}@([^/]+)/", path)
+        revision = re.match(rf"datasets/{re.escape(self.repo)}@([^/]+)/", path)
         if revision:
             self.revisions.append(revision.group(1))
             path = path.replace(f"@{revision.group(1)}/", "/", 1)
-        prefix = f"datasets/{REPO}/"
+        prefix = f"datasets/{self.repo}/"
         assert path.startswith(prefix), path
         return self.root / path.removeprefix(prefix)
 
@@ -67,7 +68,7 @@ class FakeHub:
         ]
 
     def list_repo_files(self, repo_id: str, *, repo_type: str | None = None) -> list[str]:
-        assert (repo_id, repo_type) == (REPO, "dataset")
+        assert (repo_id, repo_type) == (self.repo, "dataset")
         return sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file())
 
     def create_commit(
@@ -80,7 +81,7 @@ class FakeHub:
         revision: str | None = None,
     ) -> None:
         """Apply the operations as one commit: every add and delete, or none if one fails."""
-        assert (repo_id, repo_type) == (REPO, "dataset")
+        assert (repo_id, repo_type) == (self.repo, "dataset")
         self.revisions.append(revision)
         for op in operations:
             if isinstance(op, CommitOperationDelete) and not (self.root / op.path_in_repo).is_file():

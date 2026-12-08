@@ -40,7 +40,7 @@ def _row(platform: str, photo_id: str) -> dict:
         "lat": 0.0,
         "lon": 0.0,
         "captured_at": "",
-        "license": "",
+        "license": "CC BY 2.0",
         "country": "",
         "continent": "",
         "cluster_id": None,
