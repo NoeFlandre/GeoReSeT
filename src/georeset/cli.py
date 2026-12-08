@@ -5,12 +5,10 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from huggingface_hub import HfApi
 
-from georeset import embed_missing, embedding, explorer, hub, pca, reshard, translation_drop
+from georeset import embedding, explorer, hub, pca, reshard, translation_drop
 from georeset.build import pipeline, release, stage
 from georeset.build.release import REPO
-from georeset.embed_queue import Queue
 from georeset.label import attach
 from georeset.label import jobs as labelling
 from georeset.publish import report
@@ -198,106 +196,28 @@ def embed_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed 
     release.finalize(pr, embedding.NEXT_RELEASE, Bucket(embedding.BUCKET))
 
 
-QueueDir = Annotated[Path, typer.Option(help="The site's queue of the embedding jobs, on NFS.")]
-Queued = Path("~/georeset-embed/queue").expanduser()
-ModelDest = Path("~/georeset-embed/model").expanduser()
-ModelCopy = Path("/dev/shm/georeset-model")
-ModelDir = Annotated[Path, typer.Option(help="The embedding model's local files.")]
-
-
-@app.command("embed-missing-model")
-def embed_missing_model(dest: Path = ModelDest) -> None:
-    """Download the embedding model, once per site (CPU job)."""
-    typer.echo(embed_missing.model(dest))
-
-
-@app.command("embed-missing-plan")
-def embed_missing_plan(queue: QueueDir = Queued) -> None:
-    """Plan the vectors still missing: work items, targets, a canary, and a pull request (CPU job)."""
-    typer.echo(f"{embed_missing.plan(Queue(queue), embed_missing.HubRemote(embed_missing.BASE))}")
-
-
-@app.command("embed-missing-canary")
-def embed_missing_canary(queue: QueueDir = Queued, model: ModelDir = ModelCopy) -> None:
-    """Re-embed the canary texts and compare with their stored vectors (GPU job, once)."""
-    typer.echo(embed_missing.canary(Queue(queue), str(model)))
-
-
-@app.command("embed-missing-work")
-def embed_missing_work(
-    queue: QueueDir = Queued,
-    model: ModelDir = ModelCopy,
-    job: Annotated[str, typer.Option(help="The OAR job id: names this job's claims.")] = "local",
-    minutes: Annotated[float, typer.Option(help="Time budget: no item starts that may not end in it.")] = 40,
-) -> None:
-    """Embed queued items on this node's GPU until the time budget runs out (GPU job)."""
-    typer.echo(f"{embed_missing.work(Queue(queue), job, str(model), minutes)} items embedded")
-
-
-@app.command("embed-missing-commit")
-def embed_missing_commit(
-    queue: QueueDir = Queued,
-    limit: Annotated[int, typer.Option(help="Files in the commit.")] = embed_missing.COMMIT_FILES,
-) -> None:
-    """Commit the finished vectors to the pull request, one batch (the controller's only Hub write)."""
-    q = Queue(queue)
-    typer.echo(f"{embed_missing.commit(q, HfApi(), embed_missing.read_plan(q)['pr'], limit)} files committed")
-
-
-@app.command("embed-missing-requeue")
-def embed_missing_requeue(
-    queue: QueueDir = Queued,
-    alive: Annotated[str, typer.Option(help="Comma-separated OAR job ids still alive.")] = "",
-) -> None:
-    """Put back the items claimed by jobs that are no longer alive (controller)."""
-    typer.echo(f"{Queue(queue).requeue(set(filter(None, alive.split(','))))} items requeued")
-
-
-@app.command("embed-missing-check")
-def embed_missing_check(queue: QueueDir = Queued) -> None:
-    """The pull request's new vectors against the targets (CPU job); exits 1 with what is wrong."""
-    q = Queue(queue)
-    problems = embed_missing.check(q, embed_missing.pr_remote(q))
-    typer.echo("\n".join(problems) or "check ok")
-    if problems:
-        raise typer.Exit(code=1)
-
-
 @app.command("translation-drop-keys")
-def translation_drop_keys(queue: QueueDir = Queued) -> None:
-    """Drop the English keys whose every translation is flagged (CPU job, before the workers).
-
-    Writes those keys, then the queue's work items and targets without them.
-    """
-    q = Queue(queue)
-    found = translation_drop.keys(q, embed_missing.HubRemote(embed_missing.BASE))
-    pruned = translation_drop.prune(q, translation_drop.read_dropped(q))
-    typer.echo(f"{found} keys to drop; {pruned} texts pruned")
+def translation_drop_keys(
+    revision: Annotated[str, typer.Option(help="The release whose data files are read, e.g. v2.5.")],
+    out: Annotated[Path, typer.Option(help="Where the keys to drop are written.")] = Path("dropped.parquet"),
+) -> None:
+    """Find the English keys whose every translation is flagged (CPU job)."""
+    found = translation_drop.keys(hub.HubRemote(REPO, revision), out)
+    typer.echo(f"{found} keys to drop")
 
 
 @app.command("translation-drop-rewrite")
-def translation_drop_rewrite(queue: QueueDir = Queued, scratch: Scratch = Path("/tmp/georeset-drop")) -> None:
-    """The pull request's embeddings_en files without the dropped keys, re-uploaded (CPU job)."""
-    q = Queue(queue)
-    pr = embed_missing.read_plan(q)["pr"]
-    remote = embed_missing.pr_remote(q)
-    changed = translation_drop.rewrite(HfApi(), pr, remote, translation_drop.read_dropped(q), scratch)
+def translation_drop_rewrite(
+    pr: Annotated[int, typer.Option(help="The dataset pull request the rewritten files go to.")],
+    keys: Annotated[Path, typer.Option(help="The keys to drop, from translation-drop-keys.")] = Path(
+        "dropped.parquet"
+    ),
+    scratch: Scratch = Path("/tmp/georeset-drop"),  # noqa: S108
+) -> None:
+    """Commit the pull request's embeddings_en files without the dropped keys (CPU job)."""
+    remote = hub.HubRemote(REPO, f"refs/pr/{pr}")
+    changed = translation_drop.rewrite(pr, remote, translation_drop.read_dropped(keys), scratch)
     typer.echo(f"{changed} files rewritten")
-
-
-@app.command("embed-missing-tidy")
-def embed_missing_tidy(queue: QueueDir = Queued) -> None:
-    """Number the pull request's vectors files train-NNNNN.parquet per folder, after the check (CPU job)."""
-    q = Queue(queue)
-    remote = embed_missing.pr_remote(q)
-    paths = [path for folder in embed_missing.FOLDERS.values() for path in remote.files(folder)]
-    typer.echo(f"{embed_missing.tidy(HfApi(), embed_missing.read_plan(q)['pr'], paths)} files renamed")
-
-
-@app.command("embed-missing-finalize")
-def embed_missing_finalize(queue: QueueDir = Queued) -> None:
-    """Merge the checked pull request, tag v2.4, remove the queue."""
-    embed_missing.finalize(Queue(queue))
 
 
 @app.command("pca-compute")

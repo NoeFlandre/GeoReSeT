@@ -11,7 +11,7 @@
   keep all theirs;
 * ``index.faiss``: up to two vectors per sampled sentence, its text's (``embeddings``) and its English
   translation's (``embeddings_en``), under ``vector_id(row, kind)``, both found by the SHA-256 of their text
-  (``embed_queue.KEY_COLUMN``). A sentence already in English has one; so a query in any language meets a
+  (``label.text.KEY_COLUMN``). A sentence already in English has one; so a query in any language meets a
   sentence in either;
 * ``places.parquet`` and ``places.npy``: each cell with at least ``PLACE_MIN`` relevant texts with a vector,
   the PCA of their mean text vectors (one per cell, unit length; each text counted once): the first three
@@ -48,9 +48,8 @@ if TYPE_CHECKING:
     import faiss
 
 from georeset.build.release import EXPLORER_SPACE
-from georeset.embed_queue import KEY_COLUMN
 from georeset.label import attach
-from georeset.label.text import sha256_text
+from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import geo, stats, themes
 
 RESOLUTION = geo.CELL_RESOLUTION

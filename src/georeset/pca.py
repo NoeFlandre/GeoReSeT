@@ -16,9 +16,8 @@ from georeset import hub
 from georeset.build import release
 from georeset.build.pipeline import Layout
 from georeset.build.release import REPO
-from georeset.embed_queue import KEY_COLUMN
 from georeset.label import attach
-from georeset.label.text import sha256_text
+from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import report, stats, themes
 from georeset.translate.store import Bucket
 from georeset.translation_drop import flagged

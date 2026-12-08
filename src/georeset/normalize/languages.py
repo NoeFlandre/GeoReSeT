@@ -114,5 +114,5 @@ def normalize(code: str | None, scheme: Scheme) -> str:
 
 def display_name(label: str) -> str:
     """``French · fra_Latn``; the bare label when the language has no known name."""
-    name = langcodes.Language.get(label.split("_")[0]).display_name()
+    name = langcodes.Language.get(label.split("_", maxsplit=1)[0]).display_name()
     return label if name.startswith("Unknown") else f"{name} · {label}"

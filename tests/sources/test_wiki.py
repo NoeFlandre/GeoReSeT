@@ -24,7 +24,7 @@ def _wiki_project(write, project, rows):
             "failure_reason": [None] * len(rows),
             "language": [r[5] for r in rows],
         },
-        schema={k: pl.String for k in ["sentence_id", "decision", "failure_reason", "language"]},
+        schema=dict.fromkeys(["sentence_id", "decision", "failure_reason", "language"], pl.String),
     )
     return {f"{project}_sentences": sentences, f"{project}_labels": labels}
 

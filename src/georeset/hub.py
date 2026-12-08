@@ -1,10 +1,23 @@
-"""Thin Hugging Face Hub I/O layer."""
+"""The Hugging Face Hub I/O layer: every read and write of the code goes through it.
+
+Reads pin a revision and download each file once; writes retry while the Hub answers 429.
+"""
 
 import shutil
-from collections.abc import Iterable
+import threading
+import time
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Protocol
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+
+# The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job. A download
+# makes two requests (a HEAD and a GET), so 2.5 downloads a second keeps a process at 5 requests a second.
+DOWNLOADS_PER_SECOND = 2.5
+CACHE = Path("/tmp/georeset-hub")  # noqa: S108  node-local: each file of a revision is downloaded once per node
 
 
 def revision(repo: str) -> str:
@@ -115,3 +128,105 @@ def release(repo_id: str, number: int, tag_name: str) -> None:
         api.change_discussion_status(repo_id, number, "open", repo_type="dataset")
     api.merge_pull_request(repo_id, number, repo_type="dataset")
     api.create_tag(repo_id, tag=tag_name, repo_type="dataset")
+
+
+def retry[T](load: Callable[[], T], tries: int = 10, wait_s: float = 120) -> T:
+    """Call ``load``; while the Hub answers 429 or refuses a concurrent commit, wait and ask again."""
+    for attempt in range(1, tries):
+        try:
+            return load()
+        except Exception as error:  # noqa: BLE001  the Hub's errors have no common base
+            print(f"failed ({error}); retry {attempt}/{tries - 1} in {wait_s:.0f} s", flush=True)  # noqa: T201
+            time.sleep(wait_s)
+    return load()
+
+
+class Pacer:
+    """Spaces the calls of one process so that it makes at most ``per_second`` of them, on average."""
+
+    def __init__(
+        self,
+        per_second: float,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._gap = 1.0 / per_second
+        self._clock, self._sleep = clock, sleep
+        self._next = 0.0
+        self._lock = threading.Lock()
+
+    def wait(self) -> None:
+        """Block until the next call may start."""
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next)
+            self._next = start + self._gap
+        if start > now:
+            self._sleep(start - now)
+
+
+PACER = Pacer(DOWNLOADS_PER_SECOND)
+
+
+class Remote(Protocol):
+    """A revision of a dataset whose Parquet files can be listed and read."""
+
+    ref: str  # a tag, a commit, or refs/pr/<n>
+
+    def files(self, folder: str) -> list[str]:
+        """Parquet files under ``folder`` at this revision, sorted."""
+        ...
+
+    def read(self, path: str, columns: list[str]) -> pa.Table:
+        """``columns`` of ``path``."""
+        ...
+
+
+class HubRemote:
+    """A revision of a dataset: its Parquet files, each downloaded once to a local cache, then read there.
+
+    Reading a Parquet file over the Hub's file system costs one request per byte range; a download costs one
+    request per file, so every later read of the file is local.
+    """
+
+    def __init__(self, repo: str, ref: str, cache: Path = CACHE) -> None:
+        self.repo, self.ref, self.cache = repo, ref, cache
+        self._listing: list[str] | None = None  # one listing for the whole run
+        self._local_paths: dict[str, Path] = {}  # each file once
+
+    def files(self, folder: str) -> list[str]:
+        """Parquet files under ``folder`` at this revision, sorted."""
+        if self._listing is None:
+            self._listing = HfApi().list_repo_files(self.repo, repo_type="dataset", revision=self.ref)
+        return sorted(p for p in self._listing if p.startswith(f"{folder}/") and p.endswith(".parquet"))
+
+    def _local(self, path: str) -> Path:
+        """``path`` of the revision, downloaded on first use (retried on the Hub's 429 answers)."""
+        if path not in self._local_paths:
+
+            def load() -> Path:
+                PACER.wait()
+                return Path(
+                    hf_hub_download(
+                        self.repo, path, repo_type="dataset", revision=self.ref, cache_dir=str(self.cache)
+                    )
+                )
+
+            self._local_paths[path] = retry(load)
+        return self._local_paths[path]
+
+    def read(self, path: str, columns: list[str]) -> pa.Table:
+        """``columns`` of ``path``."""
+        return pq.read_table(self._local(path), columns=columns)
+
+
+def commit_to_pr(repo: str, pr: int, operations: list, message: str) -> None:
+    """One commit of ``operations`` to pull request ``pr`` of the dataset ``repo``, retried on refusal."""
+    api = HfApi()
+    retry(
+        lambda: api.create_commit(
+            repo, operations=operations, repo_type="dataset", revision=f"refs/pr/{pr}", commit_message=message
+        ),
+        tries=6,
+        wait_s=60,
+    )

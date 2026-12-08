@@ -47,7 +47,7 @@ def test_results_follow_the_input_order_whatever_finishes_first():
 @pytest.mark.parametrize("window", [1, 2])
 def test_in_flight_requests_never_exceed_the_window(window):
     keys = [(i,) for i in range(6)]
-    engine = FakeEngine({key: completion("</think>no") for key in keys}, {key: 0.01 for key in keys})
+    engine = FakeEngine({key: completion("</think>no") for key in keys}, dict.fromkeys(keys, 0.01))
     items = [item(f"k{i}", f"Forest {i}.", key) for i, key in enumerate(keys)]
     asyncio.run(worker.label(engine, items, window=window))
     assert engine.peak == window

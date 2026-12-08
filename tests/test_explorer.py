@@ -9,10 +9,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from georeset import explorer
-from georeset.embed_queue import KEY_COLUMN
 from georeset.embedding import vector_column
 from georeset.label import attach
-from georeset.label.text import sha256_text
+from georeset.label.text import KEY_COLUMN, sha256_text
 
 PARIS = (48.85, 2.35)
 LYON = (45.76, 4.84)
