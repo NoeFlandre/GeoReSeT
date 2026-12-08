@@ -21,6 +21,33 @@ the others. Run it on a Grid'5000 frontend or inside a job, never on a laptop.
 - **Pace the Hub:** `Pacer` keeps a job under a call budget per window. `with_backoff`
   retries HTTP 429, honouring `Retry-After`.
 
+## Container images
+
+Jobs do not build environments: each repo's job scripts run its commands from the container image that
+its CI builds from the repo's `Dockerfile` and pushes to the Hugging Face registry on every merge to
+main, tagged with the commit SHA. `scripts/g5k/image.sh`, a shell helper that also sits in each repo
+(edit it in GeoReSeT-Corpus, then copy it), does the rest in the job:
+
+- **Pin:** it finds the tag of the commit checked out on the frontend (`IMAGE_FLAVOUR`, when set,
+  prefixes it, as `label-<sha>`) and resolves it to its digest, so a job runs the code it was
+  submitted with, and the digest goes to the job as `GEORESET_IMAGE`. The dataset cards print it
+  next to the code link.
+- **Pull once per node:** Apptainer pulls the image into `/tmp/georeset-images`, never the home.
+  Jobs on the same node wait for one pull and share it; an image unused for a day is deleted.
+- **Run:** `in_image CMD` runs a command in the image with the GPU (`--nv`) when the node has one,
+  the home and `/tmp` mounted as they are outside, and the site's ssh configuration.
+
+| Repo | Image | Flavours |
+| --- | --- | --- |
+| GeoReSeT-Corpus | [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) | `<sha>` (translate, embed, tokenize, explorer), `label-<sha>` (SGLang on the CUDA toolkit) |
+| GeoReSeT-Corpus-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling, quality) |
+| GeoReSeT-geotagged-photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
+
+The images hold no model weights: those stay on the Hub at pinned revisions. Pulls use the Hub token
+of `~/.hf_token`, so they count against the account's rate limits rather than the site's address.
+To run a branch before merging it, run the repo's Image workflow on that branch ("Run workflow"),
+then check the branch out on the frontend.
+
 ## Policy and sites (audited 2026-12-03)
 
 Queue and policy facts, checked live with `oarstat`, `oarnodes` and `usagepolicycheck`:

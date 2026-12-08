@@ -315,3 +315,16 @@ def test_the_card_links_the_assessment_and_ends_with_its_citation():
     assert "\n## Citation\n\n```bibtex\n@misc{flandre2026georesetphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
     assert "No{\\'e}" in text
+
+
+def test_code_names_the_repository_outside_an_image(monkeypatch):
+    monkeypatch.delenv("GEORESET_IMAGE", raising=False)
+    text = card.render(INDEX, "{code}", date(2026, 1, 1))
+    assert text == f"[NoeFlandre/GeoReSeT-geotagged-photos]({card.CODE_URL})"
+
+
+def test_code_names_the_image_a_job_ran_from(monkeypatch):
+    image = "cr.hf.co/noeflandre/georeset-geotagged-photos@sha256:" + "c" * 64
+    monkeypatch.setenv("GEORESET_IMAGE", image)
+    text = card.render(INDEX, "{code}", date(2026, 1, 1))
+    assert text.endswith(f", run from the container image `{image}`")

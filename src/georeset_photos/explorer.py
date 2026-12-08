@@ -359,7 +359,7 @@ def assemble(
 SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
 SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
 SPACE_HARDWARE = "zero-a10g"  # ZeroGPU
-SPACE_CODE = Path(__file__).resolve().parents[2] / "space"
+SPACE_CODE = Path("space")  # relative to the checkout the command runs in, like dataset/
 # The files of the Space that come from space/ in this repository (its tests and tooling stay here).
 SPACE_FILES = ["README.md", "app.py", "requirements.txt", "photos_explorer/**"]
 BYTECODE = ["**/__pycache__/**", "*.pyc"]

@@ -135,10 +135,11 @@ Check any time with `usagepolicycheck -t` on a frontend.
 
 ### Start, follow, stop
 
-Copy the code to Nancy (from a laptop, or any machine with the repository):
+Check the code out on the site's frontend, from GitHub (CPU jobs run the image of that commit, see below):
 
 ```bash
-rsync -az --delete --exclude .venv -e "ssh -J <login>@access.grid5000.fr" ./ <login>@<site>.grid5000.fr:georeset/
+ssh -J <login>@access.grid5000.fr <login>@<site>.grid5000.fr \
+    'git -C georeset pull --ff-only || git clone https://github.com/NoeFlandre/GeoReSeT-geotagged-photos georeset'
 ```
 
 Start the dispatcher (does nothing if one is running or waiting):
@@ -160,8 +161,11 @@ Logs: `georeset-work/logs/<job id>.{out,err}` on each site.
 
 ### Other heavy steps
 
-`scripts/g5k/cpu_job.sh COMMAND [OPTIONS]` runs any pipeline command on a CPU node, with the dependencies in the
-node's `/tmp`. Embeddings of new shards run this way, one job per part of a source, on Abaca:
+`scripts/g5k/cpu_job.sh COMMAND [OPTIONS]` runs any pipeline command on a CPU node, from the container image that
+CI pushes to [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos)
+on every merge to main, tagged with the commit: the job pulls the image of the checked-out commit once per node into
+`/tmp` and records its digest in the cards it writes (see [the abaca helper](docs/abaca.md#container-images)). To run a
+branch before merging, run the Image workflow on it ("Run workflow") and check it out on the frontend. Embeddings of new shards run this way, one job per part of a source, on Abaca:
 
 ```bash
 oarsub -q abaca -p gpu_count=0 -l core=8,walltime=4:00 -O georeset-work/logs/%jobid%.out \

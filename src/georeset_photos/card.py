@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 from collections.abc import Callable, Sequence
 from datetime import date
 from pathlib import Path
@@ -24,6 +25,9 @@ from georeset_photos.schema import LANDSCAPE, SHAPE_FLAGS_DIR
 from georeset_photos.shape import in_band
 
 CARD_DIR = Path("dataset")
+CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
+# Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
+IMAGE_ENV = "GEORESET_IMAGE"
 HERO = "assets/pipeline.png"  # drawn by tools/hero, uploaded with the card
 CARD_FOLDERS = ("index", SHAPE_FLAGS_DIR, "scores", "captions")  # what the card is built from
 TOP_LICENSES = 8
@@ -255,6 +259,13 @@ def caption_text_stats(lengths: pl.DataFrame) -> dict[str, str]:
     }
 
 
+def code_reference() -> str:
+    """The card's link to the code, with the container image the job ran from when it ran in one."""
+    link = f"[NoeFlandre/GeoReSeT-geotagged-photos]({CODE_URL})"
+    image = os.environ.get(IMAGE_ENV)
+    return f"{link}, run from the container image `{image}`" if image else link
+
+
 def render(
     index: pl.DataFrame,
     template: str,
@@ -292,6 +303,7 @@ def render(
         **caption_stats(index, set(captioned)),
         **caption_text_stats(lengths),
         **{f"lfm_{key}": value for key, value in caption_text_stats(lfm_lengths).items()},
+        code=code_reference(),
     )
 
 

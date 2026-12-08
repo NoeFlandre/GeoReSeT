@@ -352,7 +352,7 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 - Some coordinates are wrong, as in the source.
 - Links rot: a stored photo stays here, a missing one may be gone at the source. Signed Mapillary links have expired.
 
-Code: [NoeFlandre/GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos)
+Code: {code}
 
 ## Citation
 
