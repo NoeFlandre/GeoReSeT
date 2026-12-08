@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
-from georeset_corpus_assessment import settings
+from georeset_corpus_assessment import contracts, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
 from georeset_corpus_assessment.card import (
     LANGUAGES,
@@ -281,8 +281,10 @@ def sentences_folder(task: str, sentences: str, labelling_round: str) -> str:
 def operations(out: Path, folders: Sequence[Path] = (), prefix: str = "") -> list[CommitOperationAdd]:
     """Return the commit: predictions, metrics, card, the maps made, and each folder.
 
-    Every path is placed under ``prefix``, the folder of one pool.
+    Every path is placed under ``prefix``, the folder of one pool. Results that break their data contracts
+    raise ``contracts.ContractError``, so no commit is made of them.
     """
+    contracts.enforce([out, *folders])
     uploads = _made(out, prefix)
     for folder in folders:
         uploads += _uploads(f"{prefix}{folder.name}", sorted(folder.glob("*.parquet")))

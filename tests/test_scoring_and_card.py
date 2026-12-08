@@ -168,11 +168,11 @@ def test_finalize_and_operations_publish_the_knn_files(tmp_path: Path, legend: L
     make_results(legend).write_parquet(out_dir / "item-00000.parquet")
     knn_dir = tmp_path / "knn"
     knn_dir.mkdir()
-    (knn_dir / "predictions.parquet").write_text("")
+    pl.DataFrame({"id": ["a"], "k": [5]}).write_parquet(knn_dir / "predictions.parquet")
     final = tmp_path / "final"
     places_dir = tmp_path / "knn_places"
     places_dir.mkdir()
-    (places_dir / "metrics.parquet").write_text("")
+    pl.DataFrame({"k": [5], "micro_f1": [0.5]}).write_parquet(places_dir / "metrics.parquet")
     inputs = CardInputs(legend, RINGS, 10, landuse="yes", knn=knn_results(), places=place_results())
     finalize(out_dir, final, inputs, prefixes=(3,))
     assert (final / "assets" / "knn_split.png").stat().st_size > 0

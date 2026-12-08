@@ -5,7 +5,9 @@ from pathlib import Path
 
 import h3
 import polars as pl
+import pytest
 
+from georeset_corpus_assessment.contracts import ContractError
 from georeset_corpus_assessment.publish import (
     HERO,
     comparison_operations,
@@ -18,18 +20,24 @@ from georeset_corpus_assessment.publish import (
 LAND = [[(0.0, 40.0), (15.0, 40.0), (15.0, 50.0), (0.0, 40.0)]]
 
 
-def test_operations_put_every_upload_under_the_variant_folder(tmp_path: Path) -> None:
-    out = tmp_path / "final"
-    out.mkdir()
-    (out / "predictions.parquet").write_bytes(b"x")
-    (out / "metrics.parquet").write_bytes(b"m")
+def _results(tmp_path: Path) -> tuple[Path, Path]:
+    """A run's ``final`` folder and its ``knn`` folder, each file a small valid table."""
+    out, knn = tmp_path / "final", tmp_path / "knn"
+    for path in (
+        out / "predictions.parquet",
+        out / "metrics.parquet",
+        out / "breakdown" / "by_source.parquet",
+        out / "breakdown" / "gold_labels.parquet",
+        knn / "metrics.parquet",
+    ):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pl.DataFrame({"id": [path.stem]}).write_parquet(path)
     (out / "README.md").write_text("card", encoding="utf-8")
-    (out / "breakdown").mkdir()
-    (out / "breakdown" / "by_source.parquet").write_bytes(b"s")
-    (out / "breakdown" / "gold_labels.parquet").write_bytes(b"g")
-    knn = tmp_path / "knn"
-    knn.mkdir()
-    (knn / "metrics.parquet").write_bytes(b"k")
+    return out, knn
+
+
+def test_operations_put_every_upload_under_the_variant_folder(tmp_path: Path) -> None:
+    out, knn = _results(tmp_path)
 
     paths = sorted(op.path_in_repo for op in operations(out, [knn], prefix="eunis/sentences/no/lfm/"))
 
@@ -41,6 +49,13 @@ def test_operations_put_every_upload_under_the_variant_folder(tmp_path: Path) ->
         "eunis/sentences/no/lfm/metrics.parquet",
         "eunis/sentences/no/lfm/predictions.parquet",
     ]
+
+
+def test_operations_refuse_results_that_break_their_contracts(tmp_path: Path) -> None:
+    out, knn = _results(tmp_path)
+    pl.DataFrame({"id": ["a", "a"], "k": [5, 5]}).write_parquet(knn / "predictions.parquet")
+    with pytest.raises(ContractError, match=r"knn/predictions.parquet: id, k: 1 repeated"):
+        operations(out, [knn], prefix="eunis/sentences/no/lfm/")
 
 
 def test_legacy_deletions_clear_the_root_except_the_card_and_its_image() -> None:

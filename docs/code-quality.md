@@ -21,6 +21,14 @@ project requirements.
 | Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
 | Documentation builds | MkDocs Material | `mkdocs build --strict` passes |
 
+## Data contracts
+
+Before the publish commit is made, `publish.operations` runs `contracts.enforce` on the run's `final`
+folder and its experiment folders. Every Parquet file must keep the rules of the columns it has: one row per
+`id` (and per `k` for the KNN); `id`, `position`, `cell`, `lat` and `lon` never null; coordinates on the
+globe; every share and F1 score between 0 and 1, with the ends of its bootstrap interval in order. Broken
+results raise `ContractError` and nothing is pushed.
+
 ## CRAP score
 
 For each function, `CRAP = complexity² × (1 − coverage)³ + complexity`, where
