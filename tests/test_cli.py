@@ -17,6 +17,8 @@ from typer.core import TyperCommand, TyperGroup, TyperOption
 from typer.testing import CliRunner
 
 from georeset_corpus_assessment import cli
+from georeset_corpus_assessment.cli.hub_io import hub_token, uploads_of
+from georeset_corpus_assessment.cli.runs import variant_of
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.pipeline import Generation, build_rows
 from georeset_corpus_assessment.workqueue import result_name
@@ -128,7 +130,7 @@ def test_finalize_writes_the_card_the_root_card_reads(
     final = root / "final"
     check_golden(f"finalize_{name}.md", (final / "README.md").read_text())
     check_golden(f"finalize_{name}.json", (final / "summary.json").read_text())
-    variant = cli._variant(root)
+    variant = variant_of(root)
     described = {
         key: value for key, value in vars(variant).items() if key not in {"metrics", "summary", "breakdown"}
     }
@@ -143,7 +145,7 @@ def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None
     path.parent.mkdir(parents=True)
     path.write_bytes(b"table")
 
-    (upload,) = cli._uploads([path], tmp_path)
+    (upload,) = uploads_of([path], tmp_path)
 
     assert upload.path_in_repo == "eunis/photos/gemma/landscape/metrics.parquet"
 
@@ -161,14 +163,14 @@ def test_the_entry_point_runs_the_app(
 def test_the_token_comes_from_the_environment_first(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("HF_TOKEN", "from-env")
     monkeypatch.setenv("HF_TOKEN_PATH", str(tmp_path / "missing"))
-    assert cli._token() == "from-env"
+    assert hub_token() == "from-env"
 
 
 def test_the_token_file_is_hf_token_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     (tmp_path / "token").write_text("from-file\n")
     monkeypatch.delenv("HF_TOKEN", raising=False)
     monkeypatch.setenv("HF_TOKEN_PATH", str(tmp_path / "token"))
-    assert cli._token() == "from-file"
+    assert hub_token() == "from-file"
 
 
 def test_the_token_file_defaults_to_the_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -176,4 +178,4 @@ def test_the_token_file_defaults_to_the_home(monkeypatch: pytest.MonkeyPatch, tm
     monkeypatch.delenv("HF_TOKEN", raising=False)
     monkeypatch.delenv("HF_TOKEN_PATH", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert cli._token() == "from-home"
+    assert hub_token() == "from-home"

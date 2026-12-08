@@ -116,7 +116,7 @@ ban-relative-imports = "all"
 "src/georeset_corpus_assessment/hub.py" = ["TID251"]
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
-"src/georeset_corpus_assessment/cli.py" = ["FBT001", "FBT002", "PLR0917"]  # Typer reads the options from the signature
+"src/georeset_corpus_assessment/cli/*.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC002", "TC003"]  # Typer reads the options, and their types, from the signature at run time
 # Card templates: a Markdown paragraph is one line.
 "src/georeset_corpus_assessment/{card,translated_card}.py" = ["E501"]
 "src/georeset_corpus_assessment/comparison/*.py" = ["E501"]
