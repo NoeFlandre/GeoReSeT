@@ -36,8 +36,7 @@ echo "successor $SUCCESSOR"
 
 W="/tmp/gr-ctl-$OAR_JOB_ID"
 trap 'rm -rf "$W"' EXIT
-unpack_env "$W"
-VENV="$W/venv"
+start_image
 
 STARTED=$SECONDS
 status=0

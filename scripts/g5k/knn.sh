@@ -12,8 +12,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 W="/tmp/gr-knn-$OAR_JOB_ID"
 trap 'rm -rf "$W"' EXIT
-unpack_env "$W"
-VENV="$W/venv"
+start_image
 export HF_HOME="$W/hf" HF_TOKEN="$(cat ~/.hf_token)" HF_XET_HIGH_PERFORMANCE=1
 R="$W/root"
 mkdir -p "$R" "$W/harrier"

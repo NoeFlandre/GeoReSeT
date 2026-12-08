@@ -6,9 +6,7 @@
 #     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err "bash gr-eval/code/scripts/g5k/compare.sh"
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-W="/tmp/gr-compare-$OAR_JOB_ID"
-trap 'rm -rf "$W"' EXIT
-unpack_env "$W"
-PYTHONPATH="$ROOT/code/src" "$W/venv/bin/python" -m georeset_corpus_assessment.cli \
+start_image
+georeset-assess \
   publish-comparison --roots "$HOME/gr-eval" "$HOME/gr-eval-no" "$HOME/gr-eval-gemma" \
   ${GR_TAG:+--tag "$GR_TAG"}

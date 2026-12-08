@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # OAR GPU worker, submitted by the controller (one GPU, walltime WALLTIME_MIN).
-# Copies the environment and model to the node, then answers items of this
+# Copies the model to the node and runs from the image, then answers items of this
 # site's queue until the queue stays empty or the walltime nears its end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -12,9 +12,8 @@ W="$SCRATCH/gr-$OAR_JOB_ID"
 mkdir -p "$W/model"
 trap 'rm -rf "$W"' EXIT
 
-unpack_env "$W"
+start_image
 rsync -a --exclude READY "$ROOT/model/" "$W/model/"
-VENV="$W/venv"
 
 GPU="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1)"
 MEM="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -n 1)"

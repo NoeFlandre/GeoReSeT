@@ -4,6 +4,7 @@
 #     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err "bash gr-eval/code/scripts/g5k/check.sh"
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+UV_VERSION=0.11.32
 B="/tmp/gr-check-$OAR_JOB_ID"
 mkdir -p "$B/bin"
 trap 'rm -rf "$B"' EXIT

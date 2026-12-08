@@ -120,8 +120,8 @@ Gemma round, to see whether the labelling changes the downstream scores. Only
 the pool differs: the source, model, prompt, sample size and seed are identical.
 Each run has its own root on the home compute site: one for LFM yes, one for LFM
 no and one for Gemma yes. Each root keeps its own order, queue, results and
-final. The code, the environment and the model live once in the first root; the
-other roots link to them.
+final. The code and the model live once in the first root; the other roots link
+to them.
 
 The LFM no pool was published without nearest-neighbour results, so the root
 README gives it the model experiment only and leaves experiments 2 and 3 out.
@@ -183,22 +183,23 @@ jobs, and no more than the remaining items need. A cluster whose workers fail
 twice in a row is blocked for two hours. When every item is collected it scores,
 writes the card and publishes, then cancels its successor job.
 
-Each site's root holds the packed environment and the model (about 22 GB), so a worker (`scripts/g5k/worker.sh`) copies both from its own
-site to node-local storage, with no traffic between sites. It claims enough items for about twice the engine's
+Each site's root holds the model, so a worker (`scripts/g5k/worker.sh`) copies it from its own site to node-local
+storage, with no traffic between sites; the code and its environment come from the container image of the deployed
+commit (see [Container image](#container-image)). It claims enough items for about twice the engine's
 batch, stops claiming 20 minutes before its walltime, and leaves after ten
 idle minutes.
 
 ## Runbook
 
 ```bash
-# Laptop: copy the working tree to every compute site
-scripts/g5k/deploy.sh <login>
+# Laptop: check out main (or a pushed branch) as the code folder of every compute site
+scripts/g5k/deploy.sh <login> [branch]
 
 # Home site: submit each command below as an abaca CPU job (`oarsub -q abaca -p gpu_count=0`),
 # with logs in the root's logs/ folder. The job scripts' headers give cores and walltime.
 
-# The default round: environment, pool and order; `llm` adds the model and copies the
-# environment to every site (each step is skipped when current)
+# The default round: pool and order; `llm` adds the model and copies it to every site
+# (each step is skipped when current)
 bash <code>/scripts/g5k/prepare.sh llm
 
 # The controller: start it once; it keeps one successor queued
@@ -220,6 +221,20 @@ PYTHONPATH=<code>/src python3 -m georeset_corpus_assessment.status <root>/status
 The publish step reads the write token from a file on the home site (mode 600).
 Only the abaca queue is used, so the daytime rules of the default queue do not
 apply. Check `usagepolicycheck -t` from time to time.
+
+## Container image
+
+Jobs install nothing: they run `georeset-assess` from the image that CI
+(`.github/workflows/image.yml`) builds from the `Dockerfile` and pushes to
+[`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment)
+on every merge to main, tagged with the commit SHA. `scripts/g5k/image.sh` (see
+[Grid'5000 abaca helper](abaca.md#container-images)) finds the tag of the deployed commit,
+pins it to its digest, pulls it once per node into `/tmp` with Apptainer, and passes the
+digest to the job, so every card the job writes names the image it ran from. The image
+holds the locked environment with the `gpu`, `labelling` and `quality` extras; model
+weights stay out of it, downloaded once per site at the revision pinned in `settings.py`.
+To try a branch before merging, push it, run the Image workflow on it ("Run workflow"),
+then deploy it with `deploy.sh <login> <branch>`.
 ## Nearest-neighbour test
 
 A second test of the corpus, with no language model. Each sentence's H3 cell

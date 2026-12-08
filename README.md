@@ -30,7 +30,10 @@ uv sync
 uv run georeset-assess --help
 ```
 
-The model runs on GPU nodes of Grid'5000 (`uv sync --extra gpu`); see [docs/evaluation.md](docs/evaluation.md).
+The model runs on GPU nodes of Grid'5000, from the container image that CI pushes to
+[`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment)
+on every merge to main (`docker pull cr.hf.co/noeflandre/georeset-corpus-assessment:<commit>`); see
+[docs/evaluation.md](docs/evaluation.md#container-image).
 
 ## Development
 

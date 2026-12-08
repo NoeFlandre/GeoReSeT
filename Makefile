@@ -52,4 +52,4 @@ copies:
 	    cp $(COPY).$$side.py $(COPY).$$side; done;; esac; \
 	  diff -u --label "GeoReSeT-Corpus/$$there" --label "$$here" $(COPY).there $(COPY).here; \
 	done; echo "copies match GeoReSeT-Corpus main"
-COPIES := tools/abaca.py=tools/abaca.py tools/crap.py=tools/crap.py tests/test_abaca.py=tests/tools/test_abaca.py tests/test_crap.py=tests/tools/test_crap.py docs/abaca.md=docs/abaca.md
+COPIES := tools/abaca.py=tools/abaca.py tools/crap.py=tools/crap.py tests/test_abaca.py=tests/tools/test_abaca.py tests/test_crap.py=tests/tools/test_crap.py docs/abaca.md=docs/abaca.md scripts/g5k/image.sh=scripts/g5k/image.sh

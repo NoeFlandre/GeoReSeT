@@ -2,8 +2,9 @@ import json
 from pathlib import Path
 
 import polars as pl
+import pytest
 
-from georeset_corpus_assessment import settings
+from georeset_corpus_assessment import card, settings
 from georeset_corpus_assessment.card import (
     COLUMNS,
     _levels,
@@ -301,3 +302,18 @@ def test_scores_without_intervals_are_shown_bare(legend: Legend) -> None:
     table = results_table(metrics.drop(INTERVALS), 3)
 
     assert "| 3 | 0.500 | 0.500 | 1.000 |" in table
+
+
+def test_code_reference_is_the_repository_outside_an_image(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("GEORESET_IMAGE", raising=False)
+    assert card.code_reference() == f"[GeoReSeT-Corpus-Assessment]({card.CODE_URL})"
+
+
+def test_code_reference_names_the_image_a_job_ran_from(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image = "cr.hf.co/noeflandre/georeset-corpus-assessment@sha256:" + "d" * 64
+    monkeypatch.setenv("GEORESET_IMAGE", image)
+    assert card.code_reference().endswith(f", run from the container image `{image}`")
