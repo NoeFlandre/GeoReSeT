@@ -12,6 +12,11 @@ from dataclasses import dataclass
 from georeset_photos import layout
 from georeset_photos.log import say
 
+CAPTIONERS = ("gemma", "lfm")  # the captioners `caption --model` runs
+PROMPT_VERSION = "caption-v2"  # the prompt of the dataset, chosen from a pilot against caption-v1
+PROMPT_VERSIONS = ("caption-v1", "caption-v2")
+MAX_NEW_TOKENS = 1024  # the token budget of a caption's first try
+
 
 @dataclass(frozen=True)
 class Profile:

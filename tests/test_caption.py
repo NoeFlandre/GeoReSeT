@@ -11,6 +11,7 @@ from tables import photo_table, put
 
 from georeset_photos import caption, embed, shards
 from georeset_photos.caption import Completion, Settings
+from georeset_photos.g5k import models
 from georeset_photos.g5k.worksite import WorkSite
 
 SETTINGS = Settings(prompt_version="caption-v1", prompt="P", code_commit="abc", max_new_tokens=2, cap=8)
@@ -48,7 +49,7 @@ class FakeCaptioner:
         ]
 
 
-@pytest.mark.parametrize("version", caption.PROMPT_VERSIONS)
+@pytest.mark.parametrize("version", models.PROMPT_VERSIONS)
 def test_each_prompt_version_has_its_file(version):
     text = caption.load_prompt(version)
     assert text.startswith("You are analyzing representative ground-level photography")
@@ -289,22 +290,13 @@ def test_main_runs_a_worker_and_drops_the_model_weights(tmp_path, monkeypatch):
     monkeypatch.setattr(caption.hub, "connect", lambda: (None, hub))
     monkeypatch.setattr(caption, "IDLE_S", 0)
     caption.main(
-        [
-            "--model",
-            "gemma",
-            "--work-dir",
-            str(work),
-            "--job",
-            "9",
-            "--model-dir",
-            str(model),
-            "--gpu-memory-gb",
-            "96",
-            "--budget-minutes",
-            "30",
-            "--code-commit",
-            "c0ffee",
-        ]
+        model="gemma",
+        work_dir=work,
+        job="9",
+        model_dir=model,
+        gpu_memory_gb=96,
+        budget_minutes=30,
+        code_commit="c0ffee",
     )
     assert made["tuning"] == caption.tuning(96)
     assert made["prompt"] == caption.load_prompt(caption.PROMPT_VERSION)

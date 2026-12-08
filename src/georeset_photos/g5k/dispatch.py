@@ -17,10 +17,8 @@ takes over), 4 when an older dispatcher is running (this one steps aside).
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
-import os
 import shlex
 import subprocess
 import time
@@ -28,7 +26,6 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from huggingface_hub import HfApi
@@ -41,6 +38,8 @@ from georeset_photos.g5k.policy import ABACA_LIMITS, ABACA_POOLS, PARIS, POOLS, 
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from georeset_photos.g5k.models import Profile
     from georeset_photos.g5k.oar import Job
     from georeset_photos.hub import HubApi
@@ -415,33 +414,23 @@ def fingerprint(code_dir: Path, profile: Profile) -> str:
     return digest.hexdigest()[:16]
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos dispatch",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--site", required=True, help="the site this dispatcher runs on")
-    parser.add_argument("--model", choices=tuple(models.PROFILES), default="lfm", help="the captioner")
-    parser.add_argument("--job-id", required=True, help="the OAR job of this dispatcher")
-    parser.add_argument("--budget-minutes", type=float, required=True, help="stop after this many minutes")
-    parser.add_argument("--poll-seconds", type=float, default=POLL_S)
-    parser.add_argument("--code-dir", type=Path, default=Path.home() / "georeset")
-    parser.add_argument("--stage", type=Path, required=True, help="local folder for the collected captions")
-    parser.add_argument(
-        "--status", type=Path, default=Path.home() / ROOT / "status.json", help="progress report"
-    )
-    parser.add_argument("--code-commit", default=os.environ.get("CODE_COMMIT", "unknown"))
-    parser.add_argument("--abaca-only", action="store_true", help="workers on the Abaca queue only")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: dispatch the caption or embedding workers until done."""
-    args = _parser().parse_args(argv)
-    pools, limits = (ABACA_POOLS, ABACA_LIMITS) if args.abaca_only else (POOLS, LIMITS)
+def main(
+    *,
+    site: str,
+    job_id: str,
+    budget_minutes: float,
+    stage: Path,
+    model: str = "lfm",
+    poll_seconds: float = POLL_S,
+    code_dir: Path,
+    status: Path,
+    code_commit: str = "unknown",
+    abaca_only: bool = False,
+) -> None:
+    """Dispatch the caption or embedding workers until done; exits 0, 3 or 4 (see the module docstring)."""
+    pools, limits = (ABACA_POOLS, ABACA_LIMITS) if abaca_only else (POOLS, LIMITS)
     api = HfApi(token=hf_token())
-    profile = models.PROFILES[args.model]
+    profile = models.PROFILES[model]
     finished = {
         path.removeprefix(f"{profile.folder}/")
         for path in packs.expand(hub.list_files(api, f"{profile.folder}/"))
@@ -451,18 +440,16 @@ def main(argv: Sequence[str] | None = None) -> None:
         api,
         order(work_items(api, profile), finished, prefix=f"{profile.items}/"),
         finished,
-        stage=args.stage,
-        fingerprint=fingerprint(args.code_dir, profile),
-        code_commit=args.code_commit,
+        stage=stage,
+        fingerprint=fingerprint(code_dir, profile),
+        code_commit=code_commit,
         profile=profile,
         limits=limits,
         pools=pools,
-        status_path=args.status,
+        status_path=status,
     )
-    if dispatcher.duplicate(args.site, args.job_id):
+    if dispatcher.duplicate(site, job_id):
         raise SystemExit(4)
-    dispatcher.push_code(args.code_dir, own=args.site)
+    dispatcher.push_code(code_dir, own=site)
     clock = lambda: datetime.now(PARIS)  # noqa: E731
-    raise SystemExit(
-        run(dispatcher, clock, time.sleep, budget_s=args.budget_minutes * 60, poll_s=args.poll_seconds)
-    )
+    raise SystemExit(run(dispatcher, clock, time.sleep, budget_s=budget_minutes * 60, poll_s=poll_seconds))

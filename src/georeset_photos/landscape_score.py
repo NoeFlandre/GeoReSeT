@@ -21,12 +21,10 @@ Run (Grid'5000 CPU node)::
 
 from __future__ import annotations
 
-import argparse
 import json
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
 import pyarrow as pa
@@ -36,9 +34,6 @@ from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
 from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 
 POSITIVE = "a photo of a landscape"
 NEGATIVES: tuple[str, ...] = (
@@ -339,25 +334,6 @@ def score_values(api: HubApi, fs: HubFs, source: str) -> np.ndarray:
     return np.concatenate([t.column(SCORE).to_numpy() for t in tables]) if tables else np.array([])
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos landscape-score",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--source", choices=SCORED_SOURCES, help="one source only")
-    parser.add_argument(
-        "--thresholds", action="store_true", help="give every source its quantile thresholds, in the file"
-    )
-    parser.add_argument(
-        "--calibrate", action="store_true", help="fit the calibration of the negatives, in the file"
-    )
-    parser.add_argument(
-        "--part", type=shards.parse_part, default=(0, 1), help="K/N: only the shards whose number is K mod N"
-    )
-    return parser
-
-
 def _write_thresholds_cli(api: HubApi, fs: HubFs) -> None:  # pragma: no cover
     scores = {source: score_values(api, fs, source) for source in SCORED_SOURCES}
     say(write_thresholds(THRESHOLDS_PATH, scores))
@@ -369,23 +345,24 @@ def _calibrate_cli(api: HubApi, fs: HubFs, prompts: Prompts) -> None:  # pragma:
     say(json.dumps({"photos": photos, "strongest_negative": counts.tolist()}))
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: score the photos, or write the score thresholds."""
-    args = _parser().parse_args(argv)
+def main(
+    *,
+    source: str | None = None,
+    thresholds: bool = False,
+    calibrate: bool = False,
+    part: tuple[int, int] = (0, 1),
+) -> None:  # pragma: no cover
+    """Score the photos of one source or all, or write the score thresholds, or fit the calibration."""
     api, fs = hub.connect()
-    if args.thresholds:
+    if thresholds:
         _write_thresholds_cli(api, fs)
         return
     prompts = load_prompts()
-    if args.calibrate:
+    if calibrate:
         _calibrate_cli(api, fs, prompts)
         return
     calibration = load_calibration()
-    sources = [args.source] if args.source else list(SCORED_SOURCES)
-    for source in sources:
-        scored = run(api, fs, source, prompts, work_root(), part=args.part, calibration=calibration)
-        say(f"{source}: {scored} shards scored")
-
-
-if __name__ == "__main__":
-    main()
+    sources = [source] if source else list(SCORED_SOURCES)
+    for name in sources:
+        scored = run(api, fs, name, prompts, work_root(), part=part, calibration=calibration)
+        say(f"{name}: {scored} shards scored")

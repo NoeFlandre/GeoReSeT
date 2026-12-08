@@ -12,10 +12,7 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos caption-embed --s
 
 from __future__ import annotations
 
-import argparse
-import sys
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
@@ -27,10 +24,10 @@ from georeset_photos.config import work_root
 from georeset_photos.embed import normalise
 from georeset_photos.g5k.worksite import WorkSite
 from georeset_photos.log import say
-from georeset_photos.schema import ALL_SOURCES
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+    from pathlib import Path
 
     from georeset_photos.hub import HubApi, HubFs
 
@@ -154,30 +151,18 @@ def run(
     )
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos caption-embed", description=__doc__)
-    parser.add_argument("--source", required=True, choices=ALL_SOURCES)
-    parser.add_argument("--model", default=layout.GEMMA, choices=layout.CAPTION_MODELS)
-    shards.add_options(parser)
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: embed the caption shards that have no embedding yet."""
-    args = _parser().parse_args(argv)
+def main(
+    *,
+    source: str,
+    model: str = layout.GEMMA,
+    part: tuple[int, int] = (0, 1),
+    budget_minutes: float | None = None,
+) -> None:  # pragma: no cover
+    """Embed the caption shards that have no embedding yet."""
     api, fs = hub.connect()
-    budget_s = None if args.budget_minutes is None else args.budget_minutes * 60
-    done = run(
-        api,
-        fs,
-        args.source,
-        HarrierEncoder(),
-        work_root(),
-        model=args.model,
-        part=args.part,
-        budget_s=budget_s,
-    )
-    say(f"{args.source}: {done} caption shards embedded")
+    budget_s = None if budget_minutes is None else budget_minutes * 60
+    done = run(api, fs, source, HarrierEncoder(), work_root(), model=model, part=part, budget_s=budget_s)
+    say(f"{source}: {done} caption shards embedded")
 
 
 def work_queue(
@@ -215,29 +200,13 @@ def work_queue(
     return done
 
 
-def queue_main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
+def queue_main(
+    *, work_dir: Path, job: str, model: str, model_dir: Path, budget_minutes: float
+) -> None:  # pragma: no cover
     """A caption-embedding worker: embeds the caption shards of its site queue until the budget ends."""
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos caption-embed-queue", description=__doc__
-    )
-    parser.add_argument("--work-dir", type=Path, required=True, help="the work folder of the site")
-    parser.add_argument("--job", required=True, help="the OAR job id of this worker")
-    parser.add_argument("--model", required=True, choices=layout.CAPTION_MODELS, help="the captions to embed")
-    parser.add_argument("--model-dir", type=Path, required=True, help="local copy of the embedding model")
-    parser.add_argument("--budget-minutes", type=float, required=True, help="claim no shard after this")
-    args = parser.parse_args(sys.argv[1:] if argv is None else list(argv))
     _, fs = hub.connect()
-    deadline = time.monotonic() + args.budget_minutes * 60
+    deadline = time.monotonic() + budget_minutes * 60
     done = work_queue(
-        WorkSite(args.work_dir),
-        args.job,
-        HarrierEncoder(str(args.model_dir)),
-        fs,
-        model=args.model,
-        deadline=deadline,
+        WorkSite(work_dir), job, HarrierEncoder(str(model_dir)), fs, model=model, deadline=deadline
     )
     say(f"{done} caption shards embedded")
-
-
-if __name__ == "__main__":
-    main()

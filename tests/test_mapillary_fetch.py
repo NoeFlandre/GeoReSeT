@@ -170,10 +170,6 @@ def test_run_skips_photos_already_stored(tmp_path, hub_root, monkeypatch):
     assert counts["chosen"] == 1
 
 
-def test_parser_has_a_limit_of_2000_by_default():
-    assert fetch._parser().parse_args([]).limit == 2000
-
-
 def test_graph_thumb_url_asks_the_graph_api_for_the_thumbnail(monkeypatch):
     asked = []
 

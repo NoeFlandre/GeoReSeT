@@ -43,7 +43,3 @@ def main() -> None:  # pragma: no cover
     say(f"stored photos without a caption: {missing.height:,}")
     say(missing.group_by("platform").agg(pl.len().alias("photos")).sort("platform"))
     say(missing.group_by("shard").agg(pl.len().alias("photos")).sort("photos", descending=True).head(15))
-
-
-if __name__ == "__main__":
-    main()

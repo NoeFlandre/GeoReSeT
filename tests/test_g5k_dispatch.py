@@ -408,7 +408,7 @@ def test_main_steps_aside_for_an_older_dispatcher(grid, tmp_path, monkeypatch):
     grid.jobs["nancy"]["7"] = Job("7", "gdisp", "Running", "abaca", 3600)
     _main_setup(grid, tmp_path, monkeypatch)
     with pytest.raises(SystemExit) as stop:
-        dispatch.main(_main_args(tmp_path, "8"))
+        dispatch.main(**_main_args(tmp_path, "8"))
     assert stop.value.code == 4
     assert grid.pushed == []
 
@@ -420,7 +420,7 @@ def test_main_pushes_the_code_and_runs_until_done(grid, tmp_path, monkeypatch):
     (hub.root / "captions/gemma-4-E4B-it/flickr").mkdir(parents=True)
     (hub.root / "captions/gemma-4-E4B-it/flickr/shard-00000.parquet").write_text("x")
     with pytest.raises(SystemExit) as stop:
-        dispatch.main(_main_args(tmp_path, "8"))
+        dispatch.main(**_main_args(tmp_path, "8"))
     assert stop.value.code == 0
     assert grid.pushed == ["sophia"]
 
@@ -439,22 +439,15 @@ def _main_setup(grid, tmp_path, monkeypatch):
 
 
 def _main_args(tmp_path, job_id):
-    return [
-        "--model",
-        "gemma",
-        "--site",
-        "nancy",
-        "--job-id",
-        job_id,
-        "--budget-minutes",
-        "1",
-        "--code-dir",
-        str(tmp_path / "code"),
-        "--stage",
-        str(tmp_path / "stage"),
-        "--status",
-        str(tmp_path / "status.json"),
-    ]
+    return {
+        "model": "gemma",
+        "site": "nancy",
+        "job_id": job_id,
+        "budget_minutes": 1,
+        "code_dir": tmp_path / "code",
+        "stage": tmp_path / "stage",
+        "status": tmp_path / "status.json",
+    }
 
 
 def test_a_successful_preparation_unlocks_the_site(grid, tmp_path):
@@ -493,7 +486,7 @@ def test_main_abaca_only_gives_the_dispatcher_the_production_pools_and_limits(gr
 
     monkeypatch.setattr(dispatch, "Dispatcher", Spy)
     with pytest.raises(SystemExit):
-        dispatch.main([*_main_args(tmp_path, "8"), "--abaca-only"])
+        dispatch.main(**_main_args(tmp_path, "8"), abaca_only=True)
     assert seen[0]["pools"] == (GRES,)
     assert seen[0]["limits"] == policy.ABACA_LIMITS
 

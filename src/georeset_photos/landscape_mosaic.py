@@ -15,7 +15,6 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos landscape-mosaic 
 
 from __future__ import annotations
 
-import argparse
 import math
 from itertools import pairwise
 from pathlib import Path
@@ -322,32 +321,16 @@ def _mosaic(api: HubApi, fs: HubFs, work: Path, source: str, thresholds: Sequenc
     return local, repo_path
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos landscape-mosaic",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    modes = parser.add_subparsers(dest="mode", required=True)
-    previews = modes.add_parser("preview", help="quantile rows, written to --out")
-    previews.add_argument("--out", type=Path, default=None, help="folder of the preview files")
-    publishing = modes.add_parser("publish", help="the mosaics of the thresholds, uploaded to the dataset")
-    publishing.add_argument("--source", choices=PUBLISHED, default=None, help="one source only")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: draw the landscape mosaic, or a preview of it."""
-    args = _parser().parse_args(argv)
+def preview_main(*, out: Path) -> None:  # pragma: no cover
+    """Write the quantile rows of the mosaic to the folder `out`."""
     api, fs = hub.connect()
-    if args.mode == "preview":
-        preview(api, fs, args.out or work_root() / "preview")
-        return
-    sources = [args.source] if args.source else None
+    preview(api, fs, out)
+
+
+def publish_main(*, source: str | None = None) -> None:  # pragma: no cover
+    """Draw the mosaics of the thresholds, of one source or all, and upload them to the dataset."""
+    api, fs = hub.connect()
+    sources = [source] if source else None
     files = publish(api, fs, work_root() / "mosaics", load_thresholds(), sources)
     names = ", ".join(repo.removeprefix("assets/scores_landscape_").removesuffix(".jpg") for _, repo in files)
     hub.commit(api, files, [], f"Add the landscape score mosaics of {names}")
-
-
-if __name__ == "__main__":
-    main()

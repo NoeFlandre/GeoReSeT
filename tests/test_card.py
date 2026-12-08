@@ -125,7 +125,7 @@ def test_write_card_reads_every_index_part(tmp_path):
     assert "5 2 5 40.0%" in target.read_text(encoding="utf-8")
 
 
-def _main(tmp_path, monkeypatch, hub_root, argv):
+def _main(tmp_path, monkeypatch, hub_root, *, no_upload):
     """Run `card.main` on a fake Hub whose card folders hold one index part; returns the fake Hub."""
     dataset = tmp_path / "dataset"
     (dataset / "assets").mkdir(parents=True)
@@ -146,19 +146,19 @@ def _main(tmp_path, monkeypatch, hub_root, argv):
     monkeypatch.setattr(hub_module, "HfApi", lambda token: hub)
     monkeypatch.setattr(hub_module, "HfFileSystem", lambda token: hub)
     monkeypatch.setattr(hub_module, "download_folders", download_folders)
-    card.main(argv)
+    card.main(no_upload=no_upload)
     assert downloads == [(card.CARD_FOLDERS, "main")]
     assert "5 2 5 40.0%" in (dataset / "README.md").read_text(encoding="utf-8")
     return hub
 
 
 def test_main_downloads_the_card_folders_once_and_uploads_the_card(tmp_path, monkeypatch, hub_root):
-    hub = _main(tmp_path, monkeypatch, hub_root, [])
+    hub = _main(tmp_path, monkeypatch, hub_root, no_upload=False)
     assert hub.uploads == [("README.md", "Update the dataset card"), (card.HERO, "Update the dataset card")]
 
 
 def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_root):
-    assert _main(tmp_path, monkeypatch, hub_root, ["--no-upload"]).uploads == []
+    assert _main(tmp_path, monkeypatch, hub_root, no_upload=True).uploads == []
 
 
 SHAPE = pl.DataFrame(

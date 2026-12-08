@@ -166,7 +166,3 @@ def main() -> None:  # pragma: no cover
     subset_ids = set(subset["photo_id"].unique().to_list())
     copied = run(api, fs, subset_ids, files, open_file=open_file, work=work_root())
     say(f"landscape embeddings: {copied} copied")
-
-
-if __name__ == "__main__":
-    main()

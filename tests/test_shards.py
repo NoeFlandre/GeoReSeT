@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 
 import pyarrow as pa
@@ -10,9 +9,9 @@ from georeset_photos import shards
 
 
 def test_parse_part_reads_k_over_n_and_refuses_the_rest():
-    assert shards.parse_part("1/4") == (1, 4)
-    for bad in ["4/4", "-1/4", "x/4", "1/0"]:
-        with pytest.raises(argparse.ArgumentTypeError):
+    assert shards.parse_part("1/4") == shards.Part(1, 4)
+    for bad in ["4/4", "-1/4", "x/4", "1/0", "1"]:
+        with pytest.raises(ValueError, match="expected K/N"):
             shards.parse_part(bad)
 
 
@@ -29,14 +28,6 @@ def test_todo_keeps_the_shards_of_the_part_that_have_no_output_yet_in_order():
 def test_budget_left_without_a_deadline_is_always_true_and_past_a_deadline_it_is_false():
     assert shards.budget_left(None)
     assert not shards.budget_left(0.0)
-
-
-def test_add_options_gives_the_part_and_the_budget_minutes():
-    parser = argparse.ArgumentParser()
-    shards.add_options(parser)
-    args = parser.parse_args(["--part", "2/5", "--budget-minutes", "90"])
-    assert (args.part, args.budget_minutes) == ((2, 5), 90.0)
-    assert parser.parse_args([]).part == (0, 1)
 
 
 def test_run_shards_builds_each_pending_shard_of_the_part_and_commits_it(tmp_path, hub_root, write_table):

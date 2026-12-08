@@ -6,7 +6,6 @@ for the shards of the photos above the cap, the shape360 flags and the index par
 
 from __future__ import annotations
 
-import argparse
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
@@ -123,15 +122,15 @@ def _flush(api: HubApi, adds: list[tuple[Path, str]], deletes: list[str], messag
 
 
 def _targets(
-    api: HubApi, args: argparse.Namespace, drops: Iterable[tuple[str, str, str]]
+    api: HubApi, drops: Iterable[tuple[str, str, str]], *, part: tuple[int, int], only_index: bool
 ) -> tuple[list[str], list[str]]:  # pragma: no cover
     """The shards of this part with their repo paths, or with --only-index the index parts and the flags.
 
     The index is rewritten last, by its own run: until then every part selects the same photos.
     """
-    if args.only_index:
+    if only_index:
         return [], [*hub.list_files(api, INDEX_PREFIX), *hub.list_files(api, f"{SHAPE_FLAGS_DIR}/")]
-    mine = _part_shards(drops, args.part)
+    mine = _part_shards(drops, part)
     return mine, [path for shard in mine for path in shard_paths(shard)]
 
 
@@ -140,21 +139,15 @@ def _part_shards(drops: Iterable[tuple[str, str, str]], part: tuple[int, int]) -
     return [s for s in dropped_shards(drops) if shards.in_part(s.rsplit("/", 1)[1], part)]
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
+def main(*, part: tuple[int, int] = (0, 1), only_index: bool = False) -> None:  # pragma: no cover
     """Drop the photos above the cap: the shards of one part, or with --only-index the index and flags.
 
-    Run as `python -m georeset_photos rewrite-cap --part K/N` for each part, then `--only-index` last.
+    Run as `georeset-photos rewrite-cap --part K/N` for each part, then `--only-index` last.
     """
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos rewrite-cap", description=__doc__)
-    parser.add_argument("--part", type=shards.parse_part, default=(0, 1), help="K/N: this part of the shards")
-    parser.add_argument(
-        "--only-index", action="store_true", help="rewrite the index parts and the flags only"
-    )
-    args = parser.parse_args(argv)
     api, fs = hub.connect()
     drops = cap.dropped_photos(api, fs)
     dropped = {(p, i) for p, i, _ in drops}
-    mine, paths = _targets(api, args, drops)
+    mine, paths = _targets(api, drops, part=part, only_index=only_index)
     work = job_work("rewrite")
     say({"shards": len(mine), "paths": len(paths)})
     say(rewrite(api, fs, paths, dropped, work))

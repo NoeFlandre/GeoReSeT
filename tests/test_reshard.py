@@ -122,13 +122,8 @@ def test_main_reshards_the_source_with_the_hub_clients(tmp_path, monkeypatch, hu
     fake = FakeHub(hub_root)
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: fake)
     monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: fake)
-    reshard.main(["--source", "flickr"])
+    reshard.main(source="flickr")
     assert "flickr: 0 files re-sharded" in capsys.readouterr().out
-
-
-def test_main_rejects_an_unknown_source():
-    with pytest.raises(SystemExit):
-        reshard.main(["--source", "unknown"])
 
 
 def test_stage_file_creates_the_staging_folder_when_the_work_folder_is_new(tmp_path, hub_root):

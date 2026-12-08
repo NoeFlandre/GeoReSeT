@@ -6,9 +6,7 @@ Only stored photos (status ok) count. Run on Grid'5000, where the index is read.
 
 from __future__ import annotations
 
-import argparse
 import json
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -23,7 +21,7 @@ from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable
 
     from georeset_photos.hub import HubApi, HubFs
 
@@ -100,19 +98,14 @@ Data: `../report.json`. Method: `../report.md`.
 """
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
+def main(*, out: Path = Path("platform_density"), figures_only: bool = False) -> None:  # pragma: no cover
     """Summarise the photos per H3 cell of each platform, then write the report and its charts to the Hub.
 
     With --figures-only, the charts are drawn again from the report already on the Hub.
     """
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos platform-density", description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path("platform_density"))
-    parser.add_argument("--figures-only", action="store_true")
-    args = parser.parse_args(sys.argv[1:] if argv is None else list(argv))
     api, fs = hub.connect()
-    out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    if args.figures_only:
+    if figures_only:
         summary = json.loads(hub.fetch_bytes(f"{AUDIT_FOLDER}/report.json", hf_token()))
         (out / "report.json").write_text(json.dumps(summary, indent=2))
         (out / "report.md").write_text(markdown(summary))
@@ -163,7 +156,3 @@ def write_charts(summary: dict[str, dict[str, int]], folder: Path, cap: int = CA
     fig.tight_layout()
     fig.savefig(folder / names[1], dpi=120)
     return names
-
-
-if __name__ == "__main__":  # pragma: no cover
-    main()

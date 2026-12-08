@@ -1,102 +1,362 @@
-import ast
 import importlib
-import importlib.util
 import runpy
 import sys
 from pathlib import Path
 
 import pytest
+from typer.main import get_command
+from typer.testing import CliRunner
 
-from georeset_photos import cli
+from georeset_photos import cli, explorer, hub
+from georeset_photos.shards import Part
 
-
-def test_no_arguments_lists_the_commands(capsys):
-    cli.main([])
-    out = capsys.readouterr().out
-    assert out.startswith("usage: python -m georeset_photos <command> [options]")
-    assert all(name in out for name in cli.COMMANDS)
+RUNNER = CliRunner()
 
 
-def test_help_flag_lists_the_commands(capsys):
-    cli.main(["--help"])
-    assert "commands:" in capsys.readouterr().out
+def invoke(*args: str):
+    return RUNNER.invoke(cli.app, list(args))
 
 
-def test_unknown_command_is_an_error():
-    with pytest.raises(SystemExit, match="unknown command 'nope'"):
-        cli.main(["nope"])
+def command_names() -> list[str]:
+    group = get_command(cli.app)
+    return [
+        f"{name} {sub}" if hasattr(command, "commands") else name
+        for name, command in group.commands.items()  # ty: ignore[missing-attribute]
+        for sub in (getattr(command, "commands", None) or [""])
+    ]
 
 
-def test_options_are_passed_to_a_command_that_takes_them(monkeypatch):
-    seen = []
-    monkeypatch.setattr(importlib.import_module("georeset_photos.fetch"), "main", seen.append)
-    cli.main(["fetch", "--source", "flickr", "--workers", "2"])
-    assert seen == [["--source", "flickr", "--workers", "2"]]
-
-
-def test_a_command_without_options_runs_without_arguments(monkeypatch):
-    called = []
+def spy(monkeypatch, module: str, attr: str = "main") -> list[dict]:
+    """Replace a step's function with one that records its keyword arguments."""
+    calls: list[dict] = []
     monkeypatch.setattr(
-        importlib.import_module("georeset_photos.verify"), "main", lambda: called.append(True)
+        importlib.import_module(f"georeset_photos.{module}"), attr, lambda **kwargs: calls.append(kwargs)
     )
-    cli.main(["verify"])
-    assert called == [True]
+    return calls
 
 
-def test_a_command_without_options_refuses_them(monkeypatch):
-    monkeypatch.setattr(
-        importlib.import_module("georeset_photos.verify"), "main", lambda: pytest.fail("must not run")
-    )
-    with pytest.raises(SystemExit, match="takes no options: --source flickr"):
-        cli.main(["verify", "--source", "flickr"])
+# --- Discovery ---------------------------------------------------------------------------------------
 
 
-def test_help_for_a_command_without_options(capsys):
-    cli.main(["index", "--help"])
-    assert capsys.readouterr().out == f"python -m georeset_photos index: {cli.COMMANDS['index'].summary}\n"
+def test_help_lists_every_command():
+    result = invoke("--help")
+    assert result.exit_code == 0
+    for name in command_names():
+        assert name.split()[0] in result.output
 
 
-def test_help_for_a_command_with_options_is_its_own_parser(capsys):
-    with pytest.raises(SystemExit) as exit_info:
-        cli.main(["embed", "--help"])
-    assert exit_info.value.code == 0
-    assert "--source" in capsys.readouterr().out
+def test_no_arguments_shows_the_help():
+    result = invoke()
+    assert "Usage:" in result.output
+    assert "manifest" in result.output
 
 
-def test_python_m_georeset_photos_lists_the_commands(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["georeset_photos"])
-    runpy.run_module("georeset_photos", run_name="__main__", alter_sys=True)
-    assert "commands:" in capsys.readouterr().out
-
-
-def test_the_maps_command_takes_options():
-
-    assert cli.COMMANDS["maps"].takes_options
-
-
-@pytest.mark.parametrize("name", list(cli.COMMANDS))
-def test_every_command_names_a_function_of_its_module(name):
-    command = cli.COMMANDS[name]
-    spec = importlib.util.find_spec(command.module)
-    assert spec is not None
-    assert spec.origin is not None
-    tree = ast.parse(Path(spec.origin).read_text(encoding="utf-8"))
-    functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
-    assert command.attr in functions
+def test_every_command_has_a_summary():
+    group = get_command(cli.app)
+    for name, command in group.commands.items():  # ty: ignore[missing-attribute]
+        assert command.help, name
 
 
 def test_the_readme_lists_every_command_and_no_other():
     readme = (Path(__file__).parents[1] / "README.md").read_text()
     block = readme.split("## Pipeline", 1)[1].split("```", 2)[1]
-    named = [line.split()[0] for line in block.splitlines() if line and not line.startswith((" ", "#"))]
-    assert sorted(named) == sorted(cli.COMMANDS)
+    named = [line.split("  ")[0] for line in block.splitlines() if line and not line.startswith((" ", "#"))]
+    assert sorted(named) == sorted(get_command(cli.app).commands)  # ty: ignore[missing-attribute]
 
 
-@pytest.mark.parametrize("module", ["camera_traps_audit", "shape"])
-def test_help_prints_the_options_and_never_reaches_the_hub(module, monkeypatch, capsys):
-    step = importlib.import_module(f"georeset_photos.{module}")
-    monkeypatch.setattr(step.hub, "connect", lambda: pytest.fail("--help reached the Hub"))
+def test_python_m_georeset_photos_runs_the_command_line(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["georeset_photos", "--help"])
     with pytest.raises(SystemExit) as exit_:
-        step.main(["--help"])
+        runpy.run_module("georeset_photos", run_name="__main__", alter_sys=True)
     assert exit_.value.code == 0
-    assert "usage: python -m georeset_photos" in capsys.readouterr().out
+    assert "manifest" in capsys.readouterr().out
+
+
+# --- Each command passes its options to its step ------------------------------------------------------
+
+NO_OPTIONS = [
+    ("manifest", "manifest", "main"),
+    ("landscape", "landscape", "main"),
+    ("landscape-embeddings", "landscape_embeddings", "main"),
+    ("inat-index", "inat_index", "main"),
+    ("inat-gap", "inat_index", "gap_main"),
+    ("index", "index", "main"),
+    ("verify", "verify", "main"),
+    ("gaps", "gaps", "main"),
+]
+
+
+@pytest.mark.parametrize(("command", "module", "attr"), NO_OPTIONS)
+def test_a_command_without_options_runs_its_step(monkeypatch, command, module, attr):
+    calls = spy(monkeypatch, module, attr)
+    assert invoke(command).exit_code == 0
+    assert calls == [{}]
+
+
+@pytest.mark.parametrize(("command", "module", "attr"), NO_OPTIONS)
+def test_a_command_without_options_refuses_them(monkeypatch, command, module, attr):
+    spy(monkeypatch, module, attr)
+    assert invoke(command, "--source", "flickr").exit_code == 2
+
+
+WORK = Path("w")
+WITH_OPTIONS = [
+    (["fetch", "--source", "flickr"], "fetch", "main", {"source": "flickr", "workers": 8}),
+    (["fetch", "--source", "flickr", "--workers", "2"], "fetch", "main", {"source": "flickr", "workers": 2}),
+    (
+        ["caption-pca", "--source", "flickr"],
+        "caption_pca",
+        "main",
+        {"source": "flickr", "model": "gemma-4-E4B-it"},
+    ),
+    (
+        [
+            "caption-embed",
+            "--source",
+            "flickr",
+            "--model",
+            "LFM3-VL-2B",
+            "--part",
+            "1/4",
+            "--budget-minutes",
+            "5",
+        ],
+        "caption_embed",
+        "main",
+        {"source": "flickr", "model": "LFM3-VL-2B", "part": Part(1, 4), "budget_minutes": 5.0},
+    ),
+    (
+        ["embed", "--source", "mapillary", "--part", "0/8", "--budget-minutes", "200", "--reverse"],
+        "embed",
+        "main",
+        {"source": "mapillary", "part": Part(0, 8), "budget_minutes": 200.0, "reverse": True},
+    ),
+    (
+        ["embed", "--source", "mapillary"],
+        "embed",
+        "main",
+        {"source": "mapillary", "part": Part(0, 1), "budget_minutes": None, "reverse": False},
+    ),
+    (["cap"], "cap", "main", {"out": Path("recovery_work/cap")}),
+    (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
+    (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
+    (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
+    (["camera-traps-audit"], "camera_traps_audit", "main", {"out": Path("camera_traps_audit")}),
+    (["camera-traps-audit", "r"], "camera_traps_audit", "main", {"out": Path("r")}),
+    (
+        ["platform-density", "--figures-only"],
+        "platform_density",
+        "main",
+        {"out": Path("platform_density"), "figures_only": True},
+    ),
+    (
+        [
+            "caption-embed-queue",
+            "--work-dir",
+            "w",
+            "--job",
+            "7",
+            "--model",
+            "gemma-4-E4B-it",
+            "--model-dir",
+            "m",
+            "--budget-minutes",
+            "30",
+        ],
+        "caption_embed",
+        "queue_main",
+        {
+            "work_dir": WORK,
+            "job": "7",
+            "model": "gemma-4-E4B-it",
+            "model_dir": Path("m"),
+            "budget_minutes": 30.0,
+        },
+    ),
+    (
+        ["inat-port", "--worker", "1", "--workers", "4"],
+        "inat_port",
+        "main",
+        {"worker": 1, "workers": 4, "rows": 25_000, "folder": "embeddings/inaturalist"},
+    ),
+    (
+        [
+            "caption",
+            "--work-dir",
+            "w",
+            "--job",
+            "7",
+            "--model-dir",
+            "m",
+            "--gpu-memory-gb",
+            "80",
+            "--budget-minutes",
+            "60",
+            "--model",
+            "lfm",
+            "--code-commit",
+            "abc",
+        ],
+        "caption",
+        "main",
+        {
+            "work_dir": WORK,
+            "job": "7",
+            "model_dir": Path("m"),
+            "gpu_memory_gb": 80.0,
+            "budget_minutes": 60.0,
+            "model": "lfm",
+            "prompt_version": "caption-v2",
+            "max_new_tokens": 1024,
+            "code_commit": "abc",
+        },
+    ),
+    (["reshard", "--source", "flickr"], "reshard", "main", {"source": "flickr"}),
+    (["shape"], "shape", "main", {"step": "sweep"}),
+    (["shape", "--repair"], "shape", "main", {"step": "repair"}),
+    (["shape", "--consolidate"], "shape", "main", {"step": "consolidate"}),
+    (["mapillary-fetch", "--limit", "5"], "mapillary_fetch", "main", {"limit": 5}),
+    (
+        ["landscape-score", "--source", "flickr", "--part", "1/2"],
+        "landscape_score",
+        "main",
+        {"source": "flickr", "thresholds": False, "calibrate": False, "part": Part(1, 2)},
+    ),
+    (
+        ["landscape-mosaic", "preview"],
+        "landscape_mosaic",
+        "preview_main",
+        {"out": Path("recovery_work/preview")},
+    ),
+    (
+        ["landscape-mosaic", "publish", "--source", "flickr"],
+        "landscape_mosaic",
+        "publish_main",
+        {"source": "flickr"},
+    ),
+    (["maps"], "maps", "main", {"source": None}),
+    (["maps", "--source", "inaturalist"], "maps", "main", {"source": "inaturalist"}),
+    (["card", "--no-upload"], "card", "main", {"no_upload": True}),
+    (["card"], "card", "main", {"no_upload": False}),
+]
+
+
+@pytest.mark.parametrize(("argv", "module", "attr", "expected"), WITH_OPTIONS)
+def test_a_command_passes_its_options_to_its_step(monkeypatch, argv, module, attr, expected):
+    calls = spy(monkeypatch, module, attr)
+    result = invoke(*argv)
+    assert result.exit_code == 0, result.output
+    assert calls == [expected]
+
+
+def test_explorer_passes_its_step_and_options(monkeypatch):
+    calls = spy(monkeypatch, "explorer")
+    result = invoke("explorer", "plan", "--revision", "abc", "--part", "1/2", "--code-only")
+    assert result.exit_code == 0, result.output
+    [call] = calls
+    assert call["step"] == "plan"
+    options = call["options"]
+    assert (options.revision, options.part, options.code_only, options.parts) == ("abc", Part(1, 2), True, 8)
+
+
+def test_dispatch_passes_its_options(monkeypatch):
+    calls = spy(monkeypatch, "g5k.dispatch")
+    argv = ["dispatch", "--site", "nancy", "--job-id", "9", "--budget-minutes", "700", "--stage", "s"]
+    result = invoke(*argv, "--abaca-only")
+    assert result.exit_code == 0, result.output
+    [call] = calls
+    assert (call["site"], call["job_id"], call["budget_minutes"], call["stage"]) == (
+        "nancy",
+        "9",
+        700.0,
+        Path("s"),
+    )
+    assert (call["model"], call["abaca_only"], call["poll_seconds"]) == ("lfm", True, 60.0)
+
+
+# --- Usage errors exit 2 ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["nope"],
+        ["fetch"],  # --source is required
+        ["fetch", "--source", "nowhere"],
+        ["embed", "--source", "flickr", "--part", "4/4"],
+        ["embed", "--source", "flickr", "--part", "x"],
+        ["shape", "--consolidate", "--repair"],
+        ["explorer", "nope", "--revision", "abc"],
+    ],
+)
+def test_a_usage_error_exits_2(monkeypatch, argv):
+    for module in ("fetch", "embed", "shape", "explorer"):
+        spy(monkeypatch, module)
+    result = invoke(*argv)
+    assert result.exit_code == 2, result.output
+
+
+def test_a_bad_part_says_what_is_expected(monkeypatch):
+    spy(monkeypatch, "embed")
+    assert "expected K/N with 0 <= K < N" in invoke("embed", "--source", "flickr", "--part", "4/4").output
+
+
+# --- Exit status of the steps -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("code", [1, 3, 4])
+def test_a_step_exit_status_is_the_command_exit_status(monkeypatch, code):
+    def stop(**_kwargs):
+        raise SystemExit(code)
+
+    monkeypatch.setattr(importlib.import_module("georeset_photos.verify"), "main", stop)
+    assert invoke("verify").exit_code == code
+
+
+def test_a_failing_step_exits_1(monkeypatch):
+    def fail(**_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(importlib.import_module("georeset_photos.index"), "main", fail)
+    assert invoke("index").exit_code == 1
+
+
+def test_help_never_reaches_the_hub(monkeypatch):
+    monkeypatch.setattr(hub, "connect", lambda: pytest.fail("--help reached the Hub"))
+    for name in command_names():
+        assert invoke(*name.split(), "--help").exit_code == 0, name
+
+
+def test_the_explorer_names_match_the_explorer():
+    assert (*explorer.STEPS, "all") == cli.EXPLORER_STEPS
+    assert (cli.EXPLORER_SPACE, cli.EXPLORER_SAMPLE_REPO) == (explorer.SPACE, explorer.SAMPLE_REPO)
+
+
+@pytest.mark.parametrize(
+    ("argv", "module", "ok"),
+    [
+        (["embed", "--source", "inaturalist"], "embed", False),  # the landscape subset has its own embeddings
+        *[
+            (["embed", "--source", s], "embed", True)
+            for s in ("wikimedia", "iwildcam", "snapshotusa", "wildobs")
+        ],
+        (["caption-embed", "--source", "inaturalist"], "caption_embed", True),
+        (["landscape-score", "--source", "inaturalist"], "landscape_score", True),
+        (["landscape-score", "--source", "kartaview"], "landscape_score", False),
+        (["maps", "--source", "wildobs"], "maps", True),
+        (["reshard", "--source", "unknown"], "reshard", False),
+    ],
+)
+def test_the_sources_each_command_takes(monkeypatch, argv, module, ok):
+    spy(monkeypatch, module)
+    assert invoke(*argv).exit_code == (0 if ok else 2)
+
+
+def test_mapillary_fetch_asks_for_2000_photos_by_default(monkeypatch):
+    calls = spy(monkeypatch, "mapillary_fetch")
+    invoke("mapillary-fetch")
+    assert calls == [{"limit": 2000}]
+
+
+def test_landscape_mosaic_needs_a_mode():
+    assert "preview" in invoke("landscape-mosaic").output

@@ -1,181 +1,452 @@
-"""The command line of the recovery pipeline: `python -m georeset_photos <command> [options]`.
+"""The command line of the recovery pipeline: `georeset-photos <command> [options]`.
 
-`python -m georeset_photos` lists the commands. `python -m georeset_photos <command> --help` shows the options
-of one.
-The commands run in the order of the pipeline in README.md.
+`georeset-photos --help` lists the commands in the order of the pipeline (README.md), and
+`georeset-photos <command> --help` shows the options of one. `python -m georeset_photos` is the same
+command line.
+
+Each command imports its step only when it runs, so a job needs only the libraries of its own steps: the GPU
+steps' torch, transformers and vLLM, the maps' matplotlib.
+
+Exit status:
+
+- 0: the step finished.
+- 1: the step failed, or `verify` found a problem.
+- 2: a usage error: an unknown command or option, or a bad value.
+- 3: `dispatch` spent its time budget; the next dispatcher job takes over.
+- 4: `dispatch` found an older dispatcher running and stepped aside.
 """
 
 from __future__ import annotations
 
-import importlib
-import sys
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Annotated
 
-from georeset_photos.log import say
+import typer
+
+from georeset_photos import layout, shards
+from georeset_photos.config import work_root
+from georeset_photos.g5k.models import CAPTIONERS, MAX_NEW_TOKENS, PROFILES, PROMPT_VERSION, PROMPT_VERSIONS
+from georeset_photos.hub import READ_WORKERS
+from georeset_photos.schema import ALL_SOURCES, LANDSCAPE, SOURCES
+from georeset_photos.shards import Part
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable
 
-HELP_FLAGS = ("-h", "--help")
+app = typer.Typer(
+    help="Recover the GeoReSeT geotagged photos and publish them on the Hub, one step per command.",
+    no_args_is_help=True,
+    add_completion=False,
+    pretty_exceptions_enable=False,  # job logs keep the plain traceback
+    rich_markup_mode=None,
+)
+mosaic = typer.Typer(help="Mosaics of the landscape score bands, for the card.", no_args_is_help=True)
+app.add_typer(mosaic, name="landscape-mosaic")
 
-
-@dataclass(frozen=True)
-class Command:
-    """A command: the module and function that run it, and whether it takes options."""
-
-    module: str
-    summary: str
-    takes_options: bool
-    attr: str = "main"  # the function of the module that runs the command
-
-
-COMMANDS: dict[str, Command] = {
-    "manifest": Command(
-        "georeset_photos.manifest", "every photo with a public https link", takes_options=False
-    ),
-    "landscape": Command(
-        "georeset_photos.landscape", "the iNaturalist landscape subset", takes_options=False
-    ),
-    "fetch": Command(
-        "georeset_photos.fetch", "download the photos of one source as Parquet shards", takes_options=True
-    ),
-    "caption-pca": Command(
-        "georeset_photos.caption_pca", "PCA maps of the caption embeddings, per platform", takes_options=True
-    ),
-    "caption-embed": Command(
-        "georeset_photos.caption_embed", "Harrier embeddings of the captions (GPU if any)", takes_options=True
-    ),
-    "embed": Command(
-        "georeset_photos.embed", "SigLIP2 embeddings of the stored photos (GPU if any)", takes_options=True
-    ),
-    "cap": Command(
-        "georeset_photos.cap",
-        "photos above the cap of 1,000 per H3 cell, selected with a fixed seed (no change on the Hub)",
-        takes_options=True,
-    ),
-    "rewrite-cap": Command(
-        "georeset_photos.rewrite",
-        "remove the photos above the cap from the shards, the index and the flags",
-        takes_options=True,
-    ),
-    "camera-traps-audit": Command(
-        "georeset_photos.camera_traps_audit",
-        "H3 overlap and duplicate photos between the camera-trap sources (reads the Hub; writes the report)",
-        takes_options=True,
-    ),
-    "platform-density": Command(
-        "georeset_photos.platform_density",
-        "photos per H3 cell of each platform against the cap of 1,000 (CPU)",
-        takes_options=True,
-    ),
-    "caption-embed-queue": Command(
-        "georeset_photos.caption_embed",
-        "Harrier embeddings of the caption shards of a site queue (GPU)",
-        takes_options=True,
-        attr="queue_main",
-    ),
-    "inat-port": Command(
-        "georeset_photos.inat_port",
-        "copy one embedding file of the iNaturalist source, float16 scaled to unit length (CPU)",
-        takes_options=True,
-    ),
-    "caption": Command(
-        "georeset_photos.caption",
-        "Gemma 4 E4B caption worker: shards of the site queue (GPU, vLLM)",
-        takes_options=True,
-    ),
-    "dispatch": Command(
-        "georeset_photos.g5k.dispatch",
-        "keep caption workers running on Grid'5000 until done",
-        takes_options=True,
-    ),
-    "landscape-embeddings": Command(
-        "georeset_photos.landscape_embeddings",
-        "copy the embeddings of the landscape subset",
-        takes_options=False,
-    ),
-    "reshard": Command(
-        "georeset_photos.reshard", "split the Parquet files above the size limit", takes_options=True
-    ),
-    "inat-index": Command(
-        "georeset_photos.inat_index", "index rows of the iNaturalist photos not stored", takes_options=False
-    ),
-    "inat-gap": Command(
-        "georeset_photos.inat_index",
-        "the iNaturalist photo ids of the index, the images and the embeddings",
-        takes_options=False,
-        attr="gap_main",
-    ),
-    "index": Command(
-        "georeset_photos.index", "status of every photo of the source table", takes_options=False
-    ),
-    "shape": Command("georeset_photos.shape", "2:1 shape check of the stored images", takes_options=True),
-    "mapillary-fetch": Command(
-        "georeset_photos.mapillary_fetch",
-        "capped fetch of the mapillary:// photos (Graph API)",
-        takes_options=True,
-    ),
-    "landscape-score": Command(
-        "georeset_photos.landscape_score",
-        "landscape score of the embedded photos (one prompt)",
-        takes_options=True,
-    ),
-    "landscape-mosaic": Command(
-        "georeset_photos.landscape_mosaic",
-        "mosaics of the landscape score bands, for the card",
-        takes_options=True,
-    ),
-    "maps": Command(
-        "georeset_photos.maps", "the maps of each subset (or of one with --source)", takes_options=True
-    ),
-    "card": Command(
-        "georeset_photos.card", "the dataset card, with statistics from the index", takes_options=True
-    ),
-    "verify": Command(
-        "georeset_photos.verify", "file sizes and duplicate photos on the Hub", takes_options=False
-    ),
-    "explorer": Command(
-        "georeset_photos.explorer",
-        "the sample of the explorer Space: plan, thumbs, assemble",
-        takes_options=True,
-    ),
-    "gaps": Command(
-        "georeset_photos.gaps", "stored photos with no caption, per platform and shard", takes_options=False
-    ),
-}
+# The explorer's steps and Hub repositories, named here so that `--help` needs none of its libraries; a test
+# keeps them equal to georeset_photos.explorer's.
+EXPLORER_STEPS = ("counts", "means", "plan", "thumbs", "captions", "assemble", "publish", "all")
+EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
+EXPLORER_SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
 
 
-def usage() -> str:
-    """The list of commands, with a line on each."""
-    rows = "\n".join(f"  {name:<22}{command.summary}" for name, command in COMMANDS.items())
-    return (
-        "usage: python -m georeset_photos <command> [options]\n\n"
-        f"commands:\n{rows}\n\n"
-        "Run `python -m georeset_photos <command> --help` for the options of a command."
+def _one_of(choices: tuple[str, ...]) -> Callable[[str], str]:
+    """A parser that accepts only `choices`: a usage error (exit 2) names them otherwise."""
+
+    def parse(value: str) -> str:
+        if value not in choices:
+            raise typer.BadParameter(f"{value!r} is not one of {', '.join(choices)}")
+        return value
+
+    return parse
+
+
+def _choice(choices: tuple[str, ...], help_text: str | None = None) -> typer.models.OptionInfo:
+    return typer.Option(parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+
+
+def _part(text: str | Part) -> Part:
+    if isinstance(text, Part):  # the default, passed through the parser as it is
+        return text
+    try:
+        return shards.parse_part(text)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
+
+
+SourceOption = Annotated[str, _choice(ALL_SOURCES, "the platform")]
+OneSource = Annotated[str | None, _choice(ALL_SOURCES, "the platform")]
+PartOption = Annotated[
+    Part, typer.Option(parser=_part, metavar="K/N", help="only the shards whose number is K mod N")
+]
+BudgetOption = Annotated[float | None, typer.Option(help="no new shard after this many minutes")]
+CaptionModel = Annotated[str, _choice(layout.CAPTION_MODELS, "the captions")]
+WorkDir = Annotated[Path, typer.Option(help="the work folder of the site")]
+Job = Annotated[str, typer.Option(help="the OAR job id of this worker")]
+NO_PART = Part(0, 1)
+
+
+# --- Sources and photos, in the order of the pipeline ---------------------------------------------------
+
+
+@app.command()
+def manifest() -> None:
+    """Every photo with a public https link."""
+    from georeset_photos import manifest as step
+
+    step.main()
+
+
+@app.command()
+def landscape() -> None:
+    """The iNaturalist landscape subset."""
+    from georeset_photos import landscape as step
+
+    step.main()
+
+
+@app.command()
+def fetch(
+    source: Annotated[str, _choice(SOURCES, "the platform")],
+    workers: Annotated[int, typer.Option(help="downloads at once")] = 8,
+) -> None:
+    """Download the photos of one source as Parquet shards."""
+    from georeset_photos import fetch as step
+
+    step.main(source=source, workers=workers)
+
+
+@app.command("mapillary-fetch")
+def mapillary_fetch(limit: Annotated[int, typer.Option(help="photos to ask for in this run")] = 2000) -> None:
+    """Capped fetch of the mapillary:// photos (Graph API)."""
+    from georeset_photos import mapillary_fetch as step
+
+    step.main(limit=limit)
+
+
+@app.command("platform-density")
+def platform_density(
+    out: Annotated[Path, typer.Option(help="the report folder")] = Path("platform_density"),
+    figures_only: Annotated[
+        bool, typer.Option(help="draw the charts again from the report on the Hub")
+    ] = False,
+) -> None:
+    """Photos per H3 cell of each platform against the cap of 1,000 (CPU)."""
+    from georeset_photos import platform_density as step
+
+    step.main(out=out, figures_only=figures_only)
+
+
+@app.command()
+def cap(out: Annotated[Path | None, typer.Option(help="default: <work root>/cap")] = None) -> None:
+    """Photos above the cap of 1,000 per H3 cell, selected with a fixed seed (no change on the Hub)."""
+    from georeset_photos import cap as step
+
+    step.main(out=out or work_root() / "cap")
+
+
+@app.command("rewrite-cap")
+def rewrite_cap(
+    part: PartOption = NO_PART,
+    only_index: Annotated[bool, typer.Option(help="rewrite the index parts and the flags only")] = False,
+) -> None:
+    """Remove the photos above the cap from the shards, the index and the flags."""
+    from georeset_photos import rewrite as step
+
+    step.main(part=part, only_index=only_index)
+
+
+@app.command("camera-traps-audit")
+def camera_traps_audit(
+    out: Annotated[Path, typer.Argument(help="the report folder")] = Path("camera_traps_audit"),
+) -> None:
+    """H3 overlap and duplicate photos between the camera-trap sources (reads the Hub; writes the report)."""
+    from georeset_photos import camera_traps_audit as step
+
+    step.main(out=out)
+
+
+@app.command()
+def reshard(source: SourceOption) -> None:
+    """Split the Parquet files above the size limit."""
+    from georeset_photos import reshard as step
+
+    step.main(source=source)
+
+
+@app.command()
+def shape(
+    consolidate: Annotated[
+        bool, typer.Option(help="merge the per-shard viewer files into a few parts")
+    ] = False,
+    repair: Annotated[
+        bool, typer.Option(help="write the viewer files of flagged shards missing on the Hub")
+    ] = False,
+) -> None:
+    """2:1 shape check of the stored images."""
+    if consolidate and repair:
+        raise typer.BadParameter("--consolidate and --repair exclude each other")
+    from georeset_photos import shape as step
+
+    step.main(step="consolidate" if consolidate else "repair" if repair else "sweep")
+
+
+# --- Embeddings and scores ------------------------------------------------------------------------------
+
+
+@app.command()
+def embed(
+    source: Annotated[str, _choice(tuple(s for s in ALL_SOURCES if s != LANDSCAPE), "the platform")],
+    part: PartOption = NO_PART,
+    budget_minutes: BudgetOption = None,
+    reverse: Annotated[bool, typer.Option(help="take the shards from the last one back")] = False,
+) -> None:
+    """SigLIP2 embeddings of the stored photos (GPU if any)."""
+    from georeset_photos import embed as step
+
+    step.main(source=source, part=part, budget_minutes=budget_minutes, reverse=reverse)
+
+
+@app.command("landscape-embeddings")
+def landscape_embeddings() -> None:
+    """Copy the embeddings of the landscape subset."""
+    from georeset_photos import landscape_embeddings as step
+
+    step.main()
+
+
+@app.command("inat-port")
+def inat_port(
+    worker: Annotated[int, typer.Option(help="this worker, K of --workers N")] = 0,
+    workers: Annotated[int, typer.Option(help="workers sharing the files")] = 1,
+    rows: Annotated[int, typer.Option(help="rows of each part (about 40 MB)")] = 25_000,
+    folder: Annotated[str, typer.Option(help="repo folder of the parts")] = "embeddings/inaturalist",
+) -> None:
+    """Copy one embedding file of the iNaturalist source, float16 scaled to unit length (CPU)."""
+    from georeset_photos import inat_port as step
+
+    step.main(worker=worker, workers=workers, rows=rows, folder=folder)
+
+
+@app.command("landscape-score")
+def landscape_score(
+    source: OneSource = None,
+    thresholds: Annotated[bool, typer.Option(help="give every source its quantile thresholds")] = False,
+    calibrate: Annotated[bool, typer.Option(help="fit the calibration of the negatives")] = False,
+    part: PartOption = NO_PART,
+) -> None:
+    """Landscape score of the embedded photos (one prompt)."""
+    from georeset_photos import landscape_score as step
+
+    step.main(source=source, thresholds=thresholds, calibrate=calibrate, part=part)
+
+
+@mosaic.command("preview")
+def mosaic_preview(
+    out: Annotated[Path | None, typer.Option(help="default: <work root>/preview")] = None,
+) -> None:
+    """Quantile rows of the mosaic, written to --out."""
+    from georeset_photos import landscape_mosaic as step
+
+    step.preview_main(out=out or work_root() / "preview")
+
+
+@mosaic.command("publish")
+def mosaic_publish(source: OneSource = None) -> None:
+    """The mosaics of the thresholds, uploaded to the dataset."""
+    from georeset_photos import landscape_mosaic as step
+
+    step.publish_main(source=source)
+
+
+# --- Captions -------------------------------------------------------------------------------------------
+
+
+@app.command()
+def caption(
+    work_dir: WorkDir,
+    job: Job,
+    model_dir: Annotated[Path, typer.Option(help="local model files; the weights are deleted once loaded")],
+    gpu_memory_gb: Annotated[float, typer.Option(help="memory of the GPU, sizes vLLM")],
+    budget_minutes: Annotated[float, typer.Option(help="claim no shard after this")],
+    model: Annotated[str, _choice(CAPTIONERS, "the captioner")] = "gemma",
+    prompt_version: Annotated[str, _choice(PROMPT_VERSIONS, "the prompt")] = PROMPT_VERSION,
+    max_new_tokens: Annotated[int, typer.Option(help="token budget of the first try")] = MAX_NEW_TOKENS,
+    code_commit: Annotated[str, typer.Option(help="commit of the code, recorded per row")] = "unknown",
+) -> None:
+    """Caption worker: the shards of the site queue (GPU, vLLM)."""
+    from georeset_photos import caption as step
+
+    step.main(
+        work_dir=work_dir,
+        job=job,
+        model_dir=model_dir,
+        gpu_memory_gb=gpu_memory_gb,
+        budget_minutes=budget_minutes,
+        model=model,
+        prompt_version=prompt_version,
+        max_new_tokens=max_new_tokens,
+        code_commit=code_commit,
     )
 
 
-def run(name: str, options: list[str]) -> None:
-    """Run command `name` with its options."""
-    command = COMMANDS[name]
-    step = getattr(importlib.import_module(command.module), command.attr)
-    if command.takes_options:
-        step(options)
-    elif not options:
-        step()
-    elif options[0] in HELP_FLAGS:
-        say(f"python -m georeset_photos {name}: {command.summary}")
-    else:
-        raise SystemExit(f"this command takes no options: {' '.join(options)}")
+@app.command()
+def dispatch(
+    site: Annotated[str, typer.Option(help="the site this dispatcher runs on")],
+    job_id: Annotated[str, typer.Option(help="the OAR job of this dispatcher")],
+    budget_minutes: Annotated[float, typer.Option(help="stop after this many minutes")],
+    stage: Annotated[Path, typer.Option(help="local folder for the collected captions")],
+    model: Annotated[str, _choice(tuple(PROFILES), "the captioner")] = "lfm",
+    poll_seconds: Annotated[float, typer.Option(help="seconds between two cycles")] = 60.0,
+    code_dir: Annotated[Path | None, typer.Option(help="the code checkout; default: ~/georeset")] = None,
+    status: Annotated[
+        Path | None, typer.Option(help="progress report; default: ~/georeset-work/status.json")
+    ] = None,
+    code_commit: Annotated[str, typer.Option(envvar="CODE_COMMIT", help="commit of the code")] = "unknown",
+    abaca_only: Annotated[bool, typer.Option(help="workers on the Abaca queue only")] = False,
+) -> None:
+    """Keep caption workers running on Grid'5000 until done (exit 3: budget spent, 4: an older one runs)."""
+    from georeset_photos.g5k import dispatch as step
+
+    step.main(
+        site=site,
+        job_id=job_id,
+        budget_minutes=budget_minutes,
+        stage=stage,
+        model=model,
+        poll_seconds=poll_seconds,
+        code_dir=code_dir or Path.home() / "georeset",
+        status=status or Path.home() / step.ROOT / "status.json",
+        code_commit=code_commit,
+        abaca_only=abaca_only,
+    )
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: `python -m georeset_photos <command> [options]`."""
-    args = list(sys.argv[1:] if argv is None else argv)
-    if not args or args[0] in HELP_FLAGS:
-        say(usage())
-    elif args[0] not in COMMANDS:
-        raise SystemExit(f"unknown command {args[0]!r}\n\n{usage()}")
-    else:
-        run(args[0], args[1:])
+@app.command("caption-embed")
+def caption_embed(
+    source: SourceOption,
+    model: CaptionModel = layout.GEMMA,
+    part: PartOption = NO_PART,
+    budget_minutes: BudgetOption = None,
+) -> None:
+    """Harrier embeddings of the captions (GPU if any)."""
+    from georeset_photos import caption_embed as step
+
+    step.main(source=source, model=model, part=part, budget_minutes=budget_minutes)
+
+
+@app.command("caption-embed-queue")
+def caption_embed_queue(
+    work_dir: WorkDir,
+    job: Job,
+    model: CaptionModel,
+    model_dir: Annotated[Path, typer.Option(help="local copy of the embedding model")],
+    budget_minutes: Annotated[float, typer.Option(help="claim no shard after this")],
+) -> None:
+    """Harrier embeddings of the caption shards of a site queue (GPU)."""
+    from georeset_photos import caption_embed as step
+
+    step.queue_main(
+        work_dir=work_dir, job=job, model=model, model_dir=model_dir, budget_minutes=budget_minutes
+    )
+
+
+@app.command("caption-pca")
+def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA) -> None:
+    """PCA maps of the caption embeddings, per platform."""
+    from georeset_photos import caption_pca as step
+
+    step.main(source=source, model=model)
+
+
+@app.command()
+def gaps() -> None:
+    """Stored photos with no caption, per platform and shard."""
+    from georeset_photos import gaps as step
+
+    step.main()
+
+
+# --- Index, card, checks and the explorer ---------------------------------------------------------------
+
+
+@app.command("inat-index")
+def inat_index() -> None:
+    """Index rows of the iNaturalist photos not stored."""
+    from georeset_photos import inat_index as step
+
+    step.main()
+
+
+@app.command("inat-gap")
+def inat_gap() -> None:
+    """The iNaturalist photo ids of the index, the images and the embeddings."""
+    from georeset_photos import inat_index as step
+
+    step.gap_main()
+
+
+@app.command()
+def index() -> None:
+    """Status of every photo of the source table."""
+    from georeset_photos import index as step
+
+    step.main()
+
+
+@app.command()
+def maps(source: OneSource = None) -> None:
+    """The maps of each subset (or of one with --source)."""
+    from georeset_photos import maps as step
+
+    step.main(source=source)
+
+
+@app.command()
+def card(no_upload: Annotated[bool, typer.Option(help="write dataset/README.md only")] = False) -> None:
+    """The dataset card, with statistics from the index."""
+    from georeset_photos import card as step
+
+    step.main(no_upload=no_upload)
+
+
+@app.command()
+def verify() -> None:
+    """File sizes and duplicate photos on the Hub (exit 1 on a problem)."""
+    from georeset_photos import verify as step
+
+    step.main()
+
+
+@app.command()
+def explorer(
+    step_name: Annotated[
+        str, typer.Argument(parser=_one_of(EXPLORER_STEPS), metavar="|".join(EXPLORER_STEPS))
+    ],
+    revision: Annotated[str, typer.Option(help="commit of the dataset to read")],
+    out: Annotated[
+        Path | None, typer.Option(help="work folder of the steps; default: <work root>/explorer")
+    ] = None,
+    part: PartOption = NO_PART,
+    workers: Annotated[int, typer.Option(help="files read at once")] = READ_WORKERS,
+    parts: Annotated[int, typer.Option(help="all: thumbnail processes at once")] = 8,
+    space: Annotated[str, typer.Option(help="publish: the Space to update")] = EXPLORER_SPACE,
+    sample_repo: Annotated[
+        str, typer.Option(help="publish: the dataset repo of the sample")
+    ] = EXPLORER_SAMPLE_REPO,
+    code_only: Annotated[bool, typer.Option(help="publish: send the code, not the sample")] = False,
+) -> None:
+    """The sample of the explorer Space: one STEP, or all of them."""
+    from georeset_photos import explorer as step
+
+    options = step.Options(
+        revision=revision,
+        out=out or work_root() / "explorer",
+        part=part,
+        workers=workers,
+        parts=parts,
+        space=space,
+        sample_repo=sample_repo,
+        code_only=code_only,
+    )
+    step.main(step=step_name, options=options)

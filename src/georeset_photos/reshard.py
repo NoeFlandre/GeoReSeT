@@ -16,7 +16,6 @@ Run it for one source at a time, when no download writes to that source:
 
 from __future__ import annotations
 
-import argparse
 import io
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -34,18 +33,16 @@ from georeset_photos.hub import COMMIT_BYTES, HubApi, HubFs
 from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.log import say
 from georeset_photos.schema import (
-    ALL_SOURCES,
     MAX_FILE_BYTES,
     SHARD_IMAGE_BYTES,
     split_offsets,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Iterable, Iterator
 
 COMPANION_FOLDERS = ("captions", "embeddings")
 STAGE_WORKERS = 8  # originals staged at the same time: downloads and uploads overlap
-SOURCE_CHOICES = ALL_SOURCES
 
 
 @dataclass(frozen=True)
@@ -311,23 +308,8 @@ def reshard_source(
     return [original for group in groups for original in publish(api, fs, source, group, work)]
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos reshard",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--source", required=True, choices=SOURCE_CHOICES)
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: split the Parquet files of a source that are above the size limit."""
-    source = _parser().parse_args(argv).source
+def main(*, source: str) -> None:
+    """Split the Parquet files of a source that are above the size limit."""
     api, fs = hub.connect()
     replaced = reshard_source(api, fs, source, work_root())
     say(f"{source}: {len(replaced)} files re-sharded")
-
-
-if __name__ == "__main__":
-    main()

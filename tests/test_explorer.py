@@ -11,8 +11,9 @@ import pytest
 from fakes import FakeHub
 from photos_explorer.catalog import Catalog
 from PIL import Image
+from typer.testing import CliRunner
 
-from georeset_photos import explorer
+from georeset_photos import cli, explorer
 from georeset_photos.hub import REPO
 
 if TYPE_CHECKING:
@@ -248,21 +249,27 @@ def test_a_part_without_planned_shards_writes_nothing(repo, tmp_path):
     assert not (tmp_path / "thumbs").exists()
 
 
-def test_the_command_line_names_the_step_the_revision_and_the_part():
-    args = explorer._parser().parse_args(["thumbs", "--revision", REV, "--out", "w", "--part", "3/8"])
-    assert (args.step, args.revision, args.part) == ("thumbs", REV, (3, 8))
+def test_the_command_line_names_the_step_the_revision_and_the_part(monkeypatch):
+    seen = []
+    monkeypatch.setattr(explorer, "main", lambda **kwargs: seen.append(kwargs))
+    argv = ["explorer", "thumbs", "--revision", REV, "--out", "w", "--part", "3/8"]
+    assert CliRunner().invoke(cli.app, argv).exit_code == 0
+    [call] = seen
+    assert (call["step"], call["options"].revision, call["options"].part) == ("thumbs", REV, (3, 8))
 
 
 def test_the_sample_has_no_size_to_ask_for():
     # It is one photo per occupied finest cell, whatever the dataset holds.
-    with pytest.raises(SystemExit):
-        explorer._parser().parse_args(["plan", "--revision", REV, "--target", "1000"])
+    argv = ["explorer", "plan", "--revision", REV, "--target", "1000"]
+    assert CliRunner().invoke(cli.app, argv).exit_code == 2
 
 
 def test_the_work_folder_defaults_to_the_run_folder(monkeypatch):
     monkeypatch.setenv("RECOVERY_ROOT", "run")
-    args = explorer._parser().parse_args(["all", "--revision", REV])
-    assert (str(args.out), args.parts, args.space) == ("run/explorer", 8, explorer.SPACE)
+    seen = []
+    monkeypatch.setattr(explorer, "main", lambda **kwargs: seen.append(kwargs["options"]))
+    assert CliRunner().invoke(cli.app, ["explorer", "all", "--revision", REV]).exit_code == 0
+    assert (str(seen[0].out), seen[0].parts, seen[0].space) == ("run/explorer", 8, explorer.SPACE)
 
 
 class FakeSpaceApi:

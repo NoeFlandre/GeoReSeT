@@ -1,6 +1,5 @@
 import polars as pl
 import pyarrow.parquet as pq
-import pytest
 from fakes import FakeHub
 from hypothesis import given
 from hypothesis import strategies as st
@@ -191,7 +190,7 @@ def test_main_fetches_only_what_is_missing(tmp_path, monkeypatch, hub_root):
         return _fake_download(item, tmp_dir)
 
     monkeypatch.setattr(fetch, "download_one", download)
-    fetch.main(["--source", "flickr", "--workers", "2"])
+    fetch.main(source="flickr", workers=2)
     assert seen == ["2"]
     assert hub.uploads == [("data/flickr/shard-00000.parquet", "flickr: new shards")]
 
@@ -220,17 +219,12 @@ def test_main_reads_the_manifest_in_slices_and_numbers_the_shards_across_them(
         return _fake_download(item, tmp_dir)
 
     monkeypatch.setattr(fetch, "download_one", download)
-    fetch.main(["--source", "flickr", "--workers", "2"])
+    fetch.main(source="flickr", workers=2)
     assert seen == ["2", "3"]
     assert [path for path, _ in hub.uploads] == [
         "data/flickr/shard-00000.parquet",
         "data/flickr/shard-00001.parquet",
     ]
-
-
-def test_main_rejects_an_unknown_source():
-    with pytest.raises(SystemExit):
-        fetch.main(["--source", "unknown"])
 
 
 class _RecordingBuffer(CommitBuffer):

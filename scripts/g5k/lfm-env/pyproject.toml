@@ -9,6 +9,7 @@ dependencies = [
     "numpy>=1.26",
     "pillow>=11.0.0",
     "pyarrow>=26.0.0",
+    "typer>=0.27.3",  # the command line (georeset_photos.cli)
     "transformers>=5.21.0,<5.23.0",
     "vllm==0.34.0",
 ]

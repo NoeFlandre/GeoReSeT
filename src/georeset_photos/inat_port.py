@@ -6,9 +6,7 @@ embedding stored as float16 and scaled to unit length, the format of every other
 
 from __future__ import annotations
 
-import argparse
 import os
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -86,15 +84,6 @@ def first_copies(photo_ids: Sequence[str], known: set[str]) -> list[bool]:
     return kept
 
 
-def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:  # pragma: no cover
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos inat-port", description=__doc__)
-    parser.add_argument("--worker", type=int, default=0)
-    parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--rows", type=int, default=25_000, help="rows of each part (about 40 MB)")
-    parser.add_argument("--folder", default="embeddings/inaturalist", help="repo folder of the parts")
-    return parser.parse_args(sys.argv[1:] if argv is None else list(argv))
-
-
 def _stage_parts(
     table: pa.Table,
     index: int,
@@ -151,13 +140,14 @@ def _source_files(api: HubApi, source: str) -> list[str]:  # pragma: no cover
     return sorted(f.path for f in entries if f.path.endswith(".parquet"))
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
+def main(
+    *, worker: int = 0, workers: int = 1, rows: int = 25_000, folder: str = "embeddings/inaturalist"
+) -> None:  # pragma: no cover
     """Copy this worker's source embedding files, as new photos only, float16 scaled to unit length.
 
-    The workers split the source's files between them (--worker K of --workers N). Parts go to --folder, which
+    The workers split the source's files between them (`worker` K of `workers` N). Parts go to `folder`, which
     is staged outside the dataset config until the copy is complete.
     """
-    args = _parse_args(argv)
     source = "NoeFlandre/inat-landscape-filtering"
     api, fs = hub.connect()
     known = _known_photo_ids(api, fs)
@@ -166,14 +156,12 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     work.mkdir(parents=True, exist_ok=True)
     adds: list[tuple[Path, str]] = []
     for index, path in enumerate(files):
-        if index % args.workers == args.worker:
+        if index % workers == worker:
             adds += _copy_file(
-                fs, source, path, index, known=known, rows_per_part=args.rows, work=work, folder=args.folder
+                fs, source, path, index, known=known, rows_per_part=rows, work=work, folder=folder
             )
-    hub.commit(
-        api, adds, [], f"iNaturalist embeddings, worker {args.worker}/{args.workers}: {len(adds)} parts"
-    )
-    say(f"worker {args.worker}: {len(adds)} parts")
+    hub.commit(api, adds, [], f"iNaturalist embeddings, worker {worker}/{workers}: {len(adds)} parts")
+    say(f"worker {worker}: {len(adds)} parts")
 
 
 PART_BASE = 1000  # the staged parts are numbered from here, so no two workers pick the same name
@@ -182,7 +170,3 @@ PART_BASE = 1000  # the staged parts are numbered from here, so no two workers p
 def staged_part_name(source_index: int, split: int) -> str:
     """The name of one part of a source file: its index among the source files, then its split."""
     return part_name(PART_BASE + source_index * 100 + split)
-
-
-if __name__ == "__main__":  # pragma: no cover
-    main()

@@ -127,7 +127,3 @@ def main() -> None:
     manifest.write_parquet(work / "manifest.parquet", compression="zstd")
     say(manifest.group_by(["platform", "origin"]).len().sort("len", descending=True))
     say("total candidates:", manifest.height)
-
-
-if __name__ == "__main__":
-    main()

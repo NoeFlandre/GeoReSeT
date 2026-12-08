@@ -85,7 +85,3 @@ def main() -> None:  # pragma: no cover
     manifest = replace_landscape_rows(pl.read_parquet(manifest_path), landscape_rows(subset))
     write_atomic(manifest, manifest_path)
     say(f"{unique_photos(subset).height:,} photos in the landscape subset")
-
-
-if __name__ == "__main__":
-    main()

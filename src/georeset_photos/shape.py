@@ -16,10 +16,8 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos shape
 
 from __future__ import annotations
 
-import argparse
 import io
 import json
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -313,24 +311,13 @@ def _have_subsets(api: HubApi) -> set[str]:  # pragma: no cover
     return {p.removeprefix("shape360/") for p in hub.list_files(api, "shape360/")}
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: flag the 360 photos, or `--consolidate` or `--repair` the flags."""
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos shape", description=__doc__)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--consolidate",
-        action="store_true",
-        help="merge the per-shard viewer files into a few parts per source",
-    )
-    mode.add_argument(
-        "--repair", action="store_true", help="write the viewer files of flagged shards missing on the Hub"
-    )
-    args = parser.parse_args(argv)
+def main(*, step: str = "sweep") -> None:  # pragma: no cover
+    """Flag the 360 photos (`sweep`), or `consolidate` or `repair` the flags."""
     api, fs = hub.connect()
-    if args.consolidate:
+    if step == "consolidate":
         say(f"shape360: {consolidate(api, fs, work_root())} parts written")
         return
-    if args.repair:
+    if step == "repair":
         _repair_cli(api, fs)
         return
     sweep(api, fs, work_root())
@@ -355,7 +342,3 @@ def repair(api: HubApi, fs: HubFs, work: Path, missing: Sequence[str]) -> int:  
             adds.append((local, f"shape360/{item}"))
     hub.commit(api, adds, [], f"shape360: subsets of {len(adds)} shards that had none")
     return len(adds)
-
-
-if __name__ == "__main__":
-    main(sys.argv[1:])

@@ -1,6 +1,5 @@
 import io
 import math
-from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -249,13 +248,6 @@ def test_preview_writes_one_file_per_source(hub_root, write_table, tmp_path, mon
     paths = mosaic.preview(hub, hub, tmp_path / "previews")
     assert [p.name for p in paths] == ["preview_flickr.jpg"]
     assert paths[0].is_file()
-
-
-def test_parser_takes_preview_with_an_output_folder_or_publish():
-    assert mosaic._parser().parse_args(["preview", "--out", "x"]).out == Path("x")
-    assert mosaic._parser().parse_args(["publish"]).mode == "publish"
-    with pytest.raises(SystemExit):
-        mosaic._parser().parse_args([])
 
 
 def test_shown_photos_are_the_index_rows_of_the_source_with_an_image(hub_root, write_table, tmp_path):

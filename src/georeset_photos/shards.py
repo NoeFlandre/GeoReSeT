@@ -5,10 +5,9 @@ Several jobs share a source by parts: part K/N takes the shards whose number is 
 
 from __future__ import annotations
 
-import argparse
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from georeset_photos import hub, packs
 from georeset_photos.hub import CommitBuffer, HubApi
@@ -20,12 +19,19 @@ if TYPE_CHECKING:
     import pyarrow as pa
 
 
-def parse_part(text: str) -> tuple[int, int]:
-    """'K/N' as (K, N), with 0 <= K < N."""
+class Part(NamedTuple):
+    """Part K of N of the shards: those whose number is K modulo N."""
+
+    index: int
+    count: int
+
+
+def parse_part(text: str) -> Part:
+    """'K/N' as Part(K, N), with 0 <= K < N; a ValueError otherwise."""
     index, _, parts = text.partition("/")
     if not (parts.isdigit() and index.isdigit() and int(index) < int(parts) and int(parts) > 0):
-        raise argparse.ArgumentTypeError(f"expected K/N with 0 <= K < N, got {text!r}")
-    return int(index), int(parts)
+        raise ValueError(f"expected K/N with 0 <= K < N, got {text!r}")
+    return Part(int(index), int(parts))
 
 
 def number(name: str) -> int:
@@ -52,16 +58,6 @@ def deadline(budget_s: float | None) -> float | None:
 def budget_left(deadline: float | None) -> bool:
     """Whether a new shard may start: always when there is no deadline."""
     return deadline is None or time.monotonic() < deadline
-
-
-def add_options(parser: argparse.ArgumentParser) -> None:
-    """The --part and --budget-minutes options every shard job takes."""
-    parser.add_argument(
-        "--part", type=parse_part, default=(0, 1), help="K/N: only the shards whose number is K mod N"
-    )
-    parser.add_argument(
-        "--budget-minutes", type=float, default=None, help="no new shard after this many minutes"
-    )
 
 
 def _done_names(api: HubApi, out_folder: str, source: str) -> set[str]:

@@ -188,16 +188,6 @@ def test_load_thresholds_refuses_another_count(tmp_path):
         landscape_score.load_thresholds(path)
 
 
-def test_parser_takes_the_inaturalist_source_and_a_part():
-    args = landscape_score._parser().parse_args(["--source", "inaturalist", "--part", "1/4"])
-    assert (args.source, args.part) == ("inaturalist", (1, 4))
-
-
-def test_parser_refuses_a_source_that_is_not_a_platform():
-    with pytest.raises(SystemExit):
-        landscape_score._parser().parse_args(["--source", "kartaview"])
-
-
 def test_quantile_thresholds_are_the_25th_to_99th_percentiles():
     scores = np.linspace(0.0, 1.0, 101)
     assert landscape_score.quantile_thresholds(scores) == pytest.approx((0.25, 0.5, 0.75, 0.9, 0.95, 0.99))

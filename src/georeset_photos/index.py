@@ -146,7 +146,3 @@ def main() -> None:
     """Command line: write the index of every photo of the source table."""
     api, fs = hub.connect()
     run(api, fs, audit_root(), work_root())
-
-
-if __name__ == "__main__":
-    main()

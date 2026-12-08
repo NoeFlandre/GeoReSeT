@@ -14,7 +14,6 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos maps   (then uplo
 
 from __future__ import annotations
 
-import argparse
 import json
 import textwrap
 from pathlib import Path
@@ -36,8 +35,6 @@ from georeset_photos.landscape_embeddings import OUT_PREFIX, float_rows
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     import pyarrow as pa
     from matplotlib.axes import Axes
 
@@ -328,15 +325,8 @@ def subset_uploads(
     return uploads
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos maps", description=__doc__)
-    parser.add_argument("--source", choices=(LANDSCAPE, *PLATFORMS), help="one subset only (default: all)")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: draw the maps of one source."""
-    source = _parser().parse_args(argv).source
+def main(*, source: str | None = None) -> None:  # pragma: no cover
+    """Draw the maps of one source, or of each subset."""
     api, fs = hub.connect()
     path = hub.download_file(SOURCE_REPO, SUBSET_FILE, work_root() / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
@@ -347,7 +337,3 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     else:
         uploads = subset_uploads(api, fs, subset)
     hub.commit(api, uploads, [], f"Add the maps of {source or 'each subset'}")
-
-
-if __name__ == "__main__":
-    main()

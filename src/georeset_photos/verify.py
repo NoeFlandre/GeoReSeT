@@ -112,7 +112,3 @@ def main() -> None:
         say(f"NUMBER CLASH: {path}")
     say("OK" if report.ok else "FAILED")
     sys.exit(0 if report.ok else 1)
-
-
-if __name__ == "__main__":
-    main()

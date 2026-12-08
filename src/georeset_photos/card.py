@@ -8,7 +8,6 @@ copy of the dataset kept on disk. The same readers work on local files (write_ca
 
 from __future__ import annotations
 
-import argparse
 import io
 import os
 from datetime import UTC, date, datetime
@@ -24,7 +23,7 @@ from georeset_photos.schema import LANDSCAPE, SHAPE_FLAGS_DIR
 from georeset_photos.shape import in_band
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
 CARD_DIR = Path("dataset")
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
@@ -408,17 +407,10 @@ def write_card(root: Path, card_dir: Path) -> Path:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: write the dataset card and upload it, unless `--no-upload`."""
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos card", description=__doc__)
-    parser.add_argument("--no-upload", action="store_true", help="write dataset/README.md only")
-    args = parser.parse_args(argv)
+def main(*, no_upload: bool = False) -> None:
+    """Write the dataset card and upload it, unless `no_upload`."""
     api, _ = hub.connect()
     root = hub.download_folders(CARD_FOLDERS, work_root() / "card", "main")
     card = write_card(root, CARD_DIR)
-    if not args.no_upload:
+    if not no_upload:
         hub.commit(api, [(card, "README.md"), (CARD_DIR / HERO, HERO)], [], "Update the dataset card")
-
-
-if __name__ == "__main__":
-    main()

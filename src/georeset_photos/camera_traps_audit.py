@@ -9,7 +9,6 @@ Run:  HF_TOKEN=... python -m georeset_photos camera-traps-audit   (reads the Hub
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 from collections import defaultdict
@@ -25,7 +24,7 @@ from georeset_photos.cap import located
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Iterable, Iterator
 
 SOURCES = ("iwildcam", "snapshotusa", "wildlife_insights", "wildobs")
 RESOLUTION = 5  # H3 resolution 5, as the maps of the dataset
@@ -154,11 +153,8 @@ def read_photos(api: hub.HubApi, fs: hub.HubFs, source: str) -> list[Photo]:  # 
     return found
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: write the camera-trap audit report to a folder (default `camera_traps_audit`)."""
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos camera-traps-audit", description=__doc__)
-    parser.add_argument("out", nargs="?", type=Path, default=Path("camera_traps_audit"), help="report folder")
-    out = parser.parse_args(argv).out
+def main(*, out: Path = Path("camera_traps_audit")) -> None:  # pragma: no cover
+    """Write the camera-trap audit report to the folder `out`, and upload it."""
     api, fs = hub.connect()
     photos = [found for source in SOURCES for found in read_photos(api, fs, source)]
     data = report(photos)
@@ -173,7 +169,3 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
         commit_message="Camera-trap audit: location overlap and duplicate photos",
     )
     say(markdown(data))
-
-
-if __name__ == "__main__":  # pragma: no cover
-    main()

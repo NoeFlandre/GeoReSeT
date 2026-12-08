@@ -2,7 +2,6 @@ import io
 
 import numpy as np
 import pyarrow.parquet as pq
-import pytest
 from fakes import FakeHub
 from PIL import Image
 from tables import photo_table, put
@@ -123,19 +122,8 @@ def test_main_embeds_with_the_hub_clients(tmp_path, hub_root, monkeypatch, capsy
     monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: fake)
     monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: fake)
     monkeypatch.setattr(embed, "SiglipEncoder", FakeEncoder)
-    embed.main(["--source", "flickr"])
+    embed.main(source="flickr")
     assert "flickr: 1 shards embedded" in capsys.readouterr().out
-
-
-def test_main_rejects_an_unknown_source():
-    with pytest.raises(SystemExit):
-        embed.main(["--source", "unknown"])
-
-
-def test_parser_refuses_the_landscape_source():
-    """The landscape embeddings are copied from the source dataset, never computed here."""
-    with pytest.raises(SystemExit):
-        embed._parser().parse_args(["--source", "inaturalist"])
 
 
 def test_in_part_takes_the_shard_number_modulo_the_parts():
@@ -168,18 +156,3 @@ def test_run_reverse_takes_the_last_shard_first(tmp_path, hub_root):
     fake = FakeHub(hub_root)
     assert embed.run(fake, fake, "flickr", FakeEncoder(), tmp_path, reverse=True, budget_s=3600) == 3
     assert next(name for name, _ in fake.uploads) == "embeddings/flickr/shard-00002.parquet"
-
-
-def test_part_option_parses_and_refuses_bad_values():
-    assert embed._parser().parse_args(["--source", "flickr", "--part", "2/8"]).part == (2, 8)
-    for bad in ["8/8", "x/2", "1/0", "1"]:
-        with pytest.raises(SystemExit):
-            embed._parser().parse_args(["--source", "flickr", "--part", bad])
-
-
-def test_parser_accepts_the_sources_that_only_embedding_and_captioning_know():
-    assert embed._parser().parse_args(["--source", "wikimedia"]).source == "wikimedia"
-    assert embed._parser().parse_args(["--source", "iwildcam"]).source == "iwildcam"
-    assert embed._parser().parse_args(["--source", "snapshotusa"]).source == "snapshotusa"
-    assert embed._parser().parse_args(["--source", "wildobs"]).source == "wildobs"
-    assert embed._parser().parse_args(["--source", "wildlife_insights"]).source == "wildlife_insights"

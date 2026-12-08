@@ -499,6 +499,7 @@ dependencies = [
     { name = "huggingface-hub" },
     { name = "polars" },
     { name = "pyarrow" },
+    { name = "typer" },
 ]
 
 [package.dev-dependencies]
@@ -547,6 +548,7 @@ requires-dist = [
     { name = "huggingface-hub", specifier = ">=2.3.0" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=26.0.0" },
+    { name = "typer", specifier = ">=0.27.3" },
 ]
 
 [package.metadata.requires-dev]

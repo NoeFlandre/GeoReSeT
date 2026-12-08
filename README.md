@@ -63,8 +63,11 @@ inat-index            index rows of the iNaturalist photos not stored
 inat-gap              the iNaturalist photo ids of the index, the images and the embeddings
 ```
 
-Every step is a command: `python -m georeset_photos <command>`. `python -m georeset_photos` lists them, and
-`python -m georeset_photos <command> --help` shows the options of one. Inputs and work files come from the environment:
+Every step is a command of one command line: `georeset-photos <command>` (or `python -m georeset_photos <command>`).
+`georeset-photos --help` lists them, and `georeset-photos <command> --help` shows the options of one. The exit status
+is 0 when the step finished, 1 when it failed (or `verify` found a problem), 2 on a usage error (an unknown command
+or option, a bad value), and for `dispatch` 3 when its time budget is spent and 4 when an older dispatcher runs.
+Inputs and work files come from the environment:
 `AUDIT_ROOT` (folder with `raw/`, `ananthu/`, `data/photos/`), `RECOVERY_ROOT` (work folder), `HF_TOKEN` (write
 token, never committed).
 
@@ -217,7 +220,7 @@ uv run georeset-photos verify
 
 | path | what |
 |---|---|
-| `src/georeset_photos/cli.py` | the commands: `python -m georeset_photos <command>` |
+| `src/georeset_photos/cli.py` | the command line: `georeset-photos <command>` |
 | `src/georeset_photos/config.py` | input and work folders and the token, from the environment |
 | `src/georeset_photos/schema.py` | Parquet columns, Hugging Face features (`Image` for the photo bytes), size limits |
 | `src/georeset_photos/hub.py` | every read and write on the dataset repo; batched commits |

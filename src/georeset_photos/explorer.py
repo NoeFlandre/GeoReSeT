@@ -32,7 +32,6 @@ after `counts` and `means`. On Grid'5000:
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import io
 import json
@@ -40,6 +39,7 @@ import multiprocessing
 import os
 import shutil
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -385,6 +385,22 @@ def assemble(
 
 SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
 SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
+
+
+@dataclass(frozen=True)
+class Options:
+    """The options of an explorer build, shared by its steps (`georeset-photos explorer --help`)."""
+
+    revision: str  # the commit of the dataset to read
+    out: Path  # the work folder shared by the steps
+    part: tuple[int, int] = (0, 1)  # this job's part of the shards
+    workers: int = hub.READ_WORKERS  # files read at once
+    parts: int = 8  # `all`: thumbnail processes at once
+    space: str = SPACE  # `publish`: the Space to update
+    sample_repo: str = SAMPLE_REPO  # `publish`: the dataset repo of the sample
+    code_only: bool = False  # `publish`: send the code, not the sample
+
+
 SPACE_HARDWARE = SpaceHardware.ZERO_A10G
 SPACE_CODE = Path("space")  # relative to the checkout the command runs in, like dataset/
 # The files of the Space that come from space/ in this repository (its tests and tooling stay here).
@@ -450,26 +466,8 @@ def publish(
         )
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos explorer", description=__doc__)
-    parser.add_argument("step", choices=(*STEPS, "all"))
-    parser.add_argument("--revision", required=True, help="commit of the dataset to read")
-    parser.add_argument(
-        "--out", type=Path, default=work_root() / "explorer", help="work folder shared by the steps"
-    )
-    parser.add_argument(
-        "--part", type=shards.parse_part, default=(0, 1), help="i/n: this job's part of the shards"
-    )
-    parser.add_argument("--workers", type=int, default=hub.READ_WORKERS, help="files read at once")
-    parser.add_argument("--parts", type=int, default=8, help="all: thumbnail processes at once")
-    parser.add_argument("--space", default=SPACE, help="publish: the Space to update")
-    parser.add_argument("--sample-repo", default=SAMPLE_REPO, help="publish: the dataset repo of the sample")
-    parser.add_argument("--code-only", action="store_true", help="publish: send the code, not the sample")
-    return parser
-
-
-def _files(api: HfApi, args: argparse.Namespace) -> list[str]:  # pragma: no cover
-    return api.list_repo_files(hub.REPO, repo_type="dataset", revision=args.revision)
+def _files(api: HfApi, options: Options) -> list[str]:  # pragma: no cover
+    return api.list_repo_files(hub.REPO, repo_type="dataset", revision=options.revision)
 
 
 class CellMeans:
@@ -565,80 +563,71 @@ def local_means(
     return means.frame()
 
 
-def _means(
-    _api: HfApi, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
-) -> None:  # pragma: no cover
+def _means(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
     # The caption embeddings (about 35 GB) are downloaded once to the node's work folder, then read there.
-    local = hub.download_folders(["index", "caption_embeddings"], work_root() / "means-hub", args.revision)
-    _write(local_means(local), args.out / "means.parquet")
+    local = hub.download_folders(["index", "caption_embeddings"], work_root() / "means-hub", options.revision)
+    _write(local_means(local), options.out / "means.parquet")
     shutil.rmtree(local)
 
 
-def _counts(
-    api: HfApi, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
-) -> None:  # pragma: no cover
+def _counts(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
     tables = hub.read_each(
-        fs, _under(_files(api, args), "index/"), INDEX_COLUMNS, args.workers, args.revision
+        fs, _under(_files(api, options), "index/"), INDEX_COLUMNS, options.workers, options.revision
     )
     _write(
-        cell_counts(pl.concat(map(pl.DataFrame, tables), how="vertical_relaxed")), args.out / "counts.parquet"
+        cell_counts(pl.concat(map(pl.DataFrame, tables), how="vertical_relaxed")),
+        options.out / "counts.parquet",
     )
 
 
-def _plan(
-    api: HfApi, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
-) -> None:  # pragma: no cover
+def _plan(api: HfApi, fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
     sample = build_plan(
         fs,
-        _files(api, args),
-        args.revision,
+        _files(api, options),
+        options.revision,
         wikimedia_sources(LANDMARKS_ATTRIBUTION),
-        args.workers,
+        options.workers,
     )
-    _write(sample, args.out / "plan.parquet")
+    _write(sample, options.out / "plan.parquet")
 
 
-def _thumbs(
-    _api: HfApi, _fs: HubFs, args: argparse.Namespace, part: tuple[int, int]
-) -> None:  # pragma: no cover
-    run_thumbs(pl.read_parquet(args.out / "plan.parquet"), part, args.revision, args.out, args.workers)
+def _thumbs(_api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -> None:  # pragma: no cover
+    run_thumbs(
+        pl.read_parquet(options.out / "plan.parquet"), part, options.revision, options.out, options.workers
+    )
 
 
-def _captions(
-    api: HfApi, _fs: HubFs, args: argparse.Namespace, part: tuple[int, int]
-) -> None:  # pragma: no cover
-    target = args.out / "captions" / f"part-{part[0]:05d}.parquet"
+def _captions(api: HfApi, _fs: HubFs, options: Options, part: tuple[int, int]) -> None:  # pragma: no cover
+    target = options.out / "captions" / f"part-{part[0]:05d}.parquet"
     if target.exists():  # done by an earlier run of the job
         return
-    keys = pl.read_parquet(args.out / "plan.parquet").select(KEYS)
-    _write(read_captions(_files(api, args), keys, args.revision, part, args.workers), target)
+    keys = pl.read_parquet(options.out / "plan.parquet").select(KEYS)
+    _write(read_captions(_files(api, options), keys, options.revision, part, options.workers), target)
 
 
-def _assemble(
-    _api: HfApi, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
-) -> None:  # pragma: no cover
-    plan_frame = pl.read_parquet(args.out / "plan.parquet")
-    thumbs = pl.read_parquet(args.out / "thumbs" / "*.parquet")
-    parts = sorted((args.out / "captions").glob("part-*.parquet"))
+def _assemble(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
+    plan_frame = pl.read_parquet(options.out / "plan.parquet")
+    thumbs = pl.read_parquet(options.out / "thumbs" / "*.parquet")
+    parts = sorted((options.out / "captions").glob("part-*.parquet"))
     captions = merge_captions([pl.read_parquet(p) for p in parts])
-    counts = pl.read_parquet(args.out / "counts.parquet")
+    counts = pl.read_parquet(options.out / "counts.parquet")
     say(
         json.dumps(
-            assemble(plan_frame, thumbs, captions, counts, revision=args.revision, out=args.out / "space")
+            assemble(
+                plan_frame, thumbs, captions, counts, revision=options.revision, out=options.out / "space"
+            )
         )
     )
 
 
-def _publish(
-    api: HfApi, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
-) -> None:  # pragma: no cover
+def _publish(api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:  # pragma: no cover
     publish(
         api,
         SPACE_CODE,
-        None if args.code_only else args.out / "space",
-        args.space,
-        args.revision,
-        sample_repo=args.sample_repo,
+        None if options.code_only else options.out / "space",
+        options.space,
+        options.revision,
+        sample_repo=options.sample_repo,
     )
 
 
@@ -658,23 +647,22 @@ def process_pool(workers: int) -> ProcessPoolExecutor:
     return ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"))
 
 
-def _step(args: argparse.Namespace, step: str, part: tuple[int, int] = (0, 1)) -> None:  # pragma: no cover
-    """Run one step with the options of the command line, `part` for the thumbnails."""
+def _step(options: Options, step: str, part: tuple[int, int] = (0, 1)) -> None:  # pragma: no cover
+    """Run one step with `options`, `part` for the thumbnails."""
     api, fs = hub.connect()
-    STEPS[step](api, fs, args, part)
+    STEPS[step](api, fs, options, part)
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: run one step of the explorer build, or all of them."""
-    args = _parser().parse_args(argv)
-    if args.step != "all":
-        _step(args, args.step, args.part)
+def main(*, step: str, options: Options) -> None:  # pragma: no cover
+    """Run one step of the explorer build, or `all` of them."""
+    if step != "all":
+        _step(options, step, options.part)
         return
-    _step(args, "plan")
-    with process_pool(args.parts + 1) as pool:
-        jobs = [pool.submit(_step, args, "thumbs", (i, args.parts)) for i in range(args.parts)]
-        jobs.append(pool.submit(_step, args, "captions"))
+    _step(options, "plan")
+    with process_pool(options.parts + 1) as pool:
+        jobs = [pool.submit(_step, options, "thumbs", (i, options.parts)) for i in range(options.parts)]
+        jobs.append(pool.submit(_step, options, "captions"))
         for job in jobs:
             job.result()
-    _step(args, "assemble")
-    _step(args, "publish")
+    _step(options, "assemble")
+    _step(options, "publish")

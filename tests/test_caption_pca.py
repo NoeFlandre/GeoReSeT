@@ -94,10 +94,3 @@ def test_extremes_report_the_captions_at_each_end_of_each_axis():
     tracker.update(["a", "b", "c"], ["x", "y", "z"], np.array([[0.1], [0.9], [0.5]]))
     report = tracker.report(np.array([0.61234]))
     assert report == {"variance": [0.6123], "high": [["y", "z", "x"]], "low": [["x", "z", "y"]]}
-
-
-def test_parser_reads_the_source_and_the_caption_model():
-    parser = caption_pca._parser()
-    args = parser.parse_args(["--source", "flickr", "--model", layout.LFM])
-    assert (args.source, args.model) == ("flickr", layout.LFM)
-    assert parser.parse_args(["--source", "flickr"]).model == layout.GEMMA

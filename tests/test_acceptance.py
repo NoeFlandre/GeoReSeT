@@ -1,6 +1,7 @@
 import polars as pl
 import pytest
 from fakes import FakeHub
+from typer.testing import CliRunner
 
 from georeset_photos import cli, fetch, verify
 
@@ -29,15 +30,22 @@ def dataset(tmp_path, monkeypatch, hub_root):
     return hub
 
 
-def _verify(capsys) -> tuple[object, str]:
-    with pytest.raises(SystemExit) as exit_info:
-        cli.main(["verify"])
-    return exit_info.value.code, capsys.readouterr().out
+def _run(*args: str):
+    return CliRunner().invoke(cli.app, list(args), catch_exceptions=False)
 
 
-def test_fetch_then_verify_passes(dataset, capsys):
-    cli.main(["fetch", "--source", "flickr", "--workers", "2"])
-    code, out = _verify(capsys)
+def _fetch() -> None:
+    assert _run("fetch", "--source", "flickr", "--workers", "2").exit_code == 0
+
+
+def _verify() -> tuple[int, str]:
+    result = _run("verify")
+    return result.exit_code, result.output
+
+
+def test_fetch_then_verify_passes(dataset):
+    _fetch()
+    code, out = _verify()
     assert code == 0
     assert "photos stored: 2, stored more than once: 0" in out
     assert out.endswith("OK\n")
@@ -51,23 +59,21 @@ def test_fetching_again_does_not_retry_photos_stored_or_refused_for_good(dataset
         return _download(item, tmp_dir)
 
     monkeypatch.setattr(fetch, "download_one", download)
-    cli.main(["fetch", "--source", "flickr", "--workers", "2"])
+    _fetch()
     assert sorted(attempts) == ["1", "2", "bad"]
     attempts.clear()
-    cli.main(["fetch", "--source", "flickr", "--workers", "2"])
+    _fetch()
     assert attempts == []
 
 
-def test_verify_fails_when_a_file_is_over_the_limit(dataset, capsys, monkeypatch):
-    cli.main(["fetch", "--source", "flickr", "--workers", "2"])
+def test_verify_fails_when_a_file_is_over_the_limit(dataset, monkeypatch):
+    _fetch()
     monkeypatch.setattr(verify, "MAX_FILE_BYTES", 10)
-    code, out = _verify(capsys)
+    code, out = _verify()
     assert code == 1
     assert "TOO BIG: data/flickr/shard-00000.parquet" in out
     assert out.endswith("FAILED\n")
 
 
 def test_an_unknown_source_is_refused_by_the_command_line(dataset):
-    with pytest.raises(SystemExit) as exit_info:
-        cli.main(["fetch", "--source", "nope"])
-    assert exit_info.value.code == 2
+    assert _run("fetch", "--source", "nope").exit_code == 2

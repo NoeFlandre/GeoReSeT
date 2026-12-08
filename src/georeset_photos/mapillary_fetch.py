@@ -12,7 +12,6 @@ Run:  MLY_TOKEN_FILE=... HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photo
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import random
@@ -36,7 +35,7 @@ from georeset_photos.log import say
 from georeset_photos.schema import SCHEMA
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
 SOURCE = "mapillary"
 MLY_PREFIX = "mapillary://"
@@ -222,25 +221,10 @@ def _counts(sources: list[dict[str, Any]], rows: list[dict[str, Any]]) -> dict[s
     }
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos mapillary-fetch",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--limit", type=int, default=LIMIT, help="photos to ask for in this run")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: download the Mapillary sample through the Graph API."""
-    args = _parser().parse_args(argv)
+def main(*, limit: int = LIMIT) -> None:  # pragma: no cover
+    """Download the Mapillary sample through the Graph API."""
     token_path = Path(os.environ.get("MLY_TOKEN_FILE", TOKEN_FILE)).expanduser()
     token = token_path.read_text(encoding="utf-8").strip()
     api, fs = hub.connect()
     table = read_source(fs)
-    say(json.dumps(run(api, fs, token, limit=args.limit, work=work_root(), table=table)))
-
-
-if __name__ == "__main__":
-    main()
+    say(json.dumps(run(api, fs, token, limit=limit, work=work_root(), table=table)))

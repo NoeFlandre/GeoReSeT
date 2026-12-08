@@ -24,7 +24,6 @@ slot busy.
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import math
 import time
@@ -39,6 +38,7 @@ import pyarrow.parquet as pq
 from PIL import Image
 
 from georeset_photos import embed, hub, shards
+from georeset_photos.g5k.models import MAX_NEW_TOKENS, PROMPT_VERSION
 from georeset_photos.g5k.worksite import WorkSite
 from georeset_photos.log import say
 
@@ -48,15 +48,12 @@ if TYPE_CHECKING:
     from georeset_photos.hub import HubFs
 
 MODEL, MODEL_REVISION = (Path(__file__).parent / "model.txt").read_text().strip().split("@")
-PROMPT_VERSION = "caption-v2"  # the prompt of the dataset, chosen from a pilot against caption-v1
-PROMPT_VERSIONS = ("caption-v1", "caption-v2")
 PROMPT_DIR = Path(__file__).parent / "prompts"
 TEMPERATURE = 1.0
 TOP_P = 0.95
 TOP_K = 64
 GEMMA_SAMPLING = {"temperature": TEMPERATURE, "top_p": TOP_P, "top_k": TOP_K}
 IMAGE_BUDGET = 280
-MAX_NEW_TOKENS = 1024
 MAX_NEW_TOKENS_CAP = 4096
 MAX_MODEL_LEN = 8192
 GPU_MEMORY_UTILIZATION = 0.92  # a worker has its GPU to itself
@@ -479,9 +476,6 @@ class VllmCaptioner:  # pragma: no cover
         return generate_completions(self._llm, inputs, seeds, max_new_tokens)
 
 
-MODELS = ("gemma", "lfm")
-
-
 def settings_for(
     model: str, prompt_version: str, code_commit: str, max_new_tokens: int = MAX_NEW_TOKENS
 ) -> Settings:
@@ -548,42 +542,30 @@ def drop_weights(model_dir: Path) -> None:
         weights.unlink()
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos caption",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--work-dir", type=Path, required=True, help="the work folder of the site")
-    parser.add_argument("--job", required=True, help="the OAR job id of this worker")
-    parser.add_argument(
-        "--model-dir", type=Path, required=True, help="local model files; the weights are deleted once loaded"
-    )
-    parser.add_argument("--gpu-memory-gb", type=float, required=True, help="memory of the GPU, sizes vLLM")
-    parser.add_argument("--budget-minutes", type=float, required=True, help="claim no shard after this")
-    parser.add_argument("--model", choices=MODELS, default="gemma", help="the captioner to run")
-    parser.add_argument("--prompt-version", choices=PROMPT_VERSIONS, default=PROMPT_VERSION)
-    parser.add_argument(
-        "--max-new-tokens", type=int, default=MAX_NEW_TOKENS, help="token budget of the first try"
-    )
-    parser.add_argument("--code-commit", default="unknown", help="commit of the code, recorded per row")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: caption the shards of the site queue until the queue or the time budget runs out."""
-    args = _parser().parse_args(argv)
-    deadline = time.monotonic() + args.budget_minutes * 60
-    settings = settings_for(args.model, args.prompt_version, args.code_commit, args.max_new_tokens)
-    sizes = tuning(args.gpu_memory_gb)
-    say(f"GPU {args.gpu_memory_gb:.0f} GB: {sizes}")
-    captioner = captioner_for(args.model, settings.prompt, args.model_dir, sizes)
-    drop_weights(args.model_dir)
-    site = WorkSite(args.work_dir)
+def main(
+    *,
+    work_dir: Path,
+    job: str,
+    model_dir: Path,
+    gpu_memory_gb: float,
+    budget_minutes: float,
+    model: str = "gemma",
+    prompt_version: str = PROMPT_VERSION,
+    max_new_tokens: int = MAX_NEW_TOKENS,
+    code_commit: str = "unknown",
+) -> None:
+    """Caption the shards of the site queue until the queue or the time budget runs out."""
+    deadline = time.monotonic() + budget_minutes * 60
+    settings = settings_for(model, prompt_version, code_commit, max_new_tokens)
+    sizes = tuning(gpu_memory_gb)
+    say(f"GPU {gpu_memory_gb:.0f} GB: {sizes}")
+    captioner = captioner_for(model, settings.prompt, model_dir, sizes)
+    drop_weights(model_dir)
+    site = WorkSite(work_dir)
     _, fs = hub.connect()
     done = work(
         site,
-        args.job,
+        job,
         captioner,
         fs,
         settings,
@@ -591,8 +573,4 @@ def main(argv: Sequence[str] | None = None) -> None:
         deadline=deadline,
         idle_s=IDLE_S,
     )
-    say(f"job {args.job}: {done} shards captioned")
-
-
-if __name__ == "__main__":
-    main()
+    say(f"job {job}: {done} shards captioned")

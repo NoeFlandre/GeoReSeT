@@ -7,9 +7,8 @@ Other failures are retried, and the index keeps the ok row when a photo was stor
 
 from __future__ import annotations
 
-import argparse
 import shutil
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -23,7 +22,7 @@ from georeset_photos.config import work_root
 from georeset_photos.download import fetch as download_one
 from georeset_photos.hub import CommitBuffer
 from georeset_photos.log import say
-from georeset_photos.schema import COLUMNS, SCHEMA, SHARD_IMAGE_BYTES, SOURCES, shard_name, split_offsets
+from georeset_photos.schema import COLUMNS, SCHEMA, SHARD_IMAGE_BYTES, shard_name, split_offsets
 
 CHUNK_ROWS = 2000
 MANIFEST_SLICE_ROWS = 250_000
@@ -125,40 +124,22 @@ def run_source(
     return written
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos fetch",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--source", required=True, choices=SOURCES)
-    parser.add_argument("--workers", type=int, default=8)
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: download the photos of a source that are not stored yet."""
-    args = _parser().parse_args(argv)
+def main(*, source: str, workers: int = 8) -> None:
+    """Download the photos of a source that are not stored yet."""
     api, fs = hub.connect()
-    done, paths = hub.stored_photos(api, fs, args.source)
-    rows = (
-        pl.scan_parquet(work_root() / "manifest.parquet").filter(pl.col("platform") == args.source).collect()
-    )
-    say(f"{args.source}: {len(done)} stored, {len(rows) - len(done)} to fetch at most")
-    publish = CommitBuffer(api, f"{args.source}: new shards")
+    done, paths = hub.stored_photos(api, fs, source)
+    rows = pl.scan_parquet(work_root() / "manifest.parquet").filter(pl.col("platform") == source).collect()
+    say(f"{source}: {len(done)} stored, {len(rows) - len(done)} to fetch at most")
+    publish = CommitBuffer(api, f"{source}: new shards")
     first = hub.next_shard_number(paths)
     for start in range(0, rows.height, MANIFEST_SLICE_ROWS):
         todo = pending(rows.slice(start, MANIFEST_SLICE_ROWS).to_dicts(), done)
         first += run_source(
-            args.source,
+            source,
             todo,
             first_shard=first,
-            workers=args.workers,
+            workers=workers,
             work=work_root(),
             download=download_one,
             publish=publish,
         )
-
-
-if __name__ == "__main__":
-    main()

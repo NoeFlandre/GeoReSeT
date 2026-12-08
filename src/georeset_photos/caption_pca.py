@@ -16,10 +16,8 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos caption-pca --sou
 
 from __future__ import annotations
 
-import argparse
 import heapq
 import json
-import sys
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -28,10 +26,8 @@ from georeset_photos import hub, layout, maps
 from georeset_photos.caption_embed import DIM
 from georeset_photos.config import work_root
 from georeset_photos.log import say
-from georeset_photos.schema import ALL_SOURCES
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from pathlib import Path
 
     from georeset_photos.hub import HubApi, HubFs
@@ -161,22 +157,8 @@ def run(
     return png
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos caption-pca", description=__doc__)
-    parser.add_argument("--source", required=True, choices=ALL_SOURCES)
-    parser.add_argument(
-        "--model", default=layout.GEMMA, choices=layout.CAPTION_MODELS, help="the captions to map"
-    )
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
-    """Command line: draw the caption PCA map of one source."""
-    args = _parser().parse_args(argv)
+def main(*, source: str, model: str = layout.GEMMA) -> None:  # pragma: no cover
+    """Draw the caption PCA map of one source."""
     api, fs = hub.connect()
-    png = run(api, fs, args.source, work_root(), args.model)
-    say(f"{args.source}: {png}")
-
-
-if __name__ == "__main__":
-    main(sys.argv[1:])
+    png = run(api, fs, source, work_root(), model)
+    say(f"{source}: {png}")

@@ -8,10 +8,8 @@ nothing records them.
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import h3.api.basic_int as h3_int
@@ -19,12 +17,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from georeset_photos import hub
-from georeset_photos.config import work_root
 from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
+    from pathlib import Path
 
 CAP = 1000  # photos per H3 cell
 RESOLUTION = 5  # H3 resolution of the cells (about 250 km²), as in the maps and the iNaturalist subset
@@ -83,14 +81,11 @@ def dropped_photos(api: hub.HubApi, fs: hub.HubFs) -> list[tuple[str, str, str]]
     return [(p, i, shard_of[(p, i)]) for p, i in sorted(select_drops(cells))]
 
 
-def main(argv: list[str] | None = None) -> None:  # pragma: no cover
-    """Select the photos above the cap and write them to `dropped.parquet` in the work folder (a check).
+def main(*, out: Path) -> None:  # pragma: no cover
+    """Write the photos above the cap to `dropped.parquet` in the folder `out`.
 
-    Nothing is changed on the Hub here: the drop itself is `python -m georeset_photos rewrite-cap`.
+    Nothing is changed on the Hub here: the drop itself is `georeset-photos rewrite-cap`.
     """
-    parser = argparse.ArgumentParser(prog="python -m georeset_photos cap", description=__doc__)
-    parser.add_argument("--out", type=Path, default=work_root() / "cap")
-    args = parser.parse_args(argv)
     api, fs = hub.connect()
     drops = dropped_photos(api, fs)
     table = pa.table(
@@ -100,8 +95,8 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
             "shard": [s for _, _, s in drops],
         }
     )
-    args.out.mkdir(parents=True, exist_ok=True)
-    pq.write_table(table, args.out / "dropped.parquet")
+    out.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, out / "dropped.parquet")
     per_platform: dict[str, int] = {}
     for platform, _, _ in drops:
         per_platform[platform] = per_platform.get(platform, 0) + 1

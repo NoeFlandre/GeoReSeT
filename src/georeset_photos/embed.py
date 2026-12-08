@@ -14,7 +14,6 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos embed --source ma
 
 from __future__ import annotations
 
-import argparse
 import io
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Protocol
@@ -26,10 +25,8 @@ from PIL import Image, ImageFile, UnidentifiedImageError
 from georeset_photos import hub, shards
 from georeset_photos.config import work_root
 from georeset_photos.log import say
-from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from pathlib import Path
 
     from georeset_photos.hub import HubApi, HubFs
@@ -190,35 +187,17 @@ def run(
     )
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="python -m georeset_photos embed",
-        description=__doc__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    parser.add_argument("--source", required=True, choices=[s for s in ALL_SOURCES if s != LANDSCAPE])
-    shards.add_options(parser)
-    parser.add_argument("--reverse", action="store_true", help="take the shards from the last one back")
-    return parser
-
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """Command line: embed the photo shards that have no embedding yet."""
-    args = _parser().parse_args(argv)
+def main(
+    *,
+    source: str,
+    part: tuple[int, int] = (0, 1),
+    budget_minutes: float | None = None,
+    reverse: bool = False,
+) -> None:
+    """Embed the photo shards that have no embedding yet."""
     api, fs = hub.connect()
-    budget_s = None if args.budget_minutes is None else args.budget_minutes * 60
+    budget_s = None if budget_minutes is None else budget_minutes * 60
     embedded = run(
-        api,
-        fs,
-        args.source,
-        SiglipEncoder(),
-        work_root(),
-        part=args.part,
-        budget_s=budget_s,
-        reverse=args.reverse,
+        api, fs, source, SiglipEncoder(), work_root(), part=part, budget_s=budget_s, reverse=reverse
     )
-    say(f"{args.source}: {embedded} shards embedded")
-
-
-if __name__ == "__main__":
-    main()
+    say(f"{source}: {embedded} shards embedded")
