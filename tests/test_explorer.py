@@ -218,7 +218,7 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
             calls.append(("upload", options["repo_id"], options.get("delete_patterns")))
             return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
 
-    monkeypatch.setattr(explorer, "HfApi", Api)
+    monkeypatch.setattr(hub, "HfApi", Api)
     data = tmp_path / "data"
     data.mkdir()
     (data / "manifest.json").write_text(
@@ -267,7 +267,7 @@ def test_publish_app_still_uploads_when_the_space_never_had_data(tmp_path, monke
             return type("Info", (), {"commit_url": "https://hf.co/c/2"})()
 
     uploads = []
-    monkeypatch.setattr(explorer, "HfApi", Api)
+    monkeypatch.setattr(hub, "HfApi", Api)
     assert explorer.publish_app(tmp_path) == "https://hf.co/c/2"
     assert calls == ["create", "upload"]
     assert uploads[0]["ignore_patterns"] == ["**/__pycache__/**", "*.pyc"]  # no bytecode on the Space
@@ -407,7 +407,7 @@ def test_the_data_card_names_every_file_the_build_writes():
 
 
 def test_publish_data_never_pushes_data_that_breaks_its_contracts(tmp_path, monkeypatch):
-    monkeypatch.setattr(explorer, "HfApi", lambda: pytest.fail("the Hub was called"))
+    monkeypatch.setattr(hub, "HfApi", lambda: pytest.fail("the Hub was called"))
     (tmp_path / "manifest.json").write_text(
         json.dumps({"revision": "b9975a6", "resolution": 4, "sentences": 1})
     )
