@@ -136,17 +136,22 @@ def download_folders(
 
 
 def _retried[T](
-    call: Callable[[], T], attempts: int, wait_s: float, sleep: Callable[[float], None] | None = None
+    call: Callable[[], T],
+    attempts: int,
+    wait_s: float,
+    sleep: Callable[[float], None] | None = None,
+    again: Callable[[Exception], bool] = _rate_limited,
 ) -> T:
-    """Run `call`. On a rate limit (429), wait `wait_s` seconds and run it again, up to `attempts` times.
+    """Run `call`; on an error `again` accepts, wait `wait_s` s and run it again, `attempts` times in all.
 
-    Other errors are raised at once. `sleep` defaults to time.sleep, looked up at each wait.
+    `again` defaults to a rate limit (429); other errors are raised at once. `sleep` defaults to
+    time.sleep, looked up at each wait.
     """
     for _ in range(attempts - 1):
         try:
             return call()
         except Exception as error:
-            if not _rate_limited(error):
+            if not again(error):
                 raise
             (sleep or time.sleep)(wait_s)
     return call()
@@ -339,12 +344,17 @@ def read_each(
 
 
 def each[T](paths: list[str], one: Callable[[str], T], workers: int = READ_WORKERS) -> list[T]:
-    """`one` of every path at once, in the order of `paths`, each with the rate-limit retries of a read.
+    """`one` of every path at once, in the order of `paths`, each with the retries of a read.
 
-    `one` may read several files of the Hub for its path: a rate limit on any of them runs it again.
+    `one` may read several files of the Hub for its path: a rate limit, a server error, a dropped connection
+    or a timeout (`_transient`) on any of them runs it again.
     """
+
+    def read(path: str) -> T:
+        return _retried(lambda: one(path), READ_ATTEMPTS, READ_RETRY_S, again=_transient)
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(lambda path: _retried(lambda: one(path), READ_ATTEMPTS, READ_RETRY_S), paths))
+        return list(pool.map(read, paths))
 
 
 def read_table(fs: HubFs, path: str) -> pa.Table:
@@ -387,7 +397,7 @@ PACER = Pacer(READ_PER_SECOND)
 
 
 def fetch_bytes(path: str, token: str | None = None, *, revision: str = "main") -> bytes:
-    """A whole file of the Hub in one GET request, paced by PACER, and retried on 429 by _retried.
+    """A whole file of the Hub in one GET request, paced by PACER, and retried by _retried when `_transient`.
 
     The file system makes a HEAD request before each read too, so this makes half the requests. The retries
     are not left to huggingface_hub: each one would be a request the Hub counts against the limit.
@@ -404,7 +414,7 @@ def fetch_bytes(path: str, token: str | None = None, *, revision: str = "main") 
         hf_raise_for_status(response)
         return response.content
 
-    return _retried(attempt, READ_ATTEMPTS, READ_RETRY_S)
+    return _retried(attempt, READ_ATTEMPTS, READ_RETRY_S, again=_transient)
 
 
 def parse_each[T](

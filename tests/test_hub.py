@@ -292,12 +292,28 @@ def test_read_each_waits_and_retries_a_rate_limited_read(monkeypatch, tmp_path, 
     assert len(calls) == 2 and waits == [hub.READ_RETRY_S]
 
 
-def test_read_each_raises_other_read_errors_at_once(monkeypatch, tmp_path, hub_root):
-    def broken(fs, path, columns, revision=None):
-        raise OSError("disk")
+@pytest.mark.parametrize("error", [ConnectionError("reset by peer"), TimeoutError("read"), "502"])
+def test_read_each_waits_and_retries_a_read_the_network_or_the_hub_dropped(monkeypatch, hub_root, error):
+    calls, waits = [], []
 
-    monkeypatch.setattr(hub, "read_columns", broken)
-    with pytest.raises(OSError):
+    def dropped_once(fs, path, columns, revision=None):
+        calls.append(path)
+        if len(calls) == 1:
+            raise _Status(502) if error == "502" else error
+        return pa.table({"a": [1]})
+
+    monkeypatch.setattr(hub, "read_columns", dropped_once)
+    monkeypatch.setattr(hub.time, "sleep", waits.append)
+    assert hub.read_each(FakeHub(hub_root), ["data/x/shard-00000.parquet"], ["a"])[0]["a"][0].as_py() == 1
+    assert len(calls) == 2 and waits == [hub.READ_RETRY_S]
+
+
+def test_read_each_raises_a_missing_file_at_once(monkeypatch, hub_root):
+    def missing(fs, path, columns, revision=None):
+        raise _Status(404)
+
+    monkeypatch.setattr(hub, "read_columns", missing)
+    with pytest.raises(Exception, match="404"):
         hub.read_each(FakeHub(hub_root), ["data/x/shard-00000.parquet"], ["a"])
 
 
