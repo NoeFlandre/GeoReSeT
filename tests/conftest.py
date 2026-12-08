@@ -1,12 +1,27 @@
+import os
 from pathlib import Path
 
 import polars as pl
 import pytest
+from huggingface_hub import constants
 
 from georeset.bucket import Bucket
 from georeset.build.pipeline import Layout, build_meta, build_rows, build_shards
 from georeset.build.stage import write_staged
 from georeset.sources.base import Staged
+
+
+def pytest_configure() -> None:
+    """The tests never reach the Hub: no token, and huggingface_hub offline.
+
+    A test whose fake misses a call then fails instead of writing to the real repos with the runner's token.
+    """
+    for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+        os.environ.pop(name, None)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    constants.HF_HUB_OFFLINE = True
+    constants.HF_TOKEN_PATH = os.devnull
+
 
 SQUARE = '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}'
 

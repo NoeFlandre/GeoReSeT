@@ -169,6 +169,8 @@ ignore_names = [
     # tools/abaca.py: the Grid'5000 helpers that jobs and agents call (docs/abaca.md)
     "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
     "with_backoff",
+    # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
+    "pytest_configure", "HF_TOKEN_PATH",
 ]
 
 [tool.pylint.similarities]
