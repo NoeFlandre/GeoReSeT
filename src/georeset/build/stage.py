@@ -21,7 +21,7 @@ class Task:
 
     source: Source
     stem: str
-    rev: str
+    rev: hub.Revision
     available: frozenset[str]
 
 

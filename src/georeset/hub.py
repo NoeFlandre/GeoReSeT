@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Protocol
+from typing import NewType, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -19,20 +19,22 @@ from georeset import contracts
 # The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job. A download
 # makes two requests (a HEAD and a GET), so 2.5 downloads a second keeps a process at 5 requests a second.
 DOWNLOADS_PER_SECOND = 2.5
+# A commit of a Hub repo (40 hex digits), pinned for a whole run: never a branch or a tag, which move.
+Revision = NewType("Revision", str)
 CACHE = Path("/tmp/georeset-hub")  # noqa: S108  node-local: each file of a revision is downloaded once per node
 
 
-def revision(repo: str) -> str:
+def revision(repo: str) -> Revision:
     """Current commit of a dataset repo, pinned for the whole run."""
-    return str(HfApi().dataset_info(repo).sha)
+    return Revision(str(HfApi().dataset_info(repo).sha))
 
 
-def revision_of(repo: str, ref: str) -> str:
+def revision_of(repo: str, ref: str) -> Revision:
     """The commit a tag or branch of a dataset repo points to."""
-    return str(HfApi().dataset_info(repo, revision=ref).sha)
+    return Revision(str(HfApi().dataset_info(repo, revision=ref).sha))
 
 
-def list_files(repo: str, rev: str) -> frozenset[str]:
+def list_files(repo: str, rev: Revision) -> frozenset[str]:
     """Every file path of the dataset ``repo`` at ``rev``."""
     return frozenset(HfApi().list_repo_files(repo, repo_type="dataset", revision=rev))
 
@@ -47,7 +49,7 @@ def download(
     return Path(hf_hub_download(repo, path, repo_type=repo_type, revision=rev, local_dir=dest))
 
 
-def snapshot(repo: str, rev: str, dest: Path, patterns: list[str]) -> Path:
+def snapshot(repo: str, rev: Revision, dest: Path, patterns: list[str]) -> Path:
     """Download the files of ``repo`` at ``rev`` matching ``patterns`` into ``dest``."""
     return Path(
         snapshot_download(repo, repo_type="dataset", revision=rev, local_dir=dest, allow_patterns=patterns)

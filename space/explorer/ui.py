@@ -13,7 +13,7 @@ import numpy as np
 import polars as pl
 
 from explorer import views
-from explorer.corpus import Corpus
+from explorer.corpus import Cell, Corpus
 
 DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 ASSESSMENT = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
@@ -64,7 +64,7 @@ def map_value(
     sources: Sequence[str] = (),
     languages: Sequence[str] = (),
     scores: Scores | None = None,
-    selected: str | None = None,
+    selected: Cell | None = None,
     focus: bool = False,
     similar: list | None = None,
     compare: list | None = None,
@@ -191,7 +191,7 @@ class Explorer:
         return map_value(self.corpus, sources, languages, compare=compare), panel, {}
 
     def similar(
-        self, cell: str, sources: Sequence[str], languages: Sequence[str], resolution: int | None = None
+        self, cell: Cell, sources: Sequence[str], languages: Sequence[str], resolution: int | None = None
     ) -> tuple[str, str]:
         """The map with the places that read like ``cell`` glowing, and one sentence of each."""
         resolution = self.corpus.resolution if resolution is None else resolution
@@ -209,7 +209,7 @@ class Explorer:
 
     def pick(
         self,
-        cell: str,
+        cell: Cell,
         scores: Scores,
         sources: Sequence[str],
         languages: Sequence[str],
@@ -233,7 +233,7 @@ class Explorer:
 
     def surprise(
         self, sources: Sequence[str], languages: Sequence[str], resolution: int | None = None
-    ) -> tuple[str, str, Scores, str | None]:
+    ) -> tuple[str, str, Scores, Cell | None]:
         """A random place the filters keep, flown to, with no search; and the place, now selected."""
         cell = self.corpus.surprise(self.rng, sources, languages, resolution)
         if cell is None:
@@ -244,7 +244,7 @@ class Explorer:
         self,
         query: str,
         other: str,
-        cell: str | None,
+        cell: Cell | None,
         sources: Sequence[str],
         languages: Sequence[str],
         resolution: int | None = None,
@@ -262,7 +262,7 @@ class Explorer:
         choice: str,
         query: str,
         other: str,
-        cell: str | None,
+        cell: Cell | None,
         sources: Sequence[str],
         languages: Sequence[str],
         k: int = K,
@@ -456,15 +456,16 @@ def blocks(explorer: Explorer) -> gr.Blocks:
 
         def pick(
             scores: Scores, sources: list[str], languages: list[str], resolution: int, evt: gr.EventData
-        ) -> tuple[str, str, str]:
-            return (*explorer.pick(evt.cell, scores, sources, languages, resolution), evt.cell)
+        ) -> tuple[str, str, Cell]:
+            cell = Cell(evt.cell)  # the map's click: the hex string of an H3 cell
+            return (*explorer.pick(cell, scores, sources, languages, resolution), cell)
 
         world.pick(pick, [scores, *filters, current], [world, panel, selected], api_visibility=PRIVATE)
 
         def similar(
             sources: list[str], languages: list[str], resolution: int, evt: gr.EventData
         ) -> tuple[str, str]:
-            return explorer.similar(evt.cell, sources, languages, resolution)
+            return explorer.similar(Cell(evt.cell), sources, languages, resolution)
 
         world.similar(similar, [*filters, current], [world, panel], api_visibility=PRIVATE)
 

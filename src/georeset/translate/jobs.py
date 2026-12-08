@@ -29,7 +29,7 @@ def planned(bucket: Bucket) -> set[str]:
     return {Path(p).stem for p in bucket.files("plan/")}
 
 
-def plan_unit(unit: str, rev: str, bucket: Bucket, scratch: Path, identify: plan.Identify) -> None:
+def plan_unit(unit: str, rev: hub.Revision, bucket: Bucket, scratch: Path, identify: plan.Identify) -> None:
     """Plan one unit unless already done; its summary is uploaded last, as the mark that it is done."""
     if unit in planned(bucket):
         return
@@ -54,7 +54,9 @@ def _init_identify() -> None:  # pragma: no cover (loads GlotLID in a worker pro
     _IDENTIFY = models.GlotLid().predict
 
 
-def _plan_in_process(unit: str, rev: str, scratch: Path) -> None:  # pragma: no cover (worker process)
+def _plan_in_process(
+    unit: str, rev: hub.Revision, scratch: Path
+) -> None:  # pragma: no cover (worker process)
     if _IDENTIFY is None:
         raise RuntimeError("the worker process was started without _init_identify")
     plan_unit(unit, rev, Bucket(), scratch, _IDENTIFY)
@@ -110,7 +112,7 @@ def assemble_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> int:
     return len(shards)
 
 
-def summary(bucket: Bucket, scratch: Path, rev: str) -> dict:
+def summary(bucket: Bucket, scratch: Path, rev: hub.Revision) -> dict:
     """What the card needs from the plan: distinct texts, model, settings."""
     files = bucket.files("plan/")
     bucket.get([(p, scratch / p) for p in files])

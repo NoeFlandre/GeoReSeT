@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 
 from georeset import contracts
 from georeset.build.release import EXPLORER_SPACE
+from georeset.hub import Revision
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import geo, stats, themes
@@ -378,7 +379,7 @@ def with_means(counts: pl.DataFrame, means: PlaceMeans) -> tuple[pl.DataFrame, n
     return joined.drop("at").with_columns(pl.col("embedded").fill_null(0)), reduced
 
 
-def build(release: Path, out: Path, revision: str, target: int = SAMPLE, factory: str = FACTORY) -> dict:
+def build(release: Path, out: Path, revision: Revision, target: int = SAMPLE, factory: str = FACTORY) -> dict:
     """Every file of the explorer's data into ``out``, from the release downloaded in ``release``."""
     import faiss
 

@@ -139,7 +139,7 @@ def test_snapshot(tmp_path, monkeypatch):
         return str(tmp_path)
 
     monkeypatch.setattr(hub, "snapshot_download", fake)
-    assert hub.snapshot("me/d", "v1", tmp_path, ["data/*"]) == tmp_path
+    assert hub.snapshot("me/d", hub.Revision("v1"), tmp_path, ["data/*"]) == tmp_path
     assert seen == {
         "repo": "me/d",
         "repo_type": "dataset",
@@ -166,7 +166,7 @@ def test_revision_and_list_files(monkeypatch):
 
     monkeypatch.setattr(hub, "HfApi", Api)
     assert hub.revision("me/d") == "abc"
-    assert hub.list_files("me/d", "abc") == frozenset({"a", "b"})
+    assert hub.list_files("me/d", hub.Revision("abc")) == frozenset({"a", "b"})
     assert seen == [("info", "me/d"), ("files", "me/d", "dataset", "abc")]
 
 
