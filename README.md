@@ -275,6 +275,7 @@ make mutate    # mutation testing with mutmut, and its floor
 | Dead code | vulture, twice | unused code, then code that only the tests use |
 | Duplicates | pylint duplicate-code | no copied blocks of 4 lines or more |
 | Tests | pytest, warnings as errors | 100% branch coverage, no network |
+| Properties | Hypothesis (`tests/test_properties.py`) | rules that hold for any input: every cell the map shows keeps a photo of each of its platforms, the cap keeps exactly its quota, counts and caption means cover every photo |
 | Risk | `tools/crap.py` | CRAP score below 6 for every function, the Space's too |
 | Data | `contracts.py`, at run time | before any commit, and before the explorer sample is sent: photos named and unique, licensed, stored photos on the globe, landscape scores in [0, 1] |
 | Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `tools/mutation.py` |

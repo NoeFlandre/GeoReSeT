@@ -464,6 +464,14 @@ def test_cell_means_average_the_unit_vectors_of_each_cell_and_platform_at_every_
     assert rows[(2, "d1", "b")] == (1, pytest.approx([0.0, 1.0]))
 
 
+def test_cell_means_skip_a_file_with_none_of_the_photos():
+    # Found by Hypothesis: a file of photos left out (not open, not located) has no vector to add.
+    cells = pl.DataFrame({"platform": ["a"], "photo_id": ["1"], "cell": ["c1"]})
+    means = explorer.CellMeans(cells, dims=2, resolutions=(4,))
+    means.add(pl.DataFrame({"platform": ["x"], "photo_id": ["9"], "embedding": [[1.0, 1.0]]}))
+    assert means.frame().is_empty()
+
+
 def test_photo_cells_give_each_open_located_stored_photo_its_cell_at_every_resolution():
     index = index_rows(
         photo_id=["1", "1", "2", "3", "4"],

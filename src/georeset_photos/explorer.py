@@ -484,6 +484,7 @@ class CellMeans:
         self, photo_cells: pl.DataFrame, dims: int, resolutions: Sequence[int] = CELL_RESOLUTIONS
     ) -> None:
         self.resolutions = list(resolutions)
+        self.dims = dims
         self.groups: dict[int, pl.DataFrame] = {}
         photos = photo_cells.select(KEYS)
         for resolution in self.resolutions:
@@ -504,7 +505,9 @@ class CellMeans:
     def add(self, embeddings: pl.DataFrame) -> None:
         """Add a batch of caption vectors (KEYS and ``embedding``), skipping photos not in the photo table."""
         joined = embeddings.join(self.photos, on=KEYS, how="inner")
-        vectors = np.asarray(joined["embedding"].to_list(), dtype=np.float64).reshape(joined.height, -1)
+        vectors = np.asarray(joined["embedding"].to_list(), dtype=np.float64).reshape(
+            joined.height, self.dims
+        )
         vectors /= np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12)
         for resolution in self.resolutions:
             index = joined[f"i{resolution}"].to_numpy()
