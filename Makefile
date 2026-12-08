@@ -35,9 +35,14 @@ test:
 crap: test
 	uv run python -m tools.crap coverage.json 6
 
+# Mutation testing: too slow for every pull request, so the Mutation workflow runs it every night. The floor
+# only goes up: raise it when the gate says the score has moved a point above it.
+MUTATION_FLOOR := 0.91
 mutate:
 	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES uv run mutmut run --max-children 4  # macOS: forked children may touch Objective-C
 	uv run mutmut results
+	uv run mutmut export-cicd-stats
+	uv run python -m tools.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
 
 # The Space in space/ has its own environment (space/.venv: Python 3.12, Gradio) and the same checks.
 space:

@@ -182,7 +182,8 @@ def test_the_command_builds_from_the_tagged_release(release, tmp_path, monkeypat
     fetched = []
     monkeypatch.setattr(hub, "revision_of", lambda repo, ref: f"{repo}@{ref}")
     monkeypatch.setattr(hub, "snapshot", lambda repo, rev, dest, patterns: fetched.append((rev, dest)))
-    monkeypatch.setattr(explorer.build, "__defaults__", (explorer.SAMPLE, "IVF1,Flat"))
+    build = explorer.build  # a small index: the release fixture holds a few vectors, too few for FACTORY
+    monkeypatch.setattr(explorer, "build", lambda *args: build(*args, factory="IVF1,Flat"))
     out = tmp_path / "out"
     args = ["explorer-build", "--release", "v2.3", "--scratch", str(release), "--out", str(out)]
     result = CliRunner().invoke(cli.app, args)
