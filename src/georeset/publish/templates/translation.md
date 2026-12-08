@@ -5,7 +5,7 @@
 English only, whatever the original language:
 
 ```python
-english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en", "translation", "landuse"])
+english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en", "translation"])
 ```
 
 <!-- fields -->
