@@ -29,8 +29,11 @@ uv run georeset --help          # every step is also its own command
 The [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space, a world
 map of the corpus with semantic search, lives in [`space/`](space/README.md); `georeset explorer-build` writes its data.
 
-Labelling, translation and embedding run as Grid'5000 jobs (`scripts/g5k/`). See [`docs/`](docs/index.md) for the
-pipeline, the commands and the dataset layout.
+Labelling, translation and embedding run as Grid'5000 jobs (`scripts/g5k/`), from the container images that CI pushes
+to [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) on every
+merge to main, tagged with the commit (`docker pull cr.hf.co/noeflandre/georeset-corpus:<commit>`; see
+[the abaca helper](docs/abaca.md#container-images)). See [`docs/`](docs/index.md) for the pipeline, the commands and
+the dataset layout.
 
 ## Development
 

@@ -4,5 +4,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 OUT="$WORK/release"
-"$UV" sync --project "$SRC" --frozen --no-dev --quiet
-"$UV" run --project "$SRC" --frozen --no-sync georeset embed-assemble --work "$OUT/work" --out "$OUT/out"
+georeset embed-assemble --work "$OUT/work" --out "$OUT/out"

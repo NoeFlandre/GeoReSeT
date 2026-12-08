@@ -5,6 +5,7 @@ that makes the next release.
 """
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -14,12 +15,20 @@ from georeset.translate.store import Bucket
 
 REPO = "NoeFlandre/GeoReSeT-Corpus"
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-Corpus"
+# Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
+IMAGE_ENV = "GEORESET_IMAGE"
 EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Corpus-Explorer"  # the Space to map and search the corpus
 CORPUS_FOLDERS = ("data", "unlabelled", "polygons")
 _PINNED = re.compile(r"huggingface\.co/datasets/([\w.-]+/[\w.-]+)/tree/([0-9a-f]{40})")
 # Pinned by the cards of v1.2 to v2.3 as the origin of copied folders, not a source; since deleted.
 NOT_SOURCES = ("NoeFlandre/GeoReSeT-Corpus-Fused",)
 _DISTINCT = re.compile(r"\(([\d,]+) distinct texts from")
+
+
+def code_reference() -> str:
+    """The card's link to the code, with the container image the job ran from when it ran in one."""
+    image = os.environ.get(IMAGE_ENV)
+    return f"{CODE_URL}, run from the container image `{image}`" if image else CODE_URL
 
 
 def card_revisions(card: str) -> dict[str, str]:

@@ -4,7 +4,7 @@
 set -euo pipefail
 source "$(dirname "$0")/embed_missing_env.sh"
 H="$Q/hold"
-"$GEORESET" translation-drop-keys --queue "$H"
+georeset translation-drop-keys --queue "$H"
 cp "$H/dropped.parquet" "$QUEUE/dropped.parquet"
 cp "$H/targets.parquet" "$QUEUE/targets.parquet"
 mv "$H"/items/*.parquet "$QUEUE/items/"
