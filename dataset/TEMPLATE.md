@@ -292,6 +292,24 @@ rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap inte
 The LLM samples hold about 2,200 360s against 30,000 flat photos; the kNN test sets only 338 to 366 360s, hence
 their wider intervals.
 
+### Location flags in the Assessment evaluations
+
+The same predictions, scored against the location flags. Dropping the photos of any one flag moves level-1 macro F1 by
+at most 0.07 points (LLM) and 0.21 points (kNN at k = 10, rescored or rerun without the flagged photos as neighbours),
+against dropping as many photos with the same gold classes. The flagged photos on their own, against
+unflagged photos with the same gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM; flagged
+photos per sample in brackets):
+
+| flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
+|---|---:|---:|---:|---:|
+| `bad_location` | −4.0 [−18.1, 6.6] (52) | −4.4 [−17.5, 5.5] (52) | −11.6 [−20.5, −4.6] (399) | −10.0 [−18.9, −3.8] (399) |
+| `coarse_location` | −5.0 [−10.4, 0.3] (422) | −0.7 [−5.7, 4.2] (422) | −9.1 [−16.9, −2.2] (370) | −9.4 [−17.0, −3.1] (370) |
+| `stacked_location` | −1.8 [−3.5, −0.0] (9,717) | −1.3 [−2.9, 0.3] (9,717) | −1.9 [−6.1, 0.5] (3,700) | −2.5 [−6.6, −0.1] (3,700) |
+| `at_sea` | +4.4 [−0.4, 9.1] (242) | +0.9 [−2.5, 3.0] (242) | −0.8 [−4.4, 2.9] (192) | +0.1 [−3.1, 3.1] (192) |
+| `aircraft_view` | −5.3 [−11.4, 0.7] (215) | +2.2 [−5.6, 8.5] (215) | −9.2 [−14.9, −2.4] (442) | −7.8 [−14.6, −2.3] (442) |
+| `not_photo` | −1.8 [−10.1, 5.3] (209) | −3.7 [−11.2, 3.1] (209) | −2.2 [−13.6, 6.4] (208) | −6.3 [−15.4, 1.2] (208) |
+| `bad_timestamp` | +0.2 [−10.5, 9.2] (112) | −1.9 [−10.8, 7.0] (112) | −1.8 [−11.8, 5.9] (226) | −1.2 [−11.5, 7.2] (226) |
+
 ## Maps
 
 Four maps per platform, from its stored photos: photos per H3 cell (resolution 4), and the first three principal
