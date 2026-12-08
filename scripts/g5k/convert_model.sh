@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CPU job, once: convert NLLB-200 3.3B (the benchmark's revision) to CTranslate2 float16, upload it to the bucket.
-#   oarsub -n georeset-convert -p "gpu_count=0" -l nodes=1,walltime=1:00 "bash ~/src/GeoReSeT-Corpus/scripts/g5k/convert_model.sh"
+#   oarsub -n georeset-convert -p "gpu_count=0" -l nodes=1,walltime=1:00 "bash <code>/scripts/g5k/convert_model.sh"
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 in_image ct2-transformers-converter \

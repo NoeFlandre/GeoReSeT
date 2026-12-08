@@ -3,7 +3,7 @@
 # is set, the embeddings_en files without them, committed to that dataset pull request.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-OUT="$HOME/georeset-drop/dropped.parquet"
+OUT="${DROP_OUT:-$HOME/georeset-drop/dropped.parquet}"
 mkdir -p "$(dirname "$OUT")"
 georeset translation-drop-keys --revision "${REVISION:?the release to read, e.g. v2.5}" --out "$OUT"
 if [ -n "${PR:-}" ]; then
