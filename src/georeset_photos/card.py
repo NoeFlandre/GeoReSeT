@@ -29,7 +29,9 @@ CARD_DIR = Path("dataset")
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"
-HERO = "assets/pipeline.png"  # drawn by tools/hero, uploaded with the card
+HERO = "assets/pipeline.png"  # drawn by tools/hero
+# The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.
+ASSETS = (HERO, "assets/caption_similarity_histogram.png", "assets/caption_similarity_map.png")
 CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is built from
 TOP_LICENSES = 8
 NO_SHAPE = pl.DataFrame(schema={"platform": pl.String, "edge_score": pl.Float64, "is_360": pl.Boolean})
@@ -433,4 +435,5 @@ def main(*, no_upload: bool = False) -> None:
     root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.MAIN)
     card = write_card(root, CARD_DIR)
     if not no_upload:
-        hub.commit(api, [(card, "README.md"), (CARD_DIR / HERO, HERO)], [], "Update the dataset card")
+        adds = [(card, "README.md"), *((CARD_DIR / asset, asset) for asset in ASSETS)]
+        hub.commit(api, adds, [], "Update the dataset card")

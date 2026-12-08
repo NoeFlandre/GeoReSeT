@@ -130,7 +130,8 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload):
     dataset = tmp_path / "dataset"
     (dataset / "assets").mkdir(parents=True)
     (dataset / "TEMPLATE.md").write_text(TEMPLATE, encoding="utf-8")
-    (dataset / card.HERO).write_bytes(b"png")
+    for asset in card.ASSETS:
+        (dataset / asset).write_bytes(b"png")
     hub = FakeHub(hub_root, {})
     downloads = []
 
@@ -154,7 +155,20 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload):
 
 def test_main_downloads_the_card_folders_once_and_uploads_the_card(tmp_path, monkeypatch, hub_root):
     hub = _main(tmp_path, monkeypatch, hub_root, no_upload=False)
-    assert hub.uploads == [("README.md", "Update the dataset card"), (card.HERO, "Update the dataset card")]
+    message = "Update the dataset card"
+    assert hub.uploads == [("README.md", message), *((asset, message) for asset in card.ASSETS)]
+
+
+def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
+    for asset in card.ASSETS:
+        assert (card.CARD_DIR / asset).is_file()
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    assert "(assets/caption_similarity_histogram.png)" in template
+    assert "(assets/caption_similarity_map.png)" in template
+    assert set(card.ASSETS) >= {
+        "assets/caption_similarity_histogram.png",
+        "assets/caption_similarity_map.png",
+    }
 
 
 def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_root):

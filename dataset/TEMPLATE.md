@@ -51,74 +51,74 @@ configs:
 - config_name: caption_embeddings_LFM3-VL-2B
   data_files: "caption_embeddings/LFM3-VL-2B/*/*.parquet"
 ---
-
 # GeoReSeT geotagged photos
 
 ![How the dataset is made: photo links from eight platforms are stored, deduplicated and capped per H3 cell; SigLIP2 embeds and scores each photo, Gemma 4 E4B and LFM3-VL-2B caption it, Harrier embeds the captions; every table is published here, joined on the photo.](assets/pipeline.png)
 
-**Explore the photos** on a map, search them and compare their captions in the
-[GeoReSeT Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) Space.
+[**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): browse the photos on a map
+and compare their captions. [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
+how well the captions recover the habitat and land cover under each photo. [**Code**](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
 
-**How much do the captions say?** [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)
-measures how well an LLM or a nearest-neighbour vote recovers the habitat and land cover under each photo from its captions.
-
-Geotagged outdoor photos from Flickr, Mapillary and the iNaturalist landscape subset, and from other platforms, each with its coordinates, its license,
-an image embedding and a written description.
-
-The photos come from public links in the source photo table. Statistics updated
-{generated}.
+> **TL;DR.** {stored} geotagged outdoor photos from eight platforms (Flickr, Mapillary, Wikimedia, an iNaturalist
+> landscape subset and four camera-trap collections), each with its coordinates and license, a SigLIP2 image
+> embedding, a landscape score, two independent captions (Gemma 4 E4B and LFM3-VL-2B) with their text embeddings,
+> and per-photo quality flags. Every table joins on `platform` and `photo_id`.
 
 | | |
 |---|---:|
 | photos stored | **{stored}** of {photos} links ({share}) |
-| photos with a caption | **{caption_count}** |
-| words of captions | **{caption_words_total}** |
-| photos with an embedding | **{embedded}** |
+| photos with captions | **{caption_count}** |
+| words of Gemma captions | **{caption_words_total}** |
+| photos with an image embedding | **{embedded}** |
+| 360° panoramas flagged | **{shape_flagged}** |
+
+Statistics updated {generated}.
 
 ## Quick start
 
 ```python
 from datasets import load_dataset
 
-photos = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "inaturalist", split="train")
-photos[0]["image"], photos[0]["lat"], photos[0]["lon"]
-
+photos = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "mapillary", split="train", streaming=True)
 captions = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "captions_gemma-4-E4B-it", split="train")
-captions[0]["caption"]
-```
+flags = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "flags", split="train")
 
-Every table joins on `platform` and `photo_id`.
+flat = flags.filter(lambda row: not row["is_360"])  # then join on platform and photo_id
+```
 
 ## What is inside
 
 | config | one row per | content |
 |---|---|---|
-| `flickr`, `mapillary` | photo | the image, its coordinates, date, license and source link |
-| `inaturalist` | photo | a landscape subset of iNaturalist (see below), same columns |
-| `captions_gemma-4-E4B-it` | photo | a one-paragraph description written by Gemma 4 E4B |
-| `captions_LFM3-VL-2B` | photo | a second one-paragraph description, written by LFM3-VL-2B |
+| `photos` (default), or one platform: `flickr`, `mapillary`, `wikimedia`, `inaturalist`, ... | photo | the image, coordinates, date, license and source link |
+| `captions_gemma-4-E4B-it`, `captions_LFM3-VL-2B` | photo | a one-paragraph English description, by each model |
+| `caption_embeddings_gemma-4-E4B-it`, `caption_embeddings_LFM3-VL-2B` | caption | a Harrier text embedding, 1,024 numbers |
 | `embeddings` | photo | a SigLIP2 image embedding, 768 numbers |
-| `caption_embeddings_gemma-4-E4B-it` | caption | a text embedding of a Gemma caption, 1,024 numbers |
-| `caption_embeddings_LFM3-VL-2B` | caption | a text embedding of an LFM caption, 1,024 numbers |
-| `scores` | photo | how much the photo looks like a landscape, from 0 to 1 |
-| `flags` | photo | per-photo flags: `is_360` (an equirectangular 360° panorama), location artifacts, the measures behind them, and `caption_similarity` |
+| `scores` | photo | the landscape score, from 0 to 1 |
+| `flags` | photo | `is_360`, location artifacts and `caption_similarity` |
 | `index` | link | every link of the source table, stored or not, and why |
 
-The other folders: `assets/` holds the maps (`photos_*`, `captions_*` and `scores_landscape_*` files), `meta/` the rest: `meta/audits/` (reports on the platforms). In every folder, `inaturalist` means the landscape selection described below.
+`inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card and
+`meta/audits/` reports on the platforms.
 
-Files: `data/<platform>/shard-NNNNN.parquet` holds about 40 MB of photos. The tables made from them are packed:
+<details>
+<summary>File layout</summary>
+
+`data/<platform>/shard-NNNNN.parquet` holds about 40 MB of photos. The tables made from them are packed:
 `shards-AAAAA-BBBBB.parquet` holds the rows of photo shards AAAAA to BBBBB, and its `shard` column names the photo
 shard of each row as the index does (`<platform>/shard-NNNNN.parquet`). New rows may sit in single
 `shard-NNNNN.parquet` files until the next pack. The iNaturalist embeddings and scores cover photos that are not
 stored too, so they count parts of their own table instead (`part-NNNNN.parquet`, `parts-AAAAA-BBBBB.parquet`,
-column `part`), not photo shards. Join tables on `platform` and `photo_id`. No file is larger than 50 MB.
+column `part`). No file is larger than 50 MB.
+
+</details>
 
 ## Photos
 
 {platform_table}
 
-The images are kept as they were downloaded (the iNaturalist landscape subset: the medium size, about 500 px). Coordinates, dates and
-licenses are copied from the source table and not corrected.
+Images are kept as downloaded (iNaturalist: the medium size, about 500 px). Coordinates, dates and licenses are
+copied from the source table, not corrected: see the location flags below.
 
 <details>
 <summary>Why some links have no photo</summary>
@@ -127,212 +127,101 @@ licenses are copied from the source table and not corrected.
 
 </details>
 
-## Captions
+### iNaturalist landscape subset
 
-Each stored photo has two captions, one per model: `captions_gemma-4-E4B-it` (Gemma) and `captions_LFM3-VL-2B` (LFM). Each is one
-paragraph of plain English saying what it shows: the kind of image (photo, drawing, map...), the main ground
-cover in front, then the rest of the scene.
+`inaturalist` holds the landscape selection of
+[NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering):
+{landscape_photos} photos, of which {landscape_stored} are stored and {landscape_refused} were refused by the host
+(HTTP 404). Every one of them, stored or not, has an embedding and a landscape score. The source lists some photos
+twice, once per observation: `embeddings` and `scores` keep one row per photo.
 
-### Gemma captions (`captions_gemma-4-E4B-it`)
+## How it was built
 
-{caption_words_total} words in {caption_count} captions: {caption_words_mean} words and
-{caption_sentences_mean} sentences per caption on average, from {caption_words_range} words.
+1. **Links.** Public https photo links with coordinates from the GeoReSeT source photo table, deduplicated and
+   capped per H3 cell.
+2. **Download.** Each image is stored as it was served, with its row of the source table. The `index` keeps every
+   link and why it has no photo.
+3. **Image embedding and landscape score.** [SigLIP2](https://huggingface.co/google/siglip2-base-patch16-224)
+   embeds each photo (length 1, so a dot product is a cosine). The landscape score compares it with one positive
+   prompt and 23 negative ones (see below).
+4. **Captions.** Two vision-language models describe each photo in one English paragraph: the kind of image
+   (photo, drawing, map...), the main ground cover in front, then the rest of the scene.
+5. **Caption embeddings.** [Harrier](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) embeds each caption.
+6. **Flags.** Checks on the image shape, the coordinates, the date and the two captions add the `flags` table.
+   No photo is removed.
+
+All model steps ran on [Grid'5000](https://www.grid5000.fr) GPUs; every caption row keeps the prompt, model,
+revision, sampling settings, token counts and code commit that produced it.
+
+<details>
+<summary>Caption models and settings</summary>
+
+| | Gemma | LFM |
+|---|---|---|
+| config | `captions_gemma-4-E4B-it` | `captions_LFM3-VL-2B` |
+| model | [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it), fixed revision | [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B), revision `23387beda43c` |
+| serving | vLLM, bfloat16 | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
+| sampling | temperature 1.0, top_p 0.95, top_k 64, seed from the photo | temperature 0.1, top_k 50, repetition penalty 1.1 |
+| captions | {caption_count} | {lfm_caption_count} |
+| words per caption | {caption_words_mean} on average ({caption_words_range}) | {lfm_caption_words_mean} on average ({lfm_caption_words_range}) |
+| sentences per caption | {caption_sentences_mean} | {lfm_caption_sentences_mean} |
+
+Gemma, per platform:
 
 {caption_length_table}
 
-Words are counted between spaces, and sentences end with `.`, `!` or `?`. A caption that reached its token
-budget (4,096 tokens) is counted as cut, and has `finish_reason` `length`.
-
-How they were written: [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it) at a fixed revision,
-served by vLLM in bfloat16 on [Grid'5000](https://www.grid5000.fr) GPUs, with the prompt `caption-v2` of the code
-repository. Sampling follows the model card (temperature 1.0, top_p 0.95, top_k 64) with a seed made from the
-platform and the photo id, so a photo always gets the same seed. Each row keeps the prompt, model, revision,
-sampling settings, token counts and code commit that produced it.
-
-### LFM captions (`captions_LFM3-VL-2B`)
-
-{lfm_caption_words_total} words in {lfm_caption_count} captions: {lfm_caption_words_mean} words and
-{lfm_caption_sentences_mean} sentences per caption on average, from {lfm_caption_words_range} words.
+LFM, per platform:
 
 {lfm_caption_length_table}
 
-How they were written: [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B) at revision `23387beda43c`,
-served by vLLM 0.34.0 in bfloat16 on [Grid'5000](https://www.grid5000.fr) GPUs, thinking off, each photo scaled to
-280 visual tokens, with the sampling settings of its model card (temperature 0.1, top_k 50, repetition penalty
-1.1). Each row keeps the prompt, model, revision, sampling settings, token counts and code commit that produced it.
+Words are counted between spaces, sentences end with `.`, `!` or `?`. A caption that reached its 4,096-token
+budget has `finish_reason` `length`.
 
-### Caption embeddings
+Caption embeddings: microsoft/harrier-oss-v1-0.6b, 1,024 numbers, last-token pooling, L2-normalised, float16,
+computed behind the GeoReSeT corpus instruction `Instruct: Identify the land use or land cover described`.
 
-Each caption has a text embedding: `caption_embeddings_gemma-4-E4B-it` for the Gemma captions and `caption_embeddings_LFM3-VL-2B` for
-the LFM captions. The model is [microsoft/harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)
-(1,024 numbers, last-token pooling, L2-normalised, stored as float16), computed on the caption behind the GeoReSeT
-corpus instruction `Instruct: Identify the land use or land cover described`, on Grid'5000 GPUs.
+</details>
 
-`flags` gives each photo `caption_similarity`, the cosine of its two caption embeddings: how alike its Gemma
-and LFM captions are. It is a number, not a flag. The captions of two random photos of one platform score about
-0.73 on average; a low score often means one captioner saw a photograph where the other saw a map, a chart or a
-text graphic.
+<details>
+<summary>Landscape score</summary>
 
-The captions are written by machines and nobody checked them: they can be wrong.
-
-## Embeddings and landscape score
-
-`embeddings` holds the [SigLIP2](https://huggingface.co/google/siglip2-base-patch16-224) embedding of each stored
-photo, scaled to length 1, so the dot product of two embeddings is their cosine similarity.
-
-`scores` gives each photo its landscape score (`score_landscape`, between 0 and 1). Each embedding is compared with
-one positive prompt, "a photo of a landscape", and with 23 negative prompts (animals, plants and people seen close
-up, text, signs, maps, views from a car, blurred or dark photos, indoor scenes, and similar). Each comparison, a
-cosine similarity, becomes a probability with the scale and the bias of the model: sigmoid(scale × cosine + bias).
-The negative probabilities are standardised with the mean and spread measured on a sample of 54,082 photos from the
-eight platforms. The score is the positive probability times one minus the largest negative probability, so a photo
-scores high when the positive prompt fires and no negative prompt does. Most scores are very small, so the
-thresholds below are in scientific notation. The prompts and their calibration are the version `landscape-v3`.
-
-Six thresholds per platform are the 25th, 50th, 75th, 90th, 95th and 99th percentiles of its scores:
+`score_landscape` is the positive probability ("a photo of a landscape") times one minus the largest of 23
+negative probabilities (animals, plants and people close up, text, signs, maps, views from a car, blurred or dark
+photos, indoor scenes, and similar). Each probability is sigmoid(scale × cosine + bias) with the model's scale and
+bias; the negatives are standardised on a sample of 54,082 photos from the eight platforms (prompt set
+`landscape-v3`). Most scores are very small. The thresholds below are the 25th, 50th, 75th, 90th, 95th and 99th
+percentiles of each platform:
 
 {landscape_score_table}
 
-Each picture below shows six random photos per score band, the highest band on top. The two bottom rows are what
-the lowest threshold removes.
-
-![Landscape score, flickr](assets/scores_landscape_flickr.jpg)
+Six random photos per score band, highest band on top, for
+[Flickr](assets/scores_landscape_flickr.jpg), [Mapillary](assets/scores_landscape_mapillary.jpg),
+[Wikimedia](assets/scores_landscape_wikimedia.jpg), [iNaturalist](assets/scores_landscape_inaturalist.jpg),
+[wildobs](assets/scores_landscape_wildobs.jpg), [Wildlife Insights](assets/scores_landscape_wildlife_insights.jpg),
+[iWildCam](assets/scores_landscape_iwildcam.jpg) and [Snapshot USA](assets/scores_landscape_snapshotusa.jpg).
 
 ![Landscape score, mapillary](assets/scores_landscape_mapillary.jpg)
 
+</details>
 
-![Landscape score, wikimedia](assets/scores_landscape_wikimedia.jpg)
+## Flags
 
-![Landscape score, wildobs](assets/scores_landscape_wildobs.jpg)
+`flags` has one row per stored photo. Nothing is filtered out of the other configs: join on `platform` and
+`photo_id` and keep what you need.
 
-![Landscape score, wildlife_insights](assets/scores_landscape_wildlife_insights.jpg)
+### 360° panoramas: `is_360`
 
-![Landscape score, iwildcam](assets/scores_landscape_iwildcam.jpg)
-
-![Landscape score, snapshotusa](assets/scores_landscape_snapshotusa.jpg)
-
-![Landscape score, inaturalist](assets/scores_landscape_inaturalist.jpg)
-
-For iNaturalist only the stored photos can be drawn, since the others have no image.
-
-
-## iNaturalist landscape subset
-
-`inaturalist` holds every iNaturalist photo of
-[NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering)
-that is its landscape selection: `{landscape_photos}` photos, of which `{landscape_stored}` are stored and
-`{landscape_refused}` were refused by the host (HTTP 404). Every iNaturalist photo,
-stored or not, has an embedding and the landscape score of the section above, computed the same way as for the
-other platforms. The source lists some photos twice, once per observation: `embeddings` and `scores` keep the first
-row of each photo, so every photo has one row in each, and the thresholds and counts above count each photo once.
-The four maps use only the stored photos of this selection. Each one is explained under "Maps by platform" below.
-
-![Photos per H3 cell, iNaturalist landscape subset](assets/photos_counts_inaturalist.png)
-
-![Photos, PCA of their SigLIP2 embeddings, iNaturalist landscape subset](assets/photos_pca_inaturalist.png)
-
-![Gemma captions, PCA, iNaturalist landscape subset](assets/captions_gemma_pca_inaturalist.png)
-
-![LFM captions, PCA, iNaturalist landscape subset](assets/captions_lfm_pca_inaturalist.png)
-
-## Maps by platform
-
-Each platform has four maps, all from its stored photos (iNaturalist: the landscape subset):
-
-- **Photos per H3 cell**: how many stored photos fall in each cell (H3, resolution 4).
-- **Photos, PCA**: the mean SigLIP2 embedding of the photos of each cell, reduced to three principal components and drawn as red, green and blue. Cells with similar colours hold similar photos. A colour has no fixed meaning. Cells with fewer than 100 photos are drawn fainter and count less in the components.
-- **Gemma captions, PCA**: the same, for the mean text embedding of each cell's captions written by Gemma 4 E4B. As for the photos, cells with fewer than 100 captions are drawn fainter and count less.
-- **LFM captions, PCA**: the same, for the captions written by LFM3-VL-2B.
-
-The caption under each picture names what it shows.
-
-### Flickr
-
-![Photos per H3 cell, flickr](assets/photos_counts_flickr.png)
-
-![Photos, PCA, flickr](assets/photos_pca_flickr.png)
-
-![Gemma captions, PCA, flickr](assets/captions_gemma_pca_flickr.png)
-
-![LFM captions, PCA, flickr](assets/captions_lfm_pca_flickr.png)
-
-### Mapillary
-
-![Photos per H3 cell, mapillary](assets/photos_counts_mapillary.png)
-
-![Photos, PCA, mapillary](assets/photos_pca_mapillary.png)
-
-![Gemma captions, PCA, mapillary](assets/captions_gemma_pca_mapillary.png)
-
-![LFM captions, PCA, mapillary](assets/captions_lfm_pca_mapillary.png)
-
-### Wikimedia
-
-![Photos per H3 cell, wikimedia](assets/photos_counts_wikimedia.png)
-
-![Photos, PCA, wikimedia](assets/photos_pca_wikimedia.png)
-
-![Gemma captions, PCA, wikimedia](assets/captions_gemma_pca_wikimedia.png)
-
-![LFM captions, PCA, wikimedia](assets/captions_lfm_pca_wikimedia.png)
-
-### wildobs
-
-![Photos per H3 cell, wildobs](assets/photos_counts_wildobs.png)
-
-![Photos, PCA, wildobs](assets/photos_pca_wildobs.png)
-
-![Gemma captions, PCA, wildobs](assets/captions_gemma_pca_wildobs.png)
-
-![LFM captions, PCA, wildobs](assets/captions_lfm_pca_wildobs.png)
-
-### wildlife_insights
-
-![Photos per H3 cell, wildlife_insights](assets/photos_counts_wildlife_insights.png)
-
-![Photos, PCA, wildlife_insights](assets/photos_pca_wildlife_insights.png)
-
-![Gemma captions, PCA, wildlife_insights](assets/captions_gemma_pca_wildlife_insights.png)
-
-![LFM captions, PCA, wildlife_insights](assets/captions_lfm_pca_wildlife_insights.png)
-
-### iWildCam
-
-![Photos per H3 cell, iwildcam](assets/photos_counts_iwildcam.png)
-
-![Photos, PCA, iwildcam](assets/photos_pca_iwildcam.png)
-
-![Gemma captions, PCA, iwildcam](assets/captions_gemma_pca_iwildcam.png)
-
-![LFM captions, PCA, iwildcam](assets/captions_lfm_pca_iwildcam.png)
-
-### snapshotusa
-
-![Photos per H3 cell, snapshotusa](assets/photos_counts_snapshotusa.png)
-
-![Photos, PCA, snapshotusa](assets/photos_pca_snapshotusa.png)
-
-![Gemma captions, PCA, snapshotusa](assets/captions_gemma_pca_snapshotusa.png)
-
-![LFM captions, PCA, snapshotusa](assets/captions_lfm_pca_snapshotusa.png)
-
-## 360° panoramas
-
-`flags` marks the equirectangular 360° panoramas with `is_360`: {shape_flagged} of {shape_checked} stored photos.
-One rule holds for every platform. A photo is a 360 when it is at least 400 px wide, twice as wide as high
-({shape_candidates} photos), and its left and right edges join like a full-turn picture: its `edge_score`, the
-difference between its two edge columns over the typical difference between neighbouring columns, is at most
-{shape_threshold}. That threshold is the 98th percentile of the edge scores of Mapillary's 2:1 photos, which are
-its 360° captures, so no photo was labelled by hand. It keeps 98% of those. A few unusual 2:1 pictures elsewhere
-(spectrograms, for one) may pass; their `edge_score` is in the table. Filter a config on `is_360` by joining on
-`platform` and `photo_id`.
+A photo is a 360 when it is at least 400 px wide and twice as wide as high ({shape_candidates} photos), and its
+left and right edges join like a full-turn picture: its `edge_score` (the difference between its two edge columns,
+over the typical difference between neighbouring columns) is at most {shape_threshold}. That threshold is the 98th
+percentile of the edge scores of Mapillary's 2:1 photos, which are its 360° captures, so no photo was labelled by
+hand. One rule holds for every platform; a few unusual 2:1 pictures elsewhere (spectrograms, for one) may pass.
 
 {shape_table}
 
-## Location artifacts
+### Location artifacts
 
-`flags` also marks photos whose location or timestamp is wrong, coarse or odd. No photo is removed: filter on the
-columns you need. Each check reads only `lat`, `lon`, `captured_at` and the Gemma caption, never the image.
+Each check reads only `lat`, `lon`, `captured_at` and the Gemma caption, never the image.
 
 | flag | rule |
 |---|---|
@@ -345,14 +234,91 @@ columns you need. Each check reads only `lat`, `lon`, `captured_at` and the Gemm
 | `bad_timestamp` | `captured_at` missing, unreadable, in the future, or a camera default date |
 
 iNaturalist dates have no time of day, so its photos get no track check. The two caption flags come from a list of
-phrases: expect some misses and some false hits. A photo without a caption has them null.
+phrases: expect some misses and some false hits.
+
+### Caption agreement: `caption_similarity`
+
+The cosine of the photo's Gemma and LFM caption embeddings: how alike its two captions are. It is a number, not a
+flag; null without both captions.
+
+## Results
+
+These are measurements, reported without a recommendation.
+
+### How alike are the two captions?
+
+![Histogram of the cosine between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform](assets/caption_similarity_histogram.png)
+
+Over 8,905,584 photos (v2.0), the two captions of a photo score 0.862 on average, against 0.726 for the captions of
+two random photos of the same platform.
+
+| platform | photos | mean | median | 5th percentile | random pairs, mean |
+|---|---:|---:|---:|---:|---:|
+| inaturalist | 2,187,097 | 0.876 | 0.883 | 0.798 | 0.730 |
+| snapshotusa | 8,271 | 0.872 | 0.879 | 0.790 | 0.786 |
+| wikimedia | 765,178 | 0.868 | 0.875 | 0.783 | 0.700 |
+| flickr | 2,537,997 | 0.867 | 0.875 | 0.775 | 0.683 |
+| iwildcam | 657 | 0.864 | 0.870 | 0.786 | 0.782 |
+| wildobs | 4,542 | 0.862 | 0.868 | 0.788 | 0.791 |
+| wildlife_insights | 696 | 0.860 | 0.872 | 0.762 | 0.754 |
+| mapillary | 3,401,146 | 0.847 | 0.853 | 0.752 | 0.760 |
+
+The ten least similar pairs are all charts or text graphics: Gemma calls them non-photographs, while LFM describes
+a landscape.
+
+![Mean caption similarity per H3 cell (resolution 4, cells with at least 10 photos)](assets/caption_similarity_map.png)
+
+### 360° and flat photos in the Assessment evaluations
+
+The published photo predictions of [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment),
+re-scored on its Mapillary photos only: 3,967 of the 52,605 are 2:1 (7.5%, tagged 360 here by shape alone) and the
+rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap interval (1,000 resamples); kNN at k = 10.
+"Class mix" reweights the flat photos to the 360s' mix of gold classes; "same cells" keeps only the H3 cells
+(resolution 5) that hold both kinds, which the WorldCover samples never do.
+
+| task | captions | method | raw gap | class mix gap | same cells gap |
+|---|---|---|---:|---:|---:|
+| EUNIS | Gemma | LLM | −1.2 [−2.5, 0.1] | +0.5 [−0.8, 1.8] | +0.2 [−2.8, 2.9] |
+| EUNIS | LFM | LLM | 0.0 [−1.4, 1.4] | +1.4 [0.1, 2.8] | +2.9 [−0.2, 5.8] |
+| EUNIS | Gemma | kNN | −9.4 [−15.0, −4.3] | −4.6 [−10.1, 0.5] | +3.4 [−7.1, 13.6] |
+| EUNIS | LFM | kNN | −7.5 [−13.0, −2.1] | −2.8 [−8.3, 2.8] | +6.7 [−3.7, 18.0] |
+| WorldCover | Gemma | LLM | −1.9 [−3.0, −0.9] | −1.0 [−2.0, 0.0] | |
+| WorldCover | LFM | LLM | +0.3 [−0.8, 1.3] | +0.5 [−0.7, 1.5] | |
+| WorldCover | Gemma | kNN | +0.9 [−4.7, 6.2] | +3.7 [−1.9, 9.0] | |
+| WorldCover | LFM | kNN | −0.1 [−5.0, 5.2] | +2.8 [−2.1, 8.1] | |
+
+The LLM samples hold about 2,200 360s against 30,000 flat photos; the kNN test sets only 338 to 366 360s, hence
+their wider intervals.
+
+## Maps
+
+Four maps per platform, from its stored photos: photos per H3 cell (resolution 4), and the first three principal
+components of each cell's mean SigLIP2 image embedding, mean Gemma caption embedding and mean LFM caption embedding,
+drawn as red, green and blue. Cells with similar colours hold similar photos or captions; a colour has no fixed
+meaning. Cells with fewer than 100 photos are drawn fainter and count less in the components.
+
+![Photos, PCA of their SigLIP2 embeddings, Mapillary](assets/photos_pca_mapillary.png)
+
+| platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
+|---|---|---|---|---|
+| Flickr | [map](assets/photos_counts_flickr.png) | [map](assets/photos_pca_flickr.png) | [map](assets/captions_gemma_pca_flickr.png) | [map](assets/captions_lfm_pca_flickr.png) |
+| Mapillary | [map](assets/photos_counts_mapillary.png) | [map](assets/photos_pca_mapillary.png) | [map](assets/captions_gemma_pca_mapillary.png) | [map](assets/captions_lfm_pca_mapillary.png) |
+| Wikimedia | [map](assets/photos_counts_wikimedia.png) | [map](assets/photos_pca_wikimedia.png) | [map](assets/captions_gemma_pca_wikimedia.png) | [map](assets/captions_lfm_pca_wikimedia.png) |
+| iNaturalist | [map](assets/photos_counts_inaturalist.png) | [map](assets/photos_pca_inaturalist.png) | [map](assets/captions_gemma_pca_inaturalist.png) | [map](assets/captions_lfm_pca_inaturalist.png) |
+| wildobs | [map](assets/photos_counts_wildobs.png) | [map](assets/photos_pca_wildobs.png) | [map](assets/captions_gemma_pca_wildobs.png) | [map](assets/captions_lfm_pca_wildobs.png) |
+| Wildlife Insights | [map](assets/photos_counts_wildlife_insights.png) | [map](assets/photos_pca_wildlife_insights.png) | [map](assets/captions_gemma_pca_wildlife_insights.png) | [map](assets/captions_lfm_pca_wildlife_insights.png) |
+| iWildCam | [map](assets/photos_counts_iwildcam.png) | [map](assets/photos_pca_iwildcam.png) | [map](assets/captions_gemma_pca_iwildcam.png) | [map](assets/captions_lfm_pca_iwildcam.png) |
+| Snapshot USA | [map](assets/photos_counts_snapshotusa.png) | [map](assets/photos_pca_snapshotusa.png) | [map](assets/captions_gemma_pca_snapshotusa.png) | [map](assets/captions_lfm_pca_snapshotusa.png) |
+
+The [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) draws the same components
+for any region.
 
 ## Columns
 
 | column | meaning |
 |---|---|
 | `platform`, `photo_id` | the photo on its platform; joins every config |
-| `image` | the photo (Hugging Face `Image`) |
+| `image` | the photo (Hugging Face `Image`); empty when its license does not allow sharing it |
 | `lat`, `lon`, `captured_at`, `country`, `continent` | as in the source table |
 | `license` | the license of the photo |
 | `url`, `fetch_url` | link in the source table, link downloaded |
@@ -360,25 +326,29 @@ phrases: expect some misses and some false hits. A photo without a caption has t
 | `bytes` | size of the image |
 | `scene_id`, `cluster_id` | scene and cluster in the GeoReSeT corpus, when known |
 | `origin` | where the row came from: `raw`, `cluster_sample` or `inaturalist` |
-| `caption`, `finish_reason`, `n_new_tokens` | `captions_gemma-4-E4B-it`, `captions_LFM3-VL-2B`: the paragraph, why it stopped, its length in tokens |
-| `embedding` | `embeddings`: 768 numbers; `caption_embeddings_gemma-4-E4B-it`, `caption_embeddings_LFM3-VL-2B`: 1,024 numbers |
+| `caption`, `finish_reason`, `n_new_tokens` | captions: the paragraph, why it stopped, its length in tokens |
+| `embedding` | `embeddings`: 768 numbers; caption embeddings: 1,024 numbers |
 | `score_landscape` | `scores`: the landscape score |
-| `shard` | `index`, `flags`: file that holds the photo |
-| `width`, `height`, `edge_score`, `is_360` | `flags`: the stored image's size, how well its edges join (2:1 photos only), and whether it is a 360° panorama |
-| `bad_location`, `coarse_location`, `stacked_location`, `at_sea`, `aircraft_view`, `not_photo`, `bad_timestamp` | `flags`: location artifacts (see above); null where the check has not run |
-| `sea_km`, `pile` | `flags`: distance to the coast in km (0 on land), and the photos of the platform on the same point |
-| `caption_similarity` | `flags`: cosine of the photo's Gemma and LFM caption embeddings (see Caption embeddings); null without both |
+| `shard` | `index`, `flags`: the file that holds the photo |
+| `width`, `height`, `edge_score`, `is_360` | `flags`: image size, how well its edges join (2:1 photos only), 360° panorama |
+| `bad_location`, `coarse_location`, `stacked_location`, `at_sea`, `aircraft_view`, `not_photo`, `bad_timestamp` | `flags`: location artifacts |
+| `sea_km`, `pile` | `flags`: distance to the coast in km (0 on land), photos of the platform on the same point |
+| `caption_similarity` | `flags`: cosine of the photo's two caption embeddings |
 
 ## Licenses and limits
 
 Every photo keeps its own license, in `license`. Reuse a photo under its license and credit its author.
 
 - **Images kept private.** The {private_images} stored photos whose license does not allow sharing them ("All Rights
-  Reserved", "Do not reuse" or none, nearly all from Flickr) keep their row, embedding, captions and scores here, but
-  their `image` is empty: the images stay in a private dataset, for research only. Their `url` links to the source.
+  Reserved", "Do not reuse" or none, nearly all from Flickr) keep their row, embedding, captions, scores and flags
+  here, but their `image` is empty: the images stay in a private dataset, for research only, and `url` links to the
+  source. Since v2.0 no public revision holds them.
 - **NonCommercial and NoDerivatives.** {nc_photos} photos are under a NonCommercial (NC) Creative Commons license and
   {nd_photos} under a NoDerivatives (ND) one. They may not be used for commercial purposes (NC), or shared once
   changed (ND). Check that your use, model training included, fits these terms.
+- Some photos show people. Some coordinates and dates are wrong, as in the source (see the location flags).
+- The captions are written by machines and nobody checked them.
+- Links rot: a stored photo stays here, a missing one may be gone at the source. Signed Mapillary links have expired.
 
 <details>
 <summary>Most common licenses</summary>
@@ -386,10 +356,6 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 {license_table}
 
 </details>
-
-- Some photos show people.
-- Some coordinates are wrong, as in the source.
-- Links rot: a stored photo stays here, a missing one may be gone at the source. Signed Mapillary links have expired.
 
 Code: {code}
 
