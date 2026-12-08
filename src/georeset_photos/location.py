@@ -148,13 +148,13 @@ def track_jumps(photos: pl.DataFrame) -> pl.DataFrame:
 
 
 def bad_timestamp(captured_at: pl.Expr, now: datetime) -> pl.Expr:
-    """Missing, unreadable, later than `now`, or a camera default date."""
-    parsed = captured_at.str.to_datetime(strict=False, time_zone="UTC")
-    return (
-        parsed.is_null()
-        | (parsed > pl.lit(now))
-        | captured_at.str.slice(0, len("2000-01-01")).is_in(DEFAULT_DATES)
-    )
+    """Missing, unreadable, later than `now`, or a camera default date, judged on the date alone.
+
+    The date alone reads both the full timestamps of most platforms and the bare dates of iNaturalist.
+    """
+    day = captured_at.str.slice(0, len("2000-01-01"))
+    parsed = day.str.to_date("%Y-%m-%d", strict=False)
+    return parsed.is_null() | (parsed > pl.lit(now.date())) | day.is_in(DEFAULT_DATES)
 
 
 def caption_flags(captions: pl.LazyFrame) -> pl.LazyFrame:

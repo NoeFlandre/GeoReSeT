@@ -175,6 +175,19 @@ def test_bad_timestamps(captured_at, bad):
     assert _one(5.123456, 5.654321, captured_at)["bad_timestamp"] is bad
 
 
+def test_date_only_timestamps_are_read_next_to_full_ones():
+    rows = [
+        ("mapillary", "a", 5.1, 5.2, "2021-01-24T14:54:43Z"),
+        ("inaturalist", "b", 6.1, 6.2, "2020-10-10"),
+        ("inaturalist", "c", 7.1, 7.2, "2000-01-01"),
+    ]
+    assert {key: row["bad_timestamp"] for key, row in _flags(rows).items()} == {
+        "a": False,
+        "b": False,
+        "c": True,
+    }
+
+
 def test_location_flags_follow_the_columns_of_the_flags_table():
     found = location.location_flags(
         _photos([("flickr", "a", 5.1, 5.2, None)]),
