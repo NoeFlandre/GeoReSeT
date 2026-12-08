@@ -71,6 +71,12 @@ in_image() {
   apptainer exec "${options[@]}" "$IMAGE_SIF" "$@"
 }
 
+# The images' Polars needs AVX2: stop at once on an older CPU (abaca's roazhon11 and roazhon12, at Rennes)
+# rather than die later on an illegal instruction.
+if ! grep -qw avx2 /proc/cpuinfo; then
+  echo "$(hostname): no AVX2, which the image needs; submit with -p \"cluster NOT IN ('roazhon11', 'roazhon12')\"" >&2
+  exit 7
+fi
 image_name="${IMAGE_REPO:?set IMAGE_REPO before sourcing image.sh}"
 image_name="${image_name#cr.hf.co/}"
 image_commit="$(git -C "${CODE:?set CODE before sourcing image.sh}" rev-parse HEAD)"
