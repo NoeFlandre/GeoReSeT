@@ -15,7 +15,7 @@ most.
 from __future__ import annotations
 
 import functools
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NewType
 
 import h3
 import numpy as np
@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+# An H3 cell id, as the map sends it and the sample's cell columns hold it.
+Cell = NewType("Cell", str)
 RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes: the sample is drawn at H3 4 and has a cell column for each
 RESOLUTION = 4  # the sample's own cells, and the map's default
 MIN_CELL_PHOTOS = 5  # cells with fewer photos are left off the map: too sparse to read
@@ -217,7 +219,7 @@ class Corpus:
         )
         return out.sort("relevant", descending=True).select("cell", "relevant", "pca", "platform").rows()
 
-    def similar(self, cell: str, platforms: Sequence[str] = (), k: int = 40) -> pl.DataFrame:
+    def similar(self, cell: Cell, platforms: Sequence[str] = (), k: int = 40) -> pl.DataFrame:
         """The ``k`` places of the map's own size the platforms keep whose photos read most like ``cell``'s.
 
         Both sides are the places' full-data mean caption vectors over the photos of those platforms.
@@ -273,14 +275,14 @@ class Corpus:
         lean = both.with_columns(lean=pl.col("first") - pl.col("second"))
         return lean.sort(["lean", "cell"], descending=[True, False])
 
-    def has_cell(self, cell: str, resolution: int | None = None) -> bool:
+    def has_cell(self, cell: Cell, resolution: int | None = None) -> bool:
         """Whether ``cell`` holds any photo at ``resolution``."""
         column = self.column(resolution)
         return self.sentences.filter(pl.col(column) == cell).height > 0
 
     def cell_info(
         self,
-        cell: str,
+        cell: Cell,
         platforms: Sequence[str] = (),
         resolution: int | None = None,
     ) -> dict | None:
@@ -302,7 +304,7 @@ class Corpus:
 
     def sample_in_cell(
         self,
-        cell: str,
+        cell: Cell,
         rng: np.random.Generator,
         platforms: Sequence[str] = (),
         resolution: int | None = None,
@@ -315,7 +317,7 @@ class Corpus:
 
     def in_cell(
         self,
-        cell: str,
+        cell: Cell,
         platforms: Sequence[str] | None = None,
         resolution: int | None = None,
     ) -> pl.DataFrame:
@@ -336,7 +338,7 @@ class Corpus:
         rng: np.random.Generator,
         platforms: Sequence[str] = (),
         resolution: int | None = None,
-    ) -> str | None:
+    ) -> Cell | None:
         """A random cell with a photo the filters keep, every such cell as likely.
 
         ``None`` when there is none.
@@ -345,7 +347,7 @@ class Corpus:
         cells = _filter(self.sentences, platforms)[column].unique().sort()
         if cells.len() == 0:
             return None
-        return str(cells[int(rng.integers(cells.len()))])
+        return Cell(cells[int(rng.integers(cells.len()))])
 
     def thumb(self, row: int) -> bytes:
         """The WebP thumbnail of the photo at ``row``."""

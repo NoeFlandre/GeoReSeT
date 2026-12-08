@@ -15,7 +15,7 @@ import numpy as np
 import polars as pl
 
 from photos_explorer import views
-from photos_explorer.corpus import Corpus, resolution_for_zoom
+from photos_explorer.corpus import Cell, Corpus, resolution_for_zoom
 
 DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 SAMPLE = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Photos-Explorer-data"
@@ -194,7 +194,7 @@ class Explorer:
         compare = lean.select("cell", "lean").rows()
         return map_value(self.corpus, platforms, compare=compare), panel, {}
 
-    def similar(self, cell: str, platforms: Sequence[str], resolution: int | None = None) -> tuple[str, str]:
+    def similar(self, cell: Cell, platforms: Sequence[str], resolution: int | None = None) -> tuple[str, str]:
         """The map with the places that read like ``cell`` glowing, and one photo of each.
 
         Only at the map's own cells: the places are described on them.
@@ -215,7 +215,7 @@ class Explorer:
 
     def pick(
         self,
-        cell: str,
+        cell: Cell,
         scores: Scores,
         platforms: Sequence[str],
         resolution: int | None = None,
@@ -241,7 +241,7 @@ class Explorer:
 
     def surprise(
         self, platforms: Sequence[str], resolution: int | None = None
-    ) -> tuple[str, str, Scores, str | None]:
+    ) -> tuple[str, str, Scores, Cell | None]:
         """A random place the filters keep, flown to, with no search; and the place, now selected."""
         cell = self.corpus.surprise(self.rng, platforms, resolution)
         if cell is None:
@@ -252,7 +252,7 @@ class Explorer:
         self,
         query: str,
         other: str,
-        cell: str | None,
+        cell: Cell | None,
         platforms: Sequence[str],
         resolution: int | None = None,
         k: int = K,
@@ -416,12 +416,12 @@ def blocks(explorer: Explorer) -> gr.Blocks:  # pragma: no cover - page wiring; 
         def pick(
             scores: Scores, sources: list[str], resolution: int, evt: gr.EventData
         ) -> tuple[str, str, str]:
-            return (*explorer.pick(evt.cell, scores, sources, resolution), evt.cell)
+            return (*explorer.pick(Cell(evt.cell), scores, sources, resolution), evt.cell)
 
         world.pick(pick, [scores, *filters], [world, panel, selected], api_visibility=PRIVATE)
 
         def similar(sources: list[str], resolution: int, evt: gr.EventData) -> tuple[str, str]:
-            return explorer.similar(evt.cell, sources, resolution)
+            return explorer.similar(Cell(evt.cell), sources, resolution)
 
         world.similar(similar, filters, [world, panel], api_visibility=PRIVATE)
 
