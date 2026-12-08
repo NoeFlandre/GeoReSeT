@@ -76,3 +76,11 @@ the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the
 Makefile. The floor only goes up: the gate asks to raise it once the score is a
 point above it. Protocol classes are marked `# pragma: no mutate block`: they hold
 signatures only.
+
+## Dataset card
+
+`make card` checks that the card on the Hub keeps its promises about the dataset's
+files: every config's `data_files` pattern matches a file, and every column a
+field table names is held by a Parquet file (one footer read per table).
+`tools/card_check.py` is a copy of GeoReSeT-Corpus's. The Card workflow runs it
+every night.
