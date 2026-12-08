@@ -252,6 +252,9 @@ pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["tools/", "scripts/", "space/", "dataset/", "README.md", "CITATION.cff"]  # read by the tests
 # These tests read the source text (statement order, imports), which mutmut rewrites; they kill no mutant.
 pytest_add_cli_args = ["--ignore=tests/test_run_as_script.py"]
+# Mutate only the lines the tests run: what coverage excludes (`pragma: no cover`, omitted files)
+# has no test that could kill its mutants.
+mutate_only_covered_lines = true
 process_isolation = "forkserver"
 forkserver_warmup = "none"
 
