@@ -1,4 +1,4 @@
-.PHONY: sync format check lint imports deps dead-code duplicates type test crap mutate space docs hero copies
+.PHONY: card sync format check lint imports deps dead-code duplicates type test crap mutate space docs hero copies
 
 sync:
 	uv sync
@@ -55,6 +55,12 @@ docs:
 hero:
 	cd tools/hero && npm ci && npm test && npm run build
 
+# The dataset card's promises about the Hub files (configs, documented columns); the Card workflow runs it
+# every night.
+DATASET := NoeFlandre/GeoReSeT-geotagged-photos
+card:
+	uv run python -m tools.card_check $(DATASET)
+
 # Files copied from GeoReSeT-Corpus (here=there). `make copies` checks that each still matches Corpus main, once
 # both are formatted alike; CI runs it. Change them in GeoReSeT-Corpus first, then copy them here.
 CORPUS_RAW := https://raw.githubusercontent.com/NoeFlandre/GeoReSeT-Corpus/main
@@ -68,4 +74,4 @@ copies:
 	    cp $(COPY).$$side.py $(COPY).$$side; done;; esac; \
 	  diff -u --label "GeoReSeT-Corpus/$$there" --label "$$here" $(COPY).there $(COPY).here; \
 	done; echo "copies match GeoReSeT-Corpus main"
-COPIES := tools/abaca.py=tools/abaca.py tools/crap.py=tools/crap.py tests/tools/test_abaca.py=tests/tools/test_abaca.py tests/tools/test_crap.py=tests/tools/test_crap.py docs/abaca.md=docs/abaca.md space/photos_explorer/encoder.py=space/explorer/encoder.py scripts/g5k/image.sh=scripts/g5k/image.sh tests/scripts/test_image_sh.py=tests/scripts/test_image_sh.py tools/mutation.py=tools/mutation.py tests/tools/test_mutation.py=tests/tools/test_mutation.py
+COPIES := tools/abaca.py=tools/abaca.py tools/crap.py=tools/crap.py tests/tools/test_abaca.py=tests/tools/test_abaca.py tests/tools/test_crap.py=tests/tools/test_crap.py docs/abaca.md=docs/abaca.md space/photos_explorer/encoder.py=space/explorer/encoder.py scripts/g5k/image.sh=scripts/g5k/image.sh tests/scripts/test_image_sh.py=tests/scripts/test_image_sh.py tools/mutation.py=tools/mutation.py tests/tools/test_mutation.py=tests/tools/test_mutation.py tools/card_check.py=tools/card_check.py tests/tools/test_card_check.py=tests/tools/test_card_check.py

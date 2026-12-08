@@ -264,6 +264,7 @@ uv run georeset-photos verify
 ```bash
 make check     # every check below, as CI runs it
 make mutate    # mutation testing with mutmut, and its floor
+make card      # the dataset card on the Hub against the Hub files
 ```
 
 | Check | Tool | What it enforces |
@@ -281,6 +282,7 @@ make mutate    # mutation testing with mutmut, and its floor
 | Risk | `tools/crap.py` | CRAP score below 6 for every function, the Space's too |
 | Data | `contracts.py`, at run time | before any commit, and before the explorer sample is sent: photos named and unique, licensed, stored photos on the globe, landscape scores in [0, 1] |
 | Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `tools/mutation.py` |
+| Dataset card | nightly (`.github/workflows/card.yml`) | every config of the card matches files on the Hub, and every column its field tables name is in a Parquet file; `tools/card_check.py` |
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 
