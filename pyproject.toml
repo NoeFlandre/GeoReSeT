@@ -140,7 +140,7 @@ ban-relative-imports = "all"
 "space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
 # Gradio hands an event's inputs to its handler positionally.
 "space/explorer/ui.py" = ["PLR0917", "FBT001", "FBT002", "ARG002"]
-"src/georeset/hub.py" = ["TID251", "T201"]  # T201: a retry is logged to the job's output
+"src/georeset/hub.py" = ["TID251"]
 # Typer reads the options from the signature; the scratch folders are node-local /tmp on Grid'5000.
 "src/georeset/cli.py" = ["FBT001", "FBT002", "PLR0917", "S108"]
 # Grid'5000 jobs: progress goes to the job's output.
