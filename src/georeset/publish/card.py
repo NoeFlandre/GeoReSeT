@@ -448,9 +448,12 @@ def _pca_block(theme: Themes) -> str:
             "",
             _pca_table(theme),
             "",
-            "Each axis on its own:",
+            "<details>",
+            "<summary>Each axis on its own</summary>",
             "",
             *axes,
+            "",
+            "</details>",
         ]
     )
 

@@ -113,6 +113,18 @@ def test_card_links_the_explorer_space_above_the_quick_start():
     assert link < text.index("## Quick start")
 
 
+def test_card_keeps_the_top_short_the_detail_maps_folded_and_no_emoji():
+    """The card opens like the other GeoReSeT cards: plain links, then the main map; detail maps fold away."""
+    text = card.render(replace(_context(), translation=_translation()))
+    top = text[: text.index("## Quick start")]
+    assert "\N{WORLD MAP}" not in text
+    assert "\N{BAR CHART}" not in text
+    assert "[**Corpus Explorer**]" in top
+    assert "[**GeoReSeT Corpus Assessment**]" in top
+    maps = text.index("<summary>Maps per source, and of the relevant sentences</summary>")
+    assert maps < text.index("](assets/map_website.png)") < text.index("</details>", maps)
+
+
 SNAPSHOT = Path(__file__).parents[1] / "data" / "card_snapshot.md"
 
 
