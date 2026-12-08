@@ -56,9 +56,7 @@ def test_neighbours_are_scored_on_their_shared_test_texts(legend: Legend) -> Non
 
 
 def test_scores_read_back_from_their_folder(tmp_path: Path, legend: Legend) -> None:
-    scores = shared_scores(
-        answers(["a", "b"], hits={"a"}), None, pl.Series("id", ["a"]), legend
-    )
+    scores = shared_scores(answers(["a", "b"], hits={"a"}), None, pl.Series("id", ["a"]), legend)
 
     assert write_shared(tmp_path, scores) == tmp_path / SHARED_SCORES
     read = read_shared(tmp_path)

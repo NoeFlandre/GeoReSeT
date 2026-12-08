@@ -31,9 +31,7 @@ TASKS = (("eunis", "EUNIS habitats"), ("worldcover", "WorldCover land cover"))
 LANGUAGE_FILES = (("languages", LANGUAGES), ("languages-knn", f"knn/{LANGUAGES}"))
 
 
-def translation_section(
-    runs: Sequence[Variant], languages: Mapping[str, pl.DataFrame]
-) -> str:
+def translation_section(runs: Sequence[Variant], languages: Mapping[str, pl.DataFrame]) -> str:
     """Return the section: what was run, the scores per eval, and per language.
 
     ``runs`` holds, per eval, the translated runs, their matched English runs and
@@ -55,9 +53,7 @@ Translated sentences come from other places than English ones, so each translate
     return "\n".join(parts) + "\n"
 
 
-def _task_part(
-    title: str, members: list[Variant], languages: Mapping[str, pl.DataFrame]
-) -> str:
+def _task_part(title: str, members: list[Variant], languages: Mapping[str, pl.DataFrame]) -> str:
     lines = [
         f"### {title}",
         "",
@@ -84,17 +80,13 @@ def _language_scores(
 ) -> list[tuple[Variant, pl.DataFrame]]:
     """Return each translated run that has scores per language, with them."""
     return [
-        (run, languages[run.prefix.rstrip("/")])
-        for run in members
-        if run.prefix.rstrip("/") in languages
+        (run, languages[run.prefix.rstrip("/")]) for run in members if run.prefix.rstrip("/") in languages
     ]
 
 
 def _takeaway(members: list[Variant]) -> str:
     """Return, per labelling round, translated against matched English micro F1."""
-    text = "; ".join(
-        _comparison(run, members) for run in members if run.sentences == "translated"
-    )
+    text = "; ".join(_comparison(run, members) for run in members if run.sentences == "translated")
     return f"{text[:1].upper()}{text[1:]}."
 
 
@@ -129,10 +121,7 @@ def language_table(tables: Sequence[tuple[Variant, pl.DataFrame]]) -> str:
         "Language",
         *(settings.LABELLER_NAMES[run.labelling_round] for run, _ in tables),
     ]
-    rows = [
-        [f"`{language}`", *(_cell(scores, language) for _, scores in tables)]
-        for language in order
-    ]
+    rows = [[f"`{language}`", *(_cell(scores, language) for _, scores in tables)] for language in order]
     return markdown_table(header, rows)
 
 
@@ -141,10 +130,7 @@ def _cell(scores: pl.DataFrame, language: str) -> str:
     if row.is_empty():
         return "n/a"
     first = row.row(0, named=True)
-    return (
-        f"{scored(first, 'micro_f1')} / {scored(first, 'macro_f1')} "
-        f"({first['sentences']:,} sentences)"
-    )
+    return f"{scored(first, 'micro_f1')} / {scored(first, 'macro_f1')} ({first['sentences']:,} sentences)"
 
 
 def configs(runs: Sequence[Variant], paths: Collection[str]) -> str:
@@ -160,8 +146,7 @@ def configs(runs: Sequence[Variant], paths: Collection[str]) -> str:
         folder = run.prefix.rstrip("/")
         lines.append(configs_for(run))
         lines += [
-            f"- config_name: {folder.replace('/', '-')}-{name}\n"
-            f"  data_files: {folder}/{path}\n"
+            f"- config_name: {folder.replace('/', '-')}-{name}\n  data_files: {folder}/{path}\n"
             for name, path in LANGUAGE_FILES
             if f"{folder}/{path}" in paths
         ]

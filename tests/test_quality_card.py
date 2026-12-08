@@ -30,10 +30,7 @@ SUMMARY_COLUMNS = [
 def _source_rows(
     dataset: str, source: str, n: int, medians: dict[str, float]
 ) -> list[tuple[str, str, str, str, int, float, float, float]]:
-    return [
-        (dataset, "source", source, metric, n, medians[metric], 0.0, 0.0)
-        for metric in METRICS
-    ]
+    return [(dataset, "source", source, metric, n, medians[metric], 0.0, 0.0) for metric in METRICS]
 
 
 def test_quality_section_gives_medians_by_dataset_and_source() -> None:
@@ -53,9 +50,7 @@ def test_quality_section_gives_medians_by_dataset_and_source() -> None:
     section = quality_section(summary)
 
     assert section.startswith("## Text quality\n")
-    assert (
-        "| captions-gemma | flickr | 3,000 | 165 | 6 | 106 | 0.000 | 0.997 |" in section
-    )
+    assert "| captions-gemma | flickr | 3,000 | 165 | 6 | 106 | 0.000 | 0.997 |" in section
 
 
 def test_quality_section_links_the_summary_and_every_boxplot() -> None:
@@ -102,9 +97,7 @@ def test_quality_section_links_the_summary_and_every_boxplot() -> None:
         ),
     ],
 )
-def test_splice_quality_adds_the_section_before_maps_once(
-    readme: str, expected: str
-) -> None:
+def test_splice_quality_adds_the_section_before_maps_once(readme: str, expected: str) -> None:
     assert splice_quality(readme, "## Text quality\n\nNew.\n\n") == expected
 
 
@@ -141,10 +134,6 @@ def test_stale_quality_files_are_deleted_and_current_ones_kept() -> None:
         "quality/corpus-length.png",
     ]
 
-    deletions = stale_quality_deletions(
-        existing, keep=["quality/summary.csv", "quality/corpus-length.png"]
-    )
+    deletions = stale_quality_deletions(existing, keep=["quality/summary.csv", "quality/corpus-length.png"])
 
-    assert [deletion.path_in_repo for deletion in deletions] == [
-        "quality/boxplot-words.png"
-    ]
+    assert [deletion.path_in_repo for deletion in deletions] == ["quality/boxplot-words.png"]

@@ -7,6 +7,8 @@ public map tiles (no download); gold is every class at 0.1 or more, as for EUNIS
 
 from __future__ import annotations
 
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 import polars as pl
@@ -101,16 +103,10 @@ def tile_url(key: str) -> str:
 
 def gold_codes(label: Label) -> list[int]:
     """Return the classes whose share reaches the gold minimum, as for EUNIS."""
-    return [
-        code
-        for code, share in zip(label.codes, label.shares, strict=True)
-        if share >= GOLD_MIN_SHARE
-    ]
+    return [code for code, share in zip(label.codes, label.shares, strict=True) if share >= GOLD_MIN_SHARE]
 
 
-def label_polygons(
-    geometries: Sequence[BaseGeometry], raster_path: Path | str
-) -> list[Label]:
+def label_polygons(geometries: Sequence[BaseGeometry], raster_path: Path | str) -> list[Label]:
     """Return the WorldCover label of each WGS84 polygon (the map is in WGS84)."""
     import rasterio  # noqa: PLC0415
 
@@ -134,9 +130,7 @@ def with_gold(order: pl.DataFrame, labels: Sequence[Label], limit: int) -> pl.Da
     )
 
 
-def label_wkb(
-    wkbs: Sequence[bytes], raster_path: Path | str, workers: int = 1
-) -> list[Label]:
+def label_wkb(wkbs: Sequence[bytes], raster_path: Path | str, workers: int = 1) -> list[Label]:
     """Label polygons given as WKB, in order, split over ``workers`` processes."""
     path = str(raster_path)
     chunks = [(list(wkbs[part]), path) for part in _parts(len(wkbs), workers)]
@@ -151,10 +145,7 @@ def label_points(
 ) -> list[int | None]:
     """Return the class under each WGS84 point, in order, over ``workers`` processes."""
     path = str(raster_path)
-    chunks = [
-        (list(lons[part]), list(lats[part]), path)
-        for part in _parts(len(lons), workers)
-    ]
+    chunks = [(list(lons[part]), list(lats[part]), path) for part in _parts(len(lons), workers)]
     return _map_chunks(_point_chunk, chunks, workers)
 
 
@@ -164,15 +155,15 @@ def _parts(count: int, workers: int) -> list[slice]:
     return [slice(start, start + size) for start in range(0, count, size)]
 
 
-def _map_chunks[C, T](
-    work: Callable[[C], list[T]], chunks: list[C], workers: int
-) -> list[T]:
-    """Run ``work`` on each chunk, in this process or over ``workers`` processes."""
-    from concurrent.futures import ProcessPoolExecutor  # noqa: PLC0415
+def _map_chunks[C, T](work: Callable[[C], list[T]], chunks: list[C], workers: int) -> list[T]:
+    """Run ``work`` on each chunk, in this process or over ``workers`` processes.
 
+    The processes start from a fork server, not a fork of this process: polars and GDAL hold threads, which a
+    fork can deadlock.
+    """
     if workers == 1:
         return _flatten(map(work, chunks))
-    with ProcessPoolExecutor(workers) as pool:
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("forkserver")) as pool:
         return _flatten(pool.map(work, chunks))
 
 

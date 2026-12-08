@@ -179,10 +179,10 @@ def test_each_class_is_scored_in_each_bin(legend: Legend) -> None:
     tables = landscape(model_rows(), knn_rows(), SCORES, legend)
 
     middle = rows(tables.classes, binning="tercile", bin=2, level=1)
-    assert [
-        (row["identifier"], row["photos"], row["precision"], row["recall"])
-        for row in middle
-    ] == [("MA2", 1, 0.5, 1.0), ("URBAN", 1, 0.0, 0.0)]
+    assert [(row["identifier"], row["photos"], row["precision"], row["recall"]) for row in middle] == [
+        ("MA2", 1, 0.5, 1.0),
+        ("URBAN", 1, 0.0, 0.0),
+    ]
     assert [row["f1"] for row in middle] == pytest.approx([2 / 3, 0.0])
     assert middle[0]["name"] == legend.name_of("MA2")
 

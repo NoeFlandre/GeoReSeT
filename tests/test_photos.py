@@ -47,9 +47,7 @@ def captions_frame(texts: dict[str, str], cut: str | None = None) -> pl.DataFram
 
 
 def test_paired_photos_keep_stored_photos_with_both_captions_within_budget() -> None:
-    gemma = captions_frame(
-        {"1": "a forest", "2": "a field", "3": "a lake"}, cut="length"
-    )
+    gemma = captions_frame({"1": "a forest", "2": "a field", "3": "a lake"}, cut="length")
     lfm = captions_frame({"1": "a forest", "2": "a field", "3": "a lake"})
     paired = paired_photos(index_frame(), gemma, lfm)
     assert paired["photo_id"].to_list() == ["2"]
@@ -93,9 +91,7 @@ def test_eligible_pool_has_corpus_columns_and_one_code_per_photo() -> None:
 def test_sampled_order_follows_round_robin_and_keeps_both_captions() -> None:
     photos = with_gold(
         paired_photos(
-            index_frame()
-            .filter(pl.col("status") == "ok")
-            .filter(pl.col("lat").is_not_null()),
+            index_frame().filter(pl.col("status") == "ok").filter(pl.col("lat").is_not_null()),
             captions_frame({"1": "a", "2": "b"}),
             captions_frame({"1": "c", "2": "d"}),
         ),
@@ -130,9 +126,7 @@ def test_for_captioner_picks_one_text_in_the_worker_layout() -> None:
 
 
 def test_texts_of_joins_platform_and_photo_id() -> None:
-    photos = pl.DataFrame(
-        {"platform": ["flickr"], "photo_id": ["9"], "gemma": ["g"], "lfm": ["l"]}
-    )
+    photos = pl.DataFrame({"platform": ["flickr"], "photo_id": ["9"], "gemma": ["g"], "lfm": ["l"]})
     assert texts_of(photos).to_dict(as_series=False) == {
         "id": ["flickr/9"],
         "gemma": ["g"],
@@ -175,8 +169,9 @@ def test_gold_codes_of_reads_the_raster_under_each_photo(tmp_path: Path) -> None
     import numpy as np  # noqa: PLC0415
     from pyproj import Transformer  # noqa: PLC0415
 
-    from georeset_corpus_assessment.labelling import RASTER_CRS, WGS84  # noqa: PLC0415
+    from georeset_corpus_assessment.labelling import WGS84  # noqa: PLC0415
     from georeset_corpus_assessment.photos import gold_codes_of  # noqa: PLC0415
+    from support import RASTER_CRS  # noqa: PLC0415
 
     data = np.full((10, 10), 4002, dtype=np.uint16)
     data[:, :5] = 4001
@@ -212,9 +207,7 @@ def test_captions_of_keeps_one_row_per_photo(tmp_path: Path) -> None:
 
 
 def test_keyed_photos_without_gold_has_no_gold_column() -> None:
-    photos = pl.DataFrame(
-        {"platform": ["flickr"], "photo_id": ["1"], "lat": [46.0], "lon": [7.0]}
-    )
+    photos = pl.DataFrame({"platform": ["flickr"], "photo_id": ["1"], "lat": [46.0], "lon": [7.0]})
     keyed = keyed_photos(photos)
     assert keyed.columns == ["id", "cell", "polygon_id", "region", "lat", "lon"]
     assert keyed["id"].to_list() == ["flickr/1"]

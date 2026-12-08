@@ -26,7 +26,7 @@ repos:
         types: [python]
       - id: ty
         name: ty
-        entry: make typecheck
+        entry: make type
         language: system
         types: [python]
         pass_filenames: false

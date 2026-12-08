@@ -24,14 +24,13 @@ from test_golden import check_golden
 def _describe(parser: argparse.ArgumentParser) -> dict:
     """Return each option of a parser, and each subcommand's, as plain data."""
     described: dict = {}
-    for action in parser._actions:  # noqa: SLF001
-        if isinstance(action, argparse._SubParsersAction):  # noqa: SLF001
-            helps = {choice.dest: choice.help for choice in action._choices_actions}  # noqa: SLF001
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            helps = {choice.dest: choice.help for choice in action._choices_actions}
             described["commands"] = {
-                name: {"help": helps[name], **_describe(sub)}
-                for name, sub in action.choices.items()
+                name: {"help": helps[name], **_describe(sub)} for name, sub in action.choices.items()
             }
-        elif not isinstance(action, argparse._HelpAction):  # noqa: SLF001
+        elif not isinstance(action, argparse._HelpAction):
             described[action.dest] = {
                 "flags": action.option_strings,
                 "required": action.required,
@@ -48,7 +47,7 @@ def _describe(parser: argparse.ArgumentParser) -> dict:
 
 
 def test_command_line_is_unchanged() -> None:
-    text = json.dumps(_describe(cli._build_parser()), indent=1, sort_keys=True)  # noqa: SLF001
+    text = json.dumps(_describe(cli._build_parser()), indent=1, sort_keys=True)
     check_golden("cli.json", text + "\n")
 
 
@@ -72,9 +71,7 @@ def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict) -> Path:
     rows.write_parquet(root / "results" / result_name(0))
     rows.select("id", "text").write_parquet(root / "pool.parquet")
     make_order(1000).write_parquet(root / "order.parquet")
-    rows.select("id", source=pl.lit("wikipedia")).write_parquet(
-        root / "sources.parquet"
-    )
+    rows.select("id", source=pl.lit("wikipedia")).write_parquet(root / "sources.parquet")
     legend_table.write_parquet(root / "legend.parquet")
     (root / "variant.json").write_text(json.dumps(record), encoding="utf-8")
     return root
@@ -105,11 +102,9 @@ def test_finalize_writes_the_card_the_root_card_reads(
     final = root / "final"
     check_golden(f"finalize_{name}.md", (final / "README.md").read_text())
     check_golden(f"finalize_{name}.json", (final / "summary.json").read_text())
-    variant = cli._variant(root)  # noqa: SLF001
+    variant = cli._variant(root)
     described = {
-        key: value
-        for key, value in vars(variant).items()
-        if key not in {"metrics", "summary", "breakdown"}
+        key: value for key, value in vars(variant).items() if key not in {"metrics", "summary", "breakdown"}
     }
     assert variant.breakdown is not None
     level_one = variant.breakdown.by_source.filter(pl.col("level") == 1)
@@ -122,6 +117,6 @@ def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None
     path.parent.mkdir(parents=True)
     path.write_bytes(b"table")
 
-    (upload,) = cli._uploads([path], tmp_path)  # noqa: SLF001
+    (upload,) = cli._uploads([path], tmp_path)
 
     assert upload.path_in_repo == "eunis/photos/gemma/landscape/metrics.parquet"

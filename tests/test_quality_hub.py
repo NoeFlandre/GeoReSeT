@@ -9,9 +9,9 @@ from georeset_corpus_assessment.quality_hub import _caption_parts
 def test_caption_parts_reads_shards_nested_under_each_platform(tmp_path: Path) -> None:
     shard_folder = tmp_path / "captions" / "LFM3-VL-2B" / "flickr"
     shard_folder.mkdir(parents=True)
-    pl.DataFrame(
-        {"platform": ["flickr"], "photo_id": [7], "caption": ["a red bench"]}
-    ).write_parquet(shard_folder / "part-0.parquet")
+    pl.DataFrame({"platform": ["flickr"], "photo_id": [7], "caption": ["a red bench"]}).write_parquet(
+        shard_folder / "part-0.parquet"
+    )
 
     parts = list(_caption_parts(tmp_path, "lfm"))
 

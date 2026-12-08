@@ -95,9 +95,7 @@ def classes_figure(pools: list[Variant]) -> Figure:
     """Draw each frequent class's F1 per tenth: one row per eval, one panel per pool."""
     panels = landscape_evals(pools)
     columns = max(len(members) for _, members in panels)
-    figure = Figure(
-        figsize=(7.5 * columns, 5.0 * len(panels)), dpi=DPI, facecolor=BACKGROUND
-    )
+    figure = Figure(figsize=(7.5 * columns, 5.0 * len(panels)), dpi=DPI, facecolor=BACKGROUND)
     figure.suptitle(
         "F1 of each frequent true class per landscape-score tenth",
         color=TEXT,
@@ -192,9 +190,7 @@ def _line(
 
 
 def _draw_classes(axes: Axes, tables: Landscape, colours: dict[str, str]) -> None:
-    classes = tables.classes.filter(
-        pl.col("binning") == "decile", pl.col("level") == 1
-    ).sort("bin")
+    classes = tables.classes.filter(pl.col("binning") == "decile", pl.col("level") == 1).sort("bin")
     for identifier, colour in colours.items():
         line = classes.filter(pl.col("identifier") == identifier)
         name = line["name"][0] if line.height else None

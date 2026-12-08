@@ -16,10 +16,6 @@
 - ``publish-comparison``: push every pool and the root card, then tag the release.
 - ``refresh-card``: rebuild the root card from the pools already on the Hub.
 - ``card-translated``: splice the translated runs' section into the live root card.
-- ``breakdowns``: add the per-source and gold tables to the published pools that lack
-  them or hold an older layout, in one commit (CPU job).
-- ``rescore``: add the bootstrap intervals to the score tables and cards of the
-  published pools that lack them, from their own answers, in one commit (CPU job).
 - ``landscape``: score the photo evals per landscape-score bin, per class and against
   a majority baseline, draw their charts and example photos, and publish them all in
   one commit (CPU job).
@@ -46,17 +42,12 @@ import polars as pl
 from huggingface_hub import (
     CommitOperationAdd,
     HfApi,
-    hf_hub_download,
-    snapshot_download,
 )
 from huggingface_hub.errors import HfHubHTTPError
 
-from georeset_corpus_assessment import settings
+from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import (
-    BY_SOURCE,
-    GOLD_LABELS,
     breakdown,
-    folders_to_break_down,
     photo_sources,
     read_answers,
     read_breakdown,
@@ -151,7 +142,6 @@ from georeset_corpus_assessment.quality_hub import (
     score_dataset,
 )
 from georeset_corpus_assessment.record import RECORD_FILE, RunRecord, write_record
-from georeset_corpus_assessment.rescore import folders_to_rescore, rescore
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
     hub_variant,
@@ -227,9 +217,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def _add_prepare_commands(commands: argparse._SubParsersAction) -> None:
     rounds = tuple(settings.LABELLING_ROUNDS)
-    worldcover = _command(
-        commands, "prepare-worldcover", "WorldCover pool", _prepare_worldcover
-    )
+    worldcover = _command(commands, "prepare-worldcover", "WorldCover pool", _prepare_worldcover)
     worldcover.add_argument("--parts", type=int, default=16)
     worldcover.add_argument("--workers", type=int, default=16)
     worldcover.add_argument("--oversample", type=int, default=140_000)
@@ -283,9 +271,7 @@ def _add_prepare_commands(commands: argparse._SubParsersAction) -> None:
     worldcover_photos.add_argument("--workers", type=int, default=16)
     worldcover_photos.add_argument("--oversample", type=int, default=130_000)
 
-    photo_root = _command(
-        commands, "photo-root", "Set up one captioner's run", _photo_root, root=False
-    )
+    photo_root = _command(commands, "photo-root", "Set up one captioner's run", _photo_root, root=False)
     photo_root.add_argument("--prepared", type=Path, required=True)
     photo_root.add_argument("--root", type=Path, required=True)
     photo_root.add_argument("--captioner", choices=sorted(CAPTIONERS), required=True)
@@ -362,12 +348,8 @@ def _add_publish_commands(commands: argparse._SubParsersAction) -> None:
         root=False,
     )
     comparison.add_argument("--roots", type=Path, nargs="+", required=True)
-    comparison.add_argument(
-        "--pending", nargs="*", default=[], help="Runs still to come, one line each"
-    )
-    comparison.add_argument(
-        "--tag", default="", help="Tag the published commit, for example v1.0"
-    )
+    comparison.add_argument("--pending", nargs="*", default=[], help="Runs still to come, one line each")
+    comparison.add_argument("--tag", default="", help="Tag the published commit, for example v1.0")
     refresh = _command(
         commands,
         "refresh-card",
@@ -375,17 +357,7 @@ def _add_publish_commands(commands: argparse._SubParsersAction) -> None:
         _refresh_card,
         root=False,
     )
-    refresh.add_argument(
-        "--pending", nargs="*", default=[], help="Runs still to come, one line each"
-    )
-    backfill = _command(
-        commands,
-        "breakdowns",
-        "Add per-source and gold tables to the published pools, one commit",
-        _breakdowns,
-        root=False,
-    )
-    backfill.add_argument("--snapshot", type=Path, required=True)
+    refresh.add_argument("--pending", nargs="*", default=[], help="Runs still to come, one line each")
     landscaped = _command(
         commands,
         "landscape",
@@ -394,9 +366,7 @@ def _add_publish_commands(commands: argparse._SubParsersAction) -> None:
         root=False,
     )
     landscaped.add_argument("--snapshot", type=Path, required=True)
-    landscaped.add_argument(
-        "--scores", type=Path, required=True, help="Local copy of the photo scores"
-    )
+    landscaped.add_argument("--scores", type=Path, required=True, help="Local copy of the photo scores")
     shared = _command(
         commands,
         "shared",
@@ -405,14 +375,6 @@ def _add_publish_commands(commands: argparse._SubParsersAction) -> None:
         root=False,
     )
     shared.add_argument("--snapshot", type=Path, required=True)
-    rescored = _command(
-        commands,
-        "rescore",
-        "Add bootstrap intervals to the scores of the published pools, one commit",
-        _rescore,
-        root=False,
-    )
-    rescored.add_argument("--snapshot", type=Path, required=True)
 
     translated = _command(
         commands,
@@ -437,9 +399,7 @@ def _add_quality_commands(commands: argparse._SubParsersAction) -> None:
     score = _command(audit, "score", "Score one sample", _quality_score, root=False)
     score.add_argument("--dataset", choices=DATASETS, required=True)
     score.add_argument("--out", type=Path, required=True)
-    report = _command(
-        audit, "report", "Summary and boxplots", _quality_report, root=False
-    )
+    report = _command(audit, "report", "Summary and boxplots", _quality_report, root=False)
     report.add_argument("--scores", type=Path, required=True)
     report.add_argument("--out", type=Path, required=True)
     card = _command(
@@ -467,12 +427,8 @@ def _quality_card(args: argparse.Namespace) -> None:  # pragma: no cover
 def _source_files(
     prefix: str, revision: str = settings.SOURCE_DATASET_REVISION
 ) -> list[str]:  # pragma: no cover
-    files = HfApi().list_repo_files(
-        settings.SOURCE_DATASET, repo_type="dataset", revision=revision
-    )
-    return [
-        name for name in files if name.startswith(prefix) and name.endswith(".parquet")
-    ]
+    files = HfApi().list_repo_files(settings.SOURCE_DATASET, repo_type="dataset", revision=revision)
+    return [name for name in files if name.startswith(prefix) and name.endswith(".parquet")]
 
 
 # Hub reads are paced: a pause before each file, and back-off on HTTP 429.
@@ -482,14 +438,7 @@ HUB_PAUSE_S = 2.0
 def _hub_file(name: str, revision: str) -> str:  # pragma: no cover
     """Download one file of the source dataset, paced and retried on HTTP 429."""
     time.sleep(HUB_PAUSE_S)
-    return with_backoff(
-        lambda: hf_hub_download(
-            settings.SOURCE_DATASET,
-            filename=name,
-            repo_type="dataset",
-            revision=revision,
-        )
-    )
+    return str(hub.download(settings.SOURCE_DATASET, name, revision=revision))
 
 
 def _read_source(
@@ -504,9 +453,7 @@ def _read_source(
     return table
 
 
-def _kept_rows(
-    name: str, revision: str, key: str, wanted: pl.Series
-) -> pl.DataFrame:  # pragma: no cover
+def _kept_rows(name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:  # pragma: no cover
     """Return the wanted rows of one source file; only those are read into memory."""
     path = _hub_file(name, revision)
     rows = pl.scan_parquet(path).filter(pl.col(key).is_in(wanted.implode())).collect()
@@ -522,9 +469,7 @@ def _prepare_worldcover(args: argparse.Namespace) -> None:  # pragma: no cover
         [
             add_cells(
                 select_sentences(
-                    _read_source(
-                        select_part(files, part, args.parts), SENTENCE_COLUMNS
-                    ),
+                    _read_source(select_part(files, part, args.parts), SENTENCE_COLUMNS),
                     landuse,
                 )
             )
@@ -540,9 +485,7 @@ def _prepare_worldcover(args: argparse.Namespace) -> None:  # pragma: no cover
         args.workers,
     )
     order.write_parquet(args.root / "order.parquet")
-    pool.select("id", "text", "cell", "polygon_id").write_parquet(
-        args.root / "pool.parquet"
-    )
+    pool.select("id", "text", "cell", "polygon_id").write_parquet(args.root / "pool.parquet")
     worldcover_legend().write_parquet(args.root / "legend.parquet")
     record = {
         "landuse": args.landuse,
@@ -563,9 +506,7 @@ def _worldcover_order(
     return with_worldcover_gold(head.drop("geometry"), labels, settings.LIMIT)
 
 
-def _local(
-    source: Path, pattern: str, columns: list[str]
-) -> pl.LazyFrame:  # pragma: no cover
+def _local(source: Path, pattern: str, columns: list[str]) -> pl.LazyFrame:  # pragma: no cover
     """Scan the given columns of a local copy of the corpus (no Hub reads)."""
     return pl.scan_parquet(source / pattern).select(columns)
 
@@ -577,9 +518,7 @@ def _prepare_translated(args: argparse.Namespace) -> None:  # pragma: no cover
     so the sentences are read once for both. The matched English sample takes
     the cells of the translated sample, with the same sampler and seed.
     """
-    decisions = _local(
-        args.source, settings.LABELLING_ROUNDS[args.round], DECISION_COLUMNS
-    )
+    decisions = _local(args.source, settings.LABELLING_ROUNDS[args.round], DECISION_COLUMNS)
     landuse = landuse_ids(decisions.collect(), "yes")
     columns = [*SENTENCE_COLUMNS, *TRANSLATION_COLUMNS]
     sentences = (
@@ -587,9 +526,7 @@ def _prepare_translated(args: argparse.Namespace) -> None:  # pragma: no cover
         .filter(pl.col("polygon_ids").list.len() == 1)
         .collect()
     )
-    pools = {
-        kind: select_sentences(sentences, landuse, kind) for kind in (NLLB, ORIGINAL)
-    }
+    pools = {kind: select_sentences(sentences, landuse, kind) for kind in (NLLB, ORIGINAL)}
     prepare = _eunis_runs if args.task == "eunis" else _worldcover_runs
     pools, orders, legend = prepare(args, pools)
     roots = {NLLB: (args.translated, "translated"), ORIGINAL: (args.matched, "matched")}
@@ -601,9 +538,7 @@ def _prepare_translated(args: argparse.Namespace) -> None:  # pragma: no cover
 Runs = tuple[dict[str, pl.DataFrame], dict[str, pl.DataFrame], pl.DataFrame]
 
 
-def _eunis_runs(
-    args: argparse.Namespace, pools: dict[str, pl.DataFrame]
-) -> Runs:  # pragma: no cover
+def _eunis_runs(args: argparse.Namespace, pools: dict[str, pl.DataFrame]) -> Runs:  # pragma: no cover
     """Return the pools with gold, both orders and the EUNIS legend."""
     labels = _local(args.source, "polygons/eunis/*.parquet", LABEL_COLUMNS)
     labels = compact_labels(labels.collect())
@@ -614,20 +549,14 @@ def _eunis_runs(
     return pools, orders, _eunis_legend(args.translated)
 
 
-def _worldcover_runs(
-    args: argparse.Namespace, pools: dict[str, pl.DataFrame]
-) -> Runs:  # pragma: no cover
+def _worldcover_runs(args: argparse.Namespace, pools: dict[str, pl.DataFrame]) -> Runs:  # pragma: no cover
     """Return the pools, both orders labelled with WorldCover, and its legend."""
     pools = {kind: add_cells(pool) for kind, pool in pools.items()}
-    shapes = _local(
-        args.source, "polygons/shapes/*.parquet", ["polygon_id", "geometry"]
-    ).collect()
+    shapes = _local(args.source, "polygons/shapes/*.parquet", ["polygon_id", "geometry"]).collect()
     head = round_robin(pools[NLLB], settings.SEED).head(args.oversample)
     translated = _worldcover_order(head, shapes, args.translated, args.workers)
     head = matched_order(pools[ORIGINAL], translated, settings.SEED)
-    matched = _worldcover_order(
-        head.head(args.oversample), shapes, args.matched, args.workers
-    )
+    matched = _worldcover_order(head.head(args.oversample), shapes, args.matched, args.workers)
     return pools, {NLLB: translated, ORIGINAL: matched}, worldcover_legend()
 
 
@@ -653,9 +582,7 @@ def _write_run(
     print(f"{sentences}: order {order.height:,}")  # noqa: T201
 
 
-def _write_pool(
-    root: Path, pool: pl.DataFrame, *, keep: bool
-) -> None:  # pragma: no cover
+def _write_pool(root: Path, pool: pl.DataFrame, *, keep: bool) -> None:  # pragma: no cover
     """Record the pool's size, and keep the pool itself when its gold is known.
 
     A WorldCover pool has gold only in its sample, so only its size is kept.
@@ -687,9 +614,7 @@ def _prepare(args: argparse.Namespace) -> None:  # pragma: no cover
     sentence_files = _source_files("data/")
     parts = [
         build_pool(
-            _read_source(
-                select_part(sentence_files, part, args.parts), SENTENCE_COLUMNS
-            ),
+            _read_source(select_part(sentence_files, part, args.parts), SENTENCE_COLUMNS),
             labels,
             landuse,
         )
@@ -724,19 +649,13 @@ def _prepare_photos_worldcover(args: argparse.Namespace) -> None:  # pragma: no 
     )
     head = round_robin(keyed_photos(photos), settings.SEED).head(args.oversample)
     raster = _write_worldcover_vrt(args.out)
-    codes = label_points(
-        head["lon"].to_list(), head["lat"].to_list(), raster, args.workers
-    )
+    codes = label_points(head["lon"].to_list(), head["lat"].to_list(), raster, args.workers)
     labelled = labelled_head(head, codes, len(codes))
-    pool = labelled.select(
-        "id", "cell", "polygon_id", "gold_codes", "region", "lat", "lon"
-    )
+    pool = labelled.select("id", "cell", "polygon_id", "gold_codes", "region", "lat", "lon")
     order = labelled.head(settings.LIMIT).join(texts_of(photos), on="id", how="left")
     pool.write_parquet(args.out / "pool.parquet")
     order.write_parquet(args.out / "order.parquet")
-    sizes = (
-        f"paired {photos.height:,}, labelled {pool.height:,}, order {order.height:,}"
-    )
+    sizes = f"paired {photos.height:,}, labelled {pool.height:,}, order {order.height:,}"
     print(sizes)  # noqa: T201
 
 
@@ -760,9 +679,7 @@ def _photo_root(args: argparse.Namespace) -> None:  # pragma: no cover
     args.root.mkdir(parents=True, exist_ok=True)
     order = pl.read_parquet(args.prepared / "order.parquet")
     for_captioner(order, args.captioner).write_parquet(args.root / "order.parquet")
-    pl.read_parquet(args.prepared / "pool.parquet").write_parquet(
-        args.root / "pool.parquet"
-    )
+    pl.read_parquet(args.prepared / "pool.parquet").write_parquet(args.root / "pool.parquet")
     folder = photo_folder(args.captioner, args.task)
     if args.task == "worldcover":
         worldcover_legend().write_parquet(args.root / "legend.parquet")
@@ -867,9 +784,7 @@ def _knn_pool(root: Path, columns: list[str] | None = None) -> pl.DataFrame:
     The WorldCover sentence runs label only their sample, so it is their pool.
     """
     path = root / "pool.parquet"
-    return pl.read_parquet(
-        path if path.exists() else root / "order.parquet", columns=columns
-    )
+    return pl.read_parquet(path if path.exists() else root / "order.parquet", columns=columns)
 
 
 def _knn_vectors(args: argparse.Namespace) -> None:  # pragma: no cover
@@ -877,14 +792,8 @@ def _knn_vectors(args: argparse.Namespace) -> None:  # pragma: no cover
     pool = _knn_pool(args.root, ["id", "text"])
     sentences = RunRecord.read(args.root).sentences
     folder, key = VECTOR_FOLDERS.get(sentences, VECTOR_FOLDERS["original"])
-    local = with_backoff(
-        lambda: snapshot_download(
-            settings.SOURCE_DATASET,
-            repo_type="dataset",
-            revision=settings.EMBEDDINGS_REVISION,
-            allow_patterns=[f"{folder}/*.parquet"],
-            max_workers=8,
-        )
+    local = hub.snapshot(
+        settings.SOURCE_DATASET, [f"{folder}/*.parquet"], revision=settings.EMBEDDINGS_REVISION
     )
     keys = text_keys(pool)
     stored = (
@@ -926,14 +835,8 @@ def _knn_embed(args: argparse.Namespace) -> None:  # pragma: no cover
 
     pool = _knn_pool(args.root, ["id", "text"])
     stored = args.root / "vectors.parquet"
-    vectors = (
-        pl.read_parquet(stored)
-        if stored.exists()
-        else pl.DataFrame(schema={"id": pl.String})
-    )
-    filled, record = embed_missing(
-        pool, vectors, VllmEncoder(args.model_dir, args.max_tokens)
-    )
+    vectors = pl.read_parquet(stored) if stored.exists() else pl.DataFrame(schema={"id": pl.String})
+    filled, record = embed_missing(pool, vectors, VllmEncoder(args.model_dir, args.max_tokens))
     temporary = stored.with_suffix(".tmp.parquet")
     filled.write_parquet(temporary)
     temporary.replace(stored)
@@ -953,9 +856,7 @@ def _sets(root: Path, legend: Legend) -> Sets:  # pragma: no cover
     )
 
 
-def _write(
-    folder: Path, tables: dict[str, pl.DataFrame], summary: dict
-) -> None:  # pragma: no cover
+def _write(folder: Path, tables: dict[str, pl.DataFrame], summary: dict) -> None:  # pragma: no cover
     folder.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
         table.write_parquet(folder / f"{name}.parquet")
@@ -976,9 +877,7 @@ def _knn(args: argparse.Namespace) -> None:  # pragma: no cover
     if "language" in sets.test.columns:
         order = pl.read_parquet(args.root / "order.parquet", columns=["language"])
         languages = top_languages(order)
-        tables["languages"] = score_languages(
-            report.predictions, sets.test, legend, languages
-        )
+        tables["languages"] = score_languages(report.predictions, sets.test, legend, languages)
     _write(args.root / KNN_DIR, tables, sets.summary)
 
 
@@ -992,16 +891,9 @@ def _knn_places(args: argparse.Namespace) -> None:  # pragma: no cover
 def _fetch(args: argparse.Namespace) -> None:  # pragma: no cover
     # The published answers become the one result item that finalize reads.
     path = f"{RunRecord.read(args.root).prefix}{PREDICTIONS}"
-    snapshot_download(
-        settings.RESULTS_DATASET,
-        repo_type="dataset",
-        allow_patterns=[path],
-        local_dir=args.root / "published",
-    )
+    hub.snapshot(settings.RESULTS_DATASET, [path], local_dir=args.root / "published")
     (args.root / "results").mkdir(exist_ok=True)
-    (args.root / "published" / path).rename(
-        args.root / "results" / "item-00000.parquet"
-    )
+    (args.root / "published" / path).rename(args.root / "results" / "item-00000.parquet")
 
 
 def _finalize(args: argparse.Namespace) -> None:  # pragma: no cover
@@ -1010,11 +902,7 @@ def _finalize(args: argparse.Namespace) -> None:  # pragma: no cover
     pool = record.pool or _knn_pool(args.root, ["id"]).height
     knn, places = _knn_and_places(args.root)
     order = pl.read_parquet(args.root / "order.parquet")
-    sources = (
-        order.select("id", "source_text", "language")
-        if "language" in order.columns
-        else None
-    )
+    sources = order.select("id", "source_text", "language") if "language" in order.columns else None
     inputs = CardInputs(
         legend,
         load_land(),
@@ -1033,17 +921,13 @@ def _finalize(args: argparse.Namespace) -> None:  # pragma: no cover
     )
     final = args.root / "final"
     metrics = finalize(args.root / "results", final, inputs)
-    model, knn_answers = read_answers(
-        final / PREDICTIONS, args.root / KNN_DIR / PREDICTIONS
-    )
+    model, knn_answers = read_answers(final / PREDICTIONS, args.root / KNN_DIR / PREDICTIONS)
     sources = _sources(args.root, record, model["id"])
     write_breakdown(final, breakdown(model, knn_answers, sources, legend))
     print(metrics)  # noqa: T201
 
 
-def _sources(
-    root: Path, record: RunRecord, ids: pl.Series
-) -> pl.DataFrame:  # pragma: no cover
+def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:  # pragma: no cover
     """Return each text's source: a photo's platform, or a sentence's corpus source.
 
     Sentence sources are read from the corpus once and kept in the run root.
@@ -1069,9 +953,7 @@ def _knn_and_places(
 ) -> tuple[KnnResults | None, PlaceResults | None]:  # pragma: no cover
     knn, places = root / KNN_DIR, root / PLACES_DIR
     return (
-        _read(
-            knn, lambda m, s: KnnResults(m, s, pl.read_parquet(knn / "regions.parquet"))
-        ),
+        _read(knn, lambda m, s: KnnResults(m, s, pl.read_parquet(knn / "regions.parquet"))),
         _read(places, PlaceResults),
     )
 
@@ -1127,9 +1009,7 @@ def _languages_of(roots: list[Path]) -> dict[str, pl.DataFrame]:  # pragma: no c
 CARD_ATTEMPTS = 5
 
 
-def _published_runs(
-    folders: list[str], snapshot: Path
-) -> list[Variant]:  # pragma: no cover
+def _published_runs(folders: list[str], snapshot: Path) -> list[Variant]:  # pragma: no cover
     """Read published runs' card inputs from one download of their score files."""
     names = (
         "summary.json",
@@ -1137,10 +1017,9 @@ def _published_runs(
         "*/metrics.parquet",
         "knn/regions.parquet",
     )
-    snapshot_download(
+    hub.snapshot(
         settings.RESULTS_DATASET,
-        repo_type="dataset",
-        allow_patterns=[f"{folder}/{name}" for folder in folders for name in names],
+        [f"{folder}/{name}" for folder in folders for name in names],
         local_dir=snapshot,
     )
     return [hub_variant(snapshot / folder, folder) for folder in folders]
@@ -1150,17 +1029,9 @@ def _splice_card(section: str, runs: list[Variant]) -> bool:  # pragma: no cover
     """Commit the spliced card on the current head; False when the card moved."""
     api = HfApi(token=_token())
     head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
-    paths = set(
-        api.list_repo_files(
-            settings.RESULTS_DATASET, repo_type="dataset", revision=head
-        )
-    )
-    readme = hf_hub_download(
-        settings.RESULTS_DATASET, "README.md", repo_type="dataset", revision=head
-    )
-    card = splice(
-        Path(readme).read_text(encoding="utf-8"), section, configs(runs, paths)
-    )
+    paths = set(api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head))
+    readme = hub.download(settings.RESULTS_DATASET, "README.md", revision=head)
+    card = splice(readme.read_text(encoding="utf-8"), section, configs(runs, paths))
     try:
         api.create_commit(
             settings.RESULTS_DATASET,
@@ -1175,9 +1046,7 @@ def _splice_card(section: str, runs: list[Variant]) -> bool:  # pragma: no cover
     return True
 
 
-def _read[T](
-    folder: Path, make: Callable[[pl.DataFrame, dict], T]
-) -> T | None:  # pragma: no cover
+def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict], T]) -> T | None:  # pragma: no cover
     if not (folder / "metrics.parquet").exists():
         return None
     summary = json.loads((folder / "summary.json").read_text())
@@ -1187,19 +1056,16 @@ def _read[T](
 def _publish(args: argparse.Namespace) -> None:  # pragma: no cover
     record = RunRecord.read(args.root)
     _commit(
-        operations(
-            args.root / "final", _experiment_folders(args.root), prefix=record.prefix
-        ),
+        operations(args.root / "final", _experiment_folders(args.root), prefix=record.prefix),
         record.commit_message,
     )
 
 
 def _redraw_maps(args: argparse.Namespace) -> None:  # pragma: no cover
     # One download of the files the maps need, then one commit of every map.
-    snapshot_download(
+    hub.snapshot(
         settings.RESULTS_DATASET,
-        repo_type="dataset",
-        allow_patterns=[f"*/{PREDICTIONS}", "*/summary.json", "*/knn/regions.parquet"],
+        [f"*/{PREDICTIONS}", "*/summary.json", "*/knn/regions.parquet"],
         local_dir=args.snapshot,
     )
     roots = dict(pair.split("=", 1) for pair in args.shapes)
@@ -1211,32 +1077,6 @@ def _redraw_maps(args: argparse.Namespace) -> None:  # pragma: no cover
 
 def _refresh_card(args: argparse.Namespace) -> None:  # pragma: no cover
     print(publish_root_card(args.pending))  # noqa: T201
-
-
-def _breakdowns(args: argparse.Namespace) -> None:  # pragma: no cover
-    # One download of the answers, one pass over the corpus, then one commit.
-    head = _snapshot(
-        args.snapshot,
-        [f"*/{PREDICTIONS}", "*/summary.json", f"*/{BY_SOURCE}", f"*/{GOLD_LABELS}"],
-    )
-    records = {
-        folder: _published_record(folder)
-        for folder in folders_to_break_down(args.snapshot)
-    }
-    corpus = _sentence_sources(records)
-    legends = _legends(args.snapshot)
-    uploads = [
-        CommitOperationAdd(path.relative_to(args.snapshot).as_posix(), str(path))
-        for folder, record in records.items()
-        for path in _write_folder_breakdown(
-            folder, record, corpus, legends[record.task]
-        )
-    ]
-    _commit(
-        uploads,
-        "Add per-source scores with intervals and gold class counts",
-        parent=head,
-    )
 
 
 PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)
@@ -1260,8 +1100,7 @@ def _landscape(args: argparse.Namespace) -> None:  # pragma: no cover
     )
     examples = _example_photos(args.scores)
     pool_ids = pl.concat(
-        pl.read_parquet(args.snapshot / name / PREDICTIONS, columns=["id"])["id"]
-        for name in PHOTO_POOLS
+        pl.read_parquet(args.snapshot / name / PREDICTIONS, columns=["id"])["id"] for name in PHOTO_POOLS
     )
     scores = _photo_scores(args.scores, pl.concat([pool_ids, examples["id"]]).unique())
     written = _write_landscapes(args.snapshot, scores, _legends(args.snapshot))
@@ -1280,15 +1119,12 @@ def _landscape(args: argparse.Namespace) -> None:  # pragma: no cover
 
 def _example_photos(folder: Path) -> pl.DataFrame:  # pragma: no cover
     """Download the scores and the example shards once; return the shards' photos."""
-    with_backoff(
-        lambda: snapshot_download(
-            settings.PHOTO_DATASET,
-            repo_type="dataset",
-            revision=settings.PHOTO_SCORES_REVISION,
-            allow_patterns=["scores/*", *(f"data/{shard}" for shard in EXAMPLE_SHARDS)],
-            local_dir=folder,
-            max_workers=4,
-        )
+    hub.snapshot(
+        settings.PHOTO_DATASET,
+        ["scores/*", *(f"data/{shard}" for shard in EXAMPLE_SHARDS)],
+        revision=settings.PHOTO_SCORES_REVISION,
+        local_dir=folder,
+        max_workers=4,
     )
     return pl.concat(
         pl.read_parquet(
@@ -1301,10 +1137,7 @@ def _example_photos(folder: Path) -> pl.DataFrame:  # pragma: no cover
 
 def _uploads(paths: list[Path], snapshot: Path) -> list[CommitOperationAdd]:
     """Return one upload per file, at its path relative to the dataset snapshot."""
-    return [
-        CommitOperationAdd(path.relative_to(snapshot).as_posix(), str(path))
-        for path in paths
-    ]
+    return [CommitOperationAdd(path.relative_to(snapshot).as_posix(), str(path)) for path in paths]
 
 
 def _write_landscapes(
@@ -1314,9 +1147,7 @@ def _write_landscapes(
     written = []
     for name in PHOTO_POOLS:
         folder = snapshot / name
-        model, knn_answers = read_answers(
-            folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS
-        )
+        model, knn_answers = read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
         print(f"{name}: {model.height:,} photos")  # noqa: T201
         legend = legends[_published_record(folder).task]
         tables = landscape(model, knn_answers, scores, legend)
@@ -1355,14 +1186,9 @@ def _shared(args: argparse.Namespace) -> None:  # pragma: no cover
     )
 
 
-def _write_shared_pair(
-    folders: list[Path], legends: dict[str, Legend]
-) -> list[Path]:  # pragma: no cover
+def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[Path]:  # pragma: no cover
     """Score both pools of a pair on their shared sentences; write into each."""
-    answers = [
-        read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
-        for folder in folders
-    ]
+    answers = [read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
     ids = shared_ids(answers[0][0]["id"], answers[1][0]["id"])
     legend = legends[_published_record(folders[0]).task]
     print(f"{folders[0].parent}: {ids.len():,} shared sentences")  # noqa: T201
@@ -1378,52 +1204,17 @@ def _photo_scores(folder: Path, ids: pl.Series) -> pl.DataFrame:  # pragma: no c
     The scores cover about 80 million photos, so each shard is cut down as it is read.
     """
     return pl.concat(
-        photo_scores(
-            pl.read_parquet(path, columns=["platform", "photo_id", "score_landscape"])
-        ).filter(pl.col("id").is_in(ids.implode()))
+        photo_scores(pl.read_parquet(path, columns=["platform", "photo_id", "score_landscape"])).filter(
+            pl.col("id").is_in(ids.implode())
+        )
         for path in sorted((folder / "scores").rglob("*.parquet"))
     )
 
 
-def _rescore(args: argparse.Namespace) -> None:  # pragma: no cover
-    # One download of the answers and score tables, then one commit.
-    head = _snapshot(
-        args.snapshot,
-        [
-            "*/summary.json",
-            "*/README.md",
-            f"*/{PREDICTIONS}",
-            "*/metrics.parquet",
-            f"*/{LANGUAGES}",
-        ],
-    )
-    legends = _legends(args.snapshot)
-    uploads = []
-    for folder in folders_to_rescore(args.snapshot):
-        written = rescore(folder, legends[_published_record(folder).task])
-        print(f"{folder.relative_to(args.snapshot)}: {len(written)} files")  # noqa: T201
-        uploads += [
-            CommitOperationAdd(path.relative_to(args.snapshot).as_posix(), str(path))
-            for path in written
-        ]
-    if uploads:
-        _commit(uploads, "Add 95% bootstrap intervals to every score", parent=head)
-
-
 def _snapshot(snapshot: Path, patterns: list[str]) -> str | None:  # pragma: no cover
     """Download the published files that match, at the head; return the head."""
-    head = (
-        HfApi(token=_token())
-        .repo_info(settings.RESULTS_DATASET, repo_type="dataset")
-        .sha
-    )
-    snapshot_download(
-        settings.RESULTS_DATASET,
-        repo_type="dataset",
-        revision=head,
-        allow_patterns=patterns,
-        local_dir=snapshot,
-    )
+    head = HfApi(token=_token()).repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
+    hub.snapshot(settings.RESULTS_DATASET, patterns, revision=head, local_dir=snapshot)
     return head
 
 
@@ -1432,32 +1223,6 @@ def _legends(snapshot: Path) -> dict[str, Legend]:  # pragma: no cover
         "eunis": load_legend(_eunis_legend(snapshot)),
         "worldcover": load_legend(worldcover_legend()),
     }
-
-
-def _sentence_sources(
-    records: dict[Path, RunRecord],
-) -> pl.DataFrame:  # pragma: no cover
-    """Look up, in one pass over the corpus, the source of every pool sentence."""
-    ids = [
-        pl.read_parquet(folder / PREDICTIONS, columns=["id"])["id"]
-        for folder, record in records.items()
-        if record.unit != "photo"
-    ]
-    if not ids:
-        return pl.DataFrame(schema={"id": pl.String, "source": pl.String})
-    return _corpus_sources(pl.concat(ids).unique(), settings.SOURCE_DATASET_REVISION)
-
-
-def _write_folder_breakdown(
-    folder: Path, record: RunRecord, corpus: pl.DataFrame, legend: Legend
-) -> list[Path]:  # pragma: no cover
-    """Slice one published pool folder and write its tables into it."""
-    model, knn_answers = read_answers(
-        folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS
-    )
-    sources = photo_sources(model["id"]) if record.unit == "photo" else corpus
-    print(f"{folder}: {model.height:,} texts")  # noqa: T201
-    return write_breakdown(folder, breakdown(model, knn_answers, sources, legend))
 
 
 def _published_record(folder: Path) -> RunRecord:  # pragma: no cover
@@ -1475,9 +1240,7 @@ def _publish_comparison(args: argparse.Namespace) -> None:  # pragma: no cover
     uploads = [
         op
         for root, variant in zip(args.roots, variants, strict=True)
-        for op in operations(
-            root / "final", _experiment_folders(root), prefix=variant.prefix
-        )
+        for op in operations(root / "final", _experiment_folders(root), prefix=variant.prefix)
     ]
     readme = render_comparison(variants, args.pending)
     existing = HfApi().list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
@@ -1504,9 +1267,7 @@ def _token() -> str:  # pragma: no cover
     return os.environ.get("HF_TOKEN") or (Path.home() / ".hf_token").read_text().strip()
 
 
-def _commit(
-    commit_operations: list, message: str, parent: str | None = None
-) -> str:  # pragma: no cover
+def _commit(commit_operations: list, message: str, parent: str | None = None) -> str:  # pragma: no cover
     """Make one Hub commit and return its id, refused if ``parent`` is not the head."""
     info = HfApi(token=_token()).create_commit(
         settings.RESULTS_DATASET,

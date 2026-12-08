@@ -41,9 +41,7 @@ def write_folder(folder: Path, legend: Legend, *, places: bool) -> None:
     """Write one pool's folder as the Hub holds it: KNN, and per place if asked."""
     rows = make_results(legend)
     (folder / "knn").mkdir(parents=True)
-    score_prefixes(rows, legend, prefixes=(1, 3)).write_parquet(
-        folder / "metrics.parquet"
-    )
+    score_prefixes(rows, legend, prefixes=(1, 3)).write_parquet(folder / "metrics.parquet")
     record = {
         "landuse": "photos",
         "labelling_round": "lfm25-dspark-p2fb4856",
@@ -80,9 +78,7 @@ def test_a_hub_folder_reads_back_as_its_pool(tmp_path: Path, legend: Legend) -> 
     assert not pool.polygon_map
 
 
-def test_a_hub_folder_with_places_and_a_polygon_map(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_hub_folder_with_places_and_a_polygon_map(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "eunis/sentences/yes/lfm"
     write_folder(folder, legend, places=True)
     (folder / "assets").mkdir()
@@ -103,9 +99,7 @@ def live_card(tmp_path: Path, legend: Legend) -> tuple[str, list]:
     return card.replace("## Results", "## Results\n\nStale scores.\n", 1), pools
 
 
-def test_refresh_rewrites_its_own_sections_and_keeps_the_others(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_refresh_rewrites_its_own_sections_and_keeps_the_others(tmp_path: Path, legend: Legend) -> None:
     live, pools = live_card(tmp_path, legend)
 
     card = refresh_card(live, pools, ["new pending run"], FILES)
@@ -118,36 +112,26 @@ def test_refresh_rewrites_its_own_sections_and_keeps_the_others(
     assert card.index("## Translated sentences") < card.index("## Limitations")
 
 
-def test_refresh_drops_the_sections_of_the_earlier_long_card(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_refresh_drops_the_sections_of_the_earlier_long_card(tmp_path: Path, legend: Legend) -> None:
     live, pools = live_card(tmp_path, legend)
-    old = live.replace(
-        "## Limitations", "## At a glance\n\nOld table.\n\n## Limitations"
-    )
+    old = live.replace("## Limitations", "## At a glance\n\nOld table.\n\n## Limitations")
 
     card = refresh_card(old, pools, [], FILES)
 
     assert "## At a glance" not in card
 
 
-def test_refresh_keeps_configs_written_by_other_runs(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_refresh_keeps_configs_written_by_other_runs(tmp_path: Path, legend: Legend) -> None:
     live, pools = live_card(tmp_path, legend)
 
     card = refresh_card(live, pools, [], FILES)
 
     front = card.split("\n---\n", 1)[0]
     assert front.count(FOREIGN_CONFIG) == 1
-    assert front.count("config_name: ") == live.split("\n---\n", 1)[0].count(
-        "config_name: "
-    )
+    assert front.count("config_name: ") == live.split("\n---\n", 1)[0].count("config_name: ")
 
 
-def test_refresh_of_its_own_card_changes_nothing(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_refresh_of_its_own_card_changes_nothing(tmp_path: Path, legend: Legend) -> None:
     live, pools = live_card(tmp_path, legend)
     once = refresh_card(live, pools, ["run"], FILES)
 
@@ -177,15 +161,11 @@ FILES = [
 ]
 
 
-def test_refresh_drops_a_carried_over_config_whose_files_are_gone(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_refresh_drops_a_carried_over_config_whose_files_are_gone(tmp_path: Path, legend: Legend) -> None:
     live, pools = live_card(tmp_path, legend)
     live = live.replace(
         "configs:\n",
-        "configs:\n"
-        "- config_name: landuse-yes-lfm-metrics\n"
-        "  data_files: landuse-yes-lfm/metrics.parquet\n",
+        "configs:\n- config_name: landuse-yes-lfm-metrics\n  data_files: landuse-yes-lfm/metrics.parquet\n",
         1,
     )
 
@@ -196,9 +176,7 @@ def test_refresh_drops_a_carried_over_config_whose_files_are_gone(
     assert FOREIGN_CONFIG in front
 
 
-def test_a_hub_folder_reads_back_its_landscape_tables(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_hub_folder_reads_back_its_landscape_tables(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "photos"
     write_folder(folder, legend, places=False)
     assert hub_variant(folder).landscape is None
@@ -213,9 +191,7 @@ def test_a_hub_folder_reads_back_its_landscape_tables(
     assert f"*/{LANDSCAPE_GOLD}" in SMALL_FILES
 
 
-def test_a_photo_folder_card_gets_its_landscape_section(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_photo_folder_card_gets_its_landscape_section(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "photos"
     write_folder(folder, legend, places=False)
     assert "## Landscape score" not in folder_card(hub_variant(folder), folder, "")
@@ -228,9 +204,7 @@ def test_a_photo_folder_card_gets_its_landscape_section(
     assert card.index("## Landscape score") < card.index("## Files")
 
 
-def test_a_sentence_folder_card_gets_its_shared_section(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_sentence_folder_card_gets_its_shared_section(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "sentences"
     write_folder(folder, legend, places=False)
     record = json.loads((folder / "summary.json").read_text(encoding="utf-8"))

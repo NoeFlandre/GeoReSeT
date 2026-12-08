@@ -50,19 +50,13 @@ def test_legend_table_loads_as_a_one_level_legend() -> None:
 
 
 def test_worldcover_prompt_lists_the_land_cover_classes() -> None:
-    _, user = build_messages(
-        "A village by a lake.", load_legend(legend_table()), "worldcover"
-    )
+    _, user = build_messages("A village by a lake.", load_legend(legend_table()), "worldcover")
     assert user["content"].startswith("Land-cover classes:\n- TREE_COVER: Tree cover")
 
 
 def test_tile_corner_reads_north_south_east_west() -> None:
-    assert tile_corner(
-        "v200/2021/map/ESA_WorldCover_10m_2021_v200_N48E003_Map.tif"
-    ) == (48, 3)
-    assert tile_corner(
-        "v200/2021/map/ESA_WorldCover_10m_2021_v200_S12W078_Map.tif"
-    ) == (-12, -78)
+    assert tile_corner("v200/2021/map/ESA_WorldCover_10m_2021_v200_N48E003_Map.tif") == (48, 3)
+    assert tile_corner("v200/2021/map/ESA_WorldCover_10m_2021_v200_S12W078_Map.tif") == (-12, -78)
 
 
 def test_tile_url_reads_over_http() -> None:
@@ -140,11 +134,5 @@ def test_label_points_reads_the_class_under_each_point(tmp_path: Path) -> None:
 def test_worldcover_folder_names_the_no_pool_apart() -> None:
     from georeset_corpus_assessment.publish import worldcover_folder  # noqa: PLC0415
 
-    assert (
-        worldcover_folder("yes", "gemma4-e4b-p2fb4856")
-        == "worldcover/sentences/yes/gemma"
-    )
-    assert (
-        worldcover_folder("no", "lfm25-dspark-p2fb4856")
-        == "worldcover/sentences/no/lfm"
-    )
+    assert worldcover_folder("yes", "gemma4-e4b-p2fb4856") == "worldcover/sentences/yes/gemma"
+    assert worldcover_folder("no", "lfm25-dspark-p2fb4856") == "worldcover/sentences/no/lfm"

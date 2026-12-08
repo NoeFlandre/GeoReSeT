@@ -58,9 +58,7 @@ def interpret(generation: Generation, valid: frozenset[str]) -> Prediction:
     return parse_prediction(generation.text, valid)
 
 
-def build_prompts(
-    batch: pl.DataFrame, legend: Legend, task: str = "eunis"
-) -> list[list[dict[str, str]]]:
+def build_prompts(batch: pl.DataFrame, legend: Legend, task: str = "eunis") -> list[list[dict[str, str]]]:
     """Return the chat prompt of every sentence of the batch, in order."""
     return [build_messages(text, legend, task) for text in batch["text"].to_list()]
 
@@ -75,9 +73,7 @@ def build_rows(
     """Return one result row per sentence of the batch."""
     valid = frozenset(c.identifier for c in candidates(legend))
     rows = []
-    for sentence, generation in zip(
-        batch.iter_rows(named=True), generations, strict=True
-    ):
+    for sentence, generation in zip(batch.iter_rows(named=True), generations, strict=True):
         prediction = interpret(generation, valid)
         gold_codes = list(sentence["gold_codes"])
         rows.append(

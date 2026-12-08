@@ -29,8 +29,7 @@ def select_sentences(
     ``language``.
     """
     kept = sentences.join(landuse, on="id", how="semi").filter(
-        (pl.col("translation") == translation)
-        & (pl.col("polygon_ids").list.len() == 1),
+        (pl.col("translation") == translation) & (pl.col("polygon_ids").list.len() == 1),
     )
     source = (
         []
@@ -65,11 +64,7 @@ def attach_gold(pool: pl.DataFrame, labels: pl.DataFrame) -> pl.DataFrame:
         how="inner",
     )
     gold = [
-        [
-            code
-            for code, share in zip(codes, shares, strict=True)
-            if share >= GOLD_MIN_SHARE
-        ]
+        [code for code, share in zip(codes, shares, strict=True) if share >= GOLD_MIN_SHARE]
         for codes, shares in zip(
             joined["eunis_code"].to_list(),
             joined["eunis_shares"].to_list(),

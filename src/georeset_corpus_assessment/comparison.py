@@ -133,9 +133,7 @@ class Variant:
         return self.folder or variant_prefix(self.landuse, self.labelling_round)
 
 
-def render_comparison(
-    pools: list[Variant], pending: Sequence[str] = (), extras: Sequence[str] = ()
-) -> str:
+def render_comparison(pools: list[Variant], pending: Sequence[str] = (), extras: Sequence[str] = ()) -> str:
     """Return the root README: the question, the headline results, how to use it.
 
     The card is short on purpose: the purpose, one table of the best pool of each
@@ -328,9 +326,7 @@ def _baseline_takeaway(best: list[Variant]) -> str:
     macro = sum(row["macro_f1"] > row["baseline_macro_f1"] for row in rows)
     micro = sum(row["micro_f1"] > row["baseline_micro_f1"] for row in rows)
     why = (
-        ": it names rare classes that always answering the commonest one never does"
-        if macro > micro
-        else ""
+        ": it names rare classes that always answering the commonest one never does" if macro > micro else ""
     )
     return (
         f"**The language model beats the baseline on macro F1 in {macro} of "
@@ -339,11 +335,7 @@ def _baseline_takeaway(best: list[Variant]) -> str:
 
 
 def _knn_takeaway(best: list[Variant]) -> str:
-    pairs = [
-        (_level_one_row(pool), knn)
-        for pool in best
-        if (knn := _knn_level_one(pool)) is not None
-    ]
+    pairs = [(_level_one_row(pool), knn) for pool in best if (knn := _knn_level_one(pool)) is not None]
     if not pairs:
         return ""
     wins = sum(knn["micro_f1"] > model["micro_f1"] for model, knn in pairs)
@@ -391,11 +383,7 @@ def _translation_gaps(pools: list[Variant]) -> list[float]:
 
 def _by_eval(pools: list[Variant], sentences: str) -> dict[tuple[str, str], Variant]:
     """Return the pools of one kind of sentences, by task and labelling round."""
-    return {
-        (pool.task, pool.labelling_round): pool
-        for pool in pools
-        if pool.sentences == sentences
-    }
+    return {(pool.task, pool.labelling_round): pool for pool in pools if pool.sentences == sentences}
 
 
 def _translation_takeaway(pools: list[Variant]) -> str:
@@ -410,10 +398,7 @@ def _translation_takeaway(pools: list[Variant]) -> str:
 
 def results_section(pools: list[Variant]) -> str:
     """Return one table per eval that has pools, under its heading."""
-    return "\n\n".join(
-        f"### {heading}\n\n{results_table(members)}"
-        for heading, members in _evals(pools)
-    )
+    return "\n\n".join(f"### {heading}\n\n{results_table(members)}" for heading, members in _evals(pools))
 
 
 def _evals(pools: list[Variant]) -> list[tuple[str, list[Variant]]]:
@@ -469,14 +454,8 @@ def landscape_evals(pools: list[Variant]) -> list[LandscapeEval]:
     by_eval: dict[tuple[str, str], list[tuple[Variant, Landscape]]] = {}
     for pool in pools:
         if pool.landscape is not None:
-            by_eval.setdefault((pool.task, pool.unit), []).append(
-                (pool, pool.landscape)
-            )
-    return [
-        (heading, by_eval[task, unit])
-        for task, unit, heading in EVALS
-        if (task, unit) in by_eval
-    ]
+            by_eval.setdefault((pool.task, pool.unit), []).append((pool, pool.landscape))
+    return [(heading, by_eval[task, unit]) for task, unit, heading in EVALS if (task, unit) in by_eval]
 
 
 def short_heading(heading: str) -> str:
@@ -538,9 +517,7 @@ def _trend_clauses(trends: dict[str, float]) -> str:
     groups: dict[str, list[str]] = {"rises": [], "stays flat": [], "falls": []}
     for name, change in trends.items():
         groups[_trend(change)].append(name)
-    return "; ".join(
-        f"{verb} for {', '.join(names)}" for verb, names in groups.items() if names
-    )
+    return "; ".join(f"{verb} for {', '.join(names)}" for verb, names in groups.items() if names)
 
 
 def _trend(change: float) -> str:
@@ -566,10 +543,7 @@ def _verdict(evals: list[LandscapeEval]) -> str:
     leaving = [_leaving(members[0][1]) for _, members in evals]
     if not _easy_classes_leave(evals, leaving):
         return ""
-    scores = ", ".join(
-        f"{name} {f1:.2f} against {overall:.2f} overall"
-        for name, f1, overall in leaving
-    )
+    scores = ", ".join(f"{name} {f1:.2f} against {overall:.2f} overall" for name, f1, overall in leaving)
     return (
         " In the bottom third the model scores better on those classes than on the"
         f" rest ({scores}), so their leaving pulls the score down: part of the"
@@ -577,9 +551,7 @@ def _verdict(evals: list[LandscapeEval]) -> str:
     )
 
 
-def _easy_classes_leave(
-    evals: list[LandscapeEval], leaving: list[tuple[str, float, float]]
-) -> bool:
+def _easy_classes_leave(evals: list[LandscapeEval], leaving: list[tuple[str, float, float]]) -> bool:
     falls = any(_falls(members) for _, members in evals)
     return falls and all(f1 > overall for _, f1, overall in leaving)
 
@@ -594,14 +566,8 @@ def _leaving(tables: Landscape) -> tuple[str, float, float]:
     )
 
 
-def _mean_third_change(
-    members: list[tuple[Variant, Landscape]], identifier: str
-) -> float:
-    changes = [
-        change
-        for _, tables in members
-        if (change := third_change(tables, identifier)) is not None
-    ]
+def _mean_third_change(members: list[tuple[Variant, Landscape]], identifier: str) -> float:
+    changes = [change for _, tables in members if (change := third_change(tables, identifier)) is not None]
     return sum(changes) / len(changes) if changes else 0.0
 
 
@@ -632,9 +598,7 @@ def _third_table(pool: Variant, tables: Landscape) -> str:
     )
     thirds = _thirds(tables)
     knn = (
-        thirds.filter(
-            pl.col("method") == "knn", pl.col("k") == best_k(pool.knn.metrics)
-        )
+        thirds.filter(pl.col("method") == "knn", pl.col("k") == best_k(pool.knn.metrics))
         if pool.knn is not None
         else thirds.clear()
     )
@@ -644,9 +608,7 @@ def _third_table(pool: Variant, tables: Landscape) -> str:
             f"{row['score_low']:.1e} to {row['score_high']:.1e}",
             *_slice(row),
             _gold_mix(gold.filter(pl.col("bin") == row["bin"])),
-            *_slice(
-                next(iter(knn.filter(pl.col("bin") == row["bin"]).to_dicts()), None)
-            ),
+            *_slice(next(iter(knn.filter(pl.col("bin") == row["bin"]).to_dicts()), None)),
         ]
         for row in thirds.filter(pl.col("method") == "model").to_dicts()
     ]
@@ -666,20 +628,13 @@ def _third_table(pool: Variant, tables: Landscape) -> str:
     )
 
 
-def _per_eval(
-    groups: list[tuple[str, list[Variant]]], table: Callable[[list[Variant]], str]
-) -> str:
+def _per_eval(groups: list[tuple[str, list[Variant]]], table: Callable[[list[Variant]], str]) -> str:
     return "\n\n".join(f"#### {heading}\n\n{table(pools)}" for heading, pools in groups)
 
 
 def source_table(pools: list[Variant]) -> str:
     """Return each pool's level-1 scores per source, model then neighbours."""
-    rows = [
-        row
-        for pool in pools
-        if pool.breakdown is not None
-        for row in _source_rows(pool, pool.breakdown)
-    ]
+    rows = [row for pool in pools if pool.breakdown is not None for row in _source_rows(pool, pool.breakdown)]
     return markdown_table(
         [
             "Pool",
@@ -700,9 +655,7 @@ def _source_rows(pool: Variant, tables: Breakdown) -> list[list[str]]:
     level_one = tables.by_source.filter(pl.col("level") == 1)
     model = level_one.filter(pl.col("method") == "model")
     knn = (
-        level_one.filter(
-            pl.col("method") == "knn", pl.col("k") == best_k(pool.knn.metrics)
-        )
+        level_one.filter(pl.col("method") == "knn", pl.col("k") == best_k(pool.knn.metrics))
         if pool.knn is not None
         else level_one.clear()
     )
@@ -713,11 +666,7 @@ def _source_rows(pool: Variant, tables: Breakdown) -> list[list[str]]:
             row["source"],
             *_slice(row),
             _gold_mix(gold.filter(pl.col("source") == row["source"])),
-            *_slice(
-                next(
-                    iter(knn.filter(pl.col("source") == row["source"]).to_dicts()), None
-                )
-            ),
+            *_slice(next(iter(knn.filter(pl.col("source") == row["source"]).to_dicts()), None)),
         ]
         for index, row in enumerate(model.to_dicts())
     ]
@@ -738,9 +687,7 @@ def _gold_mix(gold: pl.DataFrame) -> str:
     return (
         ", ".join(
             f"`{identifier}` {share:.0%}"
-            for identifier, share in gold.head(GOLD_MIX)
-            .select("identifier", "share")
-            .iter_rows()
+            for identifier, share in gold.head(GOLD_MIX).select("identifier", "share").iter_rows()
         )
         or _NONE
     )
@@ -799,8 +746,7 @@ def relevance_section(pools: list[Variant]) -> str:
         _relevance_row(heading, name, pair["yes"], pair["no"])
         for task, unit, heading in EVALS
         for labelling_round, name in settings.LABELLER_NAMES.items()
-        if {"yes", "no"}
-        <= (pair := _by_landuse(_originals(pools, task, unit), labelling_round)).keys()
+        if {"yes", "no"} <= (pair := _by_landuse(_originals(pools, task, unit), labelling_round)).keys()
     ]
     if not rows:
         return ""
@@ -827,9 +773,7 @@ F1 at level 1 of the same model on the sentences a labeller marked as describing
 
 
 def _by_landuse(pools: list[Variant], labelling_round: str) -> dict[str, Variant]:
-    return {
-        pool.landuse: pool for pool in pools if pool.labelling_round == labelling_round
-    }
+    return {pool.landuse: pool for pool in pools if pool.labelling_round == labelling_round}
 
 
 def _relevance_row(heading: str, name: str, yes: Variant, no: Variant) -> list[str]:
@@ -858,9 +802,7 @@ def shared_section(pools: list[Variant]) -> str:
     if not rows:
         return ""
     lfm, gemma = settings.LABELLER_NAMES.values()
-    table = markdown_table(
-        ["Eval", "Sentences", "Shared", lfm, gemma, "Difference"], rows
-    )
+    table = markdown_table(["Eval", "Sentences", "Shared", lfm, gemma, "Difference"], rows)
     return f"""
 ### Same sentences for both labellers
 
@@ -870,9 +812,7 @@ Each labeller's pool gives it its own sample, so the two labellers' rows above s
 """
 
 
-def _labeller_pairs(
-    pools: list[Variant], task: str, unit: str
-) -> list[tuple[Variant, Variant]]:
+def _labeller_pairs(pools: list[Variant], task: str, unit: str) -> list[tuple[Variant, Variant]]:
     """Return the (LFM, Gemma) pools of one eval with shared scores, per kind."""
     rounds = list(settings.LABELLER_NAMES)
     by_kind: dict[tuple[str, str], dict[str, Variant]] = {}
@@ -880,11 +820,7 @@ def _labeller_pairs(
         if pool.shared is not None:
             kind = by_kind.setdefault((pool.landuse, pool.sentences), {})
             kind[pool.labelling_round] = pool
-    return [
-        (kind[rounds[0]], kind[rounds[1]])
-        for kind in by_kind.values()
-        if len(kind) == len(rounds)
-    ]
+    return [(kind[rounds[0]], kind[rounds[1]]) for kind in by_kind.values() if len(kind) == len(rounds)]
 
 
 def _shared_row(heading: str, pair: tuple[Variant, Variant]) -> list[str]:
@@ -941,14 +877,9 @@ def _knn_shared_rows(metrics: pl.DataFrame, shared: pl.DataFrame) -> list[list[s
     """Return the neighbours' rows: on their test set, then on its shared part."""
     k = best_k(metrics)
     knn = _at_k(metrics, k).filter(pl.col("level") == 1).to_dicts()[0]
-    rows = [
-        _method_row(f"Nearest neighbours, k={k}, test sentences", knn["sentences"], knn)
-    ]
+    rows = [_method_row(f"Nearest neighbours, k={k}, test sentences", knn["sentences"], knn)]
     on_shared = _shared_level_one(shared, "knn").filter(pl.col("k") == k).to_dicts()
-    rows += [
-        _method_row(f"Nearest neighbours, k={k}, shared test sentences", None, row)
-        for row in on_shared
-    ]
+    rows += [_method_row(f"Nearest neighbours, k={k}, shared test sentences", None, row) for row in on_shared]
     return rows
 
 
@@ -982,11 +913,7 @@ def splice_quality(readme: str, section: str) -> str:
 
     The pending line for the audit is dropped (see ``splice_section``).
     """
-    kept = "".join(
-        line
-        for line in readme.splitlines(keepends=True)
-        if not line.startswith(_QUALITY_PENDING)
-    )
+    kept = "".join(line for line in readme.splitlines(keepends=True) if not line.startswith(_QUALITY_PENDING))
     return splice_section(kept, section)
 
 
@@ -1021,9 +948,7 @@ def pending_section(pending: Sequence[str]) -> str:
 
 def _originals(pools: list[Variant], task: str, unit: str) -> list[Variant]:
     """Return an eval's pools of sentences as written: no translated or matched."""
-    return [
-        pool for pool in _members(pools, task, unit) if pool.sentences == "original"
-    ]
+    return [pool for pool in _members(pools, task, unit) if pool.sentences == "original"]
 
 
 def _corpus_members(pools: list[Variant], task: str, unit: str) -> list[Variant]:
@@ -1051,9 +976,7 @@ def results_table(pools: list[Variant]) -> str:
 def _score_names(levels: tuple[int, ...]) -> list[str]:
     if len(levels) == 1:
         return [f"{metric.capitalize()} F1" for metric in _METRICS]
-    return [
-        f"{metric.capitalize()} F1, L{level}" for metric in _METRICS for level in levels
-    ]
+    return [f"{metric.capitalize()} F1, L{level}" for metric in _METRICS for level in levels]
 
 
 def _pool_rows(pool: Variant, levels: tuple[int, ...]) -> list[list[str]]:
@@ -1067,12 +990,8 @@ def _pool_rows(pool: Variant, levels: tuple[int, ...]) -> list[list[str]]:
         methods.append((f"Nearest neighbours, k={k}", _at_k(pool.knn.metrics, k), ""))
         if pool.places is not None:
             places = pool.places.metrics.filter(pl.col("bucket") == "all")
-            methods.append(
-                (f"Nearest neighbours per place, k={k}", _at_k(places, k), "")
-            )
-        methods.append(
-            ("Baseline on the neighbour test", _at_k(pool.knn.metrics, k), "baseline_")
-        )
+            methods.append((f"Nearest neighbours per place, k={k}", _at_k(places, k), ""))
+        methods.append(("Baseline on the neighbour test", _at_k(pool.knn.metrics, k), "baseline_"))
     return [
         [
             _pool_name(pool) if index == 0 else "",
@@ -1095,11 +1014,7 @@ def _at_k(metrics: pl.DataFrame, k: int) -> pl.DataFrame:
 
 def _scores(frame: pl.DataFrame, prefix: str, levels: tuple[int, ...]) -> list[str]:
     rows = {row["level"]: row for row in frame.to_dicts()}
-    return [
-        scored(rows[level], f"{prefix}{metric}_f1")
-        for metric in _METRICS
-        for level in levels
-    ]
+    return [scored(rows[level], f"{prefix}{metric}_f1") for metric in _METRICS for level in levels]
 
 
 def folders_table(pools: list[Variant]) -> str:
@@ -1150,9 +1065,7 @@ def _pool_maps(pool: Variant) -> str:
         f"![Where the sample is: texts per H3 cell]({pool.prefix}{MAP})",
     ]
     if pool.polygon_map:
-        lines.append(
-            f"![The places (polygons) of the sample]({pool.prefix}{POLYGON_MAP})"
-        )
+        lines.append(f"![The places (polygons) of the sample]({pool.prefix}{POLYGON_MAP})")
     if pool.knn is not None:
         lines.append(f"![Neighbour and test regions]({pool.prefix}{KNN_MAP})")
     return "\n".join(lines)
@@ -1186,9 +1099,7 @@ def _config_files(variant: Variant) -> list[tuple[str, str]]:
 def _default_flag(variant: Variant, experiment: str) -> str:
     """Return the default marker for the EUNIS yes predictions of the default round."""
     is_default = (
-        variant.labelling_round == settings.DEFAULT_ROUND
-        and not variant.folder
-        and variant.landuse == "yes"
+        variant.labelling_round == settings.DEFAULT_ROUND and not variant.folder and variant.landuse == "yes"
     )
     if is_default and experiment == "predictions":
         return "  default: true\n"

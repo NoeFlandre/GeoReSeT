@@ -8,20 +8,16 @@ Jobs run them through ``scripts/g5k/quality.sh``.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 import polars as pl
 from huggingface_hub import (
     CommitOperationAdd,
     HfApi,
-    hf_hub_download,
-    snapshot_download,
 )
 
-from georeset_corpus_assessment import settings
+from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.comparison import splice_quality
-from georeset_corpus_assessment.hub import with_backoff
 from georeset_corpus_assessment.photos import CAPTIONERS
 from georeset_corpus_assessment.publish import (
     quality_operations,
@@ -32,6 +28,7 @@ from georeset_corpus_assessment.quality_report import quality_section, write_rep
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
     from georeset_corpus_assessment.quality import LanguageIdentifier
 
@@ -41,25 +38,13 @@ TEXT_COLUMNS = ("id", "text", "language", "source")
 
 def _download(repo: str, revision: str, pattern: str) -> Path:  # pragma: no cover
     """Fetch the files matching ``pattern`` at a pinned revision, paced on HTTP 429."""
-    return Path(
-        with_backoff(
-            lambda: snapshot_download(
-                repo,
-                repo_type="dataset",
-                revision=revision,
-                allow_patterns=[pattern],
-                max_workers=4,
-            )
-        )
-    )
+    return hub.snapshot(repo, [pattern], revision=revision, max_workers=4)
 
 
 def _corpus_parts(root: Path) -> Iterator[pl.DataFrame]:  # pragma: no cover
     """Yield the sentences of each corpus file, with their text, language and source."""
     for path in sorted((root / "data").rglob("*.parquet")):
-        yield pl.read_parquet(path, columns=list(TEXT_COLUMNS)).filter(
-            pl.col("text").is_not_null()
-        )
+        yield pl.read_parquet(path, columns=list(TEXT_COLUMNS)).filter(pl.col("text").is_not_null())
 
 
 def _caption_parts(root: Path, captioner: str) -> Iterator[pl.DataFrame]:
@@ -68,10 +53,7 @@ def _caption_parts(root: Path, captioner: str) -> Iterator[pl.DataFrame]:
     for path in sorted((root / "captions" / folder).rglob("*.parquet")):
         yield (
             pl.read_parquet(path, columns=["platform", "photo_id", "caption"])
-            .filter(
-                pl.col("caption").is_not_null()
-                & (pl.col("caption").str.len_chars() > 0)
-            )
+            .filter(pl.col("caption").is_not_null() & (pl.col("caption").str.len_chars() > 0))
             .select(
                 pl.concat_str(
                     [pl.col("platform"), pl.col("photo_id").cast(pl.String)],
@@ -122,14 +104,10 @@ def _language_identifier() -> LanguageIdentifier:  # pragma: no cover
     # Only the quality extra installs fasttext; CI type-checks without it.
     import fasttext  # noqa: PLC0415  # ty: ignore[import-not-found]
 
-    path = with_backoff(
-        lambda: hf_hub_download(
-            settings.GLOTLID_MODEL,
-            settings.GLOTLID_FILE,
-            revision=settings.GLOTLID_REVISION,
-        )
+    path = hub.download(
+        settings.GLOTLID_MODEL, settings.GLOTLID_FILE, revision=settings.GLOTLID_REVISION, repo_type="model"
     )
-    return _FastTextPairs(fasttext.load_model(path))
+    return _FastTextPairs(fasttext.load_model(str(path)))
 
 
 def score_dataset(dataset: str, out_dir: Path) -> Path:  # pragma: no cover
@@ -154,11 +132,7 @@ def score_dataset(dataset: str, out_dir: Path) -> Path:  # pragma: no cover
         sample["language"].to_list(),
         _language_identifier(),
     )
-    result = (
-        sample.drop("text")
-        .hstack(scores)
-        .with_columns(pl.lit(dataset).alias("dataset"))
-    )
+    result = sample.drop("text").hstack(scores).with_columns(pl.lit(dataset).alias("dataset"))
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"scores-{dataset}.parquet"
     result.write_parquet(path)
@@ -179,11 +153,7 @@ def publish_quality_card(report: Path) -> str:  # pragma: no cover
     """
     api = HfApi()
     head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
-    readme = Path(
-        hf_hub_download(
-            settings.RESULTS_DATASET, "README.md", repo_type="dataset", revision=head
-        )
-    ).read_text(encoding="utf-8")
+    readme = hub.download(settings.RESULTS_DATASET, "README.md", revision=head).read_text(encoding="utf-8")
     card = splice_quality(readme, quality_section(pl.read_csv(report / "summary.csv")))
     uploads = quality_operations(report)
     existing = api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
@@ -193,9 +163,7 @@ def publish_quality_card(report: Path) -> str:  # pragma: no cover
         operations=[
             CommitOperationAdd("README.md", card.encode("utf-8")),
             *uploads,
-            *stale_quality_deletions(
-                existing, keep=[op.path_in_repo for op in uploads]
-            ),
+            *stale_quality_deletions(existing, keep=[op.path_in_repo for op in uploads]),
         ],
         commit_message="Add the text quality audit to the root card",
         parent_commit=head,

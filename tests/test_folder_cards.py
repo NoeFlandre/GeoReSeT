@@ -35,9 +35,7 @@ def test_titles_name_the_eval_then_the_pool() -> None:
         == "EUNIS habitats, corpus sentences: LFM2.5-2.6B, describes land use"
     )
     assert (
-        card_title(
-            "worldcover", "sentence", "no", labelling_round="gemma4-e4b-p2fb4856"
-        )
+        card_title("worldcover", "sentence", "no", labelling_round="gemma4-e4b-p2fb4856")
         == "WorldCover land cover, corpus sentences: Gemma 4 E4B-it, does not"
     )
     assert (
@@ -79,8 +77,7 @@ def test_worldcover_card_shows_both_neighbour_experiments(legend: Legend) -> Non
         places=replace(places, metrics=one_level(places.metrics)),
     )
     assert (
-        "# GeoReSeT Corpus Assessment: WorldCover land cover, corpus sentences: "
-        "LFM2.5-2.6B, does not"
+        "# GeoReSeT Corpus Assessment: WorldCover land cover, corpus sentences: LFM2.5-2.6B, does not"
     ) in card
     assert "## Nearest neighbours per sentence" in card
     assert "## Nearest neighbours per place" in card
@@ -91,9 +88,7 @@ def test_worldcover_card_shows_both_neighbour_experiments(legend: Legend) -> Non
 def test_cards_keep_only_the_levels_of_their_map(legend: Legend) -> None:
     rows = make_results(legend)
     scored = one_level(score_prefixes(rows, legend, prefixes=(1, 3)))
-    photo = render_photo_card(
-        scored, summarize(rows), 7, "lfm", "rev", task="worldcover", knn=knn_results()
-    )
+    photo = render_photo_card(scored, summarize(rows), 7, "lfm", "rev", task="worldcover", knn=knn_results())
     sentence = render_worldcover_card(
         scored,
         summarize(rows),
@@ -147,8 +142,7 @@ def test_card_names_the_corpus_tag(legend: Legend) -> None:
     yes = Variant("yes", score_prefixes(rows, legend, (1, 3)), summarize(rows), 10)
     text = render_comparison([yes])
     assert (
-        f"at tag `{settings.SOURCE_DATASET_TAG}` "
-        f"(revision `{settings.SOURCE_DATASET_REVISION[:7]}`, unless"
+        f"at tag `{settings.SOURCE_DATASET_TAG}` (revision `{settings.SOURCE_DATASET_REVISION[:7]}`, unless"
     ) in text
 
 
@@ -156,9 +150,7 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
     """Write a WorldCover photo folder as the Hub holds it, with a wrong card."""
     rows = make_results(legend)
     (folder / "knn").mkdir(parents=True)
-    one_level(score_prefixes(rows, legend, prefixes=(1, 3))).write_parquet(
-        folder / "metrics.parquet"
-    )
+    one_level(score_prefixes(rows, legend, prefixes=(1, 3))).write_parquet(folder / "metrics.parquet")
     record = {
         "landuse": "photos",
         "unit": "photo",
@@ -174,22 +166,16 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
     knn.regions.write_parquet(folder / "knn" / "regions.parquet")
 
 
-def test_a_photo_folder_card_is_rendered_from_its_hub_files(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_photo_folder_card_is_rendered_from_its_hub_files(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "worldcover/photos/gemma"
     write_photo_folder(folder, legend)
-    card = folder_card(
-        hub_variant(folder, "worldcover/photos/gemma"), folder, "# Old\n"
-    )
+    card = folder_card(hub_variant(folder, "worldcover/photos/gemma"), folder, "# Old\n")
     assert "WorldCover land cover, photo captions: Gemma 4 E4B-it captions" in card
     assert "## Nearest neighbours per caption" in card
     assert "sentences labelled by" not in card
 
 
-def test_a_eunis_sentence_card_only_gets_its_new_title(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_eunis_sentence_card_only_gets_its_new_title(tmp_path: Path, legend: Legend) -> None:
     rows = make_results(legend)
     variant = Variant(
         "no",
@@ -198,10 +184,7 @@ def test_a_eunis_sentence_card_only_gets_its_new_title(
         20,
         folder="eunis/sentences/no/lfm/",
     )
-    live = (
-        "---\nlicense: other\n---\n\n"
-        "# GeoReSeT Corpus Assessment: land use = no\n\nBody.\n"
-    )
+    live = "---\nlicense: other\n---\n\n# GeoReSeT Corpus Assessment: land use = no\n\nBody.\n"
     card = folder_card(variant, tmp_path, live)
     assert card == (
         "---\nlicense: other\n---\n\n# GeoReSeT Corpus Assessment: "
@@ -209,9 +192,7 @@ def test_a_eunis_sentence_card_only_gets_its_new_title(
     )
 
 
-def test_a_worldcover_sentence_card_is_rendered_from_its_hub_files(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_a_worldcover_sentence_card_is_rendered_from_its_hub_files(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "worldcover/sentences/no/lfm"
     write_photo_folder(folder, legend)
     record = json.loads((folder / "summary.json").read_text())
@@ -222,9 +203,7 @@ def test_a_worldcover_sentence_card_is_rendered_from_its_hub_files(
     assert "## Nearest neighbours per sentence" in card
 
 
-def test_one_refresh_rewrites_the_root_and_every_folder_card(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, legend: Legend) -> None:
     name = "worldcover/photos/gemma"
     write_photo_folder(tmp_path / name, legend)
     (tmp_path / name / "README.md").write_text("# Old\n")
@@ -240,9 +219,7 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(
     assert b"## Nearest neighbours per caption" in folder
 
 
-def test_each_pool_shows_the_corpus_revision_it_was_scored_on(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_each_pool_shows_the_corpus_revision_it_was_scored_on(tmp_path: Path, legend: Legend) -> None:
     rows = make_results(legend)
     old = Variant(
         "yes",

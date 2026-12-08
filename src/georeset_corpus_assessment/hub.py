@@ -1,4 +1,4 @@
-"""Hub calls that back off on HTTP 429, so jobs stay under the account's rate limits.
+"""Hub downloads, and any call, that back off on HTTP 429, so jobs stay under the account's rate limits.
 
 Downloads from other servers, such as the EUNIS legend on Zenodo, can also back off
 on server errors (``SERVER_ERRORS``).
@@ -10,7 +10,10 @@ The package keeps its own copy of this policy: Grid'5000 jobs run it from
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+from huggingface_hub import hf_hub_download, snapshot_download
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
@@ -45,3 +48,31 @@ def with_backoff[T](
             retry_after = getattr(response, "headers", {}).get("Retry-After")
             sleep(float(retry_after) if retry_after else min(MAX_WAIT_S, 2.0**attempt))
     return call()
+
+
+def snapshot(
+    repo: str,
+    patterns: list[str],
+    *,
+    revision: str | None = None,
+    local_dir: Path | None = None,
+    max_workers: int = 8,
+) -> Path:
+    """Download the files of the dataset ``repo`` that match ``patterns``, once; return the folder."""
+    return Path(
+        with_backoff(
+            lambda: snapshot_download(
+                repo,
+                repo_type="dataset",
+                revision=revision,
+                allow_patterns=patterns,
+                local_dir=local_dir,
+                max_workers=max_workers,
+            )
+        )
+    )
+
+
+def download(repo: str, filename: str, *, revision: str | None = None, repo_type: str = "dataset") -> Path:
+    """Download one file of ``repo`` into the Hub cache; return its path."""
+    return Path(with_backoff(lambda: hf_hub_download(repo, filename, repo_type=repo_type, revision=revision)))

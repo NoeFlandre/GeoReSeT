@@ -13,9 +13,7 @@ KEY_CHUNK = 1 << 21
 class GpuNearest:  # pragma: no cover
     """Top-k search over L2-normalised vectors, where a dot product is the cosine."""
 
-    def __call__(
-        self, queries: np.ndarray, keys: np.ndarray, k: int
-    ) -> tuple[np.ndarray, np.ndarray]:
+    def __call__(self, queries: np.ndarray, keys: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
         """Return the indices and similarities of each query's k nearest keys."""
         import torch  # noqa: PLC0415  # ty: ignore[import-not-found]
 
@@ -26,9 +24,7 @@ class GpuNearest:  # pragma: no cover
             chunk = chunk.to("cuda", torch.float16)
             found, scores = [], []
             for first in range(0, len(keys), KEY_CHUNK):
-                part = (chunk @ on_gpu[first : first + KEY_CHUNK].T).topk(
-                    min(k, len(keys) - first), dim=1
-                )
+                part = (chunk @ on_gpu[first : first + KEY_CHUNK].T).topk(min(k, len(keys) - first), dim=1)
                 found.append(part.indices + first)
                 scores.append(part.values)
             top = torch.cat(scores, dim=1).topk(k, dim=1)

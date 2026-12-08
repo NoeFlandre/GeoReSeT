@@ -8,14 +8,13 @@ from shapely.geometry import box
 
 from georeset_corpus_assessment.labelling import (
     NODATA,
-    RASTER_CRS,
     WGS84,
     centroid_label,
     label_polygon,
     point_codes,
     polygon_shares,
 )
-from support import write_raster
+from support import RASTER_CRS, write_raster
 
 
 @pytest.fixture

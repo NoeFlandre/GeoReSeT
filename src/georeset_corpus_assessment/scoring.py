@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 PREFIXES = (1_000, 10_000, 100_000)
 # Each F1 column has its 95% bootstrap interval in ``<column>_low`` and ``_high``.
 F1_COLUMNS = ("micro_f1", "macro_f1", "baseline_micro_f1", "baseline_macro_f1")
-INTERVALS = tuple(f"{column}_{end}" for column in F1_COLUMNS for end in ("low", "high"))
 # Translated runs are also scored per source language, for the most common ones.
 TOP_LANGUAGES = 8
 
@@ -77,15 +76,10 @@ def _score_subset(
     subset: pl.DataFrame, legend: Legend, prefix: int, baseline: str
 ) -> list[dict[str, object]]:
     truncated = int((subset["parse_error"] == "truncated").sum())
-    return [
-        {"prefix": prefix, **row, "truncated": truncated}
-        for row in score_rows(subset, legend, baseline)
-    ]
+    return [{"prefix": prefix, **row, "truncated": truncated} for row in score_rows(subset, legend, baseline)]
 
 
-def score_rows(
-    rows: pl.DataFrame, legend: Legend, baseline: str
-) -> list[dict[str, object]]:
+def score_rows(rows: pl.DataFrame, legend: Legend, baseline: str) -> list[dict[str, object]]:
     """Score ``predicted`` and the one-class baseline against the gold, per level.
 
     Every F1 comes with its 95% bootstrap interval (see ``metrics.bootstrap_f1``).
@@ -105,12 +99,8 @@ def score_rows(
             "level": level,
             **_with_interval("micro_f1", scores.micro_f1, model_ci[level][0]),
             **_with_interval("macro_f1", scores.macro_f1, model_ci[level][1]),
-            **_with_interval(
-                "baseline_micro_f1", guess[level].micro_f1, guess_ci[level][0]
-            ),
-            **_with_interval(
-                "baseline_macro_f1", guess[level].macro_f1, guess_ci[level][1]
-            ),
+            **_with_interval("baseline_micro_f1", guess[level].micro_f1, guess_ci[level][0]),
+            **_with_interval("baseline_macro_f1", guess[level].macro_f1, guess_ci[level][1]),
             "baseline": baseline,
             "labels": scores.labels,
         }
@@ -146,9 +136,7 @@ def top_languages(rows: pl.DataFrame, count: int = TOP_LANGUAGES) -> list[str]:
     return ranked.head(count)["language"].to_list()
 
 
-def language_scores(
-    rows: pl.DataFrame, legend: Legend, languages: list[str], baseline: str
-) -> pl.DataFrame:
+def language_scores(rows: pl.DataFrame, legend: Legend, languages: list[str], baseline: str) -> pl.DataFrame:
     """Score the rows of each language, against the whole run's baseline class.
 
     A language with no rows is left out.
@@ -157,8 +145,5 @@ def language_scores(
     for language in languages:
         subset = rows.filter(pl.col("language") == language)
         if subset.height:
-            scored += [
-                {"language": language, **row}
-                for row in score_rows(subset, legend, baseline)
-            ]
+            scored += [{"language": language, **row} for row in score_rows(subset, legend, baseline)]
     return pl.DataFrame(scored)

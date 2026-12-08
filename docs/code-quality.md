@@ -7,10 +7,14 @@ project requirements.
 
 | Requirement | Tool | Gate |
 |---|---|---|
-| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`) | Zero violations |
+| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every GeoReSeT repository) | Zero violations |
+| Hub downloads | Ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `hub.py` |
 | Maximum function complexity | Ruff `mccabe` | Complexity ≤ 5 |
-| Static types | [ty](https://docs.astral.sh/ty/) | Zero diagnostics |
-| No dead code (YAGNI) | [Vulture](https://github.com/jendrikseipp/vulture) | Zero findings at 60% confidence |
+| Static types | [ty](https://docs.astral.sh/ty/) | Zero diagnostics, warnings included |
+| Import boundaries | [import-linter](https://import-linter.readthedocs.io/) | No cycle; nothing imports the CLI; scores and cards make no Hub call; GPU libraries only in the GPU workers |
+| Dependencies | [deptry](https://deptry.com/) | Every import declared, every dependency used |
+| No dead code (YAGNI) | [Vulture](https://github.com/jendrikseipp/vulture) | Zero findings at 60% confidence, then zero on `src tools` alone (code only tests use) |
+| No warnings | pytest `filterwarnings = ["error"]` | A warning fails the tests |
 | No duplicated code (DRY) | Pylint `duplicate-code` | Zero duplicates of 4+ similar lines |
 | Test coverage | Coverage.py, branch coverage | 100% |
 | Function risk (CRAP) | `tools/crap.py` (the same file in every GeoReSeT repository) | Every function CRAP < 6 |

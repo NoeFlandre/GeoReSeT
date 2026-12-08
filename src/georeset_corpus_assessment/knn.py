@@ -170,15 +170,11 @@ def _holders(neighbour_labels: Sequence[Sequence[str]]) -> Counter[str]:
 
 def default_baseline(predictions: pl.DataFrame) -> str:
     """Return the most frequent true class among the smallest-k predictions."""
-    baseline, _ = most_frequent_gold(
-        predictions.filter(pl.col("k") == predictions["k"].min())
-    )
+    baseline, _ = most_frequent_gold(predictions.filter(pl.col("k") == predictions["k"].min()))
     return baseline
 
 
-def score_knn(
-    predictions: pl.DataFrame, legend: Legend, baseline: str | None = None
-) -> pl.DataFrame:
+def score_knn(predictions: pl.DataFrame, legend: Legend, baseline: str | None = None) -> pl.DataFrame:
     """Return one row per k and level, against the most frequent class."""
     if baseline is None:
         baseline = default_baseline(predictions)
@@ -213,9 +209,7 @@ def score_languages(
 class Nearest(Protocol):
     """Return, for each query row, its k most similar keys and their similarities."""
 
-    def __call__(
-        self, queries: np.ndarray, keys: np.ndarray, k: int
-    ) -> tuple[np.ndarray, np.ndarray]:
+    def __call__(self, queries: np.ndarray, keys: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
         """Search ``keys`` for every row of ``queries``, nearest first."""
         ...
 
@@ -282,9 +276,7 @@ def build_sets(
         "test_cells": parts.test["parent"].n_unique(),
         "train_cells": parts.train["parent"].n_unique(),
     }
-    return Sets(
-        train, test, test_area.join(filled, on="id"), summary, regions(pool, area)
-    )
+    return Sets(train, test, test_area.join(filled, on="id"), summary, regions(pool, area))
 
 
 def evaluate(
@@ -307,22 +299,15 @@ def evaluate(
     return predictions, neighbours
 
 
-def run_knn(
-    sets: Sets, *, legend: Legend, nearest: Nearest, ks: Sequence[int] = KS
-) -> Report:
+def run_knn(sets: Sets, *, legend: Legend, nearest: Nearest, ks: Sequence[int] = KS) -> Report:
     """Experiment 2: each test sentence against the sentences of other regions."""
     predictions, neighbours = evaluate(sets.train, sets.test, nearest=nearest, ks=ks)
     return Report(predictions, neighbours, score_knn(predictions, legend))
 
 
 def _with_gold(frame: pl.DataFrame, legend: Legend) -> pl.DataFrame:
-    gold = [
-        sorted(legend.identifiers_for_codes(codes))
-        for codes in frame["gold_codes"].to_list()
-    ]
-    return frame.with_columns(
-        pl.Series("gold_identifiers", gold, dtype=pl.List(pl.String))
-    )
+    gold = [sorted(legend.identifiers_for_codes(codes)) for codes in frame["gold_codes"].to_list()]
+    return frame.with_columns(pl.Series("gold_identifiers", gold, dtype=pl.List(pl.String)))
 
 
 def _matrix(frame: pl.DataFrame) -> np.ndarray:

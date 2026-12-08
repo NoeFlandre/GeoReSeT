@@ -61,19 +61,13 @@ def _finished(captions: pl.DataFrame, name: str) -> pl.DataFrame:
         & (pl.col("caption").str.len_chars() > 0)
         & (pl.col("finish_reason") != BUDGET_CUT)
     )
-    return captions.filter(usable).select(
-        "platform", "photo_id", pl.col("caption").alias(name)
-    )
+    return captions.filter(usable).select("platform", "photo_id", pl.col("caption").alias(name))
 
 
-def paired_photos(
-    index: pl.DataFrame, gemma: pl.DataFrame, lfm: pl.DataFrame
-) -> pl.DataFrame:
+def paired_photos(index: pl.DataFrame, gemma: pl.DataFrame, lfm: pl.DataFrame) -> pl.DataFrame:
     """Return the stored photos that have both captions finished within the budget."""
     stored = index.filter(
-        (pl.col("status") == "ok")
-        & pl.col("lat").is_not_null()
-        & pl.col("lon").is_not_null()
+        (pl.col("status") == "ok") & pl.col("lat").is_not_null() & pl.col("lon").is_not_null()
     ).unique(subset=["platform", "photo_id"], keep="first")
     return (
         stored.join(_finished(gemma, "gemma"), on=["platform", "photo_id"], how="inner")
@@ -84,9 +78,7 @@ def paired_photos(
 
 def with_gold(photos: pl.DataFrame, codes: list[int | None]) -> pl.DataFrame:
     """Keep the photos whose point is on a classified pixel; the code is their gold."""
-    return photos.with_columns(pl.Series("code", codes, dtype=pl.Int64)).filter(
-        pl.col("code").is_not_null()
-    )
+    return photos.with_columns(pl.Series("code", codes, dtype=pl.Int64)).filter(pl.col("code").is_not_null())
 
 
 def gold_codes_of(photos: pl.DataFrame, raster_path: Path) -> pl.DataFrame:
@@ -119,9 +111,7 @@ def keyed_photos(photos: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def labelled_head(
-    head: pl.DataFrame, codes: list[int | None], limit: int
-) -> pl.DataFrame:
+def labelled_head(head: pl.DataFrame, codes: list[int | None], limit: int) -> pl.DataFrame:
     """Keep the ordered photos that have a code, the first ``limit``, as gold.
 
     Positions are renumbered from 0 so the work items stay contiguous blocks.
@@ -137,9 +127,7 @@ def labelled_head(
     )
 
 
-def sampled_order(
-    pool: pl.DataFrame, texts: pl.DataFrame, seed: int, limit: int
-) -> pl.DataFrame:
+def sampled_order(pool: pl.DataFrame, texts: pl.DataFrame, seed: int, limit: int) -> pl.DataFrame:
     """Return the first ``limit`` photos in round-robin order, with both captions."""
     order = round_robin(pool, seed).head(limit)
     return order.join(texts, on="id", how="left")
@@ -148,9 +136,7 @@ def sampled_order(
 def texts_of(photos: pl.DataFrame) -> pl.DataFrame:
     """Return id and both captions for each photo."""
     return photos.select(
-        pl.concat_str([pl.col("platform"), pl.col("photo_id")], separator="/").alias(
-            "id"
-        ),
+        pl.concat_str([pl.col("platform"), pl.col("photo_id")], separator="/").alias("id"),
         "gemma",
         "lfm",
     )

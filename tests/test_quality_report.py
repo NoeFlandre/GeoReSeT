@@ -26,9 +26,7 @@ def _scores() -> pl.DataFrame:
 def test_summarise_reports_median_and_quartiles_by_source() -> None:
     summary = summarise(_scores(), "source")
     row = summary.filter(
-        (pl.col("dataset") == "corpus")
-        & (pl.col("group") == "wikipedia")
-        & (pl.col("metric") == "words")
+        (pl.col("dataset") == "corpus") & (pl.col("group") == "wikipedia") & (pl.col("metric") == "words")
     ).row(0, named=True)
     assert row["dimension"] == "source"
     assert row["n"] == 3
@@ -39,9 +37,7 @@ def test_summarise_reports_median_and_quartiles_by_source() -> None:
 
 def test_summarise_skips_missing_values_and_reports_no_median_for_them() -> None:
     summary = summarise(_scores(), "language")
-    row = summary.filter(
-        (pl.col("group") == "cmn_Hani") & (pl.col("metric") == "words")
-    ).row(0, named=True)
+    row = summary.filter((pl.col("group") == "cmn_Hani") & (pl.col("metric") == "words")).row(0, named=True)
     assert row["n"] == 0
     assert row["median"] is None
 

@@ -17,9 +17,7 @@ from support import knn_results, make_results, place_results
 GEMMA = "gemma4-e4b-p2fb4856"
 
 
-def make_run(
-    legend: Legend, sentences: str, folder: str, labelling_round: str = GEMMA
-) -> Variant:
+def make_run(legend: Legend, sentences: str, folder: str, labelling_round: str = GEMMA) -> Variant:
     rows = make_results(legend)
     return Variant(
         landuse="yes",
@@ -64,28 +62,20 @@ def test_section_compares_translated_matched_and_english_runs(
     assert "### EUNIS habitats" in text
     assert "### WorldCover" not in text
     assert "Gemma 4 E4B-it, describes land use, translated |" in text
-    assert (
-        "Gemma 4 E4B-it, describes land use, English in the translated cells |" in text
-    )
+    assert "Gemma 4 E4B-it, describes land use, English in the translated cells |" in text
     assert "In short:** In the Gemma 4 E4B-it pool, translated sentences" in text
     assert "| `deu_Latn` | 0.500 / 0.200 (1,200 sentences) |" in text
     assert "| `fra_Latn` | 0.250 / 0.125 (30 sentences) |" in text
 
 
 def test_language_table_marks_a_language_one_run_lacks(legend: Legend) -> None:
-    lfm = make_run(
-        legend, "translated", "eunis/sentences/translated/lfm", settings.DEFAULT_ROUND
-    )
-    matched = make_run(
-        legend, "matched", "eunis/sentences/matched/lfm", settings.DEFAULT_ROUND
-    )
+    lfm = make_run(legend, "translated", "eunis/sentences/translated/lfm", settings.DEFAULT_ROUND)
+    matched = make_run(legend, "matched", "eunis/sentences/matched/lfm", settings.DEFAULT_ROUND)
     gemma = make_run(legend, "translated", "eunis/sentences/translated/gemma")
     gemma_matched = make_run(legend, "matched", "eunis/sentences/matched/gemma")
     languages = {
         **LANGUAGES,
-        "eunis/sentences/translated/lfm": LANGUAGES[
-            "eunis/sentences/translated/gemma"
-        ].head(1),
+        "eunis/sentences/translated/lfm": LANGUAGES["eunis/sentences/translated/gemma"].head(1),
     }
     text = translation_section([lfm, matched, gemma, gemma_matched], languages)
     assert "| Language | LFM2.5-2.6B | Gemma 4 E4B-it |" in text

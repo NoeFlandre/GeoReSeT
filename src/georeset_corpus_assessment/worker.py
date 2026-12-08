@@ -43,9 +43,7 @@ def claim_count(max_num_seqs: int, item_size: int) -> int:
 def item_rows(order: pl.DataFrame, index: int, item_size: int) -> pl.DataFrame:
     """Return the sentences of one item: a block of consecutive positions."""
     start = index * item_size
-    return order.filter(
-        (pl.col("position") >= start) & (pl.col("position") < start + item_size)
-    )
+    return order.filter((pl.col("position") >= start) & (pl.col("position") < start + item_size))
 
 
 @dataclass(frozen=True)

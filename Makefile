@@ -1,4 +1,4 @@
-.PHONY: sync format lint type dead-code duplicates test crap docs mutate check hero copies
+.PHONY: sync format lint imports deps type dead-code duplicates test crap docs mutate check hero copies
 
 sync:
 	uv sync
@@ -7,15 +7,22 @@ format:
 	uv run ruff format
 	uv run ruff check --fix
 
-lint: dead-code duplicates
+lint: dead-code duplicates imports deps
 	uv run ruff format --check
 	uv run ruff check
 
-type:
-	uv run ty check
+imports:  ## Import boundaries: no cycles, no Hub call in the scoring and cards (pyproject.toml)
+	uv run lint-imports
 
-dead-code:
+deps:  ## Every import declared, every dependency used
+	uv run deptry src
+
+type:
+	uv run ty check --error-on-warning
+
+dead-code:  ## Unused code, then code only the tests use
 	uv run vulture
+	uv run vulture src tools
 
 duplicates:
 	uv run pylint --disable=all --enable=duplicate-code src tests tools

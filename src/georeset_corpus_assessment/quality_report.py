@@ -80,27 +80,21 @@ def _table(summary: pl.DataFrame) -> str:
     """Return the markdown table: one row per dataset and source, medians per metric."""
     sources = summary.filter(pl.col("dimension") == "source")
     medians = {
-        (row["dataset"], row["group"], row["metric"]): row["median"]
-        for row in sources.iter_rows(named=True)
+        (row["dataset"], row["group"], row["metric"]): row["median"] for row in sources.iter_rows(named=True)
     }
     header = ["Dataset", "Source", "Texts", *(label for _, label, _ in _CARD_COLUMNS)]
     lines = [
         "| " + " | ".join(header) + " |",
         "|" + "---|" * 2 + "---:|" * (len(header) - 2),
     ]
-    counts = sources.filter(pl.col("metric") == "language_confidence").sort(
-        ["dataset", "group"]
-    )
+    counts = sources.filter(pl.col("metric") == "language_confidence").sort(["dataset", "group"])
     for row in counts.iter_rows(named=True):
         dataset, source = row["dataset"], row["group"]
         values = [
             dataset,
             source,
             f"{row['n']:,}",
-            *(
-                fmt.format(medians[(dataset, source, metric)])
-                for metric, _, fmt in _CARD_COLUMNS
-            ),
+            *(fmt.format(medians[(dataset, source, metric)]) for metric, _, fmt in _CARD_COLUMNS),
         ]
         lines.append("| " + " | ".join(values) + " |")
     return "\n".join(lines)
@@ -109,8 +103,7 @@ def _table(summary: pl.DataFrame) -> str:
 def quality_section(summary: pl.DataFrame) -> str:
     """Return the card section of the text quality audit, from its summary table."""
     figures = "\n\n".join(
-        f"![{name.removesuffix('.png').replace('-', ' ').capitalize()}](quality/{name})"
-        for name in FIGURES
+        f"![{name.removesuffix('.png').replace('-', ' ').capitalize()}](quality/{name})" for name in FIGURES
     )
     parts = ["## Text quality", _INTRO, _table(summary), figures, _FIGURES_NOTE]
     return "\n\n".join(parts) + "\n\n"

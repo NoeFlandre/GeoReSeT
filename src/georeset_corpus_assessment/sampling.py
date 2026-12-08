@@ -44,9 +44,7 @@ def round_robin(pool: pl.DataFrame, seed: int) -> pl.DataFrame:
     )
     return (
         keyed.with_columns(
-            (pl.col("row_key").rank("ordinal").over("cell") - 1)
-            .cast(pl.Int64)
-            .alias("round"),
+            (pl.col("row_key").rank("ordinal").over("cell") - 1).cast(pl.Int64).alias("round"),
         )
         .sort(["round", "cell_key", "cell", "row_key"])
         .with_row_index("position")

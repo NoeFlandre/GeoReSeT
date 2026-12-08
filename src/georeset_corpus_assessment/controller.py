@@ -140,9 +140,7 @@ def plan(
     """Decide the queue moves, submissions and cancels of one cycle."""
     release = {site: _dead_claims(view) for site, view in sites.items()}
     queues = {site: _queue_after_release(view) for site, view in sites.items()}
-    dequeue = {
-        site: _to_dequeue(queues[site], complete, view) for site, view in sites.items()
-    }
+    dequeue = {site: _to_dequeue(queues[site], complete, view) for site, view in sites.items()}
     kept = {site: queues[site] - set(dequeue[site]) for site in sites}
     pending = _pending(total, complete, kept, sites)
     enqueue = _fill(pending, kept, sites)
@@ -228,9 +226,7 @@ def _has_room(view: SiteView, cluster: str, blocked: set[str]) -> bool:
     return cluster not in blocked and _waiting(view, cluster) < MAX_WAITING_PER_CLUSTER
 
 
-def _interleave(
-    clusters: Mapping[str, tuple[str, ...]], reachable: set[str]
-) -> list[tuple[str, str]]:
+def _interleave(clusters: Mapping[str, tuple[str, ...]], reachable: set[str]) -> list[tuple[str, str]]:
     """Order (site, cluster) pairs round-robin over the reachable sites."""
     lists = [_pairs(site, clusters[site]) for site in clusters if site in reachable]
     return list(filter(None, chain.from_iterable(zip_longest(*lists))))
@@ -250,12 +246,7 @@ def _cancels(sites: Mapping[str, SiteView], want: int) -> dict[str, list[int]]:
 
 
 def _waiting_jobs(sites: Mapping[str, SiteView]) -> list[tuple[int, str]]:
-    return [
-        (job.job_id, site)
-        for site, view in sites.items()
-        for job in view.jobs
-        if not job.running
-    ]
+    return [(job.job_id, site) for site, view in sites.items() for job in view.jobs if not job.running]
 
 
 def observe(
@@ -285,9 +276,7 @@ def _remember(memory: Memory, site: str, view: SiteView, job: Job) -> None:
         seen.claimed |= view.claimed.get(str(job.job_id), frozenset())
 
 
-def _score_ended(
-    memory: Memory, ended: JobMemory, complete: set[int], now: datetime
-) -> None:
+def _score_ended(memory: Memory, ended: JobMemory, complete: set[int], now: datetime) -> None:
     if not ended.ran:
         return
     if ended.claimed & complete:
@@ -306,35 +295,23 @@ def record_failure(memory: Memory, cluster: str, now: datetime) -> None:
 
 def _expire_blocks(memory: Memory, now: datetime) -> None:
     memory.blocked = {
-        cluster: until
-        for cluster, until in memory.blocked.items()
-        if datetime.fromisoformat(until) > now
+        cluster: until for cluster, until in memory.blocked.items() if datetime.fromisoformat(until) > now
     }
 
 
 def _record_progress(memory: Memory, complete: int, now: datetime) -> None:
     memory.history.append((now.isoformat(), complete))
     oldest = now - HISTORY
-    memory.history = [
-        sample
-        for sample in memory.history
-        if datetime.fromisoformat(sample[0]) >= oldest
-    ]
+    memory.history = [sample for sample in memory.history if datetime.fromisoformat(sample[0]) >= oldest]
 
 
 def rate_per_hour(memory: Memory, now: datetime) -> float:
     """Return items completed per hour over the last hour of history."""
-    window = [
-        sample
-        for sample in memory.history
-        if datetime.fromisoformat(sample[0]) >= now - RATE_WINDOW
-    ]
+    window = [sample for sample in memory.history if datetime.fromisoformat(sample[0]) >= now - RATE_WINDOW]
     if len(window) < 2:  # noqa: PLR2004
         return 0.0
     (start, first), (end, last) = window[0], window[-1]
-    hours = (
-        datetime.fromisoformat(end) - datetime.fromisoformat(start)
-    ).total_seconds() / 3600
+    hours = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds() / 3600
     return (last - first) / hours if hours > 0 else 0.0
 
 

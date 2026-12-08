@@ -91,16 +91,12 @@ class Landscape:
 def photo_scores(shard: pl.DataFrame) -> pl.DataFrame:
     """Return the ``id`` (``platform/photo_id``) and ``score`` of each scored photo."""
     return shard.select(
-        pl.concat_str(
-            [pl.col("platform"), pl.col("photo_id").cast(pl.String)], separator="/"
-        ).alias("id"),
+        pl.concat_str([pl.col("platform"), pl.col("photo_id").cast(pl.String)], separator="/").alias("id"),
         pl.col("score_landscape").alias("score"),
     )
 
 
-def score_bins(
-    scores: pl.DataFrame, ids: pl.Series, binnings: Mapping[str, int] = BINNINGS
-) -> pl.DataFrame:
+def score_bins(scores: pl.DataFrame, ids: pl.Series, binnings: Mapping[str, int] = BINNINGS) -> pl.DataFrame:
     """Return the ``bin`` (from 1, lowest scores) of each photo of ``ids``, per binning.
 
     Bins are cut on the photos of ``ids`` alone, into parts of equal size; ties are
@@ -140,9 +136,7 @@ def landscape(
         score_low=pl.col("score").min(), score_high=pl.col("score").max()
     )
     sources = {name: _as_sources(bins, name) for name in BINNINGS}
-    parts = {
-        name: breakdown(model, knn, part, legend) for name, part in sources.items()
-    }
+    parts = {name: breakdown(model, knn, part, legend) for name, part in sources.items()}
     gold = pl.concat(
         _by_bin(name, part.gold_labels.filter(pl.col("source") != ALL_SOURCES))
         for name, part in parts.items()
@@ -157,16 +151,10 @@ def landscape(
     )
 
 
-def _classes(
-    model: pl.DataFrame, sources: dict[str, pl.DataFrame], legend: Legend
-) -> pl.DataFrame:
+def _classes(model: pl.DataFrame, sources: dict[str, pl.DataFrame], legend: Legend) -> pl.DataFrame:
     """Return the model's per-class scores in every bin of every binning."""
     return pl.DataFrame(
-        [
-            (name, *row)
-            for name, part in sources.items()
-            for row in _class_rows(model, part, legend)
-        ],
+        [(name, *row) for name, part in sources.items() for row in _class_rows(model, part, legend)],
         schema=CLASS_SCHEMA,
         orient="row",
     )
@@ -187,18 +175,13 @@ def _metrics(
     )
 
 
-def _majority(
-    binning: str, model: pl.DataFrame, sources: pl.DataFrame, legend: Legend
-) -> pl.DataFrame:
+def _majority(binning: str, model: pl.DataFrame, sources: pl.DataFrame, legend: Legend) -> pl.DataFrame:
     """Score, at level 1, each part's most frequent true class given to all its photos.
 
     A tie goes to the first identifier.
     """
     rows = model.join(sources, on="id")
-    top = {
-        str(source): _most_frequent(part, legend)
-        for (source,), part in rows.group_by("source")
-    }
+    top = {str(source): _most_frequent(part, legend) for (source,), part in rows.group_by("source")}
     answers = rows.select(
         "id",
         "gold_identifiers",
@@ -213,31 +196,23 @@ def _majority(
 
 def _most_frequent(part: pl.DataFrame, legend: Legend) -> str:
     counts = Counter(
-        label
-        for labels in label_sets(part["gold_identifiers"])
-        for label in legend.roll_up(labels, 1)
+        label for labels in label_sets(part["gold_identifiers"]) for label in legend.roll_up(labels, 1)
     )
     return min(counts, key=lambda label: (-counts[label], label))
 
 
-def _class_rows(
-    model: pl.DataFrame, sources: pl.DataFrame, legend: Legend
-) -> list[tuple[object, ...]]:
+def _class_rows(model: pl.DataFrame, sources: pl.DataFrame, legend: Legend) -> list[tuple[object, ...]]:
     """Return each part's rows of per-class scores, at every level."""
     rows = model.join(sources, on="id").with_columns(pl.col("source").cast(pl.Int64))
     return [
         (part_bin, level, *scores)
         for part_bin in sorted(rows["source"].unique())
         for level in legend.levels
-        for scores in _class_scores(
-            rows.filter(pl.col("source") == part_bin), level, legend
-        )
+        for scores in _class_scores(rows.filter(pl.col("source") == part_bin), level, legend)
     ]
 
 
-def _class_scores(
-    part: pl.DataFrame, level: int, legend: Legend
-) -> list[tuple[object, ...]]:
+def _class_scores(part: pl.DataFrame, level: int, legend: Legend) -> list[tuple[object, ...]]:
     """Return each true class's name, photos, precision, recall and F1, most first."""
     hits, guesses, truths = _class_counts(part, level, legend)
     return [
@@ -260,9 +235,7 @@ def _class_counts(
     hits: Counter[str] = Counter()
     guesses: Counter[str] = Counter()
     truths: Counter[str] = Counter()
-    for truth, guess in zip(
-        label_sets(part["gold_identifiers"]), label_sets(part["predicted"]), strict=True
-    ):
+    for truth, guess in zip(label_sets(part["gold_identifiers"]), label_sets(part["predicted"]), strict=True):
         rolled = legend.roll_up(truth, level), legend.roll_up(guess, level)
         hits.update(rolled[0] & rolled[1])
         guesses.update(rolled[1])
@@ -294,9 +267,7 @@ def write_landscape(folder: Path, tables: Landscape) -> list[Path]:
         folder / LANDSCAPE_CLASSES,
     ]
     paths[0].parent.mkdir(parents=True, exist_ok=True)
-    for path, table in zip(
-        paths, (tables.scores, tables.gold, tables.classes), strict=True
-    ):
+    for path, table in zip(paths, (tables.scores, tables.gold, tables.classes), strict=True):
         table.write_parquet(path)
     return paths
 
@@ -369,9 +340,7 @@ def shrinking_class(tables: Landscape) -> tuple[str, int, int]:
 
 def class_f1(tables: Landscape, identifier: str, third: int) -> float:
     """Return the model's F1 on a class in a third (1 is the bottom one)."""
-    rows = _level_one(tables, "tercile").filter(
-        pl.col("bin") == third, pl.col("identifier") == identifier
-    )
+    rows = _level_one(tables, "tercile").filter(pl.col("bin") == third, pl.col("identifier") == identifier)
     return rows["f1"][0]
 
 

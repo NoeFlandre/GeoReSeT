@@ -66,16 +66,6 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
    slice of fewer than 100 texts, and lists the source's most frequent gold classes. Sections and dataset configs that
    other runs added, such as the text quality audit, are kept as they are. The
    commit is refused if the card changed while it was being rebuilt.
-   `georeset-assess breakdowns --snapshot <dir>` adds the two `breakdown/` tables to
-   every published pool that lacks them, or rewrites them when their columns are
-   from an older layout: one download of the answers, one pass over
-   the corpus for the sentence sources, one commit, refused if the dataset moved
-   meanwhile. Run `refresh-card` after it.
-   `georeset-assess rescore --snapshot <dir>` adds the intervals to the pools
-   published before them: it scores each pool's own answers again (model,
-   languages, nearest neighbours, places), refuses a pool whose point scores do
-   not come out as published, rewrites the score tables of its card in place, and
-   commits once. Run `refresh-card` after it.
    `georeset-assess landscape --snapshot <dir> --scores <dir>` slices the four
    photo pools by each photo's SigLIP2 landscape score (`scores/` of the photo
    dataset, `google/siglip2-base-patch16-224`, read at

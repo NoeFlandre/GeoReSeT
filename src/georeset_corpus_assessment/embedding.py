@@ -39,16 +39,9 @@ def missing_texts(pool: pl.DataFrame, vectors: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def canary_rows(
-    pool: pl.DataFrame, vectors: pl.DataFrame, size: int = CANARY_SIZE
-) -> pl.DataFrame:
+def canary_rows(pool: pl.DataFrame, vectors: pl.DataFrame, size: int = CANARY_SIZE) -> pl.DataFrame:
     """Return up to ``size`` stored rows with their text, the first in id order."""
-    return (
-        vectors.join(pool.select("id", "text"), on="id")
-        .unique("text", keep="first")
-        .sort("id")
-        .head(size)
-    )
+    return vectors.join(pool.select("id", "text"), on="id").unique("text", keep="first").sort("id").head(size)
 
 
 def cosines(stored: np.ndarray, fresh: np.ndarray) -> np.ndarray:
@@ -149,8 +142,6 @@ class VllmEncoder:  # pragma: no cover
             truncation=True,
             max_length=self._max_tokens,
         )["input_ids"]
-        outputs = self._llm.embed(
-            [{"prompt_token_ids": row} for row in ids], use_tqdm=False
-        )
+        outputs = self._llm.embed([{"prompt_token_ids": row} for row in ids], use_tqdm=False)
         matrix = np.asarray([o.outputs.embedding for o in outputs], dtype=np.float32)
         return matrix / np.linalg.norm(matrix, axis=1, keepdims=True)

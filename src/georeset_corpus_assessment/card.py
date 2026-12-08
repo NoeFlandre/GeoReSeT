@@ -56,10 +56,7 @@ SENTENCES = {
     ),
     "matched": (
         ", English in the translated cells",
-        (
-            "sentences written in English, in the H3 cells of the matching "
-            "translated sample"
-        ),
+        ("sentences written in English, in the H3 cells of the matching translated sample"),
     ),
 }
 
@@ -106,7 +103,7 @@ def pool_name(
     return f"{labeller}, {MEANING[landuse]}{SENTENCES[sentences][0]}"
 
 
-def card_title(  # noqa: PLR0913
+def card_title(
     task: str,
     unit: str,
     landuse: str,
@@ -194,9 +191,7 @@ def results_table(metrics: pl.DataFrame, prefix: int) -> str:
     )
 
 
-def results_section(
-    metrics: pl.DataFrame, summary: Summary, unit: str = "sentence"
-) -> str:
+def results_section(metrics: pl.DataFrame, summary: Summary, unit: str = "sentence") -> str:
     """Return the table of the full run, the takeaway, and where smaller samples are."""
     prefixes = sorted(set(metrics["prefix"].to_list()))
     smaller = " and ".join(f"{prefix:,}" for prefix in prefixes[:-1])
@@ -217,11 +212,7 @@ def takeaway(metrics: pl.DataFrame, summary: Summary, unit: str = "sentence") ->
     """Return the plain-words summary of the full run against the baseline."""
     rows = metrics.filter(metrics["prefix"] == metrics["prefix"].max()).sort("level")
     micro, macro = _wins(rows, "micro_f1"), _wins(rows, "macro_f1")
-    amount = (
-        "more"
-        if summary.predicted_per_sentence > summary.gold_per_sentence
-        else "fewer"
-    )
+    amount = "more" if summary.predicted_per_sentence > summary.gold_per_sentence else "fewer"
     return (
         f"the model names {amount} classes than the map shows "
         f"({summary.predicted_per_sentence:.2f} against {summary.gold_per_sentence:.2f} per {unit}). "
@@ -317,10 +308,7 @@ def knn_table(metrics: pl.DataFrame) -> str:
     """Return one row per k and one for the baseline, micro then macro F1 per level."""
     levels = sorted(set(metrics["level"].to_list()))
     header = ["k", *_level_names("Micro", levels), *_level_names("Macro", levels)]
-    rows = [
-        [str(k), *_scores(metrics.filter(pl.col("k") == k))]
-        for k in sorted(set(metrics["k"].to_list()))
-    ]
+    rows = [[str(k), *_scores(metrics.filter(pl.col("k") == k))] for k in sorted(set(metrics["k"].to_list()))]
     first = metrics.filter(pl.col("k") == metrics["k"].min())
     baseline = f"Always `{first['baseline'][0]}`"
     rows.append([baseline, *_scores(first, "baseline_")])
@@ -338,9 +326,7 @@ def _scores(frame: pl.DataFrame, prefix: str = "") -> list[str]:
     return [scored(row, f"{prefix}{metric}_f1") for metric in _F1 for row in rows]
 
 
-def knn_section(
-    knn: KnnResults, noun: str = "sentence", *, numbered: bool = True
-) -> str:
+def knn_section(knn: KnnResults, noun: str = "sentence", *, numbered: bool = True) -> str:
     """Return the plain-words section of the nearest-neighbour test.
 
     ``noun`` is what a text is (sentence or caption). Counts the run did not record,
@@ -380,11 +366,7 @@ def _knn_framing(knn: KnnResults, noun: str, *, numbered: bool) -> tuple[str, st
     n = knn.summary
     tested = n.get("test_sentences", max(knn.metrics["sentences"].to_list()))
     missing = n.get("test_without_vector", 0)
-    note = (
-        f" {missing:,} test {noun}s have no stored embedding and are left out."
-        if missing
-        else ""
-    )
+    note = f" {missing:,} test {noun}s have no stored embedding and are left out." if missing else ""
     if numbered:
         return (
             f"Experiment 2: nearest neighbours per {noun}",
@@ -425,9 +407,7 @@ def place_breakdown(metrics: pl.DataFrame) -> str:
     return markdown_table(header, rows)
 
 
-def _bucket_row(
-    rows: pl.DataFrame, name: str, ks: list[int], ends: tuple[int, ...]
-) -> list[str]:
+def _bucket_row(rows: pl.DataFrame, name: str, ks: list[int], ends: tuple[int, ...]) -> list[str]:
     cells = []
     for k in ks:
         levels = {row["level"]: row for row in rows.filter(pl.col("k") == k).to_dicts()}
@@ -492,7 +472,7 @@ LANGUAGES = "languages.parquet"
 WORLDCOVER_RECORD = "https://esa-worldcover.org/en/data-access"
 
 
-def render_worldcover_card(  # noqa: PLR0913
+def render_worldcover_card(
     metrics: pl.DataFrame,
     summary: Summary,
     pool: int,
@@ -574,7 +554,7 @@ PHOTO_TASKS = {
 }
 
 
-def render_photo_card(  # noqa: PLR0913
+def render_photo_card(
     metrics: pl.DataFrame,
     summary: Summary,
     pool: int,
@@ -625,24 +605,16 @@ How much does a photo's caption tell about {about.question}
 
 def language_table(scores: pl.DataFrame, levels: Sequence[int]) -> str:
     """Return one row per source language: its sentences and F1 at each level."""
-    header = ["Language", "Sentences"] + [
-        f"L{level} {metric} F1" for level in levels for metric in _F1
-    ]
+    header = ["Language", "Sentences"] + [f"L{level} {metric} F1" for level in levels for metric in _F1]
     languages = scores["language"].unique(maintain_order=True).to_list()
     rows = [_language_row(scores, language, levels) for language in languages]
     return markdown_table(header, rows)
 
 
-def _language_row(
-    scores: pl.DataFrame, language: str, levels: Sequence[int]
-) -> list[str]:
+def _language_row(scores: pl.DataFrame, language: str, levels: Sequence[int]) -> list[str]:
     own = scores.filter(pl.col("language") == language).sort("level")
     kept = own.filter(pl.col("level").is_in(list(levels)))
-    cells = [
-        scored(row, f"{metric}_f1")
-        for row in kept.iter_rows(named=True)
-        for metric in _F1
-    ]
+    cells = [scored(row, f"{metric}_f1") for row in kept.iter_rows(named=True) for metric in _F1]
     return [f"`{language}`", f"{own['sentences'][0]:,}", *cells]
 
 
@@ -670,21 +642,15 @@ def experiment_sections(
     """Return the sections of the nearest-neighbour experiments that ran, at `levels`."""
     kept = pl.col("level").is_in(list(levels))
     return (
-        knn_section(
-            replace(knn, metrics=knn.metrics.filter(kept)), noun, numbered=numbered
-        )
-        if knn
-        else ""
+        knn_section(replace(knn, metrics=knn.metrics.filter(kept)), noun, numbered=numbered) if knn else ""
     ) + (
-        place_section(
-            replace(places, metrics=places.metrics.filter(kept)), numbered=numbered
-        )
+        place_section(replace(places, metrics=places.metrics.filter(kept)), numbered=numbered)
         if places
         else ""
     )
 
 
-def render(  # noqa: PLR0913
+def render(
     metrics: pl.DataFrame,
     summary: Summary,
     legend: Legend,

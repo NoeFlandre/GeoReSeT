@@ -69,12 +69,9 @@ def test_a_translated_root_records_its_sentences_and_pool_size(
 
 
 def test_a_run_is_published_under_its_folder_and_title() -> None:
-    record = RunRecord(
-        "photos", unit="photo", captioner="gemma", folder="eunis/photos/gemma"
-    )
+    record = RunRecord("photos", unit="photo", captioner="gemma", folder="eunis/photos/gemma")
     assert record.commit_message == (
-        "Publish eunis/photos/gemma: EUNIS habitats, photo captions: "
-        "Gemma 4 E4B-it captions"
+        "Publish eunis/photos/gemma: EUNIS habitats, photo captions: Gemma 4 E4B-it captions"
     )
 
 

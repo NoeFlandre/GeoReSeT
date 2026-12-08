@@ -94,7 +94,7 @@ def cycle(grid: Grid, setup: Setup, memory: Memory, now: datetime) -> dict[str, 
     return status(setup, views, memory, done=done, unreachable=unreachable, now=now)
 
 
-def status(  # noqa: PLR0913
+def status(
     setup: Setup,
     views: Mapping[str, SiteView],
     memory: Memory,

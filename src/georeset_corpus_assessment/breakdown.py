@@ -75,36 +75,15 @@ class Breakdown:
 
 def photo_sources(ids: pl.Series) -> pl.DataFrame:
     """Return each photo's source: the platform its id starts with."""
-    return pl.DataFrame({"id": ids}).with_columns(
-        source=pl.col("id").str.split("/").list.first()
-    )
+    return pl.DataFrame({"id": ids}).with_columns(source=pl.col("id").str.split("/").list.first())
 
 
-def read_answers(
-    predictions: Path, knn: Path
-) -> tuple[pl.DataFrame, pl.DataFrame | None]:
+def read_answers(predictions: Path, knn: Path) -> tuple[pl.DataFrame, pl.DataFrame | None]:
     """Read the answers to slice: the model's, and the neighbours' if they exist."""
     model = pl.read_parquet(predictions, columns=ANSWER_COLUMNS)
     if not knn.exists():
         return model, None
     return model, pl.read_parquet(knn, columns=[*ANSWER_COLUMNS, "k"])
-
-
-def folders_to_break_down(snapshot: Path) -> list[Path]:
-    """Return the pool folders of a dataset snapshot whose tables are missing or old.
-
-    Tables are old when their columns are not the current ones.
-    """
-    folders = sorted(path.parent for path in snapshot.rglob("summary.json"))
-    return [folder for folder in folders if not _current(folder)]
-
-
-def _current(folder: Path) -> bool:
-    return all(
-        (folder / name).exists()
-        and list(pl.read_parquet_schema(folder / name)) == list(schema)
-        for name, schema in ((BY_SOURCE, BY_SOURCE_SCHEMA), (GOLD_LABELS, GOLD_SCHEMA))
-    )
 
 
 def breakdown(
@@ -164,9 +143,7 @@ def read_breakdown(folder: Path) -> Breakdown | None:
     """Read the tables of a pool folder, or ``None`` when it has none yet."""
     if not (folder / BY_SOURCE).exists():
         return None
-    return Breakdown(
-        pl.read_parquet(folder / BY_SOURCE), pl.read_parquet(folder / GOLD_LABELS)
-    )
+    return Breakdown(pl.read_parquet(folder / BY_SOURCE), pl.read_parquet(folder / GOLD_LABELS))
 
 
 def _with_source(rows: pl.DataFrame, sources: pl.DataFrame) -> pl.DataFrame:
@@ -179,9 +156,7 @@ def _with_source(rows: pl.DataFrame, sources: pl.DataFrame) -> pl.DataFrame:
     return joined
 
 
-def _gold_rows(
-    samples: list[tuple[str, pl.DataFrame]], legend: Legend
-) -> list[tuple[object, ...]]:
+def _gold_rows(samples: list[tuple[str, pl.DataFrame]], legend: Legend) -> list[tuple[object, ...]]:
     """Return the gold counts of each sample, over all its texts, then per source."""
     return [
         row
@@ -193,21 +168,14 @@ def _gold_rows(
 
 def _parts(rows: pl.DataFrame) -> list[tuple[str, pl.DataFrame]]:
     """Return all the rows, then each source's, the largest source first."""
-    sizes = (
-        rows.group_by("source").len().sort(["len", "source"], descending=[True, False])
-    )
+    sizes = rows.group_by("source").len().sort(["len", "source"], descending=[True, False])
     return [
         (ALL_SOURCES, rows),
-        *(
-            (source, rows.filter(pl.col("source") == source))
-            for source in sizes["source"]
-        ),
+        *((source, rows.filter(pl.col("source") == source)) for source in sizes["source"]),
     ]
 
 
-def _by_source(
-    method: str, k: int | None, rows: pl.DataFrame, legend: Legend
-) -> list[tuple[object, ...]]:
+def _by_source(method: str, k: int | None, rows: pl.DataFrame, legend: Legend) -> list[tuple[object, ...]]:
     out: list[tuple[object, ...]] = []
     for source, part in _parts(rows)[1:]:
         gold, predicted = (
@@ -235,15 +203,11 @@ def _by_source(
     return out
 
 
-def _gold(
-    sample: str, source: str, rows: pl.DataFrame, legend: Legend
-) -> list[tuple[object, ...]]:
+def _gold(sample: str, source: str, rows: pl.DataFrame, legend: Legend) -> list[tuple[object, ...]]:
     gold = label_sets(rows["gold_identifiers"])
     out: list[tuple[object, ...]] = []
     for level in legend.levels:
-        counts = Counter(
-            label for labels in gold for label in legend.roll_up(labels, level)
-        )
+        counts = Counter(label for labels in gold for label in legend.roll_up(labels, level))
         total = sum(counts.values())
         out += [
             (
@@ -256,8 +220,6 @@ def _gold(
                 count / total,
                 count / rows.height,
             )
-            for label, count in sorted(
-                counts.items(), key=lambda item: (-item[1], item[0])
-            )
+            for label, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
         ]
     return out

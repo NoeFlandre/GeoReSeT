@@ -159,9 +159,7 @@ def test_status_renders_progress_sites_and_notes() -> None:
     assert "blocked: grat" in text
     assert "unreachable: sophia" in text
     assert "FINISHED" in text
-    quiet = render(
-        status | {"clusters": {}, "blocked": [], "unreachable": [], "finished": False}
-    )
+    quiet = render(status | {"clusters": {}, "blocked": [], "unreachable": [], "finished": False})
     assert "clusters (running/waiting): none" in quiet
     assert "blocked" not in quiet
 

@@ -46,9 +46,7 @@ def test_photo_and_worldcover_cards_are_unchanged(legend: Legend) -> None:
     summary = summarize(rows)
     photo = render_photo_card(metrics, summary, 10, "gemma", "abcdef0123", task="eunis")
     check_golden("card_photo.md", photo)
-    worldcover = render_worldcover_card(
-        metrics, summary, 10, "gemma4-e4b-p2fb4856", "no"
-    )
+    worldcover = render_worldcover_card(metrics, summary, 10, "gemma4-e4b-p2fb4856", "no")
     check_golden("card_worldcover.md", worldcover)
 
 

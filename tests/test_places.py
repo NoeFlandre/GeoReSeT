@@ -50,9 +50,7 @@ def test_to_places_averages_and_renormalises_each_polygon() -> None:
         {
             "polygon_id": ["way/2", "way/1", "way/1"],
             "gold_identifiers": [["SEA"], ["URBAN"], ["URBAN"]],
-            "vector": pl.Series(
-                [[0.0, 1.0], [1.0, 0.0], [0.0, 1.0]], dtype=pl.Array(pl.Float32, 2)
-            ),
+            "vector": pl.Series([[0.0, 1.0], [1.0, 0.0], [0.0, 1.0]], dtype=pl.Array(pl.Float32, 2)),
         }
     )
     places = to_places(sentences).sort("id")

@@ -61,10 +61,7 @@ def score(
         sum(false_negative.values()),
     )
     macro = (
-        sum(
-            f1(true_positive[label], false_positive[label], false_negative[label])
-            for label in labels
-        )
+        sum(f1(true_positive[label], false_positive[label], false_negative[label]) for label in labels)
         / len(labels)
         if labels
         else 0.0
@@ -96,16 +93,11 @@ def bootstrap_f1(
     rng = np.random.default_rng(SEED)
     batch = max(1, _BATCH_CELLS // len(gold))
     scores = np.concatenate(
-        [
-            _resample_scores(counts, rng, min(batch, resamples - start))
-            for start in range(0, resamples, batch)
-        ]
+        [_resample_scores(counts, rng, min(batch, resamples - start)) for start in range(0, resamples, batch)]
     )
     tail = (1 - CONFIDENCE) / 2
     low, high = np.quantile(scores, [tail, 1 - tail], axis=0)
-    return Interval(float(low[0]), float(high[0])), Interval(
-        float(low[1]), float(high[1])
-    )
+    return Interval(float(low[0]), float(high[0])), Interval(float(low[1]), float(high[1]))
 
 
 def bootstrap_levels(
@@ -129,9 +121,7 @@ def bootstrap_levels(
     return {level: computed[min(level, deepest)] for level in range(1, MAX_LEVEL + 1)}
 
 
-def _label_counts(
-    gold: Sequence[frozenset[str]], predicted: Sequence[frozenset[str]]
-) -> NDArray[np.float32]:
+def _label_counts(gold: Sequence[frozenset[str]], predicted: Sequence[frozenset[str]]) -> NDArray[np.float32]:
     """Return each text's true positives, false positives and false negatives.
 
     The shape is (texts, 3, labels).
@@ -155,9 +145,7 @@ def _resample_scores(
     offsets = (np.arange(draws) * texts)[:, None]
     weights = np.bincount((picks + offsets).ravel(), minlength=draws * texts)
     weights = weights.astype(np.float32).reshape(draws, texts)
-    totals = (
-        (weights @ counts.reshape(texts, -1)).astype(np.float64).reshape(draws, 3, -1)
-    )
+    totals = (weights @ counts.reshape(texts, -1)).astype(np.float64).reshape(draws, 3, -1)
     true_positive, false_positive, false_negative = (
         totals[:, 0],
         totals[:, 1],
@@ -165,9 +153,7 @@ def _resample_scores(
     )
     per_label = 2 * true_positive + false_positive + false_negative
     present = per_label > 0
-    label_f1 = np.divide(
-        2 * true_positive, per_label, out=np.zeros_like(per_label), where=present
-    )
+    label_f1 = np.divide(2 * true_positive, per_label, out=np.zeros_like(per_label), where=present)
     overall = per_label.sum(axis=1)
     micro = np.divide(
         2 * true_positive.sum(axis=1),

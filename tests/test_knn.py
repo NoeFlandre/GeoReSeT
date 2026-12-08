@@ -64,9 +64,7 @@ def test_split_keeps_test_cells_apart_and_drops_copied_texts() -> None:
     parts = split(pool, order, frozenset({rome}))
     assert parts.test["id"].to_list() == ["r2"]
     assert set(parts.train["id"].to_list()) == {"p1", "p2", "o1"}
-    assert set(parts.train["parent"].to_list()).isdisjoint(
-        parts.test["parent"].to_list()
-    )
+    assert set(parts.train["parent"].to_list()).isdisjoint(parts.test["parent"].to_list())
     assert parts.dropped_copies == 0
 
 
@@ -100,9 +98,7 @@ def test_vote_falls_back_to_the_most_held_class() -> None:
 
 
 def test_predict_answers_every_test_row_for_every_k() -> None:
-    train = pl.DataFrame(
-        {"id": ["t1", "t2", "t3"], "gold_identifiers": [["URBAN"], ["URBAN"], ["SEA"]]}
-    )
+    train = pl.DataFrame({"id": ["t1", "t2", "t3"], "gold_identifiers": [["URBAN"], ["URBAN"], ["SEA"]]})
     test = pl.DataFrame({"id": ["q1"], "gold_identifiers": [["URBAN"]]})
     neighbours = np.array([[2, 0, 1]])
     rows = predict(test, train, neighbours, ks=(1, 3), share=0.5)
@@ -243,9 +239,7 @@ def test_read_vectors_joins_the_shards_into_one_table(tmp_path: Path) -> None:
     pl.DataFrame({"id": ["a", "b"], "vector": [[1.0], [2.0]]}).write_parquet(
         tmp_path / "vectors-shard-0-of-2.parquet"
     )
-    pl.DataFrame({"id": ["c"], "vector": [[3.0]]}).write_parquet(
-        tmp_path / "vectors-shard-1-of-2.parquet"
-    )
+    pl.DataFrame({"id": ["c"], "vector": [[3.0]]}).write_parquet(tmp_path / "vectors-shard-1-of-2.parquet")
     assert sorted(read_vectors(tmp_path)["id"].to_list()) == ["a", "b", "c"]
 
 

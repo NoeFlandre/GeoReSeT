@@ -160,9 +160,7 @@ def finalize(
 ) -> pl.DataFrame:
     """Write the metrics, maps, README and summary to ``out``; return the metrics."""
     rows = pl.read_parquet(result_files(results)).sort("position")
-    inputs = replace(
-        inputs, source_revision=inputs.source_revision or answers_revision(rows)
-    )
+    inputs = replace(inputs, source_revision=inputs.source_revision or answers_revision(rows))
     if inputs.sources is not None:
         rows = rows.join(inputs.sources, on="id", how="left", maintain_order="left")
     metrics = score_prefixes(rows, inputs.legend, prefixes)
@@ -280,9 +278,7 @@ def sentences_folder(task: str, sentences: str, labelling_round: str) -> str:
     return f"{top}sentences/{sentences}/{model}"
 
 
-def operations(
-    out: Path, folders: Sequence[Path] = (), prefix: str = ""
-) -> list[CommitOperationAdd]:
+def operations(out: Path, folders: Sequence[Path] = (), prefix: str = "") -> list[CommitOperationAdd]:
     """Return the commit: predictions, metrics, card, the maps made, and each folder.
 
     Every path is placed under ``prefix``, the folder of one pool.
@@ -317,14 +313,10 @@ def comparison_operations(readme: str) -> list[CommitOperationAdd]:
 def quality_operations(report: Path) -> list[CommitOperationAdd]:
     """Return the text quality audit's summary and figures, under ``quality/``."""
     files = [report / "summary.csv", *(report / name for name in FIGURES)]
-    return [
-        CommitOperationAdd(f"{QUALITY_FOLDER}{path.name}", str(path)) for path in files
-    ]
+    return [CommitOperationAdd(f"{QUALITY_FOLDER}{path.name}", str(path)) for path in files]
 
 
-def stale_quality_deletions(
-    existing: Iterable[str], keep: Iterable[str]
-) -> list[CommitOperationDelete]:
+def stale_quality_deletions(existing: Iterable[str], keep: Iterable[str]) -> list[CommitOperationDelete]:
     """Return deletions of the audit's files on the card that it no longer makes."""
     current = set(keep)
     return [

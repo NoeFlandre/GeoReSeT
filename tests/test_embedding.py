@@ -16,9 +16,7 @@ from georeset_corpus_assessment.embedding import (
 
 
 def pool() -> pl.DataFrame:
-    return pl.DataFrame(
-        {"id": ["a", "b", "c", "d"], "text": ["one", "one", "two", "three"]}
-    )
+    return pl.DataFrame({"id": ["a", "b", "c", "d"], "text": ["one", "one", "two", "three"]})
 
 
 def stored() -> pl.DataFrame:
@@ -37,9 +35,7 @@ def test_missing_texts_skip_texts_that_share_a_stored_vector() -> None:
 
 
 def test_cosines_compare_each_row() -> None:
-    found = cosines(
-        np.array([[1.0, 0.0], [0.0, 2.0]]), np.array([[1.0, 0.0], [1.0, 0.0]])
-    )
+    found = cosines(np.array([[1.0, 0.0], [0.0, 2.0]]), np.array([[1.0, 0.0], [1.0, 0.0]]))
     assert found.tolist() == pytest.approx([1.0, 0.0])
 
 
@@ -66,9 +62,7 @@ def test_embed_missing_stops_when_the_canary_fails() -> None:
 
 
 def test_embed_missing_without_stored_vectors_embeds_every_text() -> None:
-    filled, record = embed_missing(
-        pool(), pl.DataFrame(schema={"id": pl.String}), encode
-    )
+    filled, record = embed_missing(pool(), pl.DataFrame(schema={"id": pl.String}), encode)
     assert filled["id"].to_list() == ["a", "c", "d"]
     assert record["canary_rows"] == 0
     assert record["canary_min_cosine"] is None

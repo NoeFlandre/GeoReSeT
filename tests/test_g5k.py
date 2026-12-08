@@ -11,9 +11,7 @@ from georeset_corpus_assessment.g5k import (
 
 
 class FakeRunner:
-    def __init__(
-        self, answers: dict[str, str] | None = None, *, fail: bool = False
-    ) -> None:
+    def __init__(self, answers: dict[str, str] | None = None, *, fail: bool = False) -> None:
         self.answers = answers or {}
         self.fail = fail
         self.commands: list[list[str]] = []

@@ -60,9 +60,7 @@ def test_draw_split_shows_train_and_test_regions(tmp_path: Path) -> None:
 def test_polygon_rings_split_multipolygons() -> None:
     from shapely.geometry import MultiPolygon, box  # noqa: PLC0415
 
-    rings = polygon_rings(
-        [box(0, 0, 1, 1), MultiPolygon([box(2, 2, 3, 3), box(4, 4, 5, 5)])]
-    )
+    rings = polygon_rings([box(0, 0, 1, 1), MultiPolygon([box(2, 2, 3, 3), box(4, 4, 5, 5)])])
     assert len(rings) == 3
     assert rings[0][0] == (1.0, 0.0)
 

@@ -23,6 +23,7 @@ dependencies = [
     "huggingface-hub>=2.4.0",
     "matplotlib>=3.10",
     "numpy>=2.3",
+    "pillow>=12",
     "polars[rtcompat]>=2.1.0",
 ]
 
@@ -36,7 +37,11 @@ Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment
 # GPU workers only; installed on Grid'5000 with `uv sync --extra gpu`.
 gpu = ["vllm==0.34.0 ; sys_platform == 'linux'"]
 # Ground truth from the EUNIS and WorldCover rasters (labelling.py); `--extra labelling`.
-labelling = ["rasterio>=1.4", "shapely>=2.0"]
+labelling = [
+    "affine>=2.4",
+    "rasterio>=1.4",
+    "shapely>=2.0",
+]
 # Text quality audit (quality.py): GlotLID scores; installed with `--extra quality`.
 quality = ["fasttext-wheel>=0.9.2 ; sys_platform == 'linux'"]
 
@@ -61,12 +66,14 @@ dev = [
     "ruff>=0.17.5",
     "ty>=0.0.104",
     "vulture>=2.16",
+    "import-linter>=2.17",
+    "deptry>=0.25.1",
 ]
 
 # --- Formatting and linting -------------------------------------------------
 
 [tool.ruff]
-line-length = 88
+line-length = 110
 target-version = "py313"
 src = ["src", "tests", "."]
 # Golden files are rendered output: formatting them would break the comparison.
@@ -75,23 +82,38 @@ extend-exclude = ["tests/golden"]
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-    "COM812", # conflicts with the formatter
-    "CPY001", # the project does not use copyright headers
-    "D203",   # conflicts with D211
-    "D213",   # conflicts with D212
-    "ISC001", # conflicts with the formatter
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # a boolean passed to a library call (polars, matplotlib) is not our signature
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
 ]
 
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint.mccabe]
-# A function with complexity above 5 cannot stay below CRAP 6 even at 100% coverage.
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6,
+# including the Grid'5000 commands that the unit tests do not run.
 max-complexity = 5
 
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Hub downloads go through georeset_corpus_assessment.hub, which backs off on 429: never a file read byte range
+# by byte range, nor one request per file in a loop of its own.
+"huggingface_hub.hf_hub_download".msg = "Use georeset_corpus_assessment.hub.download."
+"huggingface_hub.snapshot_download".msg = "Use georeset_corpus_assessment.hub.snapshot."
+"huggingface_hub.HfFileSystem".msg = "Download with georeset_corpus_assessment.hub, then read the local files."
+
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D", "PLR2004", "S101"]
+"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
+"src/georeset_corpus_assessment/hub.py" = ["TID251"]
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
-"src/georeset_corpus_assessment/card.py" = ["E501"]
-"src/georeset_corpus_assessment/comparison.py" = ["E501"]
-"src/georeset_corpus_assessment/translated_card.py" = ["E501"]
+# Card templates: a Markdown paragraph is one line.
+"src/georeset_corpus_assessment/{card,comparison,translated_card}.py" = ["E501"]
 
 # --- Type checking ----------------------------------------------------------
 
@@ -104,6 +126,13 @@ extra-paths = ["tests"]
 [tool.vulture]
 paths = ["src", "tests", "tools"]
 min_confidence = 60
+# `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
+# the tests use is reported too. Names reached from outside the code:
+ignore_names = [
+    # tools/abaca.py: the Grid'5000 helpers that jobs and agents call (docs/abaca.md)
+    "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
+    "Pacer",
+]
 
 # --- Duplicate code (DRY) ---------------------------------------------------
 
@@ -117,6 +146,7 @@ ignore-signatures = true
 # --- Tests and coverage -----------------------------------------------------
 
 [tool.pytest.ini_options]
+filterwarnings = ["error"]  # a warning is a bug to fix, or to silence here with its reason
 testpaths = ["tests"]
 pythonpath = ["."]
 
@@ -136,3 +166,60 @@ exclude_also = ['if __name__ == "__main__":']
 source_paths = ["src/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["tools/"]
+
+# --- Dependencies: every import declared, every declaration used (deptry) ------
+
+[tool.deptry.package_module_name_map]
+fasttext-wheel = "fasttext"
+
+[tool.deptry.per_rule_ignores]
+# torch comes with vllm (the gpu extra), which pins the version it needs.
+DEP001 = ["torch"]
+
+# --- Architecture: import boundaries (lint-imports) -----------------------------
+
+[tool.importlinter]
+root_packages = ["georeset_corpus_assessment"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "No import cycle between modules"
+type = "acyclic_siblings"
+ancestors = ["georeset_corpus_assessment"]
+
+[[tool.importlinter.contracts]]
+name = "Nothing imports the command line"
+type = "forbidden"
+source_modules = ["georeset_corpus_assessment.*"]
+forbidden_modules = ["georeset_corpus_assessment.cli"]
+
+[[tool.importlinter.contracts]]
+name = "Scores, cards and figures are computed from files: no Hub call, no job"
+type = "forbidden"
+source_modules = [
+    "georeset_corpus_assessment.metrics", "georeset_corpus_assessment.scoring",
+    "georeset_corpus_assessment.breakdown", "georeset_corpus_assessment.shared",
+    "georeset_corpus_assessment.knn", "georeset_corpus_assessment.places",
+    "georeset_corpus_assessment.landscape", "georeset_corpus_assessment.card",
+    "georeset_corpus_assessment.comparison", "georeset_corpus_assessment.translated_card",
+    "georeset_corpus_assessment.worldmap", "georeset_corpus_assessment.landscape_figure",
+    "georeset_corpus_assessment.quality_figures", "georeset_corpus_assessment.quality_report",
+]
+forbidden_modules = [
+    "georeset_corpus_assessment.hub", "georeset_corpus_assessment.controller",
+    "georeset_corpus_assessment.g5k", "georeset_corpus_assessment.workqueue",
+]
+allow_indirect_imports = true  # publish names its files as the work queue does
+
+[[tool.importlinter.contracts]]
+name = "GPU libraries are imported only by the GPU workers"
+type = "forbidden"
+source_modules = ["georeset_corpus_assessment.*"]
+forbidden_modules = ["torch", "vllm"]
+allow_indirect_imports = true  # e.g. a card names the embedding model, a constant of the GPU module
+ignore_imports = [
+    "georeset_corpus_assessment.engine -> vllm",
+    "georeset_corpus_assessment.embedding -> torch",
+    "georeset_corpus_assessment.embedding -> vllm",
+    "georeset_corpus_assessment.search -> torch",
+]

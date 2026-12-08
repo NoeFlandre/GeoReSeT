@@ -35,9 +35,7 @@ class _Series(NamedTuple):
     upper: list[float]
 
 
-def _groups(
-    summary: pl.DataFrame, dataset: str, dimension: str, metric: str
-) -> pl.DataFrame:
+def _groups(summary: pl.DataFrame, dataset: str, dimension: str, metric: str) -> pl.DataFrame:
     """Return one row per group with its count, median and quartiles."""
     return summary.filter(
         (pl.col("dataset") == dataset)
@@ -71,26 +69,18 @@ def _style(axes: Axes, xlabel: str) -> None:
     axes.set_axisbelow(True)
 
 
-def _dots(
-    axes: Axes, labels: Sequence[str], series: Sequence[_Series], xlabel: str
-) -> None:
+def _dots(axes: Axes, labels: Sequence[str], series: Sequence[_Series], xlabel: str) -> None:
     """Draw each series as a median dot on its interquartile range, per label."""
     for index, item in enumerate(series):
         offset = (index - (len(series) - 1) / 2) * 0.3
         rows = [position + offset for position in range(len(labels))]
-        axes.hlines(
-            rows, item.lower, item.upper, colors=item.colour, linewidth=3, alpha=0.5
-        )
-        axes.scatter(
-            item.medians, rows, color=item.colour, s=90, zorder=3, label=item.name
-        )
+        axes.hlines(rows, item.lower, item.upper, colors=item.colour, linewidth=3, alpha=0.5)
+        axes.scatter(item.medians, rows, color=item.colour, s=90, zorder=3, label=item.name)
     axes.set_yticks(range(len(labels)), labels=labels)
     axes.invert_yaxis()
     _style(axes, xlabel)
     if len(series) > 1:
-        axes.legend(
-            facecolor=BACKGROUND, edgecolor=COAST, labelcolor=TEXT, fontsize=FONT
-        )
+        axes.legend(facecolor=BACKGROUND, edgecolor=COAST, labelcolor=TEXT, fontsize=FONT)
 
 
 def _single(frame: pl.DataFrame, name: str, colour: str) -> tuple[list[str], _Series]:
@@ -108,13 +98,8 @@ def corpus_length(summary: pl.DataFrame) -> Figure:
     """Words per text by corpus source: the corpus texts are short."""
     frame = _by_median(_groups(summary, "corpus", "source", "words"))
     low, high = frame["median"].min(), frame["median"].max()
-    figure = _figure(
-        f"Corpus texts are short: medians run from {low:.0f} to {high:.0f} words "
-        "by source"
-    )
-    labels = [
-        f"{row['group']} ({row['n']:,} texts)" for row in frame.iter_rows(named=True)
-    ]
+    figure = _figure(f"Corpus texts are short: medians run from {low:.0f} to {high:.0f} words by source")
+    labels = [f"{row['group']} ({row['n']:,} texts)" for row in frame.iter_rows(named=True)]
     _, series = _single(frame, "words", AMBER)
     _dots(
         figure.add_subplot(),
@@ -131,9 +116,7 @@ def corpus_language_confidence(summary: pl.DataFrame) -> Figure:
     metric = "language_confidence"
     by_source = _by_median(_groups(summary, "corpus", "source", metric))
     by_language = _by_median(
-        _groups(summary, "corpus", "language", metric)
-        .sort("n", descending=True)
-        .head(TOP_LANGUAGES)
+        _groups(summary, "corpus", "language", metric).sort("n", descending=True).head(TOP_LANGUAGES)
     )
     low, high = by_source["median"].min(), by_source["median"].max()
     figure = _figure(
@@ -162,17 +145,14 @@ def corpus_language_confidence(summary: pl.DataFrame) -> Figure:
     return figure
 
 
-def _captions_figure(
-    summary: pl.DataFrame, metric: str, phrase: str, width: float = 12.0
-) -> Figure:
+def _captions_figure(summary: pl.DataFrame, metric: str, phrase: str, width: float = 12.0) -> Figure:
     """Compare the two captioners' medians on each platform, one row per platform."""
     gemma = _by_group(_groups(summary, "captions-gemma", "source", metric))
     lfm = _by_group(_groups(summary, "captions-lfm", "source", metric))
     platforms = sorted(gemma.keys() & lfm.keys(), key=lambda p: -gemma[p]["median"])
     wins = sum(lfm[p]["median"] > gemma[p]["median"] for p in platforms)
     figure = _figure(
-        f"{LFM} captions {phrase} {GEMMA} captions on {wins} of "
-        f"{len(platforms)} platforms",
+        f"{LFM} captions {phrase} {GEMMA} captions on {wins} of {len(platforms)} platforms",
         width=width,
     )
 

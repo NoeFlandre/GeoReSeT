@@ -35,9 +35,7 @@ METRICS = (
     "language_confidence",
 )
 # Languages written without spaces between words, where word counts mean nothing.
-UNSPACED_LANGUAGES = frozenset(
-    {"cmn_Hani", "yue_Hani", "jpn_Jpan", "tha_Thai", "mya_Mymr", "khm_Khmr"}
-)
+UNSPACED_LANGUAGES = frozenset({"cmn_Hani", "yue_Hani", "jpn_Jpan", "tha_Thai", "mya_Mymr", "khm_Khmr"})
 # The stratified sample keeps the same number of texts in each source and language.
 CELLS = ("source", "language")
 SCORE_SCHEMA = {
@@ -125,9 +123,7 @@ def duplicate_trigram_fraction(words: Sequence[str]) -> float | None:
     if total == 0:
         return None
     repeated = sum(
-        len(word)
-        for word, flagged in zip(words, _repeated_trigram_mask(words), strict=True)
-        if flagged
+        len(word) for word, flagged in zip(words, _repeated_trigram_mask(words), strict=True) if flagged
     )
     return repeated / total
 

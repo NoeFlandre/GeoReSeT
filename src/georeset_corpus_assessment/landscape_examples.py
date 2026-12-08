@@ -29,9 +29,7 @@ if TYPE_CHECKING:
 
 # Shards of the photo dataset's ``data/`` the examples are drawn from, read whole.
 EXAMPLE_SHARDS = tuple(
-    f"{platform}/shard-{index:05d}.parquet"
-    for platform in ("flickr", "mapillary")
-    for index in range(3)
+    f"{platform}/shard-{index:05d}.parquet" for platform in ("flickr", "mapillary") for index in range(3)
 )
 PER_TENTH = 3
 TENTHS = 10
@@ -70,9 +68,7 @@ def is_open(licence: str | None) -> bool:
     return words[:2] == ["CC", "BY"] and not {"NC", "ND"} & set(words)
 
 
-def pick_examples(
-    photos: pl.DataFrame, ranges: pl.DataFrame, per_tenth: int = PER_TENTH
-) -> pl.DataFrame:
+def pick_examples(photos: pl.DataFrame, ranges: pl.DataFrame, per_tenth: int = PER_TENTH) -> pl.DataFrame:
     """Return up to ``per_tenth`` open photos with a page, inside each tenth's range.
 
     ``photos`` holds ``platform``, ``photo_id``, ``score`` and ``license``;
@@ -93,9 +89,7 @@ def pick_examples(
         .join_asof(ranges.sort("score_low"), left_on="score", right_on="score_low")
         .filter(pl.col("score") <= pl.col("score_high"))
         .with_columns(
-            key=pl.col("id").map_elements(
-                lambda value: stable_key(SEED, value), return_dtype=pl.UInt64
-            )
+            key=pl.col("id").map_elements(lambda value: stable_key(SEED, value), return_dtype=pl.UInt64)
         )
     )
     return (
@@ -127,9 +121,7 @@ def examples_figure(
             axes.set_axis_off()
             if row < len(ids):
                 axes.imshow(_thumbnail(images[ids[row]]))
-        grid[0][tenth - 1].set_title(
-            _tenth_title(tenth, tenths), color=TEXT, fontsize=11
-        )
+        grid[0][tenth - 1].set_title(_tenth_title(tenth, tenths), color=TEXT, fontsize=11)
     figure.subplots_adjust(wspace=0.03, hspace=0.03, top=0.85)
     return figure
 
@@ -165,6 +157,4 @@ def _thumbnail(data: bytes) -> Image.Image:
     image = Image.open(io.BytesIO(data)).convert("RGB")
     side = min(image.size)
     left, top = (image.width - side) // 2, (image.height - side) // 2
-    return image.crop((left, top, left + side, top + side)).resize(
-        (THUMBNAIL, THUMBNAIL)
-    )
+    return image.crop((left, top, left + side, top + side)).resize((THUMBNAIL, THUMBNAIL))

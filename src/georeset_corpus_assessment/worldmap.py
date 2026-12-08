@@ -63,17 +63,13 @@ def land_rings(geojson: dict) -> list[Ring]:
     for feature in geojson["features"]:
         geometry = feature["geometry"]
         polygons = (
-            geometry["coordinates"]
-            if geometry["type"] == "MultiPolygon"
-            else [geometry["coordinates"]]
+            geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
         )
         rings.extend([tuple(point) for point in polygon[0]] for polygon in polygons)
     return rings
 
 
-def bounds(
-    lons: Sequence[float], lats: Sequence[float]
-) -> tuple[float, float, float, float]:
+def bounds(lons: Sequence[float], lats: Sequence[float]) -> tuple[float, float, float, float]:
     """Return the west, east, south and north limits around points, with a margin."""
     return (
         max(-180.0, min(lons) - MARGIN),
@@ -96,9 +92,7 @@ def frame(
     return west, east, south, north
 
 
-def _centred(
-    low: float, high: float, size: float, limits: tuple[float, ...]
-) -> tuple[float, float]:
+def _centred(low: float, high: float, size: float, limits: tuple[float, ...]) -> tuple[float, float]:
     """Return an interval of ``size`` around ``low, high``, moved inside ``limits``."""
     low = (low + high - size) / 2
     low = min(max(low, limits[0]), limits[1] - size)
@@ -201,9 +195,7 @@ def plot(layers: Sequence[Layer], land: list[Ring], title: str, target: Path) ->
     return target
 
 
-def _collection(
-    rings: list[Ring], colour: str, alpha: float = 1.0, label: str = ""
-) -> PolyCollection:
+def _collection(rings: list[Ring], colour: str, alpha: float = 1.0, label: str = "") -> PolyCollection:
     """Return filled rings; edges take the fill so small shapes stay visible."""
     from matplotlib.collections import PolyCollection  # noqa: PLC0415
 
@@ -223,9 +215,7 @@ def _layer(layer: Layer) -> PolyCollection:
 
     values = [0.0] * len(layer.rings) if layer.values is None else layer.values
     pairs = _copies(layer.rings, values)
-    collection = _collection(
-        [ring for ring, _ in pairs], layer.colour, ALPHA, layer.name
-    )
+    collection = _collection([ring for ring, _ in pairs], layer.colour, ALPHA, layer.name)
     if layer.values is not None:
         collection.set_array([value for _, value in pairs])
         collection.set_clim(*count_limits(layer.values))
@@ -241,9 +231,7 @@ def count_limits(values: Sequence[float]) -> tuple[float, float]:
 def _copies(rings: list[Ring], values: Sequence[float]) -> list[tuple[Ring, float]]:
     """Return every ring's antimeridian copies, each with the ring's value."""
     return [
-        (copy, value)
-        for ring, value in zip(rings, values, strict=True)
-        for copy in antimeridian_copies(ring)
+        (copy, value) for ring, value in zip(rings, values, strict=True) for copy in antimeridian_copies(ring)
     ]
 
 
@@ -253,9 +241,7 @@ def _area(layers: Sequence[Layer]) -> tuple[float, float, float, float]:
     return bounds(lons, lats)
 
 
-def _key(
-    figure: Figure, layers: Sequence[Layer], collections: list[PolyCollection]
-) -> None:
+def _key(figure: Figure, layers: Sequence[Layer], collections: list[PolyCollection]) -> None:
     """Draw the key below the map: a colour bar for a ramp, else a legend."""
     from matplotlib.ticker import MaxNLocator  # noqa: PLC0415
 
@@ -284,9 +270,7 @@ def _key(
         text.set_color(TEXT)
 
 
-def draw(
-    rows: pl.DataFrame, land: list[Ring], target: Path, unit: str = "sentence"
-) -> Path:
+def draw(rows: pl.DataFrame, land: list[Ring], target: Path, unit: str = "sentence") -> Path:
     """Draw the map of the units (sentences or photos) per sampling cell, as PNG."""
     outlines, counts = hexagons(rows)
     name = f"{unit.capitalize()}s per H3 cell (resolution {H3_RESOLUTION})"
@@ -305,18 +289,14 @@ def polygon_rings(geometries: Sequence[BaseGeometry]) -> list[Ring]:
     return [list(part.exterior.coords) for part in parts]
 
 
-def draw_polygons(
-    geometries: Sequence[BaseGeometry], land: list[Ring], target: Path
-) -> Path:
+def draw_polygons(geometries: Sequence[BaseGeometry], land: list[Ring], target: Path) -> Path:
     """Draw the map of the places (OpenStreetMap polygons) of the sample, as PNG."""
     layer = Layer(polygon_rings(geometries), "OpenStreetMap places")
     title = f"The {len(geometries):,} places of the sample"
     return plot([layer], land, title, target)
 
 
-def draw_split(
-    train: Sequence[str], test: Sequence[str], land: list[Ring], target: Path
-) -> Path:
+def draw_split(train: Sequence[str], test: Sequence[str], land: list[Ring], target: Path) -> Path:
     """Draw the map of the neighbour and test regions of the KNN split, as PNG."""
     layers = [
         Layer([outline(cell) for cell in train], "Neighbours"),

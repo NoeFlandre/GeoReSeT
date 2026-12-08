@@ -28,9 +28,7 @@ def test_photo_card_names_the_captioner_and_the_source(legend: Legend) -> None:
 def test_photo_card_for_lfm_names_lfm(legend: Legend) -> None:
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))
-    text = render_photo_card(
-        metrics, summarize(rows), pool=10, captioner="lfm", source_revision="abc"
-    )
+    text = render_photo_card(metrics, summarize(rows), pool=10, captioner="lfm", source_revision="abc")
     assert "photo captions: LFM3-VL-2B captions" in text
 
 
@@ -122,14 +120,10 @@ def test_worldcover_card_of_a_translated_run_has_its_languages(
     from georeset_corpus_assessment.publish import CardInputs, _card  # noqa: PLC0415
     from georeset_corpus_assessment.scoring import language_scores  # noqa: PLC0415
 
-    rows = make_results(legend).with_columns(
-        pl.Series("language", ["fra_Latn", "deu_Latn", "deu_Latn"])
-    )
+    rows = make_results(legend).with_columns(pl.Series("language", ["fra_Latn", "deu_Latn", "deu_Latn"]))
     metrics = score_prefixes(rows, legend, prefixes=(3,))
     languages = language_scores(rows, legend, ["deu_Latn", "fra_Latn"], "URBAN")
-    inputs = CardInputs(
-        legend, [], 10, landuse="yes", task="worldcover", sentences="translated"
-    )
+    inputs = CardInputs(legend, [], 10, landuse="yes", task="worldcover", sentences="translated")
     text = _card(metrics, summarize(rows), inputs, languages)
     assert "corpus sentences: LFM2.5-2.6B, describes land use, translated" in text
     assert "| `deu_Latn` | 2 |" in text
@@ -169,11 +163,7 @@ def test_card_of_a_worldcover_photo_run_is_a_worldcover_photo_card(
 
 def test_translated_and_matched_runs_name_their_folders() -> None:
     gemma = "gemma4-e4b-p2fb4856"
-    assert sentences_folder("eunis", "translated", gemma) == (
-        "eunis/sentences/translated/gemma"
-    )
+    assert sentences_folder("eunis", "translated", gemma) == ("eunis/sentences/translated/gemma")
     lfm = "lfm25-dspark-p2fb4856"
-    assert sentences_folder("worldcover", "matched", lfm) == (
-        "worldcover/sentences/matched/lfm"
-    )
+    assert sentences_folder("worldcover", "matched", lfm) == ("worldcover/sentences/matched/lfm")
     assert legacy_deletions(["eunis/sentences/matched/lfm/README.md"]) == []

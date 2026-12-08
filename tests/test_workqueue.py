@@ -42,9 +42,7 @@ def test_claims_take_the_lowest_items_once(tmp_path: Path) -> None:
     }
 
 
-def test_a_claim_lost_to_another_worker_is_skipped(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_claim_lost_to_another_worker_is_skipped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     enqueue(tmp_path, [1, 2])
     real_rename = Path.rename
 

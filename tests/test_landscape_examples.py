@@ -18,9 +18,7 @@ from georeset_corpus_assessment.landscape_examples import (
 from georeset_corpus_assessment.legend import Legend
 from support import photo_pool
 
-RANGES = pl.DataFrame(
-    {"bin": [1, 2], "score_low": [0.0, 0.5], "score_high": [0.4, 0.9]}
-)
+RANGES = pl.DataFrame({"bin": [1, 2], "score_low": [0.0, 0.5], "score_high": [0.4, 0.9]})
 
 
 def photos() -> pl.DataFrame:
@@ -103,9 +101,7 @@ def test_the_grid_has_a_column_per_tenth_and_a_row_per_example() -> None:
 def test_the_grid_and_its_credits_are_written(tmp_path: Path) -> None:
     picks = pick_examples(photos(), RANGES, per_tenth=1)
 
-    paths = render_examples(
-        picks, dict.fromkeys(picks["id"], jpeg()), tmp_path, tenths=2, per_tenth=1
-    )
+    paths = render_examples(picks, dict.fromkeys(picks["id"], jpeg()), tmp_path, tenths=2, per_tenth=1)
 
     assert paths == [
         tmp_path / "assets" / "landscape_examples.jpg",

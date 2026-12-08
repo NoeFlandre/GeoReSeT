@@ -55,11 +55,7 @@ def report(fns: list[Function], threshold: float) -> tuple[list[str], float]:
         ((crap(f.complexity, f.coverage), f) for f in fns),
         key=lambda s: -s[0],
     )
-    lines = [
-        f"CRAP {score:5.1f}  {f.path}:{f.line} {f.name}"
-        for score, f in scores
-        if score >= threshold
-    ]
+    lines = [f"CRAP {score:5.1f}  {f.path}:{f.line} {f.name}" for score, f in scores if score >= threshold]
     return lines, scores[0][0] if scores else 0.0
 
 

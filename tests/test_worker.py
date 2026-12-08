@@ -38,16 +38,12 @@ def test_item_rows_are_a_block_of_positions() -> None:
     assert item_rows(make_order(10), 2, 4)["position"].to_list() == [8, 9]
 
 
-def test_worker_answers_every_item_then_leaves_when_idle(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_worker_answers_every_item_then_leaves_when_idle(tmp_path: Path, legend: Legend) -> None:
     enqueue(tmp_path, [0, 1, 2])
     engine = FakeEngine()
     clock = Clock()
     limits = Limits(deadline=1e9, idle_seconds=30, claim_count=2, poll_seconds=20)
-    finished = work(
-        make_job(tmp_path, legend, engine), limits, clock, clock.sleep, lambda: "t"
-    )
+    finished = work(make_job(tmp_path, legend, engine), limits, clock, clock.sleep, lambda: "t")
     assert finished == [0, 1, 2]
     assert engine.calls == 2
     assert snapshot(tmp_path).outbox == frozenset({0, 1, 2})
@@ -57,9 +53,7 @@ def test_worker_answers_every_item_then_leaves_when_idle(
     assert clock.now == 40
 
 
-def test_worker_stops_at_the_deadline_and_gives_claims_back(
-    tmp_path: Path, legend: Legend
-) -> None:
+def test_worker_stops_at_the_deadline_and_gives_claims_back(tmp_path: Path, legend: Legend) -> None:
     enqueue(tmp_path, [0])
     clock = Clock()
     clock.now = 5.0

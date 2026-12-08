@@ -12,13 +12,12 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import polars as pl
-from huggingface_hub import CommitOperationAdd, HfApi, snapshot_download
+from huggingface_hub import CommitOperationAdd, HfApi
 
-from georeset_corpus_assessment import settings
+from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
 from georeset_corpus_assessment.card import (
     LANGUAGES,
@@ -55,6 +54,7 @@ from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
 # The pools of the root card, in the order it lists them.
 ROOT_POOLS = (
@@ -130,14 +130,10 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         metrics=pl.read_parquet(folder / METRICS),
         summary=Summary(**record["summary"]),
         pool=record["pool"],
-        knn=KnnResults(
-            pl.read_parquet(knn / METRICS), {}, pl.read_parquet(knn / REGIONS)
-        )
+        knn=KnnResults(pl.read_parquet(knn / METRICS), {}, pl.read_parquet(knn / REGIONS))
         if (knn / METRICS).exists()
         else None,
-        places=PlaceResults(pl.read_parquet(places / METRICS), {})
-        if (places / METRICS).exists()
-        else None,
+        places=PlaceResults(pl.read_parquet(places / METRICS), {}) if (places / METRICS).exists() else None,
         labelling_round=record.get("labelling_round", settings.DEFAULT_ROUND),
         polygon_map=(folder / POLYGON_MAP).exists(),
         folder=f"{name or folder.name}/",
@@ -223,9 +219,7 @@ def _retitled(pool: Variant, live: str) -> str:
     return _SOURCE.sub(rf"\g<1>{pool.source_revision[:7]}\g<2>", retitled, count=1)
 
 
-def refresh_card(
-    live: str, pools: list[Variant], pending: Sequence[str], files: Sequence[str]
-) -> str:
+def refresh_card(live: str, pools: list[Variant], pending: Sequence[str], files: Sequence[str]) -> str:
     """Return the root card re-rendered from ``pools``, keeping what others added.
 
     Sections this package does not write are carried over from the ``live`` card. So are
@@ -233,20 +227,14 @@ def refresh_card(
     """
     owned = _names(_SECTION, render_comparison(pools, ["-"])) | set(RETIRED)
     card = render_comparison(pools, pending, _others(_SECTION, live, owned))
-    kept = [
-        block
-        for block in _others(_CONFIG, live, _names(_CONFIG, card))
-        if not _stale(block, files)
-    ]
+    kept = [block for block in _others(_CONFIG, live, _names(_CONFIG, card)) if not _stale(block, files)]
     return card.replace(_CONFIGS, _CONFIGS + "".join(kept), 1)
 
 
 def _stale(block: str, files: Sequence[str]) -> bool:
     """Whether a config block points at data files that the repo does not hold."""
     match = _DATA_FILES.search(block)
-    return match is not None and not any(
-        fnmatch.fnmatch(path, match[1]) for path in files
-    )
+    return match is not None and not any(fnmatch.fnmatch(path, match[1]) for path in files)
 
 
 def _names(pattern: re.Pattern[str], text: str) -> set[str]:
@@ -259,18 +247,12 @@ def _others(pattern: re.Pattern[str], text: str, known: set[str]) -> list[str]:
     return [match[0] for match in pattern.finditer(text) if match[1] not in known]
 
 
-def refresh_operations(
-    root: Path, pending: Sequence[str], files: Sequence[str]
-) -> list[CommitOperationAdd]:
+def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str]) -> list[CommitOperationAdd]:
     """Return the root card and every pool folder's card, re-rendered from ``root``.
 
     ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list.
     """
-    pools = {
-        name: hub_variant(root / name, name)
-        for name in ROOT_POOLS
-        if (root / name).is_dir()
-    }
+    pools = {name: hub_variant(root / name, name) for name in ROOT_POOLS if (root / name).is_dir()}
     card = refresh_card(
         (root / "README.md").read_text(encoding="utf-8"),
         list(pools.values()),
@@ -293,23 +275,10 @@ def refresh_operations(
 def publish_root_card(pending: Sequence[str]) -> str:  # pragma: no cover
     """Refresh every card of the dataset in one commit, refused if it moved since."""
     api = HfApi()
-    head = with_backoff(
-        lambda: api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
-    )
-    root = Path(
-        with_backoff(
-            lambda: snapshot_download(
-                settings.RESULTS_DATASET,
-                repo_type="dataset",
-                revision=head,
-                allow_patterns=SMALL_FILES,
-            )
-        )
-    )
+    head = with_backoff(lambda: api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha)
+    root = hub.snapshot(settings.RESULTS_DATASET, list(SMALL_FILES), revision=head)
     files = with_backoff(
-        lambda: api.list_repo_files(
-            settings.RESULTS_DATASET, repo_type="dataset", revision=head
-        )
+        lambda: api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head)
     )
     info = api.create_commit(
         settings.RESULTS_DATASET,

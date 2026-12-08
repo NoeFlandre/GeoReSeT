@@ -87,17 +87,12 @@ def test_the_class_chart_has_one_panel_per_eval_and_captioner(
 def test_a_class_keeps_its_colour_in_every_panel(legend: Legend) -> None:
     panels = classes_figure(both_evals(legend)).get_axes()
 
-    colours = [
-        {line.get_label(): line.get_color() for line in axes.get_lines()}
-        for axes in panels[:2]
-    ]
+    colours = [{line.get_label(): line.get_color() for line in axes.get_lines()} for axes in panels[:2]]
     assert colours[0] == colours[1]
     assert set(colours[0]) == {legend.name_of("MA2")}
 
 
-def test_both_charts_are_written_and_pools_without_tables_left_out(
-    legend: Legend, tmp_path: Path
-) -> None:
+def test_both_charts_are_written_and_pools_without_tables_left_out(legend: Legend, tmp_path: Path) -> None:
     pool = photo_pool(legend, "eunis", [0.9, 0.5, 0.1])
 
     paths = render_landscape_figures([pool, replace(pool, landscape=None)], tmp_path)

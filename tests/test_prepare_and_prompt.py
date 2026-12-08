@@ -51,9 +51,7 @@ def test_build_pool_skips_polygons_without_eunis_label() -> None:
         pl.DataFrame({"id": ["a", "b"]}),
         translation="nllb",
     )
-    assert translated.select("text", "source_text", "language").rows() == [
-        ("e", "t", "fra_Latn")
-    ]
+    assert translated.select("text", "source_text", "language").rows() == [("e", "t", "fra_Latn")]
     assert pool["gold_codes"].to_list() == [[1101]]
     assert "cell" in pool.columns
 

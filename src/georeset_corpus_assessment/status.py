@@ -44,17 +44,13 @@ def render(status: dict) -> str:
         f"{'site':<10}{'running':>8}{'waiting':>8}{'queue':>7}{'claimed':>8}",
     ]
     lines.extend(
-        f"{site:<10}{row['running']:>8}{row['waiting']:>8}"
-        f"{row['queue']:>7}{row['claimed']:>8}"
+        f"{site:<10}{row['running']:>8}{row['waiting']:>8}{row['queue']:>7}{row['claimed']:>8}"
         for site, row in status["sites"].items()
     )
     lines.append("")
     lines.append(
         "clusters (running/waiting): "
-        + (
-            ", ".join(f"{name} {r}/{w}" for name, (r, w) in status["clusters"].items())
-            or "none"
-        )
+        + (", ".join(f"{name} {r}/{w}" for name, (r, w) in status["clusters"].items()) or "none")
     )
     lines.extend(_notes(status))
     return "\n".join(lines)

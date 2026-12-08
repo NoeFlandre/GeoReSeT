@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from georeset_corpus_assessment import hub
 from georeset_corpus_assessment.hub import SERVER_ERRORS, with_backoff
 
 
@@ -14,7 +15,7 @@ class RateLimitedError(Exception):
         self.response = SimpleNamespace(status_code=status, headers=headers)
 
 
-def flaky(errors: list[Exception]):  # noqa: ANN201
+def flaky(errors: list[Exception]):
     def call() -> str:
         if errors:
             raise errors.pop(0)
@@ -66,3 +67,38 @@ def test_server_errors_are_retried_when_asked() -> None:
     call = flaky([ServerError(500), ServerError(503)])
     assert with_backoff(call, sleep=waits.append, statuses=SERVER_ERRORS) == "done"
     assert waits == [1.0, 2.0]
+
+
+def test_snapshot_downloads_the_matching_files_of_a_dataset_once(monkeypatch, tmp_path) -> None:
+    calls = []
+
+    def snapshot_download(repo, **kwargs):
+        calls.append((repo, kwargs))
+        return str(tmp_path)
+
+    monkeypatch.setattr(hub, "snapshot_download", snapshot_download)
+    assert hub.snapshot("me/d", ["a/*"], revision="abc", local_dir=tmp_path, max_workers=4) == tmp_path
+    assert calls == [
+        (
+            "me/d",
+            {
+                "repo_type": "dataset",
+                "revision": "abc",
+                "allow_patterns": ["a/*"],
+                "local_dir": tmp_path,
+                "max_workers": 4,
+            },
+        )
+    ]
+
+
+def test_download_fetches_one_file_into_the_cache(monkeypatch, tmp_path) -> None:
+    calls = []
+
+    def hf_hub_download(repo, filename, **kwargs):
+        calls.append((repo, filename, kwargs))
+        return str(tmp_path / filename)
+
+    monkeypatch.setattr(hub, "hf_hub_download", hf_hub_download)
+    assert hub.download("me/m", "model.bin", revision="r1", repo_type="model") == tmp_path / "model.bin"
+    assert calls == [("me/m", "model.bin", {"repo_type": "model", "revision": "r1"})]

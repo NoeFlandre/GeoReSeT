@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from shapely.geometry.base import BaseGeometry
 
 NODATA = 65535
-RASTER_CRS = "EPSG:3035"
 WGS84 = "EPSG:4326"
 
 
@@ -54,12 +53,8 @@ def polygon_shares(
     window = geometry_window(src, [geometry])
     height, width = read_shape(int(window.height), int(window.width), max_pixels)
     pixels = src.read(1, window=window, out_shape=(height, width))
-    transform = src.window_transform(window) * Affine.scale(
-        window.width / width, window.height / height
-    )
-    mask = geometry_mask(
-        [geometry], out_shape=pixels.shape, transform=transform, invert=True
-    )
+    transform = src.window_transform(window) @ Affine.scale(window.width / width, window.height / height)
+    mask = geometry_mask([geometry], out_shape=pixels.shape, transform=transform, invert=True)
     return _shares(pixels[mask], nodata)
 
 
@@ -97,12 +92,7 @@ def _inside(x: float, y: float, bounds: BoundingBox) -> bool:
 
 def _boxes_overlap(box: tuple[float, float, float, float], bounds: BoundingBox) -> bool:
     x0, y0, x1, y1 = box
-    return (
-        x0 < bounds.right
-        and x1 > bounds.left
-        and y0 < bounds.top
-        and y1 > bounds.bottom
-    )
+    return x0 < bounds.right and x1 > bounds.left and y0 < bounds.top and y1 > bounds.bottom
 
 
 def centroid_label(point: Point, src: DatasetReader, nodata: int = NODATA) -> Label:
@@ -168,9 +158,7 @@ def _band_codes(
 
 
 def _inside_mask(xs: np.ndarray, ys: np.ndarray, bounds: BoundingBox) -> np.ndarray:
-    return np.array(
-        [_inside(x, y, bounds) for x, y in zip(xs, ys, strict=True)], dtype=bool
-    )
+    return np.array([_inside(x, y, bounds) for x, y in zip(xs, ys, strict=True)], dtype=bool)
 
 
 def _codes(values: np.ndarray, nodata: int) -> list[int | None]:

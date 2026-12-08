@@ -1,6 +1,5 @@
 """Slicing a finished eval: scores per source, and the gold classes it is scored on."""
 
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +10,6 @@ from georeset_corpus_assessment.breakdown import (
     BY_SOURCE,
     GOLD_LABELS,
     breakdown,
-    folders_to_break_down,
     photo_sources,
     read_answers,
     read_breakdown,
@@ -20,9 +18,7 @@ from georeset_corpus_assessment.breakdown import (
 from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.worldcover import legend_table as worldcover_table
 
-SOURCES = pl.DataFrame(
-    {"id": ["a", "b", "c"], "source": ["wikipedia", "wikipedia", "website"]}
-)
+SOURCES = pl.DataFrame({"id": ["a", "b", "c"], "source": ["wikipedia", "wikipedia", "website"]})
 
 
 def model_rows() -> pl.DataFrame:
@@ -59,8 +55,7 @@ def test_model_scores_are_sliced_by_source(legend: Legend) -> None:
     tables = breakdown(model_rows(), None, SOURCES, legend)
 
     wikipedia, website = (
-        level_one(tables.by_source, method="model", source=name)[0]
-        for name in ("wikipedia", "website")
+        level_one(tables.by_source, method="model", source=name)[0] for name in ("wikipedia", "website")
     )
     assert (wikipedia["texts"], website["texts"]) == (2, 1)
     assert wikipedia["k"] is None
@@ -96,9 +91,7 @@ def test_every_level_of_the_legend_is_scored(legend: Legend) -> None:
 
 def test_a_flat_legend_is_scored_at_one_level() -> None:
     flat = load_legend(worldcover_table())
-    rows = pl.DataFrame(
-        {"id": ["a"], "gold_identifiers": [["CROPLAND"]], "predicted": [["CROPLAND"]]}
-    )
+    rows = pl.DataFrame({"id": ["a"], "gold_identifiers": [["CROPLAND"]], "predicted": [["CROPLAND"]]})
 
     tables = breakdown(rows, None, SOURCES, flat)
 
@@ -124,9 +117,10 @@ def test_gold_counts_every_class_a_text_holds(legend: Legend) -> None:
     tables = breakdown(model_rows(), None, SOURCES, legend)
 
     gold = level_one(tables.gold_labels, sample="model", source="all")
-    assert [
-        (row["identifier"], row["name"], row["texts"], row["share"]) for row in gold
-    ] == [("MA2", "Littoral", 2, 0.5), ("URBAN", "Urban", 2, 0.5)]
+    assert [(row["identifier"], row["name"], row["texts"], row["share"]) for row in gold] == [
+        ("MA2", "Littoral", 2, 0.5),
+        ("URBAN", "Urban", 2, 0.5),
+    ]
     assert gold[0]["share_of_texts"] == pytest.approx(2 / 3)
 
 
@@ -204,24 +198,3 @@ def test_answers_are_read_with_the_neighbours_when_there_are(tmp_path: Path) -> 
     _, knn = read_answers(tmp_path / "p.parquet", tmp_path / "knn.parquet")
     assert knn is not None
     assert knn.height == 4
-
-
-def test_folders_without_current_tables_are_the_ones_to_compute(
-    tmp_path: Path, legend: Legend
-) -> None:
-    for name in ("eunis/a", "eunis/b", "eunis/old", "worldcover/c"):
-        (tmp_path / name).mkdir(parents=True)
-        (tmp_path / name / "summary.json").write_text("{}", encoding="utf-8")
-    tables = breakdown(model_rows(), None, SOURCES, legend)
-    write_breakdown(tmp_path / "eunis/b", tables)
-    # Tables from before the intervals: written again.
-    write_breakdown(
-        tmp_path / "eunis/old",
-        replace(tables, by_source=tables.by_source.drop("micro_f1_low")),
-    )
-
-    assert folders_to_break_down(tmp_path) == [
-        tmp_path / "eunis/a",
-        tmp_path / "eunis/old",
-        tmp_path / "worldcover/c",
-    ]

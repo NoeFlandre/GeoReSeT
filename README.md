@@ -39,7 +39,7 @@ on every merge to main (`docker pull cr.hf.co/noeflandre/georeset-corpus-assessm
 
 ```bash
 make sync    # install dependencies
-make check   # ruff, pylint duplicates, vulture, ty, pytest at 100% coverage, CRAP < 6, docs
+make check   # lint, types, import boundaries, dependencies, dead code, tests at 100% coverage, CRAP < 6, docs
 make hero    # redraw the eval pipeline at the top of the card (Node; see tools/hero)
 ```
 

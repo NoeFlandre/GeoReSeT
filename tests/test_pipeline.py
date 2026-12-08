@@ -24,10 +24,10 @@ def test_interpret_parses_a_complete_answer(legend: Legend) -> None:
 
 def test_build_prompts_keeps_the_sentence_order(legend: Legend) -> None:
     prompts = build_prompts(make_order(2), legend)
-    assert [
-        prompt[1]["content"].endswith(f"sentence {i}")
-        for i, prompt in enumerate(prompts)
-    ] == [True, True]
+    assert [prompt[1]["content"].endswith(f"sentence {i}") for i, prompt in enumerate(prompts)] == [
+        True,
+        True,
+    ]
 
 
 def test_build_rows_records_gold_prediction_and_run_metadata(legend: Legend) -> None:

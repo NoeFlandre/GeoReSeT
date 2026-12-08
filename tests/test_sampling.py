@@ -5,11 +5,7 @@ from georeset_corpus_assessment.sampling import matched_order, round_robin, stab
 
 def make_pool() -> pl.DataFrame:
     cells = {"A": 3, "B": 1, "C": 2}
-    rows = [
-        {"id": f"{cell}{index}", "cell": cell}
-        for cell, count in cells.items()
-        for index in range(count)
-    ]
+    rows = [{"id": f"{cell}{index}", "cell": cell} for cell, count in cells.items() for index in range(count)]
     return pl.DataFrame(rows)
 
 

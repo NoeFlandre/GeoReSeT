@@ -54,9 +54,7 @@ def _name(item: EunisClass) -> str:
 
 def candidate_block(legend: Legend) -> str:
     """Render the candidate classes as one identifier and path per line."""
-    return "\n".join(
-        f"- {item.identifier}: {label(item, legend)}" for item in candidates(legend)
-    )
+    return "\n".join(f"- {item.identifier}: {label(item, legend)}" for item in candidates(legend))
 
 
 WORLDCOVER_VERSION = "worldcover-zero-shot-v1"
@@ -78,9 +76,7 @@ TASKS = {
 }
 
 
-def build_messages(
-    sentence: str, legend: Legend, task: str = "eunis"
-) -> list[dict[str, str]]:
+def build_messages(sentence: str, legend: Legend, task: str = "eunis") -> list[dict[str, str]]:
     """Return the chat messages for one sentence, for the EUNIS or WorldCover task."""
     _, instructions, heading = TASKS[task]
     user = f"{heading}:\n{candidate_block(legend)}\n\nSentence:\n{sentence}"

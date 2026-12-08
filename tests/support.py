@@ -105,9 +105,7 @@ def knn_results() -> KnnResults:
         "test_cells": 1,
         "train_cells": 4,
     }
-    regions = pl.DataFrame(
-        {"parent": ["82194ffffffffff", "821e9ffffffffff"], "test": [True, False]}
-    )
+    regions = pl.DataFrame({"parent": ["82194ffffffffff", "821e9ffffffffff"], "test": [True, False]})
     return KnnResults(pl.DataFrame(rows), summary, regions)
 
 
@@ -140,12 +138,13 @@ def cell(place: str) -> str:
     return h3.latlng_to_cell(lat, lon, 5)
 
 
-def nearest_by_dot(
-    queries: np.ndarray, keys: np.ndarray, k: int
-) -> tuple[np.ndarray, np.ndarray]:
+def nearest_by_dot(queries: np.ndarray, keys: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
     scores = queries @ keys.T
     found = np.argsort(-scores, axis=1, kind="stable")[:, :k]
     return found, np.take_along_axis(scores, found, axis=1)
+
+
+RASTER_CRS = "EPSG:3035"  # the CRS of the EUNIS raster, which the fake rasters copy
 
 
 def write_raster(path: Path, data: np.ndarray) -> Path:
@@ -153,7 +152,7 @@ def write_raster(path: Path, data: np.ndarray) -> Path:
     from rasterio.io import MemoryFile  # noqa: PLC0415
     from rasterio.transform import from_origin  # noqa: PLC0415
 
-    from georeset_corpus_assessment.labelling import NODATA, RASTER_CRS  # noqa: PLC0415
+    from georeset_corpus_assessment.labelling import NODATA  # noqa: PLC0415
 
     with MemoryFile() as memory:
         with memory.open(
@@ -171,9 +170,7 @@ def write_raster(path: Path, data: np.ndarray) -> Path:
     return path
 
 
-def photo_pool(
-    legend: Legend, task: str, scores: list[float], captioner: str = "gemma"
-) -> Variant:
+def photo_pool(legend: Legend, task: str, scores: list[float], captioner: str = "gemma") -> Variant:
     """A photo pool of three photos: s0 is a hit, s1 and s2 are misses."""
     rows = make_results(legend)
     knn = rows.select("id", "gold_identifiers", "predicted").with_columns(k=pl.lit(1))

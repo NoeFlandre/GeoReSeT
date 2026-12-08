@@ -1,20 +1,5 @@
 {
  "commands": {
-  "breakdowns": {
-   "handler": "_breakdowns",
-   "help": "Add per-source and gold tables to the published pools, one commit",
-   "snapshot": {
-    "choices": null,
-    "default": "None",
-    "flags": [
-     "--snapshot"
-    ],
-    "help": null,
-    "nargs": null,
-    "required": true,
-    "type": "Path"
-   }
-  },
   "card-translated": {
    "english": {
     "choices": null,
@@ -795,21 +780,6 @@
     "nargs": "*",
     "required": false,
     "type": null
-   }
-  },
-  "rescore": {
-   "handler": "_rescore",
-   "help": "Add bootstrap intervals to the scores of the published pools, one commit",
-   "snapshot": {
-    "choices": null,
-    "default": "None",
-    "flags": [
-     "--snapshot"
-    ],
-    "help": null,
-    "nargs": null,
-    "required": true,
-    "type": "Path"
    }
   },
   "sample-shapes": {

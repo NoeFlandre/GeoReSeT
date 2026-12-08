@@ -57,9 +57,7 @@ def to_places(sentences: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def run_places(
-    sets: Sets, *, legend: Legend, nearest: Nearest, ks: Sequence[int] = KS
-) -> PlaceReport:
+def run_places(sets: Sets, *, legend: Legend, nearest: Nearest, ks: Sequence[int] = KS) -> PlaceReport:
     """Score every test place against the places of the other regions."""
     tested = sets.test["polygon_id"].unique().to_list()
     test = to_places(sets.test_area.filter(pl.col("polygon_id").is_in(tested)))
