@@ -252,8 +252,12 @@ def build_sets(
     *,
     legend: Legend,
     area: frozenset[Cell],
+    by_text: bool = True,
 ) -> Sets:
     """Split by region and attach each sentence's vector from ``vectors``.
+
+    ``by_text``: the vectors are stored once per text (``fill_by_text``); otherwise
+    every row has its own, as a place does.
 
     Every test text needs a vector: one without would leave the test set silently
     smaller than the sample's texts in the test regions, so it is refused, and
@@ -261,7 +265,7 @@ def build_sets(
     """
     pool, order = _with_gold(pool, legend), _with_gold(order, legend)
     parts = split(pool, order, area)
-    filled = fill_by_text(pool.select("id", "text"), vectors)
+    filled = fill_by_text(pool.select("id", "text"), vectors) if by_text else vectors.select("id", "vector")
     train, test = parts.train.join(filled, on="id"), parts.test.join(filled, on="id")
     missing = parts.test.height - test.height
     if missing:

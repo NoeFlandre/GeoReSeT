@@ -213,6 +213,32 @@
     "type": "<path>"
    }
   },
+  "knn-geo": {
+   "handler": "_knn_geo",
+   "help": "Run and publish the location-only nearest neighbours of one root (CPU)",
+   "pool": {
+    "default": "None",
+    "flags": [
+     "--pool"
+    ],
+    "help": "The pool folder the root's run was published as",
+    "metavar": "eunis/sentences/yes/lfm|eunis/sentences/no/lfm|eunis/sentences/yes/gemma|eunis/sentences/no/gemma|eunis/photos/gemma|eunis/photos/lfm|worldcover/sentences/yes/lfm|worldcover/sentences/no/lfm|worldcover/sentences/yes/gemma|worldcover/sentences/no/gemma|worldcover/photos/gemma|worldcover/photos/lfm|eunis/sentences/translated/lfm|eunis/sentences/translated/gemma|eunis/sentences/matched/lfm|eunis/sentences/matched/gemma|worldcover/sentences/translated/lfm|worldcover/sentences/translated/gemma|worldcover/sentences/matched/lfm|worldcover/sentences/matched/gemma",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
   "knn-places": {
    "handler": "_knn_places",
    "help": "Run the per-place KNN on one GPU",
@@ -257,6 +283,21 @@
     "required": true,
     "type": "<path>"
    },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "location-card": {
+   "handler": "_location_card",
+   "help": "Compare the location-only baseline with the text and add it to the root card",
    "snapshot": {
     "default": "None",
     "flags": [

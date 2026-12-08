@@ -10,6 +10,8 @@
 - ``knn-embed``: embed the pool sentences the corpus has no vector for (GPU job).
 - ``knn``: experiment 2, split by region, search neighbours on one GPU, vote and score.
 - ``knn-places``: experiment 3, the same per place (all its sentences pooled).
+- ``knn-geo``: the location-only baseline of experiments 2 and 3, published (CPU job).
+- ``location-card``: compare it with the text, and put the gaps into the root card.
 - ``fetch``: download a pool's published answers, to rebuild its card from them.
 - ``finalize``: score the results, slice them by source and write the dataset card.
 - ``publish``: push the answers, metrics and card to the Hub in one commit.
@@ -103,6 +105,14 @@ from georeset_corpus_assessment.landscape_examples import (
 )
 from georeset_corpus_assessment.landscape_figure import render_landscape_figures
 from georeset_corpus_assessment.legend import Legend, load_legend
+from georeset_corpus_assessment.location import (
+    compare_pools,
+    location_configs,
+    location_inputs,
+    location_section,
+    run_located,
+    sphere_vectors,
+)
 from georeset_corpus_assessment.photos import (
     CAPTIONERS,
     captions_of,
@@ -748,15 +758,17 @@ def _knn_embed(
     print(record)  # noqa: T201
 
 
-def _sets(root: Path, legend: Legend) -> Sets:  # pragma: no cover
+def _sets(root: Path, legend: Legend, *, located: bool = False) -> Sets:  # pragma: no cover
+    """Return the root's split; ``located``: each text's vector is its place, not its words."""
     pool = _knn_pool(root)
     parents = with_parent(pool)["parent"].to_list()
     return build_sets(
         pool,
         pl.read_parquet(root / "order.parquet"),
-        read_vectors(root),
+        sphere_vectors(pool) if located else read_vectors(root),
         legend=legend,
         area=choose_test_area(parents, settings.SEED, TEST_SHARE),
+        by_text=not located,
     )
 
 
@@ -792,6 +804,39 @@ def _knn_places(root: Root) -> None:  # pragma: no cover
     report = run_places(_sets(root, legend), legend=legend, nearest=GpuNearest())
     tables = {"predictions": report.predictions, "metrics": report.metrics}
     _write(root / PLACES_DIR, tables, report.summary)
+
+
+@app.command("knn-geo", help="Run and publish the location-only nearest neighbours of one root (CPU)")
+def _knn_geo(
+    root: Root,
+    pool: Annotated[
+        str, _choice(ROOT_POOLS, "--pool", help_text="The pool folder the root's run was published as")
+    ],
+) -> None:  # pragma: no cover
+    # The pool is named, not read from the root: early roots record folder names of an earlier layout.
+    legend = load_legend(pl.read_parquet(root / "legend.parquet"))
+    # Photos are their own places: only sentence pools have a place test.
+    written = run_located(_sets(root, legend, located=True), legend, root, places="/sentences/" in pool)
+    # Each root commits its own folders, so jobs on several roots do not conflict.
+    uploads = [
+        CommitOperationAdd(f"{pool}/{path.relative_to(root).as_posix()}", str(path)) for path in written
+    ]
+    _commit(uploads, f"Location-only nearest neighbours of {pool}")
+
+
+@app.command(
+    "location-card", help="Compare the location-only baseline with the text and add it to the root card"
+)
+def _location_card(snapshot: Snapshot) -> None:  # pragma: no cover
+    head = _snapshot(snapshot, location_inputs(ROOT_POOLS))
+    pools, written = compare_pools(snapshot, ROOT_POOLS, _legends(snapshot))
+    readme = (snapshot / "README.md").read_text(encoding="utf-8")
+    card = splice(readme, location_section(pools), location_configs(pools))
+    _commit(
+        [*_uploads(written, snapshot), *comparison_operations(card)],
+        "Add the location-only baseline and its gaps to the root card",
+        parent=head,
+    )
 
 
 @app.command("fetch", help="Download the published results")

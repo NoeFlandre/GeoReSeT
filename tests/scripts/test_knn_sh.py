@@ -1,4 +1,5 @@
-"""``scripts/g5k/knn.sh``: the commands it runs on the node-local copy of a root, and what comes home."""
+"""``scripts/g5k/knn.sh`` and ``knn_geo.sh``: the commands they run on the node-local copy of a root, and
+what comes home."""
 
 import shutil
 import subprocess
@@ -6,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-KNN_SH = Path(__file__).parents[2] / "scripts" / "g5k" / "knn.sh"
+G5K = Path(__file__).parents[2] / "scripts" / "g5k"
 # A stand-in for common.sh: no image, and each command logs itself and writes what the real one would.
 FAKE_COMMON = """
 start_image() { :; }
@@ -18,6 +19,7 @@ georeset-assess() {
     knn) mkdir -p "$root/knn" && touch "$root/knn/metrics.parquet" ;;
     knn-places) mkdir -p "$root/knn_places" && touch "$root/knn_places/metrics.parquet" ;;
     ablate-knn) mkdir -p "$root/filters" && touch "$root/filters/rerun.parquet" ;;
+    knn-geo) ls "$root" > "$LOG.staged" ;;
   esac
 }
 """
@@ -27,7 +29,8 @@ georeset-assess() {
 def home(tmp_path: Path) -> Path:
     scripts = tmp_path / "code" / "scripts" / "g5k"
     scripts.mkdir(parents=True)
-    shutil.copy(KNN_SH, scripts / "knn.sh")
+    for name in ("knn.sh", "knn_geo.sh", "stage.sh"):
+        shutil.copy(G5K / name, scripts / name)
     (scripts / "common.sh").write_text(FAKE_COMMON)
     root = tmp_path / "root"
     root.mkdir()
@@ -37,8 +40,8 @@ def home(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def knn_sh(home: Path, *commands: str) -> list[str]:
-    """Run knn.sh with ``commands``; return the commands it ran, in order."""
+def knn_sh(home: Path, *commands: str, script: str = "knn.sh") -> list[str]:
+    """Run a job script with ``commands``; return the commands it ran, in order."""
     log = home / "log"
     env = {
         "PATH": "/usr/bin:/bin",
@@ -47,8 +50,8 @@ def knn_sh(home: Path, *commands: str) -> list[str]:
         "OAR_JOB_ID": str(home.name),
         "LOG": str(log),
     }
-    script = home / "code" / "scripts" / "g5k" / "knn.sh"
-    subprocess.run(["bash", str(script), *commands], env=env, check=True)
+    path = home / "code" / "scripts" / "g5k" / script
+    subprocess.run(["bash", str(path), *commands], env=env, check=True)
     return log.read_text().split()
 
 
@@ -65,3 +68,11 @@ def test_knn_sh_runs_the_command_it_is_given_on_the_same_vectors(home: Path) -> 
     ]
     assert (home / "root" / "filters" / "rerun.parquet").exists()
     assert not (home / "root" / "knn").exists()
+
+
+def test_knn_geo_sh_runs_the_baseline_on_the_staged_root_and_brings_nothing_home(home: Path) -> None:
+    before = sorted(path.name for path in (home / "root").iterdir())
+    assert knn_sh(home, "--pool", "eunis/sentences/yes/lfm", script="knn_geo.sh") == ["knn-geo"]
+    staged = (home / "log.staged").read_text().split()
+    assert staged == ["legend.parquet", "order.parquet", "pool.parquet", "variant.json"]
+    assert sorted(path.name for path in (home / "root").iterdir()) == before

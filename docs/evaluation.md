@@ -332,6 +332,39 @@ bash <code>/scripts/g5k/run.sh knn-places
 `finalize` and `publish` (also through `run.sh`) add a section, the files and,
 for experiment 2, the split map, for each of `<root>/knn` and
 `<root>/knn_places` that exists.
+
+## Location only
+
+Do the nearest neighbours read the text, or the place? Similar texts often come
+from nearby places, which share their land. This baseline (`location`) repeats
+experiments 2 and 3 with the text never read: a text's vector is its point on
+the unit sphere, from its `lat` and `lon`, so its nearest neighbours are the
+training texts closest on the map (great-circle distance; a k-d tree, exact, on
+the CPU). Everything else is the text test's: the same test texts, training pool
+and held-out regions, so the closest neighbours lie outside the test text's
+region too, the same copy rule, vote, k values and scores. Each row keeps its
+own point, even when another row has the same text. A place's point is the mean
+of its texts' points, normalised again.
+
+1. **Search** (`knn_geo.sh --pool <folder>`, one CPU job per run root, minutes):
+   stages the root's order, legend and pool in node storage (`POOL` as for
+   `knn.sh`), runs `knn-geo`, and commits `<folder>/knn_geo/` (and, for
+   sentence pools, `<folder>/knn_places_geo/`): predictions, metrics and a
+   summary with the median distance to the closest training text. Nothing comes
+   back to the home but the logs.
+2. **Card** (`georeset-assess location-card --snapshot <dir>`, any machine): reads
+   the text and location answers of every pool, writes `gap.parquet` beside each
+   (per level and metric: each method at its own best k, text minus location,
+   with a 95% paired bootstrap interval over the same test texts), and adds the
+   "Location only" section and a `location-<eval>-gap` config to the root card,
+   in one commit.
+
+```bash
+GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca \
+  -p "gpu_count=0 AND memnode>=65536" -l nodes=1,walltime=1:00 -n gr-knn-geo \
+  -O <root>/logs/%jobid%.out -E <root>/logs/%jobid%.err \
+  "bash <code>/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm"
+```
 ## Translated sentences
 
 Every run above reads sentences written in English (`translation = original`). The
