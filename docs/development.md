@@ -2,7 +2,7 @@
 
 ```bash
 make check    # every check below, on the package and on the Space, as CI runs it
-make mutate   # mutation testing with mutmut
+make mutate   # mutation testing with mutmut, and its floor
 make docs     # this site
 ```
 
@@ -43,9 +43,12 @@ broken release raises `ContractError` and nothing is sent.
   group over the cap, one row per polygon from its best region, one id per (source, document, position),
   every row written to complete shards that keep the data contracts.
 * **Mutation testing** (`make mutate`, mutmut in fork-server mode because polars' thread pool does not
-  survive `fork()`): every mutant is killed except equivalent ones, which are marked
+  survive `fork()`): the aim is every mutant killed; equivalent ones are marked
   `# pragma: no mutate (<reason>)` (speed-only settings, idempotent setup, scratch names).
   `publish/figures.py` holds only matplotlib styling and is excluded; its maths lives in `publish/geo.py`.
+  It is too slow for every pull request, so the Mutation workflow runs it on `main` every night. `tools/mutation.py`
+  fails the run when the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the Makefile.
+  The floor only goes up: the gate asks to raise it once the score is a point above it.
 * **CRAP** (`tools/crap.py`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
   Every function must stay under 6.
 * **Speed**: polars throughout, list columns exploded before joins, streaming scans for large text columns,
