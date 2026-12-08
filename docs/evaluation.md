@@ -345,7 +345,9 @@ k-d tree, exact, on the CPU). Texts of one cell share a point, and the search
 breaks their ties in a fixed order. Everything else is the text test's: the same test texts, training pool
 and held-out regions, so the closest neighbours lie outside the test text's
 region too, the same copy rule, vote, k values and scores. Each row keeps its
-own point, even when another row elsewhere has the same text. A place's point is the mean
+own point, even when another row elsewhere has the same text. The photo pools
+kept on Grid'5000 hold places but no captions, so for photos no training photo
+is dropped as a copy of a test caption. A place's point is the mean
 of its texts' points, normalised again.
 
 1. **Search** (`knn_geo.sh --pool <folder>`, one CPU job per run root, minutes):

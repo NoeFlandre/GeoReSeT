@@ -74,10 +74,16 @@ class Split:
 
 
 def split(pool: pl.DataFrame, order: pl.DataFrame, area: frozenset[Cell]) -> Split:
-    """Return the training pool rows outside the test area and the test order rows."""
+    """Return the training pool rows outside the test area and the test order rows.
+
+    A pool without texts (the photo pools keep only places, for the location baseline)
+    has no copies to drop.
+    """
     in_test = pl.col("parent").is_in(list(area))
     test = with_parent(order).filter(in_test)
     outside = with_parent(pool).filter(~in_test)
+    if "text" not in outside.columns:
+        return Split(outside, test, 0)
     train = outside.filter(~pl.col("text").is_in(test["text"].unique().to_list()))
     return Split(train, test, outside.height - train.height)
 

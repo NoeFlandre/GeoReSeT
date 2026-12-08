@@ -78,6 +78,14 @@ def test_split_drops_training_rows_whose_text_is_in_test() -> None:
     assert parts.dropped_copies == 1
 
 
+def test_split_drops_no_copies_from_a_pool_without_texts() -> None:
+    pool = pool_rows()
+    rome = parent_cell(cell("rome"))
+    parts = split(pool.drop("text"), pool, frozenset({rome}))
+    assert set(parts.train["id"].to_list()) == {"p1", "p2", "o1"}
+    assert parts.dropped_copies == 0
+
+
 def test_fill_by_text_gives_repeated_texts_the_stored_vector() -> None:
     texts = pl.DataFrame({"id": ["a", "b", "c"], "text": ["x", "x", "y"]})
     vectors = pl.DataFrame({"id": ["a"], "vector": [[1.0, 0.0]]})
