@@ -264,6 +264,16 @@ class Explorer:
             return (*self.pick(cell, {}, platforms, resolution), {})
         return map_value(self.corpus, platforms, resolution=resolution), gr.skip(), gr.skip()
 
+    def zoom(self, sources: list[str], scores: Scores, is_auto: bool, shown: int, evt: gr.EventData) -> tuple:
+        """The map at the detail of the new zoom, when the Detail is automatic and that detail is new.
+
+        The old selection is for the old cells, so it goes.
+        """
+        resolution = resolution_for_zoom(evt.zoom)
+        if not is_auto or resolution == shown:
+            return gr.skip(), gr.skip(), gr.skip()
+        return map_value(self.corpus, sources, scores, resolution=resolution), resolution, None
+
     def clear(
         self, platforms: Sequence[str], resolution: int | None = None
     ) -> tuple[str, str, Scores, None, str, str]:
@@ -333,6 +343,13 @@ MAP = f"""<div class="gx-wrap"><div class="gx-map" data-zoom="{START_ZOOM}"></di
 PRIVATE = "private"  # an event the page uses that is not part of its API
 
 
+def set_detail(choice: str) -> tuple:
+    """The Detail choice: auto leaves the detail to the zoom; a size pins it."""
+    if choice == AUTO:
+        return gr.skip(), True
+    return int(choice), False
+
+
 def blocks(explorer: Explorer) -> gr.Blocks:  # pragma: no cover - page wiring; checked in a browser
     """The whole page."""
     corpus = explorer.corpus
@@ -392,12 +409,6 @@ def blocks(explorer: Explorer) -> gr.Blocks:  # pragma: no cover - page wiring; 
         for control in (sources, k):
             control.change(*redraw, api_visibility=PRIVATE)
 
-        def set_detail(choice: str) -> tuple:
-            """The Detail choice: auto leaves the detail to the zoom; a size pins it."""
-            if choice == AUTO:
-                return gr.skip(), True
-            return int(choice), False
-
         detail.change(set_detail, [detail], [current, auto], api_visibility=PRIVATE).then(
             *redraw, api_visibility=PRIVATE
         )
@@ -414,17 +425,12 @@ def blocks(explorer: Explorer) -> gr.Blocks:  # pragma: no cover - page wiring; 
 
         world.similar(similar, filters, [world, panel], api_visibility=PRIVATE)
 
-        def zoom(sources: list[str], scores: Scores, is_auto: bool, shown: int, evt: gr.EventData) -> tuple:
-            """The map at the detail of the new zoom, when the Detail is automatic and that detail is new.
-
-            The old selection is for the old cells, so it goes.
-            """
-            resolution = resolution_for_zoom(evt.zoom)
-            if not is_auto or resolution == shown:
-                return gr.skip(), gr.skip(), gr.skip()
-            return map_value(corpus, sources, scores, resolution=resolution), resolution, None
-
-        world.zoom(zoom, [sources, scores, auto, current], [world, current, selected], api_visibility=PRIVATE)
+        world.zoom(
+            explorer.zoom,
+            [sources, scores, auto, current],
+            [world, current, selected],
+            api_visibility=PRIVATE,
+        )
         surprise.click(explorer.surprise, filters, [world, panel, scores, selected], api_visibility=PRIVATE)
         clear.click(
             explorer.clear, filters, [world, panel, scores, selected, query, other], api_visibility=PRIVATE

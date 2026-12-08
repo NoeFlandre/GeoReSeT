@@ -22,6 +22,7 @@ from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.download import fetch as download_one
 from georeset_photos.hub import CommitBuffer
+from georeset_photos.log import say
 from georeset_photos.schema import COLUMNS, SCHEMA, SHARD_IMAGE_BYTES, SOURCES, shard_name, split_offsets
 
 CHUNK_ROWS = 2000
@@ -54,7 +55,7 @@ def write_shard(rows: list[dict[str, Any]], path: Path) -> None:
 
 
 def _fetch_chunk(
-    chunk: list[dict[str, Any]], source: str, tmp_dir: Path, workers: int, download: Downloader
+    chunk: list[dict[str, Any]], tmp_dir: Path, workers: int, download: Downloader
 ) -> list[dict[str, Any]]:
     items = [{**row, "fetch_url": row["url"]} for row in chunk]
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -111,7 +112,7 @@ def run_source(
     for offset in range(0, len(rows), CHUNK_ROWS):
         shutil.rmtree(tmp_dir, ignore_errors=True)
         tmp_dir.mkdir(parents=True)
-        buffer.extend(_fetch_chunk(rows[offset : offset + CHUNK_ROWS], source, tmp_dir, workers, download))
+        buffer.extend(_fetch_chunk(rows[offset : offset + CHUNK_ROWS], tmp_dir, workers, download))
         full, buffer = cut_shards(buffer, SHARD_IMAGE_BYTES)
         for results in full:
             _store(results, source, first_shard + written, shard_dir, publish)
@@ -143,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     rows = (
         pl.scan_parquet(work_root() / "manifest.parquet").filter(pl.col("platform") == args.source).collect()
     )
-    print(f"{args.source}: {len(done)} stored, {len(rows) - len(done)} to fetch at most", flush=True)
+    say(f"{args.source}: {len(done)} stored, {len(rows) - len(done)} to fetch at most")
     publish = CommitBuffer(api, f"{args.source}: new shards")
     first = hub.next_shard_number(paths)
     for start in range(0, rows.height, MANIFEST_SLICE_ROWS):

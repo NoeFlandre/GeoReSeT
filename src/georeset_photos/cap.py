@@ -8,13 +8,26 @@ nothing records them.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import h3.api.basic_int as h3_int
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from georeset_photos import hub
+from georeset_photos.config import work_root
+from georeset_photos.index import INDEX_PREFIX
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
 
 CAP = 1000  # photos per H3 cell
+RESOLUTION = 5  # H3 resolution of the cells (about 250 km²), as in the maps and the iNaturalist subset
 SEED = "georeset-cap-v1"
 CAPPED_PLATFORMS = ("mapillary", "wikimedia")
 
@@ -45,8 +58,6 @@ def select_drops(
 
 def _index_rows(api: hub.HubApi, fs: hub.HubFs) -> Iterator[dict]:  # pragma: no cover
     """Every row of the index on the Hub, for the columns the cap needs."""
-    from georeset_photos.index import INDEX_PREFIX
-
     columns = ["platform", "photo_id", "lat", "lon", "status", "shard"]
     for path in hub.list_files(api, INDEX_PREFIX):
         yield from hub.read_columns(fs, path, columns).to_pylist()
@@ -64,10 +75,6 @@ def _located_rows(api: hub.HubApi, fs: hub.HubFs) -> list[dict]:  # pragma: no c
 
 def dropped_photos(api: hub.HubApi, fs: hub.HubFs) -> list[tuple[str, str, str]]:  # pragma: no cover
     """(platform, photo id, shard) of every photo above the cap, read from the index on the Hub."""
-    import h3.api.basic_int as h3_int
-
-    from georeset_photos.platform_density import RESOLUTION
-
     rows = _located_rows(api, fs)
     cells = [
         (r["platform"], r["photo_id"], h3_int.latlng_to_cell(r["lat"], r["lon"], RESOLUTION)) for r in rows
@@ -81,14 +88,6 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
 
     Nothing is changed on the Hub here: the drop itself is `python -m georeset_photos rewrite-cap`.
     """
-    import argparse
-    from pathlib import Path
-
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-
-    from georeset_photos.config import work_root
-
     parser = argparse.ArgumentParser(prog="python -m georeset_photos cap", description=__doc__)
     parser.add_argument("--out", type=Path, default=work_root() / "cap")
     args = parser.parse_args(argv)
@@ -106,4 +105,4 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
     per_platform: dict[str, int] = {}
     for platform, _, _ in drops:
         per_platform[platform] = per_platform.get(platform, 0) + 1
-    print({"dropped": len(drops), "per_platform": per_platform}, flush=True)
+    say({"dropped": len(drops), "per_platform": per_platform})

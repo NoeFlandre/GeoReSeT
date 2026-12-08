@@ -45,7 +45,9 @@ def make(sites, *, items=ITEMS, finished=(), now=NIGHT, blocked=(), limits=LIMIT
 def test_nothing_left_means_done_and_no_action():
     result = make(views(), finished=ITEMS)
     assert result.done
-    assert result.submit == [] and result.enqueue == {} and result.prepare == []
+    assert result.submit == []
+    assert result.enqueue == {}
+    assert result.prepare == []
 
 
 def test_captions_still_in_an_outbox_are_not_done_yet():
@@ -129,7 +131,8 @@ def test_an_unreachable_site_gets_nothing():
     sites = views(sophia=SiteView([], None))
     result = make(sites)
     assert all(t.site != "sophia" for t, _, _ in result.submit)
-    assert "sophia" not in result.enqueue and result.prepare == []
+    assert "sophia" not in result.enqueue
+    assert result.prepare == []
 
 
 def test_sites_with_running_workers_get_queue_depth_shards_each():

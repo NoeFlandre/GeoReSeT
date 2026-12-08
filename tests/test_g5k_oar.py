@@ -110,4 +110,5 @@ def test_the_first_dispatcher_waits_for_no_job(monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["oar.py"])
     oar.main()
     out = capsys.readouterr().out
-    assert out.startswith("oarsub -q abaca -n gdisp") and " -a " not in out
+    assert out.startswith("oarsub -q abaca -n gdisp")
+    assert " -a " not in out

@@ -32,7 +32,8 @@ def test_a_photo_of_the_source_becomes_an_index_row_without_an_image():
     assert row["status"] == "not stored"
     assert row["url"] == source["url_medium"]
     assert (row["lat"], row["lon"]) == (45.5, 1.25)
-    assert row["captured_at"] == "2020-05-01" and row["license"] == "CC-BY 4.0"
+    assert row["captured_at"] == "2020-05-01"
+    assert row["license"] == "CC-BY 4.0"
     assert row["embedded"] is True
 
 

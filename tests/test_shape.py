@@ -81,14 +81,16 @@ def test_check_flags_only_the_band_candidate_and_keeps_a_row_for_every_image(mon
     assert flags["photo_id"].to_list() == ["1", "2", "3"]
     assert flags["candidate"].to_list() == [True, True, False]
     assert flags.filter(flags["score"].is_not_null()).height == 2
-    assert subset is not None and subset["photo_id"].to_pylist() == ["1"]
+    assert subset is not None
+    assert subset["photo_id"].to_pylist() == ["1"]
     assert {"width", "height", "score"} <= set(subset.column_names)
 
 
 def test_check_without_a_flagged_photo_writes_no_subset(tmp_path):
     table = pq.read_table(put(tmp_path / "s.parquet", data_shard([("flickr", "9", _square())])))
     flags, subset = shape.check(table, "data/flickr/s.parquet")
-    assert flags.height == 1 and subset is None
+    assert flags.height == 1
+    assert subset is None
 
 
 def test_sweep_flags_each_shard_once_and_uploads_the_subset(tmp_path, hub_root):

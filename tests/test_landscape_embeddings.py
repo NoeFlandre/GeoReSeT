@@ -37,7 +37,8 @@ def test_part_names_round_trip():
 def test_float_rows_returns_the_requested_rows_as_float32():
     column = _source([1, 2], [1.0, 2.0])["embedding"]
     rows = le.float_rows(column, [1])
-    assert rows.dtype == np.float32 and rows.shape == (1, DIM)
+    assert rows.dtype == np.float32
+    assert rows.shape == (1, DIM)
     assert np.allclose(rows, 2.0)
 
 
@@ -53,7 +54,8 @@ def test_copy_source_file_takes_each_wanted_photo_once_and_normalises_it():
 
 def test_copy_source_file_with_nothing_wanted_returns_no_rows():
     ids, vectors = le.copy_source_file(_source([1], [1.0]), {2})
-    assert ids == [] and vectors.shape == (0, DIM)
+    assert ids == []
+    assert vectors.shape == (0, DIM)
 
 
 def test_parts_write_full_parts_and_the_rest_at_close(tmp_path, monkeypatch, hub_root):
@@ -143,7 +145,7 @@ def test_run_copies_only_the_missing_photos_and_numbers_new_parts_after_the_old_
     def open_file(path: str):
         return (source / path).open("rb")
 
-    copied = le.run(api, api, {1, 2, 3, 4, 5}, ["s.parquet"], open_file, tmp_path / "work")
+    copied = le.run(api, api, {1, 2, 3, 4, 5}, ["s.parquet"], open_file=open_file, work=tmp_path / "work")
     assert copied == 4
     assert [path for path, _ in api.uploads] == [
         "embeddings/inaturalist/part-00001.parquet",

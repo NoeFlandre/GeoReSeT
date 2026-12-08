@@ -16,10 +16,8 @@ from __future__ import annotations
 
 import argparse
 import io
-from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 import pyarrow as pa
@@ -27,8 +25,14 @@ from PIL import Image, ImageFile, UnidentifiedImageError
 
 from georeset_photos import hub, shards
 from georeset_photos.config import work_root
-from georeset_photos.hub import HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from georeset_photos.hub import HubApi, HubFs
 
 MODEL = "google/siglip2-base-patch16-224"
 DIM = 768
@@ -213,7 +217,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         budget_s=budget_s,
         reverse=args.reverse,
     )
-    print(f"{args.source}: {embedded} shards embedded", flush=True)
+    say(f"{args.source}: {embedded} shards embedded")
 
 
 if __name__ == "__main__":

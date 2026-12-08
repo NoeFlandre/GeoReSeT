@@ -10,6 +10,7 @@ import sys
 from dataclasses import dataclass
 
 from georeset_photos import layout
+from georeset_photos.log import say
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ PROFILES = {
 
 if __name__ == "__main__":  # pragma: no cover
     profile = PROFILES[sys.argv[1]]
-    print(
+    say(
         profile.venv,
         profile.model,
         profile.project,

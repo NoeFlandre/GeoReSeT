@@ -361,7 +361,8 @@ def test_ssh_grid_runs_each_operation_on_the_site_frontend(tmp_path):
         {"queue": [], "claimed": {}, "outbox": [], "stats": {}, "ready": None},
         [],
     )
-    assert calls[-1][0][0] == "ssh" and calls[-1][0][-2] == "rennes.grid5000.fr"
+    assert calls[-1][0][0] == "ssh"
+    assert calls[-1][0][-2] == "rennes.grid5000.fr"
     assert ssh.worksite("rennes", "dequeue", ["a/b"]) == []
     assert calls[-1][1] == '["a/b"]'
     assert ssh.submit("rennes", ["oarsub", "-n", "x y"]) == "12"

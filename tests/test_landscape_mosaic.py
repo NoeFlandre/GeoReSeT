@@ -219,7 +219,8 @@ def test_publish_writes_one_mosaic_per_source_with_its_repo_path(
     written = mosaic.publish(hub, hub, tmp_path / "out", {"flickr": (0.1, 0.2, 0.3)})
     assert [repo for _, repo in written] == ["assets/scores_landscape_flickr.jpg"]
     local, _ = written[0]
-    assert Image.open(local).format == "JPEG"
+    with Image.open(local) as image:
+        assert image.format == "JPEG"
 
 
 def test_publish_refuses_a_source_without_thresholds(hub_root, monkeypatch, tmp_path):

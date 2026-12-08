@@ -62,7 +62,8 @@ def test_read_attempts_tags_each_row_with_its_shard(hub_root, write_table):
 
 def test_read_attempts_without_shards_is_empty(hub_root):
     out = index.read_attempts(FakeHub(hub_root), [])
-    assert out.height == 0 and out.columns == ["platform", "photo_id", "status", "bytes", "shard"]
+    assert out.height == 0
+    assert out.columns == ["platform", "photo_id", "status", "bytes", "shard"]
 
 
 RAW_TABLE = pa.table(
@@ -108,7 +109,8 @@ def test_build_index_lists_every_photo_once_with_its_status():
     assert out.height == 4
     assert out.select("platform", "photo_id").is_unique().all()
     by_key = {(r["platform"], r["photo_id"]): r for r in out.iter_rows(named=True)}
-    assert by_key[("flickr", "1")]["status"] == "ok" and by_key[("flickr", "1")]["scene_id"] == 42
+    assert by_key[("flickr", "1")]["status"] == "ok"
+    assert by_key[("flickr", "1")]["scene_id"] == 42
     assert by_key[("flickr", "1")]["shard"] == "flickr/shard-00000.parquet"
     assert by_key[("flickr", "2")]["status"] == "no_public_link_local_path"
     assert by_key[("mapillary", "9")]["status"] == "no_public_link_mapillary_key"
@@ -179,7 +181,8 @@ def test_read_embedded_lists_the_photos_with_an_embedding(hub_root, write_table,
 def test_read_embedded_without_embeddings_is_empty(hub_root):
     fake = FakeHub(hub_root)
     out = index.read_embedded(fake, fake)
-    assert out.height == 0 and out.columns == ["platform", "photo_id", "embedded"]
+    assert out.height == 0
+    assert out.columns == ["platform", "photo_id", "embedded"]
 
 
 def test_build_index_marks_the_photos_that_have_an_embedding():
@@ -196,4 +199,5 @@ def test_build_index_marks_the_photos_that_have_an_embedding():
     embedded = pl.DataFrame({"platform": ["flickr"], "photo_id": ["1"], "embedded": [True]})
     out = index.build_index(raw, man, ours, attempts, embedded)
     flags = {(r["platform"], r["photo_id"]): r["embedded"] for r in out.iter_rows(named=True)}
-    assert flags[("flickr", "1")] is True and flags[("flickr", "2")] is False
+    assert flags[("flickr", "1")] is True
+    assert flags[("flickr", "2")] is False

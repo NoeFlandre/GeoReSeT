@@ -70,7 +70,9 @@ explorer = [
 dev = [
     {include-group = "maps"},
     {include-group = "explorer"},
+    "deptry>=0.24",
     "hypothesis>=6.170.15",
+    "import-linter>=2.3",
     "mkdocs>=1.6,<2",
     "mkdocs-material>=9.7.7",
     "mkdocstrings[python]>=1.0.8",
@@ -88,20 +90,46 @@ dev = [
 line-length = 110
 
 [tool.ruff.lint]
-select = [
-    "E", "F", "I", "B", "UP", "SIM", "RUF", "D",
-    "S", "PERF", "PIE", "RET", "FURB", "A", "ERA", "BLE", "T10", "G", "TID", "ICN", "PLE", "PLW", "C90", "ANN",
+select = ["ALL"]
+ignore = [
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # a boolean passed to a library call (polars, matplotlib) is not our signature
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
 ]
-# Every public module, class and function has a docstring; dunder methods and __init__ are described by
-# their class. An explicit `Any` is allowed: it marks the untyped vLLM and Hub objects that tests fake.
-ignore = ["D105", "D107", "ANN401"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
+[tool.ruff.lint.mccabe]
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6,
+# including the Grid'5000 code that the unit tests do not run.
+max-complexity = 5
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Hub reads go through georeset_photos.hub, which paces requests, backs off on 429 and batches commits.
+"huggingface_hub.hf_hub_download".msg = "Use georeset_photos.hub (download_folders, fetch_bytes)."
+"huggingface_hub.snapshot_download".msg = "Use georeset_photos.hub.download_folders."
+"huggingface_hub.HfFileSystem".msg = "Use georeset_photos.hub.connect() and its paced reads."
+
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["D", "S101", "S311", "ANN"]
+"**/tests/**" = ["D", "ANN", "S101", "S108", "S311", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
+"src/georeset_photos/hub.py" = ["TID251"]
+"src/georeset_photos/log.py" = ["T201"]  # say(): the one place the package prints
+# Run by the Grid'5000 frontends' own python3, without the package: standard library only, so no say().
+"src/georeset_photos/g5k/{worksite,status}.py" = ["T201"]
+"space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
+# The GPU steps import torch, transformers and vllm where they load a model: the rest of the package runs without them.
+"src/georeset_photos/{caption,caption_embed,embed,landscape_score}.py" = ["PLC0415"]
+"space/photos_explorer/search.py" = ["PLC0415"]
+# Gradio calls each event function with the event's inputs, by position.
+"space/photos_explorer/ui.py" = ["PLR0917", "FBT001", "FBT002", "ARG002"]
 
 [tool.ty.environment]
 extra-paths = ["space"]  # the Space reads what `georeset_photos explorer` writes; tests check both ends
@@ -116,8 +144,77 @@ allowed-unresolved-imports = ["torch", "transformers", "vllm"]
 [tool.vulture]
 paths = ["src", "tests", "tools"]
 min_confidence = 60
-# Entry points that the CLI reaches by name (cli.COMMANDS), and autouse fixtures that every test uses.
-ignore_names = ["queue_main", "gap_main", "_no_pacing", "_offline", "_every_cell_shown"]
+# `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
+# the tests use is reported too. Names reached from outside the code:
+ignore_names = [
+    # entry points that the CLI reaches by name (cli.COMMANDS), and autouse fixtures that every test uses
+    "queue_main", "gap_main", "_no_pacing", "_offline", "_every_cell_shown",
+    # parameters of the Protocols that describe huggingface_hub and vLLM (hub.HubApi, caption.Engine)
+    "repo_id", "repo_type", "path_in_repo", "recursive", "commit_message", "use_tqdm",
+    # job caps per OAR queue, read by the queue's name (policy.Limits)
+    "abaca", "besteffort", "default",
+    # tools/abaca.py, shared with GeoReSeT-Corpus: helpers its jobs call from the shell
+    "relaunch_stale", "gather", "read_quota", "assert_room", "scratch_dir", "shard_ranges", "with_backoff",
+]
+
+[tool.importlinter]
+root_packages = ["georeset_photos"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: the command line on top, the Hub client in the middle, the shared basics at the bottom"
+type = "layers"
+layers = [
+    "georeset_photos.__main__",
+    "georeset_photos.cli",
+    "georeset_photos.hub",
+    "georeset_photos.download | georeset_photos.packs | georeset_photos.schema",
+    "georeset_photos.config | georeset_photos.layout | georeset_photos.log",
+]
+
+[[tool.importlinter.contracts]]
+name = "No import cycle between the modules of a package"
+type = "acyclic_siblings"
+ancestors = ["georeset_photos"]
+
+[[tool.importlinter.contracts]]
+name = "Only __main__ imports the command line: the steps never call each other through it"
+type = "forbidden"
+source_modules = ["georeset_photos"]
+forbidden_modules = ["georeset_photos.cli"]
+ignore_imports = ["georeset_photos.__main__ -> georeset_photos.cli"]
+
+[[tool.importlinter.contracts]]
+name = "GPU libraries are imported only by the GPU steps"
+type = "forbidden"
+source_modules = [
+    "georeset_photos.cli", "georeset_photos.hub", "georeset_photos.shards", "georeset_photos.g5k",
+    "georeset_photos.card", "georeset_photos.maps", "georeset_photos.explorer", "georeset_photos.fetch",
+    "georeset_photos.index", "georeset_photos.reshard", "georeset_photos.verify",
+]
+forbidden_modules = ["torch", "transformers", "vllm"]
+allow_indirect_imports = true  # card and maps read embed's constants, beside its model code
+
+[[tool.importlinter.contracts]]
+name = "Only hub.py talks to the Hub; the explorer publishes its Space, the dispatcher its captions"
+type = "forbidden"
+source_modules = ["georeset_photos"]
+forbidden_modules = ["huggingface_hub"]
+ignore_imports = [
+    "georeset_photos.hub -> huggingface_hub",
+    "georeset_photos.explorer -> huggingface_hub",
+    "georeset_photos.g5k.dispatch -> huggingface_hub",
+]
+allow_indirect_imports = true
+
+[tool.deptry.per_rule_ignores]
+# The step groups (embed, maps, card, explorer) are runtime dependencies of their steps: the Grid'5000 image
+# installs them (Dockerfile). The caption environment (scripts/g5k/caption-env) brings vllm.
+DEP004 = ["numpy", "PIL", "h3", "matplotlib", "torch", "transformers"]
+DEP001 = ["vllm"]
+
+[tool.deptry.package_module_name_map]
+pillow = "PIL"
 
 [tool.pylint.similarities]
 min-similarity-lines = 4
@@ -130,6 +227,7 @@ ignore-signatures = true
 pythonpath = [".", "src", "tests", "space"]
 testpaths = ["tests"]
 norecursedirs = [".*", "__pycache__"]
+filterwarnings = ["error"]  # a warning is a bug: a deprecation today is a failure tomorrow
 
 [tool.mutmut]
 source_paths = ["src/georeset_photos/"]

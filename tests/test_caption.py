@@ -1,5 +1,7 @@
 import hashlib
 import io
+import sys
+import types
 
 import pyarrow.parquet as pq
 import pytest
@@ -178,7 +180,9 @@ def test_work_captions_every_queued_shard_into_the_outbox(tmp_path):
     done = caption.work(site, "7", FakeCaptioner(), hub, SETTINGS, idle_s=0, sleep=lambda s: None)
     assert done == 3
     snap = site.snapshot()
-    assert snap["outbox"] == _items(3) and snap["queue"] == [] and snap["claimed"] == {}
+    assert snap["outbox"] == _items(3)
+    assert snap["queue"] == []
+    assert snap["claimed"] == {}
     assert snap["stats"] == {"7": 3}
     table = pq.read_table(site.outbox_file(_items(3)[1]))
     assert table.schema == caption.SCHEMA
@@ -236,7 +240,9 @@ def test_work_gives_a_prefetched_batch_back_when_the_budget_ends(tmp_path, monke
     monkeypatch.setattr(shards, "budget_left", lambda deadline: next(ticks, False))
     assert caption.work(site, "7", FakeCaptioner(), hub, SETTINGS, deadline=1.0, sleep=lambda s: None) == 1
     snap = site.snapshot()
-    assert len(snap["outbox"]) == 1 and len(snap["queue"]) == 2 and snap["claimed"] == {}
+    assert len(snap["outbox"]) == 1
+    assert len(snap["queue"]) == 2
+    assert snap["claimed"] == {}
 
 
 def test_a_shard_that_cannot_be_read_goes_back_to_the_queue(tmp_path, monkeypatch):
@@ -280,7 +286,7 @@ def test_main_runs_a_worker_and_drops_the_model_weights(tmp_path, monkeypatch):
         return FakeCaptioner()
 
     monkeypatch.setattr(caption, "VllmCaptioner", fake_captioner)
-    monkeypatch.setattr(caption, "HfFileSystem", lambda token: hub)
+    monkeypatch.setattr(caption.hub, "connect", lambda: (None, hub))
     monkeypatch.setattr(caption, "IDLE_S", 0)
     caption.main(
         [
@@ -319,8 +325,6 @@ def test_work_claims_nothing_ahead_once_the_budget_ends_during_a_batch(tmp_path,
 
 
 def test_generate_completions_sends_one_sampling_setting_per_seed_and_reads_each_output(monkeypatch):
-    import sys
-    import types
 
     class SamplingParams:
         def __init__(self, **settings):
@@ -344,7 +348,8 @@ def test_generate_completions_sends_one_sampling_setting_per_seed_and_reads_each
     completions = caption.generate_completions(llm, ["in1", "in2"], [7, 8], 64)
     assert completions == [Completion("a", 3, "stop"), Completion("b", 2, "length")]
     inputs, params, use_tqdm = llm.seen
-    assert inputs == ["in1", "in2"] and use_tqdm is False
+    assert inputs == ["in1", "in2"]
+    assert use_tqdm is False
     assert [p.settings["seed"] for p in params] == [7, 8]
     assert all(p.settings["max_tokens"] == 64 and p.settings["top_k"] == caption.TOP_K for p in params)
 
@@ -376,8 +381,6 @@ def test_both_captioners_are_registered_under_their_model_names():
 
 
 def test_generate_completions_uses_the_sampling_given_by_the_captioner(monkeypatch):
-    import sys
-    import types
 
     class SamplingParams:
         def __init__(self, **settings):

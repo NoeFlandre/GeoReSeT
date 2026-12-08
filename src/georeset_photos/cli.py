@@ -9,8 +9,13 @@ from __future__ import annotations
 
 import importlib
 import sys
-from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 HELP_FLAGS = ("-h", "--help")
 
@@ -57,11 +62,6 @@ COMMANDS: dict[str, Command] = {
     "camera-traps-audit": Command(
         "georeset_photos.camera_traps_audit",
         "H3 overlap and duplicate photos between the camera-trap sources (reads the Hub; writes the report)",
-        takes_options=True,
-    ),
-    "pack": Command(
-        "georeset_photos.pack",
-        "fold the small per-shard files of the derived tables into packs, on a Hub pull request (CPU)",
         takes_options=True,
     ),
     "platform-density": Command(
@@ -143,12 +143,6 @@ COMMANDS: dict[str, Command] = {
     "gaps": Command(
         "georeset_photos.gaps", "stored photos with no caption, per platform and shard", takes_options=False
     ),
-    "drop": Command(
-        "georeset_photos.drop", "delete one platform: index rows, files and images", takes_options=True
-    ),
-    "purge": Command(
-        "georeset_photos.purge", "drop the photos whose index row names a missing shard", takes_options=False
-    ),
 }
 
 
@@ -171,7 +165,7 @@ def run(name: str, options: list[str]) -> None:
     elif not options:
         step()
     elif options[0] in HELP_FLAGS:
-        print(f"python -m georeset_photos {name}: {command.summary}")
+        say(f"python -m georeset_photos {name}: {command.summary}")
     else:
         raise SystemExit(f"this command takes no options: {' '.join(options)}")
 
@@ -180,7 +174,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     """Command line: `python -m georeset_photos <command> [options]`."""
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in HELP_FLAGS:
-        print(usage())
+        say(usage())
     elif args[0] not in COMMANDS:
         raise SystemExit(f"unknown command {args[0]!r}\n\n{usage()}")
     else:

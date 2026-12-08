@@ -29,18 +29,21 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from huggingface_hub import HfApi
 
 from georeset_photos import hub, packs
 from georeset_photos.config import hf_token
 from georeset_photos.g5k import models, oar, status
-from georeset_photos.g5k.models import Profile
-from georeset_photos.g5k.oar import Job
 from georeset_photos.g5k.plan import Plan, SiteView, plan
 from georeset_photos.g5k.policy import ABACA_LIMITS, ABACA_POOLS, PARIS, POOLS, Limits, Pool
-from georeset_photos.hub import HubApi
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from georeset_photos.g5k.models import Profile
+    from georeset_photos.g5k.oar import Job
+    from georeset_photos.hub import HubApi
 
 POLL_S = 60
 PUBLISH_S = 600
@@ -68,7 +71,7 @@ class Grid(Protocol):
     def snapshot(self, site: str) -> tuple[dict[str, Any], list[Job]]:
         """The site's queue snapshot and its jobs."""
 
-    def worksite(self, site: str, command: str, payload: list[str]) -> Any:
+    def worksite(self, site: str, command: str, payload: list[str]) -> object:
         """Run a work-site command on the site with a JSON payload; its JSON answer, if any."""
 
     def submit(self, site: str, argv: list[str]) -> str | None:
@@ -116,7 +119,7 @@ class SshGrid:
         except ValueError as error:
             raise GridError(f"{site}: unreadable snapshot") from error
 
-    def worksite(self, site: str, command: str, payload: list[str]) -> Any:
+    def worksite(self, site: str, command: str, payload: list[str]) -> object:
         """Run a work-site command on the site with a JSON payload; its JSON answer, if any."""
         out = self._ssh(site, ["python3", WORKSITE, ROOT, command], json.dumps(payload))
         return json.loads(out) if out.strip() else None
@@ -183,11 +186,11 @@ class Dispatcher:
         self.status_path = status_path
         self._history: list[tuple[datetime, int]] = []
 
-    def _try(self, action: Callable[[], object]) -> Any:
+    def _try[T](self, action: Callable[[], T]) -> T | None:
         try:
             return action()
         except GridError as error:
-            print(f"grid: {error}", flush=True)
+            say(f"grid: {error}")
             return None
 
     def _observe(self) -> dict[str, SiteView]:
@@ -244,7 +247,7 @@ class Dispatcher:
         try:
             self.grid.pull_outbox(site, self.stage)
         except GridError as error:
-            print(f"grid: {error}", flush=True)
+            say(f"grid: {error}")
             return
         for item in new:
             self.staged.setdefault(item, set()).add(site)
@@ -270,7 +273,7 @@ class Dispatcher:
             (self.stage / item).unlink()
             del self.staged[item]
         self.finished |= set(chunk)
-        print(f"published {len(chunk)} caption shards", flush=True)
+        say(f"published {len(chunk)} caption shards")
 
     def publish(self) -> None:
         """Commit the collected captions, COMMIT_FILES per commit, then clear them from their outboxes."""
@@ -283,7 +286,7 @@ class Dispatcher:
         try:
             job_id = self.grid.submit(site, argv)
         except GridError as error:
-            print(f"{key}: refused: {str(error).strip()[-300:]}", flush=True)
+            say(f"{key}: refused: {str(error).strip()[-300:]}")
             job_id = None
         if job_id:
             self.tracked[(site, job_id)] = Tracked(key, role)

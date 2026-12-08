@@ -24,11 +24,13 @@ def test_summary_counts_shards_per_source_and_workers_per_cluster():
         "sophia": SiteView([], None),
     }
     summary = status.summary(ITEMS, {"kartaview/c"}, views, NOW, history=[])
-    assert summary["done"] == 2 and summary["total"] == 4
+    assert summary["done"] == 2
+    assert summary["total"] == 4
     assert summary["sources"] == {"flickr": [1, 2], "kartaview": [1, 2]}
     assert summary["workers"] == {"nancy/gres": [1, 1]}
     assert summary["unreachable"] == ["sophia"]
-    assert summary["rate_per_hour"] is None and summary["eta"] is None
+    assert summary["rate_per_hour"] is None
+    assert summary["eta"] is None
 
 
 def test_rate_and_eta_come_from_the_last_hour_of_history():
@@ -57,10 +59,12 @@ def test_render_is_a_readable_report():
     }
     text = status.render(summary, now=datetime(2026, 11, 17, 12, 1, tzinfo=PARIS))
     assert "3 / 4 shards (75.0%)" in text
-    assert "flickr" in text and "50.0%" in text
+    assert "flickr" in text
+    assert "50.0%" in text
     assert "GPUs running 2, waiting 3" in text
     assert "nancy/gres" in text
-    assert "120 shards/hour" in text and "2026-11-17 12:30" in text
+    assert "120 shards/hour" in text
+    assert "2026-11-17 12:30" in text
     assert "unreachable: lyon" in text
     assert "updated 1 min ago" in text
 
@@ -77,7 +81,8 @@ def test_render_before_any_rate_says_so():
         "eta": None,
     }
     text = status.render(summary, now=datetime(2026, 11, 17, 12, 0, tzinfo=PARIS))
-    assert "0 / 0 shards" in text and "measuring" in text
+    assert "0 / 0 shards" in text
+    assert "measuring" in text
 
 
 def test_main_prints_the_status_file(tmp_path, capsys):

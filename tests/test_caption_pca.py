@@ -1,5 +1,6 @@
 import h3.api.basic_int as h3_int
 import numpy as np
+import pyarrow as pa
 
 from georeset_photos import caption_pca, layout, maps
 
@@ -29,8 +30,10 @@ def test_variance_shares_are_each_axis_part_of_the_total_spread():
 def test_colours_stretch_each_axis_between_its_2nd_and_98th_percentile():
     scores = np.linspace(0.0, 100.0, 101).reshape(-1, 1)
     rgb = caption_pca.maps.rgb_from_scores(scores, caption_pca.LOW, caption_pca.HIGH)
-    assert rgb[2, 0] == 0.0 and rgb[98, 0] == 1.0
-    assert rgb.max() == 1.0 and rgb.min() == 0.0
+    assert rgb[2, 0] == 0.0
+    assert rgb[98, 0] == 1.0
+    assert rgb.max() == 1.0
+    assert rgb.min() == 0.0
 
 
 def test_extremes_keep_the_captions_at_each_end_of_each_axis():
@@ -58,7 +61,6 @@ def test_each_caption_model_has_its_own_map_name():
 
 
 def test_float_rows_reads_the_rows_of_a_float16_fixed_size_list():
-    import pyarrow as pa
 
     vectors = np.arange(3 * 4, dtype=np.float16).reshape(3, 4)
     column = pa.chunked_array(
@@ -70,7 +72,6 @@ def test_float_rows_reads_the_rows_of_a_float16_fixed_size_list():
 
 
 def test_float_rows_of_no_rows_is_an_empty_matrix():
-    import pyarrow as pa
 
     column = pa.chunked_array([pa.FixedSizeListArray.from_arrays(pa.array(np.zeros(8), pa.float16()), 4)])
     rows = maps.float_rows(column, [], 4)

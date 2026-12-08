@@ -28,22 +28,24 @@ import argparse
 import hashlib
 import math
 import time
-from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-from huggingface_hub import HfFileSystem
 from PIL import Image
 
 from georeset_photos import embed, hub, shards
-from georeset_photos.config import hf_token
 from georeset_photos.g5k.worksite import WorkSite
-from georeset_photos.hub import HubFs
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from georeset_photos.hub import HubFs
 
 MODEL, MODEL_REVISION = (Path(__file__).parent / "model.txt").read_text().strip().split("@")
 PROMPT_VERSION = "caption-v2"  # the prompt of the dataset, chosen from a pilot against caption-v1
@@ -142,6 +144,10 @@ class Tuning:
     photos_per_batch: int
 
 
+# The sizes of each GPU memory class, largest first: (at least this many GB, sizes).
+TUNINGS = ((120, Tuning(768, 32768, 1536)), (64, Tuning(512, 16384, 1024)), (0, Tuning(256, 8192, 512)))
+
+
 def tuning(memory_gb: float) -> Tuning:
     """Sizes for a GPU of `memory_gb`.
 
@@ -149,11 +155,7 @@ def tuning(memory_gb: float) -> Tuning:
     GB hold 450,000 tokens on an L40S), so the sequences grow with the memory. Each call gets twice the
     sequences in photos, so the batch stays full while the longest captions end.
     """
-    if memory_gb >= 120:
-        return Tuning(768, 32768, 1536)
-    if memory_gb >= 64:
-        return Tuning(512, 16384, 1024)
-    return Tuning(256, 8192, 512)
+    return next(sizes for least_gb, sizes in TUNINGS if memory_gb >= least_gb)
 
 
 @dataclass(frozen=True)
@@ -321,10 +323,7 @@ def _finish(site: WorkSite, job: str, captioner: Captioner, batch: Batch, settin
     for (item, _), table in zip(batch, caption_batch(captioner, batch, settings), strict=True):
         site.complete(job, item, lambda path, table=table: pq.write_table(table, path, compression="zstd"))
     photos, seconds = _photos(batch), time.monotonic() - start
-    print(
-        f"{len(batch)} shards, {photos} photos in {seconds:.0f} s ({photos / max(seconds, 1e-9):.1f}/s)",
-        flush=True,
-    )
+    say(f"{len(batch)} shards, {photos} photos in {seconds:.0f} s ({photos / max(seconds, 1e-9):.1f}/s)")
     return len(batch)
 
 
@@ -406,8 +405,15 @@ def work(
     return done
 
 
+class Engine(Protocol):
+    """The part of a vLLM engine (vllm.LLM) the captioner uses."""
+
+    def generate(self, inputs: list, params: list, *, use_tqdm: bool) -> Sequence[Any]:
+        """One request output per input."""
+
+
 def generate_completions(
-    llm: Any, inputs: list, seeds: list[int], max_new_tokens: int, sampling: dict | None = None
+    llm: Engine, inputs: list, seeds: list[int], max_new_tokens: int, sampling: dict | None = None
 ) -> list[Completion]:
     """One completion per input, each sampled with its own seed. `llm` is a vLLM engine (see load_engine)."""
     from vllm import SamplingParams
@@ -423,7 +429,7 @@ def generate_completions(
     ]
 
 
-def load_engine(model_dir: Path, sizes: Tuning) -> Any:  # pragma: no cover
+def load_engine(model_dir: Path, sizes: Tuning) -> Engine:  # pragma: no cover
     """A vLLM engine for the model files in `model_dir`, sized to the GPU."""
     from vllm import LLM
 
@@ -570,11 +576,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     deadline = time.monotonic() + args.budget_minutes * 60
     settings = settings_for(args.model, args.prompt_version, args.code_commit, args.max_new_tokens)
     sizes = tuning(args.gpu_memory_gb)
-    print(f"GPU {args.gpu_memory_gb:.0f} GB: {sizes}", flush=True)
+    say(f"GPU {args.gpu_memory_gb:.0f} GB: {sizes}")
     captioner = captioner_for(args.model, settings.prompt, args.model_dir, sizes)
     drop_weights(args.model_dir)
     site = WorkSite(args.work_dir)
-    fs = HfFileSystem(token=hf_token())
+    _, fs = hub.connect()
     done = work(
         site,
         args.job,
@@ -585,7 +591,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         deadline=deadline,
         idle_s=IDLE_S,
     )
-    print(f"job {args.job}: {done} shards captioned", flush=True)
+    say(f"job {args.job}: {done} shards captioned")
 
 
 if __name__ == "__main__":

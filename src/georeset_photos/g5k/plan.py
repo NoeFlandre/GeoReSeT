@@ -18,14 +18,17 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import islice
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from georeset_photos.g5k.oar import Job
 from georeset_photos.g5k.policy import POOLS, Limits, Pool, default_walltime, must_cancel, queue_for
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from georeset_photos.g5k.oar import Job
 
 JOB_ROLES = ("worker", "prepare")
 
@@ -45,8 +48,8 @@ class SiteView:
         """How many of the site's workers are running."""
         return sum(not job.waiting for job in self.workers())
 
-    def _part(self, name: str) -> Any:
-        return (self.snapshot or {}).get(name) or ({} if name == "claimed" else [])
+    def _part(self, name: str) -> list[str]:
+        return (self.snapshot or {}).get(name) or []
 
     def queue(self) -> list[str]:
         """The items in the site's queue."""
@@ -58,7 +61,7 @@ class SiteView:
 
     def claims(self) -> dict[str, list[str]]:
         """The items each job has claimed."""
-        return self._part("claimed")
+        return (self.snapshot or {}).get("claimed") or {}
 
     def claimed(self) -> set[str]:
         """Every claimed item."""
@@ -198,6 +201,7 @@ def _submit(
     sites: dict[str, SiteView],
     budget: int,
     now: datetime,
+    *,
     fingerprint: str,
     blocked: set[str],
     limits: Limits,
@@ -277,6 +281,8 @@ def plan(
         dequeue=_dequeue(live, work.done, limits.queue_depth),
         enqueue=_enqueue(live, work.unassigned, work.done, limits.queue_depth),
         cancel=_cancel(live, useful, now),
-        submit=_submit(live, useful - current, now, fingerprint, blocked, limits, pools),
+        submit=_submit(
+            live, useful - current, now, fingerprint=fingerprint, blocked=blocked, limits=limits, pools=pools
+        ),
         prepare=_prepare(live, now, fingerprint, blocked, pools),
     )

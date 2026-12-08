@@ -4,7 +4,8 @@ import polars as pl
 import pytest
 from conftest import write_means
 
-from photos_explorer.corpus import MIN_CELL_PHOTOS, PLATFORMS, Corpus, Places
+from photos_explorer.corpus import MIN_CELL_PHOTOS, PLATFORMS, Corpus, Places, resolution_for_zoom
+from photos_explorer.search import INSTRUCTION, instructed
 
 CELL_A = h3.latlng_to_cell(48.85, 2.35, 4)
 CELL_B = h3.latlng_to_cell(-33.86, 151.2, 4)
@@ -17,7 +18,8 @@ def corpus(sample):
 
 
 def test_the_manifest_names_the_two_sizes_and_the_model(corpus):
-    assert corpus.resolutions == [2, 3, 4, 5, 6] and corpus.resolution == 4
+    assert corpus.resolutions == [2, 3, 4, 5, 6]
+    assert corpus.resolution == 4
     assert set(corpus.areas) == {"2", "3", "4", "5", "6"}
     assert corpus.manifest["model"] == "microsoft/harrier-oss-v1-0.6b"
     assert (corpus.total, corpus.sampled) == (40, 4)  # every open photo (counts scale by 10), the sample
@@ -26,12 +28,15 @@ def test_the_manifest_names_the_two_sizes_and_the_model(corpus):
 def test_each_photo_knows_its_coarse_cell(corpus):
     coarse = corpus.sentences["cell_r2"].to_list()
     assert coarse[0] == coarse[1] == corpus.sentences["cell_r2"][0]
-    assert len(set(coarse)) <= 4 and all(len(c) == 15 for c in coarse)
+    assert len(set(coarse)) <= 4
+    assert all(len(c) == 15 for c in coarse)
 
 
 def test_layers_count_the_photos_of_each_cell(corpus):
     rows = {r[0]: r for r in corpus.layers()}
-    assert rows[CELL_A][1] == 20 and rows[CELL_B][1] == 10 and rows[CELL_C][1] == 10  # counts scale by 10
+    assert rows[CELL_A][1] == 20
+    assert rows[CELL_B][1] == 10
+    assert rows[CELL_C][1] == 10
     assert rows[CELL_A][2] is not None  # PCA colour with no filter
 
 
@@ -42,18 +47,21 @@ def _pca(corpus, platforms=(), resolution=None) -> dict:
 def test_a_platform_filter_has_a_pca_of_its_own_photos(corpus):
     # Paris's Flickr photo and Sydney's iNaturalist one sit at opposite ends of their only axis.
     two = _pca(corpus, ["flickr", "inaturalist"])
-    assert set(two) == {CELL_A, CELL_B} and set(two.values()) == {"#ff0000", "#000000"}
+    assert set(two) == {CELL_A, CELL_B}
+    assert set(two.values()) == {"#ff0000", "#000000"}
 
 
 def test_the_pca_of_a_filter_follows_the_detail(corpus):
     coarse = _pca(corpus, ["flickr", "inaturalist"], resolution=2)
-    assert len(coarse) == 2 and set(coarse.values()) == {"#ff0000", "#000000"}
+    assert len(coarse) == 2
+    assert set(coarse.values()) == {"#ff0000", "#000000"}
 
 
 def test_a_filter_keeping_one_place_has_no_pca(corpus):
     rows = {r[0]: r for r in corpus.layers(platforms=["flickr"])}
     assert set(rows) == {CELL_A}
-    assert rows[CELL_A][1] == 10 and rows[CELL_A][2] is None
+    assert rows[CELL_A][1] == 10
+    assert rows[CELL_A][2] is None
     assert corpus.layers(platforms=["wildobs"]) == []  # a platform with no photo: no place, no PCA
 
 
@@ -132,7 +140,8 @@ def test_cell_info_totals_the_photos_the_filters_keep(corpus):
 
 
 def test_has_cell_and_in_cell_follow_the_size(corpus):
-    assert corpus.has_cell(CELL_A) and not corpus.has_cell("8000000ffffffff")
+    assert corpus.has_cell(CELL_A)
+    assert not corpus.has_cell("8000000ffffffff")
     assert corpus.in_cell(CELL_A).height == 2
     coarse = corpus.sentences["cell_r2"][0]
     assert corpus.in_cell(coarse, resolution=2).height == 2
@@ -151,16 +160,17 @@ def test_per_cell_counts_the_matches_of_each_cell(corpus):
 
 
 def test_a_query_is_embedded_behind_the_corpus_instruction():
-    from photos_explorer.search import INSTRUCTION, instructed
 
     assert instructed("  rice terraces ") == INSTRUCTION + "rice terraces"
 
 
 def test_zoom_picks_the_detail_size(corpus):
-    from photos_explorer.corpus import resolution_for_zoom
 
-    assert resolution_for_zoom(1.0) == 2 and resolution_for_zoom(3.0) == 3
-    assert resolution_for_zoom(4.0) == 4 and resolution_for_zoom(5.0) == 5 and resolution_for_zoom(9.0) == 6
+    assert resolution_for_zoom(1.0) == 2
+    assert resolution_for_zoom(3.0) == 3
+    assert resolution_for_zoom(4.0) == 4
+    assert resolution_for_zoom(5.0) == 5
+    assert resolution_for_zoom(9.0) == 6
 
 
 def test_a_cell_lists_at_most_a_random_few_photos(corpus):
@@ -171,7 +181,8 @@ def test_a_cell_lists_at_most_a_random_few_photos(corpus):
 def test_a_crowded_cell_lists_a_random_few(corpus, monkeypatch):
     monkeypatch.setattr("photos_explorer.corpus.SHOWN_PER_CELL", 1)
     rows = corpus.sample_in_cell(CELL_A, np.random.default_rng(0))
-    assert rows.height == 1 and rows["cell"][0] == CELL_A
+    assert rows.height == 1
+    assert rows["cell"][0] == CELL_A
 
 
 def test_places_pool_the_means_of_the_platforms_kept_weighted_by_their_photos():

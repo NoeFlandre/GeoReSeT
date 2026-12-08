@@ -1,6 +1,6 @@
 from types import SimpleNamespace
-from typing import cast
 
+import httpx2
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -8,7 +8,7 @@ from fakes import FakeHub
 from huggingface_hub.errors import EntryNotFoundError
 
 from georeset_photos import hub
-from georeset_photos.hub import REPO, HubApi
+from georeset_photos.hub import REPO
 
 
 def _seed(hub_root, names):
@@ -87,7 +87,8 @@ def test_commit_adds_and_deletes_in_one_call(tmp_path, hub_root):
 def test_commit_with_nothing_to_do_sends_nothing(hub_root):
     fake = FakeHub(hub_root)
     hub.commit(fake, [], [], "nothing")
-    assert fake.uploads == [] and fake.deletes == []
+    assert fake.uploads == []
+    assert fake.deletes == []
 
 
 def test_commit_buffer_waits_for_the_limit_then_commits(tmp_path, hub_root):
@@ -101,7 +102,8 @@ def test_commit_buffer_waits_for_the_limit_then_commits(tmp_path, hub_root):
     assert fake.uploads == []
     buffer.add(second, "data/a/b.parquet")
     assert [p for p, _ in fake.uploads] == ["data/a/a.parquet", "data/a/b.parquet"]
-    assert not first.exists() and not second.exists()
+    assert not first.exists()
+    assert not second.exists()
 
 
 def test_commit_buffer_flush_sends_the_rest_and_can_keep_local_files(tmp_path, hub_root):
@@ -191,7 +193,8 @@ def test_stored_photos_only_counts_the_asked_source(hub_root, write_table, tmp_p
         hub_root, {"data/flickr/shard-00000.parquet": flickr, "data/kartaview/shard-00000.parquet": kartaview}
     )
     done, paths = hub.stored_photos(fake, fake, "flickr")
-    assert done == {("flickr", "1")} and paths == ["data/flickr/shard-00000.parquet"]
+    assert done == {("flickr", "1")}
+    assert paths == ["data/flickr/shard-00000.parquet"]
 
 
 def test_commit_message_is_passed_through(tmp_path, hub_root):
@@ -202,7 +205,7 @@ def test_commit_message_is_passed_through(tmp_path, hub_root):
     assert fake.uploads == [("data/a/x.parquet", "exact message")]
 
 
-class _RateLimit(Exception):
+class _RateLimitError(Exception):
     """Stands in for the Hub's 429 error: it carries the HTTP response with its status code."""
 
     def __init__(self, status: int) -> None:
@@ -230,29 +233,32 @@ def test_commit_waits_out_a_rate_limit_and_then_succeeds(tmp_path, hub_root):
     local = tmp_path / "x.parquet"
     local.write_bytes(b"x")
     waits = []
-    fake = _FlakyHub(hub_root, refusals=2, error=_RateLimit(429))
+    fake = _FlakyHub(hub_root, refusals=2, error=_RateLimitError(429))
     hub.commit(fake, [(local, "data/a/x.parquet")], [], "retried", sleep=waits.append)
-    assert fake.attempts == 3 and waits == [hub.COMMIT_RETRY_S, hub.COMMIT_RETRY_S]
+    assert fake.attempts == 3
+    assert waits == [hub.COMMIT_RETRY_S, hub.COMMIT_RETRY_S]
     assert fake.uploads == [("data/a/x.parquet", "retried")]
 
 
 def test_commit_gives_up_after_all_attempts(tmp_path, hub_root):
     local = tmp_path / "x.parquet"
     local.write_bytes(b"x")
-    fake = _FlakyHub(hub_root, refusals=10**6, error=_RateLimit(429))
-    with pytest.raises(_RateLimit):
+    fake = _FlakyHub(hub_root, refusals=10**6, error=_RateLimitError(429))
+    with pytest.raises(_RateLimitError):
         hub.commit(fake, [(local, "data/a/x.parquet")], [], "never", sleep=lambda s: None)
-    assert fake.attempts == hub.COMMIT_ATTEMPTS and fake.uploads == []
+    assert fake.attempts == hub.COMMIT_ATTEMPTS
+    assert fake.uploads == []
 
 
 def test_commit_raises_other_errors_at_once(tmp_path, hub_root):
     local = tmp_path / "x.parquet"
     local.write_bytes(b"x")
     waits = []
-    fake = _FlakyHub(hub_root, refusals=1, error=_RateLimit(500))
-    with pytest.raises(_RateLimit):
+    fake = _FlakyHub(hub_root, refusals=1, error=_RateLimitError(500))
+    with pytest.raises(_RateLimitError):
         hub.commit(fake, [(local, "data/a/x.parquet")], [], "broken", sleep=waits.append)
-    assert fake.attempts == 1 and waits == []
+    assert fake.attempts == 1
+    assert waits == []
 
 
 def test_read_each_returns_every_file_in_order_with_only_the_columns_asked(tmp_path, hub_root):
@@ -271,7 +277,7 @@ def test_read_each_returns_every_file_in_order_with_only_the_columns_asked(tmp_p
 
 
 def test_read_each_waits_and_retries_a_rate_limited_read(monkeypatch, tmp_path, hub_root):
-    class RateLimited(Exception):
+    class RateLimitedError(Exception):
         response = type("Response", (), {"status_code": 429})()
 
     local = tmp_path / "f.parquet"
@@ -283,13 +289,14 @@ def test_read_each_waits_and_retries_a_rate_limited_read(monkeypatch, tmp_path, 
     def flaky(fs, path, columns, revision=None):
         calls.append(path)
         if len(calls) == 1:
-            raise RateLimited()
+            raise RateLimitedError
         return real(fs, path, columns, revision)
 
     monkeypatch.setattr(hub, "read_columns", flaky)
     monkeypatch.setattr(hub.time, "sleep", waits.append)
     assert hub.read_each(api, ["data/x/shard-00000.parquet"], ["a"])[0]["a"][0].as_py() == 1
-    assert len(calls) == 2 and waits == [hub.READ_RETRY_S]
+    assert len(calls) == 2
+    assert waits == [hub.READ_RETRY_S]
 
 
 @pytest.mark.parametrize("error", [ConnectionError("reset by peer"), TimeoutError("read"), "502"])
@@ -299,18 +306,19 @@ def test_read_each_waits_and_retries_a_read_the_network_or_the_hub_dropped(monke
     def dropped_once(fs, path, columns, revision=None):
         calls.append(path)
         if len(calls) == 1:
-            raise _Status(502) if error == "502" else error
+            raise _StatusError(502) if error == "502" else error
         return pa.table({"a": [1]})
 
     monkeypatch.setattr(hub, "read_columns", dropped_once)
     monkeypatch.setattr(hub.time, "sleep", waits.append)
     assert hub.read_each(FakeHub(hub_root), ["data/x/shard-00000.parquet"], ["a"])[0]["a"][0].as_py() == 1
-    assert len(calls) == 2 and waits == [hub.READ_RETRY_S]
+    assert len(calls) == 2
+    assert waits == [hub.READ_RETRY_S]
 
 
 def test_read_each_raises_a_missing_file_at_once(monkeypatch, hub_root):
     def missing(fs, path, columns, revision=None):
-        raise _Status(404)
+        raise _StatusError(404)
 
     monkeypatch.setattr(hub, "read_columns", missing)
     with pytest.raises(Exception, match="404"):
@@ -347,8 +355,6 @@ def test_list_files_of_a_folder_that_is_not_on_the_hub_is_empty(hub_root):
 
 
 def test_stage_writes_a_parquet_file_under_the_folder_of_the_work_dir(tmp_path):
-    import pyarrow as pa
-    import pyarrow.parquet as pq
 
     table = pa.table({"photo_id": ["1", "2"]})
     local = hub.stage(table, tmp_path, "drop", "shard-00001.parquet")
@@ -364,61 +370,12 @@ def test_connect_gives_the_api_and_the_file_system_with_the_token(monkeypatch):
     assert fs.token == "hf_example"  # noqa: S105 - a fake token
 
 
-def test_parse_each_with_the_identity_gives_the_bytes_of_each_file_in_order(tmp_path, hub_root):
-    files = {}
-    for number in range(12):
-        local = tmp_path / f"f{number}.parquet"
-        pq.write_table(pa.table({"a": [number]}), local)
-        files[f"data/x/shard-{number:05d}.parquet"] = local
-    api = FakeHub(hub_root, files)
-    paths = sorted(files)
-    assert hub.parse_each(api, paths, lambda data: data) == [hub.read_bytes(api, path) for path in paths]
-
-
-def test_parse_each_waits_and_retries_a_rate_limited_download(monkeypatch, tmp_path, hub_root):
-    class RateLimited(Exception):
-        response = type("Response", (), {"status_code": 429})()
-
-    local = tmp_path / "f.parquet"
-    pq.write_table(pa.table({"a": [1]}), local)
-    api = FakeHub(hub_root, {"data/x/shard-00000.parquet": local})
-    calls, waits = [], []
-    real = hub.read_bytes
-
-    def flaky(fs, path):
-        calls.append(path)
-        if len(calls) == 1:
-            raise RateLimited()
-        return real(fs, path)
-
-    monkeypatch.setattr(hub, "read_bytes", flaky)
-    monkeypatch.setattr(hub.time, "sleep", waits.append)
-    assert hub.parse_each(api, ["data/x/shard-00000.parquet"], len) == [
-        len(real(api, "data/x/shard-00000.parquet"))
-    ]
-    assert len(calls) == 2 and waits == [hub.READ_RETRY_S]
-
-
-def test_list_paths_leaves_out_the_folders_of_the_tree():
-    from types import SimpleNamespace
-
-    class TreeApi:
-        def list_repo_tree(self, repo, *, path_in_repo=None, recursive=False, repo_type=None):
-            return [
-                SimpleNamespace(path="audits/camera_traps", tree_id="t"),
-                SimpleNamespace(path="audits/camera_traps/report.json", blob_id="b"),
-            ]
-
-    assert hub.list_paths(cast(HubApi, TreeApi()), "audits/") == ["audits/camera_traps/report.json"]
-
-
 def test_keyed_statuses_pairs_each_photo_with_its_status():
     table = pa.table({"platform": ["flickr", "mapillary"], "photo_id": ["1", "2"], "status": ["ok", "404"]})
     assert list(hub.keyed_statuses(table)) == [(("flickr", "1"), "ok"), (("mapillary", "2"), "404")]
 
 
 def test_fetch_bytes_gets_one_file_at_a_revision_with_the_token(monkeypatch):
-    import httpx2
 
     requests = []
 
@@ -435,7 +392,7 @@ def test_fetch_bytes_gets_one_file_at_a_revision_with_the_token(monkeypatch):
     assert authorization == "Bearer hf_test"
 
 
-class _Status(Exception):
+class _StatusError(Exception):
     def __init__(self, status: int) -> None:
         super().__init__(status)
         self.response = type("Response", (), {"status_code": status})()
@@ -459,25 +416,29 @@ def test_download_folders_fetches_the_folders_once_at_a_revision(monkeypatch, tm
     calls = _snapshots(monkeypatch)
     local = hub.download_folders(["index", "caption_embeddings"], tmp_path / "hub", "abc123", sleep=print)
     [(repo, kwargs)] = calls
-    assert local == tmp_path / "hub" and repo == REPO
-    assert kwargs["repo_type"] == "dataset" and kwargs["revision"] == "abc123"
+    assert local == tmp_path / "hub"
+    assert repo == REPO
+    assert kwargs["repo_type"] == "dataset"
+    assert kwargs["revision"] == "abc123"
     assert kwargs["allow_patterns"] == ["index/*", "caption_embeddings/*"]
     assert kwargs["local_dir"] == tmp_path / "hub"
 
 
 def test_download_folders_backs_off_and_resumes_after_a_timeout_or_a_rate_limit(monkeypatch, tmp_path):
-    calls = _snapshots(monkeypatch, TimeoutError("read"), _Status(429), _Status(502))
+    calls = _snapshots(monkeypatch, TimeoutError("read"), _StatusError(429), _StatusError(502))
     waits = []
     assert hub.download_folders(["index"], tmp_path, "abc", sleep=waits.append) == tmp_path
-    assert len(calls) == 4 and waits == [2, 4, 8]
+    assert len(calls) == 4
+    assert waits == [2, 4, 8]
 
 
 def test_download_folders_raises_a_permanent_error_at_once(monkeypatch, tmp_path):
-    calls = _snapshots(monkeypatch, _Status(404))
+    calls = _snapshots(monkeypatch, _StatusError(404))
     waits = []
-    with pytest.raises(_Status):
+    with pytest.raises(_StatusError):
         hub.download_folders(["index"], tmp_path, "abc", sleep=waits.append)
-    assert len(calls) == 1 and waits == []
+    assert len(calls) == 1
+    assert waits == []
 
 
 def test_download_folders_gives_up_after_its_attempts(monkeypatch, tmp_path):
@@ -485,3 +446,21 @@ def test_download_folders_gives_up_after_its_attempts(monkeypatch, tmp_path):
     with pytest.raises(TimeoutError):
         hub.download_folders(["index"], tmp_path, "abc", attempts=3, sleep=lambda _: None)
     assert len(calls) == 3
+
+
+def test_download_file_fetches_one_file_of_another_repo_and_backs_off_on_a_rate_limit(monkeypatch, tmp_path):
+    calls, pending = [], [_StatusError(429)]
+
+    def download(repo_id, filename, **kwargs):
+        calls.append((repo_id, filename, kwargs))
+        if pending:
+            raise pending.pop(0)
+        return str(kwargs["local_dir"] / filename)
+
+    monkeypatch.setattr(hub, "hf_hub_download", download)
+    waits = []
+    local = hub.download_file("someone/table", "subset.parquet", tmp_path, sleep=waits.append)
+    assert local == tmp_path / "subset.parquet"
+    assert [(repo, name) for repo, name, _ in calls] == [("someone/table", "subset.parquet")] * 2
+    assert calls[0][2]["repo_type"] == "dataset"
+    assert waits == [2]

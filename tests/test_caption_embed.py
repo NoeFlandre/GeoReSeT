@@ -3,6 +3,7 @@ import pyarrow.parquet as pq
 from fakes import FakeHub
 
 from georeset_photos import caption_embed
+from georeset_photos.g5k.worksite import WorkSite
 
 INSTRUCTION = "Instruct: Identify the land use or land cover described\nQuery: "
 
@@ -39,7 +40,8 @@ def test_embedding_table_stores_float16_vectors_of_1024_values(tmp_path):
     assert read.column("platform").to_pylist() == ["flickr", "flickr"]
     assert read.column("photo_id").to_pylist() == ["1", "2"]
     values = read.column("embedding").combine_chunks().values.to_numpy()
-    assert values.dtype == np.float16 and values.size == 2 * caption_embed.DIM
+    assert values.dtype == np.float16
+    assert values.size == 2 * caption_embed.DIM
 
 
 def test_embed_table_encodes_each_caption_with_the_instruction(write_table, tmp_path):
@@ -87,7 +89,6 @@ def test_the_parser_takes_the_landscape_subset_too():
 
 
 def test_the_queue_worker_embeds_each_claimed_caption_shard_into_its_outbox(tmp_path, hub_root, write_table):
-    from georeset_photos.g5k.worksite import WorkSite
 
     shard = write_table(
         tmp_path / "c.parquet", {"platform": ["flickr"], "photo_id": ["1"], "caption": ["a cat"]}
@@ -105,18 +106,17 @@ def test_the_queue_worker_embeds_each_claimed_caption_shard_into_its_outbox(tmp_
 
 
 def test_work_queue_waits_while_the_queue_is_empty_and_stops_after_idle_s(tmp_path, hub_root):
-    from georeset_photos.g5k.worksite import WorkSite
 
     waits = []
     site = WorkSite(tmp_path / "work")
     done = caption_embed.work_queue(
         site, "7", FakeEncoder(), FakeHub(hub_root), idle_s=2, poll_s=1, sleep=waits.append
     )
-    assert done == 0 and waits == [1, 1]
+    assert done == 0
+    assert waits == [1, 1]
 
 
 def test_work_queue_stops_at_the_deadline_without_claiming(tmp_path, hub_root):
-    from georeset_photos.g5k.worksite import WorkSite
 
     site = WorkSite(tmp_path / "work")
     site.enqueue(["flickr/shard-00000.parquet"])

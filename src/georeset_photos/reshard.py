@@ -19,10 +19,10 @@ from __future__ import annotations
 import argparse
 import io
 import threading
-from collections.abc import Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
 import pyarrow as pa
@@ -32,12 +32,16 @@ from georeset_photos import hub, layout
 from georeset_photos.config import work_root
 from georeset_photos.hub import COMMIT_BYTES, HubApi, HubFs
 from georeset_photos.index import INDEX_PREFIX
+from georeset_photos.log import say
 from georeset_photos.schema import (
     ALL_SOURCES,
     MAX_FILE_BYTES,
     SHARD_IMAGE_BYTES,
     split_offsets,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
 
 COMPANION_FOLDERS = ("captions", "embeddings")
 STAGE_WORKERS = 8  # originals staged at the same time: downloads and uploads overlap
@@ -102,6 +106,7 @@ def _companions(
     path: str,
     source: str,
     photos_of_piece: list[tuple[str, set[str]]],
+    *,
     work: Path,
     companions: frozenset[str],
 ) -> tuple[Companion, ...]:
@@ -119,6 +124,7 @@ def stage_file(
     fs: HubFs,
     path: str,
     numbers: Iterator[int],
+    *,
     work: Path,
     budget: int,
     companions: frozenset[str] = frozenset(),
@@ -127,7 +133,7 @@ def stage_file(
     source = path.split("/")[1]
     table = hub.read_table(fs, path)
     pieces, photos_of_piece, homes = _stage_pieces(table, source, budget, numbers, work)
-    split = _companions(fs, path, source, photos_of_piece, work, companions)
+    split = _companions(fs, path, source, photos_of_piece, work=work, companions=companions)
     return Staged(path, table.num_rows, tuple(pieces), split, tuple(homes))
 
 
@@ -239,6 +245,7 @@ def _groups(
     fs: HubFs,
     paths: list[str],
     numbers: Iterator[int],
+    *,
     work: Path,
     budget: int,
     commit_bytes: int,
@@ -254,7 +261,9 @@ def _groups(
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for start in range(0, len(paths), workers):
             chunk = paths[start : start + workers]
-            for entry in pool.map(lambda p: stage_file(fs, p, numbers, work, budget, companions), chunk):
+            for entry in pool.map(
+                lambda p: stage_file(fs, p, numbers, work=work, budget=budget, companions=companions), chunk
+            ):
                 group.append(entry)
                 staged += _staged_bytes(entry)
                 if staged >= commit_bytes:
@@ -289,7 +298,16 @@ def reshard_source(
     oversized = [p for p in shards if hub.file_size(fs, p) > max_bytes]
     companions = _companion_paths(api, source)
     numbers = _Numbers(hub.next_shard_number(shards))
-    groups = _groups(fs, oversized, numbers, work, budget, commit_bytes, companions, STAGE_WORKERS)
+    groups = _groups(
+        fs,
+        oversized,
+        numbers,
+        work=work,
+        budget=budget,
+        commit_bytes=commit_bytes,
+        companions=companions,
+        workers=STAGE_WORKERS,
+    )
     return [original for group in groups for original in publish(api, fs, source, group, work)]
 
 
@@ -308,7 +326,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     source = _parser().parse_args(argv).source
     api, fs = hub.connect()
     replaced = reshard_source(api, fs, source, work_root())
-    print(f"{source}: {len(replaced)} files re-sharded", flush=True)
+    say(f"{source}: {len(replaced)} files re-sharded")
 
 
 if __name__ == "__main__":

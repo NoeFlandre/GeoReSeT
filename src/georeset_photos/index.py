@@ -13,15 +13,19 @@ status values
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
 
 from georeset_photos import hub
 from georeset_photos.config import audit_root, work_root
-from georeset_photos.hub import HubApi, HubFs
 from georeset_photos.manifest import PHOTO_COLUMNS, RAW_COLUMNS, normalize_raw, read_scene_ids
 from georeset_photos.schema import part_name
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from georeset_photos.hub import HubApi, HubFs
 
 ATTEMPT_COLUMNS = ["platform", "photo_id", "status", "bytes"]
 INDEX_PREFIX = "index/part-"

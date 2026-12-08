@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, BinaryIO, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -21,6 +21,7 @@ from huggingface_hub import (
     HfApi,
     HfFileSystem,
     constants,
+    hf_hub_download,
     hf_hub_url,
     snapshot_download,
 )
@@ -29,7 +30,11 @@ from huggingface_hub.utils import build_hf_headers, get_session, hf_raise_for_st
 
 from georeset_photos.config import hf_token
 from georeset_photos.download import FINAL_STATUSES, backoff_s
+from georeset_photos.log import say
 from georeset_photos.schema import part_name, shard_name, shard_number
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
 REPO = "NoeFlandre/GeoReSeT-geotagged-photos"
 COMMIT_BYTES = 1_000_000_000
@@ -77,22 +82,29 @@ class HubApi(Protocol):
 class HubFs(Protocol):
     """The part of huggingface_hub.HfFileSystem this package uses."""
 
-    def open(self, path: str, mode: str = "rb") -> Any:
+    def open(self, path: str, mode: str = "rb") -> BinaryIO:
         """Open a file of the Hub."""
 
     def info(self, path: str) -> dict[str, Any]:
         """The size and other details of a file of the Hub."""
 
 
+def _status(error: Exception) -> int | None:
+    """The HTTP status of a failed Hub request, or None when no answer came back."""
+    return getattr(getattr(error, "response", None), "status_code", None)
+
+
 def _rate_limited(error: Exception) -> bool:
     """True for the Hub's 429 Too Many Requests (too many commits in the hour)."""
-    return getattr(getattr(error, "response", None), "status_code", None) == 429
+    return _status(error) == HTTPStatus.TOO_MANY_REQUESTS
 
 
 def _transient(error: Exception) -> bool:
     """True unless the Hub answered with a client error other than 429: a missing file stays missing."""
-    status = getattr(getattr(error, "response", None), "status_code", None)
-    return status is None or status == 429 or status >= 500
+    status = _status(error)
+    return (
+        status is None or status == HTTPStatus.TOO_MANY_REQUESTS or status >= HTTPStatus.INTERNAL_SERVER_ERROR
+    )
 
 
 def download_folders(
@@ -106,9 +118,8 @@ def download_folders(
     """Download every file under `folders` of the dataset at `revision` into `local_dir`, once; return it.
 
     Read the files from `local_dir` afterwards: a step that reads a whole folder makes one request per file
-    once, instead of a GET per read that a slow answer of the Hub can kill. A timeout, a rate limit (429) or a
-    server error waits `backoff_s` and runs the download again, which skips the files already there. Other
-    errors are raised at once.
+    once, instead of a GET per read that a slow answer of the Hub can kill. A failed download backs off and
+    runs again (see `_backed_off`), which skips the files already there.
     """
 
     def download() -> Path:
@@ -123,16 +134,42 @@ def download_folders(
         )
         return local_dir
 
+    return _backed_off(download, ", ".join(folders), attempts, sleep)
+
+
+def download_file(
+    repo: str,
+    filename: str,
+    local_dir: Path,
+    *,
+    attempts: int = DOWNLOAD_ATTEMPTS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Path:
+    """Download one file of the dataset repo `repo` into `local_dir`, once; return its local path."""
+
+    def download() -> Path:
+        return Path(
+            hf_hub_download(repo, filename, repo_type="dataset", local_dir=local_dir, token=hf_token())
+        )
+
+    return _backed_off(download, f"{repo}/{filename}", attempts, sleep)
+
+
+def _backed_off[T](call: Callable[[], T], label: str, attempts: int, sleep: Callable[[float], None]) -> T:
+    """Run `call` up to `attempts` times: a timeout, a rate limit (429) or a server error waits `backoff_s`.
+
+    Other errors are raised at once.
+    """
     for attempt in range(1, attempts):
         try:
-            return download()
+            return call()
         except Exception as error:
             if not _transient(error):
                 raise
             wait = backoff_s(attempt)
-            print(f"download of {', '.join(folders)} failed ({error!r}): again in {wait} s", flush=True)
+            say(f"download of {label} failed ({error!r}): again in {wait} s")
             sleep(wait)
-    return download()
+    return call()
 
 
 def _retried[T](
@@ -250,11 +287,6 @@ def _entries(api: HubApi, prefix: str) -> list[Any]:
         return []
 
 
-def list_paths(api: HubApi, prefix: str) -> list[str]:
-    """Every file of the dataset repo whose path starts with `prefix`, Parquet or not (no folders)."""
-    return sorted(e.path for e in _entries(api, prefix) if getattr(e, "blob_id", None))
-
-
 def list_files(api: HubApi, prefix: str) -> list[str]:
     """Parquet files of the dataset repo whose path starts with `prefix`."""
     return sorted(e.path for e in _entries(api, prefix) if e.path.endswith(".parquet"))
@@ -306,7 +338,7 @@ def stage(table: pa.Table, work: Path, folder: str, name: str) -> Path:
     return write_parquet(table, work / folder / name)
 
 
-def _paced_open(fs: HubFs, path: str) -> Any:
+def _paced_open(fs: HubFs, path: str) -> BinaryIO:
     """Open a file of the Hub through the file system, paced.
 
     The file system makes two requests (a HEAD for its size, then the GET), and both count against the
@@ -415,26 +447,6 @@ def fetch_bytes(path: str, token: str | None = None, *, revision: str = "main") 
         return response.content
 
     return _retried(attempt, READ_ATTEMPTS, READ_RETRY_S, again=_transient)
-
-
-def parse_each[T](
-    fs: HubFs,
-    paths: list[str],
-    parse: Callable[[bytes], T],
-    workers: int = READ_WORKERS,
-    read: Callable[[str], bytes] | None = None,
-) -> list[T]:
-    """Download and parse many whole files at once, in the order of `paths`, rate-limit retries included.
-
-    `read` gets the bytes of one path (by default through `fs`). Only what `parse` returns is kept: each
-    file's bytes are freed once parsed, so many files fit in memory.
-    """
-    fetch = read if read is not None else (lambda path: read_bytes(fs, path))
-
-    def one(path: str) -> T:
-        return parse(fetch(path))
-
-    return each(paths, one, workers)
 
 
 def file_size(fs: HubFs, path: str) -> int:

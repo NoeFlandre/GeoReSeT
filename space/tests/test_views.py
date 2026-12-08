@@ -16,9 +16,13 @@ def test_a_card_shows_the_thumbnail_both_captions_and_the_credit(corpus):
     row = corpus.sentences.row(0, named=True)
     html = views.card(row, b"thumb")
     assert "data:image/webp;base64," + base64.b64encode(b"thumb").decode() in html
-    assert "Gemma 4 E4B" in html and "LFM3-VL 2B" in html
-    assert "A river. Trees." in html and "Water and trees on the banks." in html
-    assert "Flickr" in html and "CC BY 2.0" in html and "Author on Flickr" in html
+    assert "Gemma 4 E4B" in html
+    assert "LFM3-VL 2B" in html
+    assert "A river. Trees." in html
+    assert "Water and trees on the banks." in html
+    assert "Flickr" in html
+    assert "CC BY 2.0" in html
+    assert "Author on Flickr" in html
 
 
 def test_a_card_links_the_licence_and_the_photo_page(corpus):
@@ -30,7 +34,8 @@ def test_a_card_links_the_licence_and_the_photo_page(corpus):
 def test_a_card_escapes_the_caption_and_the_credit(corpus):
     row = corpus.sentences.row(3, named=True)
     html = views.card(row, b"x")
-    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html
     assert "A &lt;b&gt;, via X" in html
 
 
@@ -47,7 +52,8 @@ def test_cards_show_the_photos_or_say_there_are_none(corpus):
 
 def test_the_headers_count_in_the_same_words_as_the_corpus(corpus):
     header = views.cell_header({"relevant": 20, "sampled": 3, "flickr": 10, "mapillary": 10}, 2)
-    assert "20 photos in this cell" in header and "Flickr 10" in header
+    assert "20 photos in this cell" in header
+    assert "Flickr 10" in header
     assert "Showing 2 of the 3 sampled here" in header
     assert "1 closest photo" in views.results_header("beach", 1, 1)
     assert "beach" in views.results_header("beach", 1, 1)

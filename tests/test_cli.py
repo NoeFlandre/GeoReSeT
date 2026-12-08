@@ -70,7 +70,6 @@ def test_python_m_georeset_photos_lists_the_commands(monkeypatch, capsys):
 
 
 def test_the_maps_command_takes_options():
-    from georeset_photos import cli
 
     assert cli.COMMANDS["maps"].takes_options
 
@@ -79,9 +78,9 @@ def test_the_maps_command_takes_options():
 def test_every_command_names_a_function_of_its_module(name):
     command = cli.COMMANDS[name]
     spec = importlib.util.find_spec(command.module)
-    assert spec is not None and spec.origin is not None
-    with open(spec.origin, encoding="utf-8") as source:
-        tree = ast.parse(source.read())
+    assert spec is not None
+    assert spec.origin is not None
+    tree = ast.parse(Path(spec.origin).read_text(encoding="utf-8"))
     functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
     assert command.attr in functions
 
@@ -91,3 +90,13 @@ def test_the_readme_lists_every_command_and_no_other():
     block = readme.split("## Pipeline", 1)[1].split("```", 2)[1]
     named = [line.split()[0] for line in block.splitlines() if line and not line.startswith((" ", "#"))]
     assert sorted(named) == sorted(cli.COMMANDS)
+
+
+@pytest.mark.parametrize("module", ["camera_traps_audit", "shape"])
+def test_help_prints_the_options_and_never_reaches_the_hub(module, monkeypatch, capsys):
+    step = importlib.import_module(f"georeset_photos.{module}")
+    monkeypatch.setattr(step.hub, "connect", lambda: pytest.fail("--help reached the Hub"))
+    with pytest.raises(SystemExit) as exit_:
+        step.main(["--help"])
+    assert exit_.value.code == 0
+    assert "usage: python -m georeset_photos" in capsys.readouterr().out

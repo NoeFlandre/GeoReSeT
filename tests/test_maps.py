@@ -10,7 +10,7 @@ from fakes import FakeHub
 from georeset_photos import maps
 from georeset_photos.embed import DIM, SCHEMA
 from georeset_photos.landscape_embeddings import OUT_PREFIX
-from georeset_photos.schema import LANDSCAPE
+from georeset_photos.schema import EXTRA_SOURCES, LANDSCAPE, SOURCES
 
 PARIS = h3_int.latlng_to_cell(48.85, 2.35, maps.CELL_RESOLUTION)
 LYON = h3_int.latlng_to_cell(45.76, 4.83, maps.CELL_RESOLUTION)
@@ -32,7 +32,8 @@ def _embedding_file(path: Path, platform: str, ids: list[str], values: list[floa
 
 def test_equal_earth_puts_the_origin_at_the_origin_and_keeps_north_up():
     x, y = maps.equal_earth(np.array([0.0, 90.0, 180.0]), np.array([0.0, 0.0, 0.0]))
-    assert x[0] == 0 and y[0] == 0
+    assert x[0] == 0
+    assert y[0] == 0
     assert np.isclose(x[1], x[2] / 2)
     _, north = maps.equal_earth(np.array([0.0]), np.array([45.0]))
     assert north[0] > 0
@@ -41,7 +42,8 @@ def test_equal_earth_puts_the_origin_at_the_origin_and_keeps_north_up():
 def test_cell_rings_draws_one_ring_per_cell():
     rings, owners = maps.cell_rings(np.array([PARIS, TOKYO], dtype=np.uint64))
     assert owners.tolist() == [0, 1]
-    assert len(rings) == 2 and rings[0].shape[1] == 2
+    assert len(rings) == 2
+    assert rings[0].shape[1] == 2
 
 
 def test_cell_rings_draws_a_cell_across_the_antimeridian_on_both_sides(monkeypatch):
@@ -56,7 +58,8 @@ def test_photos_are_placed_in_cells_of_the_map_resolution_from_their_coordinates
     photos = pl.DataFrame({"photo_id": ["1"], "lat": [48.85], "lon": [2.35]})
     placed = maps.with_h3_cells(photos)
     cell = placed["h3_cell"].to_list()[0]
-    assert cell == PARIS and h3_int.get_resolution(cell) == maps.CELL_RESOLUTION
+    assert cell == PARIS
+    assert h3_int.get_resolution(cell) == maps.CELL_RESOLUTION
     assert placed["photo_id"].to_list() == ["1"]
 
 
@@ -72,8 +75,10 @@ def test_principal_axes_are_orthonormal_and_follow_the_largest_variance():
 def test_rgb_from_scores_scales_each_column_to_the_unit_interval():
     scores = np.column_stack([np.linspace(-5, 5, 101), np.full(101, 2.0)])
     rgb = maps.rgb_from_scores(scores)
-    assert rgb.min() >= 0 and rgb.max() <= 1
-    assert rgb[0, 0] == 0 and rgb[-1, 0] == 1
+    assert rgb.min() >= 0
+    assert rgb.max() <= 1
+    assert rgb[0, 0] == 0
+    assert rgb[-1, 0] == 1
     assert np.all(rgb[:, 1] == 0)
 
 
@@ -122,9 +127,9 @@ def test_polygons_projects_the_outer_ring_of_each_polygon_and_multipolygon():
 
 
 def test_land_and_extent_draw_the_land_over_the_world():
-    _, ax = maps._figure()
-    maps._land(ax)
-    maps._extent(ax)
+    _, ax = maps.new_figure()
+    maps.draw_land(ax)
+    maps.set_extent(ax)
     assert len(ax.collections) == 1
     left, right = ax.get_xlim()
     assert left < 0 < right
@@ -187,7 +192,7 @@ def test_subset_maps_writes_the_counts_and_the_pca_map_of_one_subset(hub_root, t
     photos = pl.DataFrame(
         {"photo_id": ["1", "2", "3"], "h3_cell": [PARIS, PARIS, TOKYO], "cell_rank": [0, 1, 0]}
     )
-    uploads = maps.subset_maps(api, api, "flickr", photos, "embeddings/flickr/", LABEL)
+    uploads = maps.subset_maps(api, api, "flickr", photos=photos, prefix="embeddings/flickr/", label=LABEL)
     assert [name for _, name in uploads] == [
         "assets/photos_counts_flickr.png",
         "assets/photos_pca_flickr.png",
@@ -243,7 +248,7 @@ def test_platform_photos_gives_the_cell_an_unsigned_integer_type(hub_root, write
 def test_subset_maps_names_its_subset_in_both_captions(hub_root, tmp_path, monkeypatch):
     monkeypatch.setattr(maps, "ASSETS", tmp_path / "assets")
     captions: list[str] = []
-    monkeypatch.setattr(maps, "_caption", lambda fig, text: captions.append(text))
+    monkeypatch.setattr(maps, "add_caption", lambda fig, text: captions.append(text))
     files = {
         "embeddings/flickr/shard-00001.parquet": _embedding_file(
             tmp_path / "e.parquet", "flickr", ["1", "2", "3"], [1.0, 3.0, 5.0]
@@ -253,7 +258,7 @@ def test_subset_maps_names_its_subset_in_both_captions(hub_root, tmp_path, monke
     photos = pl.DataFrame(
         {"photo_id": ["1", "2", "3"], "h3_cell": [PARIS, PARIS, TOKYO], "cell_rank": [0, 1, 0]}
     ).with_columns(pl.col("h3_cell").cast(pl.UInt64))
-    maps.subset_maps(api, api, "flickr", photos, "embeddings/flickr/", LABEL)
+    maps.subset_maps(api, api, "flickr", photos=photos, prefix="embeddings/flickr/", label=LABEL)
     assert len(captions) == 2
     assert all(LABEL in text for text in captions)
 
@@ -291,7 +296,6 @@ def test_subset_uploads_passes_each_subset_its_label_and_typed_photos(hub_root, 
 
 
 def test_every_platform_of_the_dataset_gets_its_two_maps():
-    from georeset_photos.schema import EXTRA_SOURCES, SOURCES
 
     assert set(maps.PLATFORMS) == {source for source in (*SOURCES, *EXTRA_SOURCES) if source != LANDSCAPE}
     assert {"wikimedia", "wildobs", "wildlife_insights"} <= set(maps.PLATFORMS)
@@ -308,4 +312,6 @@ def test_counts_caption_says_per_h3_cell_once_for_the_landscape_subset():
 
 def test_photo_pca_caption_describes_the_resolution_4_average_of_all_photos():
     text = maps.photo_pca_caption("the flickr photos")
-    assert "resolution 4" in text and "resolution 5" not in text and "first 50" not in text
+    assert "resolution 4" in text
+    assert "resolution 5" not in text
+    assert "first 50" not in text

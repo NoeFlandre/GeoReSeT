@@ -6,8 +6,10 @@ import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 USER_AGENT = "GeoReSeT-photo-recovery/1.0 (research dataset audit)"
 MAX_ATTEMPTS = 6

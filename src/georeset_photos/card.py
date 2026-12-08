@@ -11,10 +11,9 @@ from __future__ import annotations
 import argparse
 import io
 import os
-from collections.abc import Callable, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
@@ -23,6 +22,9 @@ from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
 from georeset_photos.schema import LANDSCAPE, SHAPE_FLAGS_DIR
 from georeset_photos.shape import in_band
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 CARD_DIR = Path("dataset")
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
@@ -50,8 +52,6 @@ SENTENCE_END = r"""[.!?]+(?:\s+["'A-Z]|\s*$)"""
 INDEX_COLUMNS = ["platform", "status", "bytes", "license", "embedded", "shard"]
 INDEX_TEXT = ["platform", "status", "license", "shard"]  # read as categories: few values, 80M rows
 SCORE_COLUMNS = ["platform", SCORE]
-# parse(bytes) of each file, in the order of the paths.
-Each = Callable[[list[str], Callable[[bytes], Any]], list[Any]]
 
 
 def _markdown(headers: list[str], rows: list[list[str]]) -> str:
@@ -131,7 +131,7 @@ def _flag_totals(prefix: str, flags: pl.DataFrame, flagged: pl.Expr) -> dict[str
     }
 
 
-def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, candidates: bool = False) -> str:
+def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, *, candidates: bool = False) -> str:
     """Per platform: photos checked, optionally 2:1 candidates, flagged photos, and their share."""
     aggs: dict[str, pl.Expr] = {"checked": pl.len(), "flagged": flagged.sum()}
     if candidates:
@@ -211,7 +211,7 @@ def caption_lengths(captions: pl.LazyFrame) -> pl.LazyFrame:
     )
 
 
-def _number(value: Any, digits: int) -> str:
+def _number(value: object, digits: int) -> str:
     """`value` with `digits` decimals and thousands separators, or n/a when there is none."""
     return "n/a" if value is None else f"{value:,.{digits}f}"
 
@@ -270,6 +270,7 @@ def render(
     index: pl.DataFrame,
     template: str,
     generated: date,
+    *,
     shape: pl.DataFrame = NO_SHAPE,
     scores: pl.DataFrame = NO_SCORES,
     thresholds: dict[str, tuple[float, ...]] | None = None,
@@ -307,14 +308,14 @@ def render(
     )
 
 
-def _local_each(paths: list[str], parse: Callable[[bytes], Any]) -> list[Any]:
+def _each(paths: list[str], parse: Callable[[bytes], Any]) -> list[Any]:
     """`parse` of each local file, in the order of `paths`."""
     return [parse(Path(path).read_bytes()) for path in paths]
 
 
-def read_index(each: Each, paths: list[str]) -> pl.DataFrame:
+def read_index(paths: list[str]) -> pl.DataFrame:
     """The index parts, with the columns of INDEX_COLUMNS; INDEX_TEXT as categories."""
-    frames = each(
+    frames = _each(
         paths,
         lambda data: pl.read_parquet(io.BytesIO(data), columns=INDEX_COLUMNS).with_columns(
             pl.col(INDEX_TEXT).cast(pl.Categorical)
@@ -323,29 +324,29 @@ def read_index(each: Each, paths: list[str]) -> pl.DataFrame:
     return pl.concat(frames, rechunk=False)
 
 
-def read_shape(each: Each, paths: list[str]) -> pl.DataFrame:
+def read_shape(paths: list[str]) -> pl.DataFrame:
     """The shape flags of the paths, or none when there is no path."""
     if not paths:
         return NO_SHAPE
-    return pl.concat(each(paths, lambda data: pl.read_parquet(io.BytesIO(data))), rechunk=False)
+    return pl.concat(_each(paths, lambda data: pl.read_parquet(io.BytesIO(data))), rechunk=False)
 
 
-def read_scores(each: Each, paths: list[str]) -> pl.DataFrame:
+def read_scores(paths: list[str]) -> pl.DataFrame:
     """The landscape scores of the paths (scores/<source>/*.parquet), with SCORE_COLUMNS, or none."""
     if not paths:
         return NO_SCORES
-    frames = each(paths, lambda data: pl.read_parquet(io.BytesIO(data), columns=SCORE_COLUMNS))
+    frames = _each(paths, lambda data: pl.read_parquet(io.BytesIO(data), columns=SCORE_COLUMNS))
     return pl.concat(frames, rechunk=False)
 
 
-def read_lengths(each: Each, paths: list[str]) -> pl.DataFrame:
+def read_lengths(paths: list[str]) -> pl.DataFrame:
     """The lengths of the captions of the paths, measured file by file.
 
     The paths are captions/<model>/<source>/*.parquet; none when there is no path.
     """
     if not paths:
         return NO_LENGTHS
-    return pl.concat(each(paths, _measure_bytes), rechunk=False)
+    return pl.concat(_each(paths, _measure_bytes), rechunk=False)
 
 
 def _measure_bytes(data: bytes) -> pl.DataFrame:
@@ -357,6 +358,7 @@ def _measure_bytes(data: bytes) -> pl.DataFrame:
 def _write(
     card_dir: Path,
     index: pl.DataFrame,
+    *,
     shape: pl.DataFrame,
     scores: pl.DataFrame,
     captioned: set[str] | frozenset[str],
@@ -367,7 +369,17 @@ def _write(
     thresholds_file = card_dir / "landscape_thresholds.json"
     thresholds = load_thresholds(thresholds_file) if thresholds_file.exists() else {}
     template = (card_dir / "TEMPLATE.md").read_text(encoding="utf-8")
-    text = render(index, template, date.today(), shape, scores, thresholds, captioned, lengths, lfm_lengths)
+    text = render(
+        index,
+        template,
+        datetime.now(UTC).date(),
+        shape=shape,
+        scores=scores,
+        thresholds=thresholds,
+        captioned=captioned,
+        lengths=lengths,
+        lfm_lengths=lfm_lengths,
+    )
     target = card_dir / "README.md"
     target.write_text(text, encoding="utf-8")
     return target
@@ -387,12 +399,12 @@ def write_card(root: Path, card_dir: Path) -> Path:
     captioned = packs.expand(str(Path(path).relative_to(gemma)) for path in _paths(gemma, "*/*.parquet"))
     return _write(
         card_dir,
-        read_index(_local_each, _paths(root / "index", "*.parquet")),
-        read_shape(_local_each, _paths(root / SHAPE_FLAGS_DIR, "*.parquet")),
-        read_scores(_local_each, _paths(root / "scores", "*/*.parquet")),
-        captioned,
-        read_lengths(_local_each, _paths(gemma, "*/*.parquet")),
-        read_lengths(_local_each, _paths(root / "captions" / layout.LFM, "*/*.parquet")),
+        read_index(_paths(root / "index", "*.parquet")),
+        shape=read_shape(_paths(root / SHAPE_FLAGS_DIR, "*.parquet")),
+        scores=read_scores(_paths(root / "scores", "*/*.parquet")),
+        captioned=captioned,
+        lengths=read_lengths(_paths(gemma, "*/*.parquet")),
+        lfm_lengths=read_lengths(_paths(root / "captions" / layout.LFM, "*/*.parquet")),
     )
 
 

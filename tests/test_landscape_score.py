@@ -6,7 +6,7 @@ import pyarrow.parquet as pq
 import pytest
 from fakes import FakeHub
 
-from georeset_photos import embed, landscape_score
+from georeset_photos import embed, inat_port, landscape_score
 from georeset_photos.landscape_score import (
     NEGATIVES,
     POSITIVE,
@@ -84,7 +84,8 @@ def test_the_positive_prompt_is_the_landscape_and_each_negative_is_one_sentence(
     assert POSITIVE == "a photo of a landscape"
     assert len(NEGATIVES) == 23
     for sentence in NEGATIVES:
-        assert sentence.endswith(".") and "\n" not in sentence
+        assert sentence.endswith(".")
+        assert "\n" not in sentence
 
 
 def test_no_negative_names_a_built_structure_or_a_timestamp():
@@ -209,10 +210,13 @@ def test_write_thresholds_gives_every_source_its_quantiles_and_records_the_versi
     scores = {"flickr": np.linspace(0, 1, 101), "wikimedia": np.linspace(0, 1, 101)}
     written = landscape_score.write_thresholds(path, scores)
     expected = [0.25, 0.5, 0.75, 0.9, 0.95, 0.99]
-    assert written["flickr"] == pytest.approx(expected) and written["wikimedia"] == pytest.approx(expected)
+    assert written["flickr"] == pytest.approx(expected)
+    assert written["wikimedia"] == pytest.approx(expected)
     data = json.loads(path.read_text(encoding="utf-8"))
-    assert "prompt" not in data and data["name"] == "kept"
-    assert data["version"] == VERSION and data["prompts"] == list(PROMPTS)
+    assert "prompt" not in data
+    assert data["name"] == "kept"
+    assert data["version"] == VERSION
+    assert data["prompts"] == list(PROMPTS)
     assert set(data["thresholds"]) == {"flickr", "wikimedia"}
     assert data["thresholds"]["flickr"] == pytest.approx(expected)
 
@@ -238,7 +242,6 @@ def test_run_prints_how_often_each_negative_is_the_strongest(tmp_path, hub_root,
 
 
 def test_run_scores_the_staged_inaturalist_parts_that_have_no_platform_column(tmp_path, hub_root):
-    from georeset_photos import inat_port
 
     staged = tmp_path / "part.parquet"
     pq.write_table(inat_port.embedding_table(["9"], E1[None, :]), staged)
@@ -296,7 +299,8 @@ def test_calibration_file_round_trips_and_refuses_other_prompts(tmp_path):
     path = tmp_path / "calibration.json"
     landscape_score.write_calibration(path, calibration, shards=["flickr/shard-00000.parquet"], photos=3)
     loaded = landscape_score.load_calibration(path)
-    assert loaded.mean == pytest.approx(calibration.mean) and loaded.std == pytest.approx(calibration.std)
+    assert loaded.mean == pytest.approx(calibration.mean)
+    assert loaded.std == pytest.approx(calibration.std)
     data = json.loads(path.read_text(encoding="utf-8"))
     data["prompts"] = ["other"]
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -308,7 +312,8 @@ def test_calibration_sample_takes_the_same_shards_for_the_same_seed():
     paths = [f"embeddings/flickr/shard-{n:05d}.parquet" for n in range(20)]
     first = landscape_score.calibration_sample(paths, per_source=3, seed=7)
     assert first == landscape_score.calibration_sample(paths, per_source=3, seed=7)
-    assert len(first) == 3 and set(first) <= set(paths)
+    assert len(first) == 3
+    assert set(first) <= set(paths)
 
 
 def test_calibration_sample_takes_every_shard_of_a_small_source():
@@ -320,5 +325,7 @@ def test_calibrate_fits_on_a_sample_of_the_embedding_shards(hub_root, write_tabl
     path = write_table(tmp_path / "e.parquet", {"photo_id": ["1"], "embedding": [E1.tolist()]})
     api = FakeHub(hub_root, {"embeddings/flickr/shard-00000.parquet": path})
     _, sample, photos, counts = landscape_score.calibrate(api, api, _prompts())
-    assert sample == ["embeddings/flickr/shard-00000.parquet"] and photos == 1
-    assert counts.shape == (len(landscape_score.NEGATIVES),) and counts.sum() == 1
+    assert sample == ["embeddings/flickr/shard-00000.parquet"]
+    assert photos == 1
+    assert counts.shape == (len(landscape_score.NEGATIVES),)
+    assert counts.sum() == 1

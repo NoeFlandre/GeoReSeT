@@ -15,15 +15,17 @@ most.
 from __future__ import annotations
 
 import functools
-from collections.abc import Sequence
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import h3
 import numpy as np
 import polars as pl
 
 from photos_explorer.catalog import MODELS, Catalog
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
 
 RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes: the sample is drawn at H3 4 and has a cell column for each
 RESOLUTION = 4  # the sample's own cells, and the map's default
@@ -188,7 +190,7 @@ class Corpus:
         No colour without two places.
         """
         cells, vectors = self.means[resolution].pool(platforms)
-        if len(cells) < 2:
+        if len(cells) < 2:  # noqa: PLR2004 (a PCA needs two places)
             return {}
         return dict(zip(cells.tolist(), _pca_colours(vectors), strict=True))
 

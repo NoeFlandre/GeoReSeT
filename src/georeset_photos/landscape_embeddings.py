@@ -12,9 +12,8 @@ Needs the subset from georeset_photos.landscape (RECOVERY_ROOT/landscape/).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 import numpy as np
 import polars as pl
@@ -26,7 +25,11 @@ from georeset_photos.config import work_root
 from georeset_photos.embed import DIM, SCHEMA, normalise
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
 from georeset_photos.landscape import SOURCE_REPO, SUBSET_FILE
+from georeset_photos.log import say
 from georeset_photos.schema import LANDSCAPE, part_name
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 
 SOURCE_PREFIX = "embeddings/siglip2-base-patch16-224/small/"
 OUT_PREFIX = f"embeddings/{LANDSCAPE}/"
@@ -115,13 +118,13 @@ def copy_files(
         with open_file(path) as handle:
             photo_ids = pq.read_table(handle, columns=["photo_id"])["photo_id"].to_pylist()
         if not remaining.intersection(photo_ids):
-            print(f"{Path(path).name}: 0 copied, {len(remaining)} left", flush=True)
+            say(f"{Path(path).name}: 0 copied, {len(remaining)} left")
             continue
         with open_file(path) as handle:
             table = pq.read_table(handle, columns=["photo_id", "embedding"])
         ids, vectors = copy_source_file(table, remaining)
         parts.add(ids, vectors)
-        print(f"{Path(path).name}: {len(ids)} copied, {len(remaining)} left", flush=True)
+        say(f"{Path(path).name}: {len(ids)} copied, {len(remaining)} left")
 
 
 def copied_photos(api: HubApi, fs: HubFs) -> set[int]:
@@ -135,6 +138,7 @@ def run(
     fs: HubFs,
     subset_ids: set[int],
     source_paths: list[str],
+    *,
     open_file: Callable[[str], IO[bytes]],
     work: Path,
 ) -> int:
@@ -160,8 +164,8 @@ def main() -> None:  # pragma: no cover
         return fs.open(f"datasets/{SOURCE_REPO}/{path}", "rb")
 
     subset_ids = set(subset["photo_id"].unique().to_list())
-    copied = run(api, fs, subset_ids, files, open_file, work_root())
-    print(f"landscape embeddings: {copied} copied", flush=True)
+    copied = run(api, fs, subset_ids, files, open_file=open_file, work=work_root())
+    say(f"landscape embeddings: {copied} copied")
 
 
 if __name__ == "__main__":

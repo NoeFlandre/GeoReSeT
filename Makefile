@@ -1,4 +1,4 @@
-.PHONY: sync format check lint dead-code duplicates type test crap mutate space docs hero copies
+.PHONY: sync format check lint imports deps dead-code duplicates type test crap mutate space docs hero copies
 
 sync:
 	uv sync
@@ -9,18 +9,25 @@ format:
 
 check: lint type crap space docs
 
-lint: dead-code duplicates
+lint: imports deps dead-code duplicates
 	uv run ruff format --check .
 	uv run ruff check .
 
-dead-code:
+imports:  ## The architecture: layers, no cycles, the Hub and the GPU libraries where they belong
+	uv run lint-imports
+
+deps:  ## Every import declared, every declared dependency used
+	uv run deptry src
+
+dead-code:  ## Unused code, then code only the tests use
 	uv run vulture
+	uv run vulture src tools
 
 duplicates:
 	uv run pylint --disable=all --enable=duplicate-code src tests tools
 
 type:
-	uv run ty check src tools tests
+	uv run ty check --error-on-warning src tools tests
 
 test:
 	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json --cov-fail-under=100

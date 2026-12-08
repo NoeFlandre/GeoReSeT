@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import io
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import polars as pl
 import pyarrow.parquet as pq
 from PIL import Image
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 MODELS = ("gemma", "lfm")
 

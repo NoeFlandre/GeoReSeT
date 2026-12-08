@@ -6,10 +6,11 @@ embedding stored as float16 and scaled to unit length, the format of every other
 
 from __future__ import annotations
 
+import argparse
 import os
-from collections.abc import Sequence
+import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pyarrow as pa
@@ -17,8 +18,13 @@ import pyarrow.parquet as pq
 
 from georeset_photos import hub
 from georeset_photos.embed import DIM, normalise
-from georeset_photos.hub import HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import part_name
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from georeset_photos.hub import HubApi, HubFs
 
 PLATFORM = "inaturalist"
 EMBEDDING_SCHEMA = pa.schema(
@@ -80,10 +86,7 @@ def first_copies(photo_ids: Sequence[str], known: set[str]) -> list[bool]:
     return kept
 
 
-def _parse_args(argv: Sequence[str] | None) -> Any:  # pragma: no cover
-    import argparse
-    import sys
-
+def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:  # pragma: no cover
     parser = argparse.ArgumentParser(prog="python -m georeset_photos inat-port", description=__doc__)
     parser.add_argument("--worker", type=int, default=0)
     parser.add_argument("--workers", type=int, default=1)
@@ -93,7 +96,14 @@ def _parse_args(argv: Sequence[str] | None) -> Any:  # pragma: no cover
 
 
 def _stage_parts(
-    table: pa.Table, index: int, ids: list[str], keep: list[bool], rows_per_part: int, work: Path, folder: str
+    table: pa.Table,
+    index: int,
+    ids: list[str],
+    keep: list[bool],
+    *,
+    rows_per_part: int,
+    work: Path,
+    folder: str,
 ) -> list[tuple[Path, str]]:  # pragma: no cover
     """The parts of the kept rows of one source file, written under `work`."""
     rows = table.filter(pa.array(keep)).column("embedding").combine_chunks().flatten().to_numpy()
@@ -111,6 +121,7 @@ def _copy_file(
     source: str,
     path: str,
     index: int,
+    *,
     known: set[str],
     rows_per_part: int,
     work: Path,
@@ -125,16 +136,16 @@ def _copy_file(
     if not ids:
         return []
     known.update(ids)
-    return _stage_parts(table, index, ids, keep, rows_per_part, work, folder)
+    return _stage_parts(table, index, ids, keep, rows_per_part=rows_per_part, work=work, folder=folder)
 
 
-def _known_photo_ids(api: Any, fs: HubFs) -> set[str]:  # pragma: no cover
+def _known_photo_ids(api: HubApi, fs: HubFs) -> set[str]:  # pragma: no cover
     """The photo ids already in the iNaturalist embeddings of the dataset."""
     tables = hub.read_each(fs, hub.list_files(api, f"embeddings/{PLATFORM}/"), ["photo_id"])
     return {str(i) for table in tables for i in table["photo_id"].to_pylist()}
 
 
-def _source_files(api: Any, source: str) -> list[str]:  # pragma: no cover
+def _source_files(api: HubApi, source: str) -> list[str]:  # pragma: no cover
     """The embedding files of the source repo, in order."""
     entries = api.list_repo_tree(source, path_in_repo="embeddings", repo_type="dataset", recursive=True)
     return sorted(f.path for f in entries if f.path.endswith(".parquet"))
@@ -156,11 +167,13 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     adds: list[tuple[Path, str]] = []
     for index, path in enumerate(files):
         if index % args.workers == args.worker:
-            adds += _copy_file(fs, source, path, index, known, args.rows, work, args.folder)
+            adds += _copy_file(
+                fs, source, path, index, known=known, rows_per_part=args.rows, work=work, folder=args.folder
+            )
     hub.commit(
         api, adds, [], f"iNaturalist embeddings, worker {args.worker}/{args.workers}: {len(adds)} parts"
     )
-    print(f"worker {args.worker}: {len(adds)} parts", flush=True)
+    say(f"worker {args.worker}: {len(adds)} parts")
 
 
 PART_BASE = 1000  # the staged parts are numbered from here, so no two workers pick the same name

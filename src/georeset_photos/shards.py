@@ -7,13 +7,17 @@ from __future__ import annotations
 
 import argparse
 import time
-from collections.abc import Callable
 from pathlib import Path
-
-import pyarrow as pa
+from typing import TYPE_CHECKING
 
 from georeset_photos import hub, packs
 from georeset_photos.hub import CommitBuffer, HubApi
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import pyarrow as pa
 
 
 def parse_part(text: str) -> tuple[int, int]:
@@ -110,6 +114,6 @@ def run_shards(
             local = hub.stage(table, work, f"{out_folder}/{source}", name)
             buffer.add(local, f"{out_folder}/{source}/{name}")
             count += 1
-            print(f"{source} {name}: {verb} ({count} in this job)", flush=True)
+            say(f"{source} {name}: {verb} ({count} in this job)")
     buffer.flush()
     return count

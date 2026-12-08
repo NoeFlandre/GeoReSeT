@@ -50,7 +50,6 @@ caption-embed-queue   the same, for the shards of a site queue (GPU)
 caption-pca           PCA maps of the caption embeddings, per platform            -> assets/
 
 # Publication
-pack                  fold small per-shard files into packs, on a Hub pull request
 reshard               split any Parquet file above 50 MB, same rows               -> replaces the big files, one commit per group
 maps                  two maps (counts, PCA) of each subset, landscape and platforms -> assets/*.png
 card                  dataset card, statistics computed from the index            -> README.md of the dataset
@@ -62,8 +61,6 @@ camera-traps-audit    H3 overlap and duplicates between the camera-trap sources 
 gaps                  stored photos with no caption, per platform and shard
 inat-index            index rows of the iNaturalist photos not stored
 inat-gap              the iNaturalist photo ids of the index, the images and the embeddings
-drop                  delete one platform: index rows, files and images
-purge                 drop the photos whose index row names a missing shard
 ```
 
 Every step is a command: `python -m georeset_photos <command>`. `python -m georeset_photos` lists them, and
@@ -245,9 +242,20 @@ uv run georeset-photos verify
 ## Quality
 
 ```bash
-make check     # ruff, vulture (dead code), pylint (duplicate code), ty, pytest with 100% branch coverage, CRAP < 6 (space/ keeps its own threshold, 7)
+make check     # every check below, as CI runs it
 make mutate    # mutation testing with mutmut
 ```
+
+| Check | Tool | What it enforces |
+|---|---|---|
+| Format and lint | ruff, every rule (`select = ["ALL"]`) | one style; Google docstrings; complexity at most 5 per function; Hub downloads only through `hub.py` |
+| Types | ty, warnings as errors | every signature typed, no `Any` in a signature |
+| Architecture | import-linter (`make imports`) | layers (command line, Hub client, shared basics), no import cycle, `huggingface_hub` only in `hub.py` (and the Space and caption publishers), torch, transformers and vLLM only in the GPU steps |
+| Dependencies | deptry (`make deps`) | every import declared, every declared dependency used |
+| Dead code | vulture, twice | unused code, then code that only the tests use |
+| Duplicates | pylint duplicate-code | no copied blocks of 4 lines or more |
+| Tests | pytest, warnings as errors | 100% branch coverage, no network |
+| Risk | `tools/crap.py` | CRAP score below 6 for every function, the Space's too |
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 

@@ -38,7 +38,8 @@ def test_platform_table_shows_share_and_median_size():
 def test_status_and_license_tables_count_the_rows():
     assert "| ok | 2 |" in card.status_table(INDEX)
     licenses = card.license_table(INDEX)
-    assert "| CC BY 2.0 | 2 |" in licenses and "CC BY 4.0" not in licenses
+    assert "| CC BY 2.0 | 2 |" in licenses
+    assert "CC BY 4.0" not in licenses
 
 
 def test_license_table_shows_missing_licenses_as_a_dash():
@@ -107,7 +108,7 @@ def test_render_with_an_empty_index_has_no_share():
 def test_read_index_keeps_its_text_columns_as_categories(tmp_path):
     """80 million index rows fit a 15 GB machine only with categories: plain strings take about 14 GB."""
     INDEX.write_parquet(tmp_path / "part-00000.parquet")
-    index = card.read_index(card._local_each, [str(tmp_path / "part-00000.parquet")])
+    index = card.read_index([str(tmp_path / "part-00000.parquet")])
     assert {name for name, dtype in index.schema.items() if dtype == pl.Categorical} == set(card.INDEX_TEXT)
     assert index.cast(dict.fromkeys(card.INDEX_TEXT, pl.String)).equals(INDEX.select(card.INDEX_COLUMNS))
 
@@ -294,7 +295,8 @@ def test_the_card_fills_the_lfm_caption_statistics_from_its_own_captions():
 def test_the_card_opens_with_the_pipeline_drawing_and_the_explorer_space():
     lines = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8").split("---\n", 2)[2].splitlines()
     top = "\n".join(lines[:8])
-    assert "![" in top and f"]({card.HERO})" in top
+    assert "![" in top
+    assert f"]({card.HERO})" in top
     assert "(https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer)" in top
     assert (card.CARD_DIR / card.HERO).is_file()
 

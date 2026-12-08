@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from huggingface_hub import CommitOperationAdd, CommitOperationCopy, CommitOperationDelete
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_photos.hub import REPO
 
@@ -79,25 +79,16 @@ class FakeHub:
         repo_type: str | None = None,
         revision: str | None = None,
     ) -> None:
-        """Apply the operations as one commit: every add, copy and delete, or none if one fails.
-
-        Copies read their source before any operation applies, as on the Hub."""
+        """Apply the operations as one commit: every add and delete, or none if one fails."""
         assert (repo_id, repo_type) == (REPO, "dataset")
         self.revisions.append(revision)
         for op in operations:
             if isinstance(op, CommitOperationDelete) and not (self.root / op.path_in_repo).is_file():
                 raise FileNotFoundError(op.path_in_repo)
-        copied = {
-            op.path_in_repo: (self.root / op.src_path_in_repo).read_bytes()
-            for op in operations
-            if isinstance(op, CommitOperationCopy)
-        }
         for op in operations:
             if isinstance(op, CommitOperationAdd):
                 self._store(op.path_in_repo, Path(op.path_or_fileobj).read_bytes())
                 self.uploads.append((op.path_in_repo, commit_message))
-            elif isinstance(op, CommitOperationCopy):
-                self._store(op.path_in_repo, copied[op.path_in_repo])
             else:
                 (self.root / op.path_in_repo).unlink()
                 self.deletes.append(op.path_in_repo)

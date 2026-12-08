@@ -24,9 +24,9 @@ from __future__ import annotations
 import argparse
 import json
 import random
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pyarrow as pa
@@ -34,7 +34,11 @@ import pyarrow as pa
 from georeset_photos import embed, hub, shards
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 POSITIVE = "a photo of a landscape"
 NEGATIVES: tuple[str, ...] = (
@@ -239,12 +243,9 @@ def run(
             strongest += np.bincount(maxima, minlength=len(NEGATIVES))
             buffer.add(local, f"{SCORES_DIR}/{source}/{name}")
             count += 1
-            print(f"{source} {name}: scored ({count} in this job)", flush=True)
+            say(f"{source} {name}: scored ({count} in this job)")
     buffer.flush()
-    print(
-        json.dumps({"source": source, "part": list(part), "strongest_negative": strongest.tolist()}),
-        flush=True,
-    )
+    say(json.dumps({"source": source, "part": list(part), "strongest_negative": strongest.tolist()}))
     return count
 
 
@@ -359,13 +360,13 @@ def _parser() -> argparse.ArgumentParser:
 
 def _write_thresholds_cli(api: HubApi, fs: HubFs) -> None:  # pragma: no cover
     scores = {source: score_values(api, fs, source) for source in SCORED_SOURCES}
-    print(write_thresholds(THRESHOLDS_PATH, scores), flush=True)
+    say(write_thresholds(THRESHOLDS_PATH, scores))
 
 
 def _calibrate_cli(api: HubApi, fs: HubFs, prompts: Prompts) -> None:  # pragma: no cover
     calibration, sample, photos, counts = calibrate(api, fs, prompts)
     write_calibration(CALIBRATION_PATH, calibration, shards=sample, photos=photos)
-    print(json.dumps({"photos": photos, "strongest_negative": counts.tolist()}), flush=True)
+    say(json.dumps({"photos": photos, "strongest_negative": counts.tolist()}))
 
 
 def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
@@ -383,7 +384,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     sources = [args.source] if args.source else list(SCORED_SOURCES)
     for source in sources:
         scored = run(api, fs, source, prompts, work_root(), part=args.part, calibration=calibration)
-        print(f"{source}: {scored} shards scored", flush=True)
+        say(f"{source}: {scored} shards scored")
 
 
 if __name__ == "__main__":

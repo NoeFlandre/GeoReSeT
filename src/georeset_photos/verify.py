@@ -15,10 +15,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import PurePosixPath
+from typing import TYPE_CHECKING
 
 from georeset_photos import hub, packs
-from georeset_photos.hub import HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import MAX_FILE_BYTES
+
+if TYPE_CHECKING:
+    from georeset_photos.hub import HubApi, HubFs
 
 PROGRESS_EVERY = 500
 
@@ -47,7 +51,7 @@ def _stored_counts(fs: HubFs, shards: list[str]) -> Counter[tuple[str, str]]:
         batch = shards[start : start + PROGRESS_EVERY]
         for table in hub.read_each(fs, batch, ["platform", "photo_id", "status"]):
             counts.update(key for key, status in hub.keyed_statuses(table) if status == "ok")
-        print(f"read {start + len(batch):,} of {len(shards):,} shards", flush=True)
+        say(f"read {start + len(batch):,} of {len(shards):,} shards")
     return counts
 
 
@@ -100,13 +104,13 @@ def main() -> None:
     """Command line: check the dataset on the Hub; exits 1 on a problem."""
     api, fs = hub.connect()
     report = check_dataset(api, fs, max_bytes=MAX_FILE_BYTES)
-    print(f"parquet files: {report.files}, largest {report.largest_bytes / 1e6:.1f} MB")
-    print(f"photos stored: {report.stored:,}, stored more than once: {report.duplicates:,}")
+    say(f"parquet files: {report.files}, largest {report.largest_bytes / 1e6:.1f} MB")
+    say(f"photos stored: {report.stored:,}, stored more than once: {report.duplicates:,}")
     for path in report.too_big:
-        print(f"TOO BIG: {path}")
+        say(f"TOO BIG: {path}")
     for path in report.clashes:
-        print(f"NUMBER CLASH: {path}")
-    print("OK" if report.ok else "FAILED")
+        say(f"NUMBER CLASH: {path}")
+    say("OK" if report.ok else "FAILED")
     sys.exit(0 if report.ok else 1)
 
 

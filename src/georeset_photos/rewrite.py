@@ -7,15 +7,22 @@ for the shards of the photos above the cap, the shape360 flags and the index par
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterable, Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from georeset_photos import hub, layout
-from georeset_photos.hub import HubApi, HubFs
+from georeset_photos import cap, hub, layout, shards
+from georeset_photos.config import job_work
+from georeset_photos.index import INDEX_PREFIX
+from georeset_photos.log import say
 from georeset_photos.schema import SHAPE_FLAGS_DIR
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+    from pathlib import Path
+
+    from georeset_photos.hub import HubApi, HubFs
 
 COMMIT_FILES = 1000
 FOLDERS: tuple[str, ...] = (
@@ -52,6 +59,7 @@ def _apply(
     table: pa.Table,
     dropped: set[tuple[str, str]],
     work: Path,
+    *,
     adds: list[tuple[Path, str]],
     deletes: list[str],
     counts: dict[str, int],
@@ -92,24 +100,26 @@ def rewrite(
     adds: list[tuple[Path, str]] = []
     deletes: list[str] = []
 
-    def flush() -> None:
-        hub.commit(api, adds, deletes, message)
-        for local, _ in adds:
-            local.unlink()
-        adds.clear()
-        deletes.clear()
-
     for path in paths:
         try:
             table = hub.read_table(fs, path)
         except FileNotFoundError:
             counts["missing"] += 1
             continue
-        _apply(path, table, dropped, work, adds, deletes, counts)
+        _apply(path, table, dropped, work, adds=adds, deletes=deletes, counts=counts)
         if len(adds) + len(deletes) >= COMMIT_FILES:
-            flush()
-    flush()
+            _flush(api, adds, deletes, message)
+    _flush(api, adds, deletes, message)
     return counts
+
+
+def _flush(api: HubApi, adds: list[tuple[Path, str]], deletes: list[str], message: str) -> None:
+    """Commit the staged files and deletions, then free the local copies and empty both lists."""
+    hub.commit(api, adds, deletes, message)
+    for local, _ in adds:
+        local.unlink()
+    adds.clear()
+    deletes.clear()
 
 
 def _targets(
@@ -119,8 +129,6 @@ def _targets(
 
     The index is rewritten last, by its own run: until then every part selects the same photos.
     """
-    from georeset_photos.index import INDEX_PREFIX
-
     if args.only_index:
         return [], [*hub.list_files(api, INDEX_PREFIX), *hub.list_files(api, f"{SHAPE_FLAGS_DIR}/")]
     mine = _part_shards(drops, args.part)
@@ -128,8 +136,7 @@ def _targets(
 
 
 def _part_shards(drops: Iterable[tuple[str, str, str]], part: tuple[int, int]) -> list[str]:
-    from georeset_photos import shards
-
+    """The shards of the dropped photos that fall in `part`."""
     return [s for s in dropped_shards(drops) if shards.in_part(s.rsplit("/", 1)[1], part)]
 
 
@@ -138,9 +145,6 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
 
     Run as `python -m georeset_photos rewrite-cap --part K/N` for each part, then `--only-index` last.
     """
-    from georeset_photos import cap, shards
-    from georeset_photos.config import job_work
-
     parser = argparse.ArgumentParser(prog="python -m georeset_photos rewrite-cap", description=__doc__)
     parser.add_argument("--part", type=shards.parse_part, default=(0, 1), help="K/N: this part of the shards")
     parser.add_argument(
@@ -152,5 +156,5 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     dropped = {(p, i) for p, i, _ in drops}
     mine, paths = _targets(api, args, drops)
     work = job_work("rewrite")
-    print({"shards": len(mine), "paths": len(paths)}, flush=True)
-    print(rewrite(api, fs, paths, dropped, work), flush=True)
+    say({"shards": len(mine), "paths": len(paths)})
+    say(rewrite(api, fs, paths, dropped, work))

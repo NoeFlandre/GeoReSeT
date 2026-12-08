@@ -1,11 +1,9 @@
 from datetime import date
 
 import polars as pl
-from fakes import FakeHub
 from tables import card_index
 
 from georeset_photos import card, landscape_score
-from georeset_photos.hub import parse_each
 
 SCORES = pl.DataFrame(
     {
@@ -77,24 +75,13 @@ def test_write_card_without_scores_or_thresholds_leaves_the_table_empty(tmp_path
     assert card.write_card(tmp_path, dataset).read_text(encoding="utf-8") == "0"
 
 
-def test_the_hub_readers_give_the_same_tables_as_the_local_ones(tmp_path, hub_root):
-    scores, flags = tmp_path / "shard-00000.parquet", tmp_path / "flags.parquet"
+def test_the_readers_give_the_written_tables(tmp_path):
+    scores = tmp_path / "shard-00000.parquet"
     SCORES.write_parquet(scores)
-    SCORES.write_parquet(flags)
-    hub = FakeHub(
-        hub_root, {"scores/flickr/shard-00000.parquet": scores, "meta/shape360_flags.parquet": flags}
-    )
-
-    def each(paths, parse):
-        return parse_each(hub, paths, parse)
-
-    hub_scores = card.read_scores(each, ["scores/flickr/shard-00000.parquet"])
-    assert hub_scores.equals(card.read_scores(card._local_each, [str(scores)]))
-    assert hub_scores.columns == ["platform", landscape_score.SCORE]
-    hub_shape = card.read_shape(each, ["meta/shape360_flags.parquet"])
-    assert hub_shape.equals(card.read_shape(card._local_each, [str(flags)]))
+    assert card.read_scores([str(scores)]).columns == ["platform", landscape_score.SCORE]
+    assert card.read_shape([str(scores)]).equals(SCORES)
 
 
 def test_read_scores_and_shape_without_paths_are_empty():
-    assert card.read_scores(card._local_each, []).height == 0
-    assert card.read_shape(card._local_each, []).height == 0
+    assert card.read_scores([]).height == 0
+    assert card.read_shape([]).height == 0

@@ -18,20 +18,22 @@ captions are on the Hub. A shard is claimed by one worker at a time: a rename su
 from __future__ import annotations
 
 import json
-import os
 import random
 import sys
-from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
+
+ITEM_PARTS = 2  # <source>/<shard name>
 CLAIM_WINDOW = 32  # a worker picks at random among this many queued shards, so workers rarely collide
 
 
 def check(item: str) -> str:
     """The item itself, if it is `<source>/<name>` with plain names; ValueError otherwise."""
     parts = item.split("/")
-    if len(parts) != 2 or any(not p or p.startswith(".") for p in parts):
+    if len(parts) != ITEM_PARTS or any(not p or p.startswith(".") for p in parts):
         raise ValueError(f"bad item {item!r}")
     return item
 
@@ -104,7 +106,7 @@ class WorkSite:
             target = self._claim_path(job, item)
             target.parent.mkdir(parents=True, exist_ok=True)
             try:
-                os.rename(self._queued(item), target)
+                self._queued(item).rename(target)
             except FileNotFoundError:
                 continue
             return item
@@ -113,7 +115,7 @@ class WorkSite:
     def release(self, job: str, item: str) -> None:
         """Give a claimed shard back to the queue."""
         self._queued(item).parent.mkdir(parents=True, exist_ok=True)
-        os.rename(self._claim_path(job, item), self._queued(item))
+        self._claim_path(job, item).rename(self._queued(item))
 
     def complete(self, job: str, item: str, write: Callable[[Path], None]) -> None:
         """Write the caption file of a claimed shard with `write(path)`, then drop the claim.
@@ -128,7 +130,7 @@ class WorkSite:
         except BaseException:
             part.unlink(missing_ok=True)
             raise
-        os.replace(part, final)
+        part.replace(final)
         self._claim_path(job, item).unlink(missing_ok=True)
         stats = self.root / "stats" / job
         stats.parent.mkdir(parents=True, exist_ok=True)

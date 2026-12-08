@@ -13,7 +13,8 @@ def test_photos_in_the_same_h3_cell_share_it_and_far_photos_do_not():
     a = audit.photo("iwildcam", "1", b"a", 45.0, 1.0)
     b = audit.photo("wildobs", "2", b"b", 45.0001, 1.0001)
     far = audit.photo("snapshotusa", "3", b"c", -30.0, 150.0)
-    assert a.cell == b.cell and a.cell != far.cell
+    assert a.cell == b.cell
+    assert a.cell != far.cell
 
 
 def test_overlap_counts_shared_cells_and_the_photos_inside_them():

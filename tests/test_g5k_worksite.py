@@ -2,6 +2,7 @@ import io
 import json
 import os
 import random
+from pathlib import Path
 
 import pytest
 
@@ -55,16 +56,16 @@ def test_every_shard_is_claimed_once(site):
 
 def test_a_shard_taken_by_another_worker_is_skipped(site, monkeypatch):
     site.enqueue([A, B])
-    real_rename = worksite.os.rename
+    real_rename = Path.rename
     calls = []
 
     def rename(src, dst):
         calls.append(src)
         if len(calls) == 1:
             raise FileNotFoundError(src)
-        real_rename(src, dst)
+        return real_rename(src, dst)
 
-    monkeypatch.setattr(worksite.os, "rename", rename)
+    monkeypatch.setattr(Path, "rename", rename)
     assert site.claim("7", random.Random(0)) in {A, B}
     assert len(calls) == 2
 
@@ -96,7 +97,7 @@ def test_a_failed_write_leaves_no_outbox_file_and_keeps_the_claim(site):
         path.write_text("half")
         raise OSError("disk")
 
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="disk"):
         site.complete("7", item, fail)
     assert site.snapshot()["outbox"] == []
     assert site.snapshot()["claimed"] == {"7": [A]}
@@ -110,7 +111,7 @@ def test_reclaim_requeues_the_shards_of_ended_jobs_only(site):
     assert site.reclaim({"2"}) == held["1"]
     snap = site.snapshot()
     assert snap["claimed"] == {"2": held["2"]}
-    assert sorted(snap["queue"]) == sorted([*held["1"], *(set([A, B, C]) - {*held["1"], *held["2"]})])
+    assert sorted(snap["queue"]) == sorted([*held["1"], *({A, B, C} - {*held["1"], *held["2"]})])
 
 
 def test_reclaim_drops_a_claim_whose_caption_is_already_in_the_outbox(site):

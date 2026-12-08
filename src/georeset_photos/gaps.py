@@ -5,13 +5,16 @@ Run:  HF_TOKEN=... python -m georeset_photos gaps
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import polars as pl
 
 from georeset_photos import hub, layout
-from georeset_photos.hub import HubApi, HubFs
 from georeset_photos.index import INDEX_PREFIX
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from georeset_photos.hub import HubApi, HubFs
 
 
 def _read(fs: HubFs, paths: list[str], columns: list[str]) -> pl.DataFrame:
@@ -33,16 +36,13 @@ def missing_captions(api: HubApi, fs: HubFs, model: str = layout.GEMMA) -> pl.Da
     )
 
 
-def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
+def main() -> None:  # pragma: no cover
     """Command line: count the stored photos without a caption, per platform."""
     api, fs = hub.connect()
     missing = missing_captions(api, fs)
-    print(f"stored photos without a caption: {missing.height:,}", flush=True)
-    print(missing.group_by("platform").agg(pl.len().alias("photos")).sort("platform"), flush=True)
-    print(
-        missing.group_by("shard").agg(pl.len().alias("photos")).sort("photos", descending=True).head(15),
-        flush=True,
-    )
+    say(f"stored photos without a caption: {missing.height:,}")
+    say(missing.group_by("platform").agg(pl.len().alias("photos")).sort("platform"))
+    say(missing.group_by("shard").agg(pl.len().alias("photos")).sort("photos", descending=True).head(15))
 
 
 if __name__ == "__main__":

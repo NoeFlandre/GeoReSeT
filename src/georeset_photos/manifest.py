@@ -12,11 +12,15 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
 
 from georeset_photos.config import audit_root, work_root
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 RAW_RENAME = {
     "Platform": "platform",
@@ -121,8 +125,8 @@ def main() -> None:
     work = work_root()
     work.mkdir(parents=True, exist_ok=True)
     manifest.write_parquet(work / "manifest.parquet", compression="zstd")
-    print(manifest.group_by(["platform", "origin"]).len().sort("len", descending=True))
-    print("total candidates:", manifest.height)
+    say(manifest.group_by(["platform", "origin"]).len().sort("len", descending=True))
+    say("total candidates:", manifest.height)
 
 
 if __name__ == "__main__":

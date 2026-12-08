@@ -11,14 +11,18 @@ RECOVERY_ROOT/manifest.parquet. Then run `python -m georeset_photos fetch --sour
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
-from huggingface_hub import hf_hub_download
 
-from georeset_photos.config import hf_token, work_root
+from georeset_photos import hub
+from georeset_photos.config import work_root
+from georeset_photos.log import say
 from georeset_photos.manifest import MANIFEST_COLUMNS
 from georeset_photos.schema import LANDSCAPE
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SOURCE_REPO = "NoeFlandre/inat-landscape-filtering"
 SUBSET_FILE = "data/contrast_ge_0_04/part-00000.parquet"
@@ -75,18 +79,12 @@ def write_atomic(frame: pl.DataFrame, path: Path) -> None:
 def main() -> None:  # pragma: no cover
     """Command line: download the landscape subset and write its manifest."""
     work = work_root()
-    path = hf_hub_download(
-        SOURCE_REPO,
-        SUBSET_FILE,
-        repo_type="dataset",
-        token=hf_token(),
-        local_dir=work / "landscape",
-    )
+    path = hub.download_file(SOURCE_REPO, SUBSET_FILE, work / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
     manifest_path = work / "manifest.parquet"
     manifest = replace_landscape_rows(pl.read_parquet(manifest_path), landscape_rows(subset))
     write_atomic(manifest, manifest_path)
-    print(f"{unique_photos(subset).height:,} photos in the landscape subset", flush=True)
+    say(f"{unique_photos(subset).height:,} photos in the landscape subset")
 
 
 if __name__ == "__main__":

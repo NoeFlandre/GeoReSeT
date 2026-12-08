@@ -16,12 +16,12 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos shape
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import sys
-from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import polars as pl
@@ -31,7 +31,11 @@ from PIL import Image
 from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import FEATURES, SHAPE_FLAGS_DIR, subset_name
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 CHECKPOINT_SHARDS = 100
 MIN_WIDTH = 400
@@ -112,7 +116,7 @@ def _candidate(size: tuple[int, int] | None) -> bool:
     return size is not None and is_candidate(*size)
 
 
-def _score_of(data: bytes | None, candidate: bool) -> float | None:
+def _score_of(data: bytes | None, *, candidate: bool) -> float | None:
     """The wrap score of a candidate photo; None for anything else."""
     return wrap_score(data) if data is not None and candidate else None
 
@@ -136,7 +140,9 @@ def _measure(table: pa.Table) -> tuple[list[tuple[int, int] | None], list[bool],
     images = [_bytes_of(image) for image in table["image"].to_pylist()]
     sizes = [_size_of(data) for data in images]
     candidates = [_candidate(size) for size in sizes]
-    scores = [_score_of(data, candidate) for data, candidate in zip(images, candidates, strict=True)]
+    scores = [
+        _score_of(data, candidate=candidate) for data, candidate in zip(images, candidates, strict=True)
+    ]
     return sizes, candidates, scores
 
 
@@ -214,7 +220,7 @@ def _stage_subsets(fs: HubFs, shards: list[str], work: Path, publish: CommitBuff
 
 
 def _checkpoint(
-    api: HubApi, fs: HubFs, flags: pl.DataFrame, shards: list[str], work: Path, publish: CommitBuffer
+    api: HubApi, fs: HubFs, flags: pl.DataFrame, shards: list[str], *, work: Path, publish: CommitBuffer
 ) -> pl.DataFrame:
     """Check `shards`, stage their subset files, add their flags, and commit the table as parts."""
     merged = pl.concat([flags, *_stage_subsets(fs, shards, work, publish)], how="vertical")
@@ -232,7 +238,9 @@ def sweep(api: HubApi, fs: HubFs, work: Path) -> pl.DataFrame:
     pending = _pending(api, flags)
     publish = CommitBuffer(api, "shape360: subset of flagged photos")
     for start in range(0, len(pending), CHECKPOINT_SHARDS):
-        flags = _checkpoint(api, fs, flags, pending[start : start + CHECKPOINT_SHARDS], work, publish)
+        flags = _checkpoint(
+            api, fs, flags, pending[start : start + CHECKPOINT_SHARDS], work=work, publish=publish
+        )
     return flags
 
 
@@ -297,8 +305,8 @@ def _remove_in_batches(api: HubApi, stale: list[str]) -> None:
 def _repair_cli(api: HubApi, fs: HubFs) -> None:  # pragma: no cover
     have = _have_subsets(api)
     missing = missing_subsets(read_flags(api, fs), have)
-    print(f"shape360: {len(missing)} shards to repair", flush=True)
-    print(f"shape360: {repair(api, fs, work_root(), missing)} subset files written", flush=True)
+    say(f"shape360: {len(missing)} shards to repair")
+    say(f"shape360: {repair(api, fs, work_root(), missing)} subset files written")
 
 
 def _have_subsets(api: HubApi) -> set[str]:  # pragma: no cover
@@ -307,15 +315,26 @@ def _have_subsets(api: HubApi) -> set[str]:  # pragma: no cover
 
 def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     """Command line: flag the 360 photos, or `--consolidate` or `--repair` the flags."""
+    parser = argparse.ArgumentParser(prog="python -m georeset_photos shape", description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--consolidate",
+        action="store_true",
+        help="merge the per-shard viewer files into a few parts per source",
+    )
+    mode.add_argument(
+        "--repair", action="store_true", help="write the viewer files of flagged shards missing on the Hub"
+    )
+    args = parser.parse_args(argv)
     api, fs = hub.connect()
-    if argv and "--consolidate" in argv:
-        print(f"shape360: {consolidate(api, fs, work_root())} parts written", flush=True)
+    if args.consolidate:
+        say(f"shape360: {consolidate(api, fs, work_root())} parts written")
         return
-    if argv and "--repair" in argv:
+    if args.repair:
         _repair_cli(api, fs)
         return
     sweep(api, fs, work_root())
-    print("shape360 sweep done", flush=True)
+    say("shape360 sweep done")
 
 
 def missing_subsets(flags: pl.DataFrame, have: set[str]) -> list[str]:

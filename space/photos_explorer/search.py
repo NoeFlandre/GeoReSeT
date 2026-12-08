@@ -6,7 +6,10 @@ ZeroGPU when one is free and on the CPU otherwise (``encoder.with_fallback``).
 
 from __future__ import annotations
 
-import numpy as np
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import numpy as np
 
 MODEL = "microsoft/harrier-oss-v1-0.6b"
 REVISION = "f9b9dc8d367d443f2479d27aa5d8d2850c0774ee"  # the revision that embedded the captions

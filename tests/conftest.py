@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+
+from georeset_photos import hub
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.fixture
@@ -33,7 +38,6 @@ def hub_root(tmp_path: Path) -> Path:
 @pytest.fixture(autouse=True)
 def _no_pacing(monkeypatch):
     """Tests make no requests to the Hub: the pacer must not slow them down."""
-    from georeset_photos import hub
 
     monkeypatch.setattr(hub, "PACER", hub.Pacer(1e9))
 
@@ -41,7 +45,6 @@ def _no_pacing(monkeypatch):
 @pytest.fixture(autouse=True)
 def _offline(monkeypatch):
     """A test that reaches for the real Hub fails at once, instead of passing only when the network is up."""
-    from georeset_photos import hub
 
     def refuse() -> None:
         raise AssertionError("tests make no network requests: fake the Hub (see fakes.py)")

@@ -8,4 +8,5 @@ BASE_IMAGE = {"gradio", "spaces"}  # the Space's base image installs these, at s
 def test_the_requirements_leave_the_base_images_packages_to_it():
     lines = [line for line in REQUIREMENTS.read_text().splitlines() if line and not line.startswith("#")]
     names = {re.split(r"[<>=!~\[; ]", line, maxsplit=1)[0].lower() for line in lines}
-    assert names and not names & BASE_IMAGE
+    assert names
+    assert not names & BASE_IMAGE

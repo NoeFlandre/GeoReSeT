@@ -44,8 +44,11 @@ def test_success_returns_the_image_and_its_extension(tmp_path):
     runner = ScriptedRunner([(0, "200", "image/png", b"PNGDATA")])
     sleeps, sleep = _sleeps()
     out = download.fetch(_item(), tmp_path, runner=runner, sleep=sleep)
-    assert out["status"] == "ok" and out["content"] == b"PNGDATA" and out["ext"] == "png"
-    assert runner.calls == 1 and sleeps == []
+    assert out["status"] == "ok"
+    assert out["content"] == b"PNGDATA"
+    assert out["ext"] == "png"
+    assert runner.calls == 1
+    assert sleeps == []
     assert list(tmp_path.iterdir()) == []
 
 
@@ -59,14 +62,16 @@ def test_not_found_is_final_and_not_retried(tmp_path):
     sleeps, sleep = _sleeps()
     out = download.fetch(_item(), tmp_path, runner=runner, sleep=sleep)
     assert (out["status"], out["content"], out["ext"]) == ("http_404", None, None)
-    assert runner.calls == 1 and sleeps == []
+    assert runner.calls == 1
+    assert sleeps == []
 
 
 def test_rate_limit_is_retried_with_back_off_until_success(tmp_path):
     runner = ScriptedRunner([(0, "429", "", b""), (0, "200", "image/webp", b"WEBP")])
     sleeps, sleep = _sleeps()
     out = download.fetch(_item(), tmp_path, runner=runner, sleep=sleep)
-    assert out["status"] == "ok" and out["ext"] == "webp"
+    assert out["status"] == "ok"
+    assert out["ext"] == "webp"
     assert sleeps == [2]
 
 
@@ -74,7 +79,8 @@ def test_empty_200_is_a_failure_and_is_retried(tmp_path):
     runner = ScriptedRunner([(0, "200", "image/jpeg", b""), (0, "200", "image/jpeg", b"OK")])
     sleeps, sleep = _sleeps()
     assert download.fetch(_item(), tmp_path, runner=runner, sleep=sleep)["status"] == "ok"
-    assert runner.calls == 2 and sleeps == [2]
+    assert runner.calls == 2
+    assert sleeps == [2]
 
 
 def test_transport_errors_exhaust_the_attempts(tmp_path):
@@ -82,7 +88,8 @@ def test_transport_errors_exhaust_the_attempts(tmp_path):
     sleeps, sleep = _sleeps()
     out = download.fetch(_item(), tmp_path, runner=runner, sleep=sleep, max_attempts=3)
     assert out["status"] == "curl_6"
-    assert runner.calls == 3 and sleeps == [2, 4]
+    assert runner.calls == 3
+    assert sleeps == [2, 4]
 
 
 def test_forbidden_is_final(tmp_path):
@@ -110,7 +117,8 @@ def test_real_curl_downloads_the_bytes_and_reports_404(tmp_path, local_server):
     ok = download.fetch(
         {"platform": "flickr", "photo_id": "1", "fetch_url": f"{local_server}/photo.jpg"}, tmp_path
     )
-    assert ok["status"] == "ok" and ok["content"].startswith(b"\xff\xd8\xff")
+    assert ok["status"] == "ok"
+    assert ok["content"].startswith(b"\xff\xd8\xff")
     missing = download.fetch(
         {"platform": "flickr", "photo_id": "2", "fetch_url": f"{local_server}/no.jpg"},
         tmp_path,

@@ -17,20 +17,26 @@ from __future__ import annotations
 
 import argparse
 import math
-from collections.abc import Iterator, Sequence
 from itertools import pairwise
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import polars as pl
-import pyarrow as pa
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from georeset_photos import embed, hub
 from georeset_photos.config import work_root
-from georeset_photos.hub import HubApi, HubFs
 from georeset_photos.landscape_score import SCORE, SCORES_DIR, VERSION, load_thresholds
+from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+
+    import pyarrow as pa
+
+    from georeset_photos.hub import HubApi, HubFs
 
 PUBLISHED: tuple[str, ...] = ALL_SOURCES
 INDEX_BATCH = 256  # index parts read at the same time
@@ -63,7 +69,7 @@ def score_bands(thresholds: Sequence[float]) -> list[Band]:
     keep every band non-empty (the gap of the two lowest thresholds can go below zero).
     """
     edges = sorted(thresholds)
-    if len(edges) < 2:
+    if len(edges) < 2:  # noqa: PLR2004 (a band needs a lower and an upper edge)
         raise ValueError("the mosaic needs at least two thresholds")
     below = [edges[0] * k / (BELOW + 1) for k in range(1, BELOW + 1)]
     points = [0.0, *below, *edges, math.inf]
@@ -275,7 +281,7 @@ def preview(api: HubApi, fs: HubFs, out: Path) -> list[Path]:  # pragma: no cove
         path = out / f"preview_{source}.jpg"
         image.save(path, quality=JPEG_QUALITY)
         paths.append(path)
-        print(f"{source}: preview written to {path}", flush=True)
+        say(f"{source}: preview written to {path}")
     return paths
 
 
@@ -312,7 +318,7 @@ def _mosaic(api: HubApi, fs: HubFs, work: Path, source: str, thresholds: Sequenc
     local = work / Path(repo_path).name
     local.parent.mkdir(parents=True, exist_ok=True)
     image.save(local, quality=JPEG_QUALITY)
-    print(f"{source}: {len(scored)} scored photos, {len(bands)} bands", flush=True)
+    say(f"{source}: {len(scored)} scored photos, {len(bands)} bands")
     return local, repo_path
 
 

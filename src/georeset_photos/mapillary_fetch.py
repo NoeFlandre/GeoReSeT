@@ -21,10 +21,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import polars as pl
 import pyarrow as pa
@@ -33,7 +32,11 @@ import pyarrow.parquet as pq
 from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import SCHEMA
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
 
 SOURCE = "mapillary"
 MLY_PREFIX = "mapillary://"
@@ -105,7 +108,13 @@ def _retryable(error: urllib.error.URLError | TimeoutError, attempt: int) -> boo
     return True
 
 
-def _call[T](function: Callable[..., T], *args: Any) -> T:
+def _close(error: urllib.error.URLError | TimeoutError) -> None:
+    """Free the body of an HTTP error answer, which holds an open file until it is closed."""
+    if isinstance(error, urllib.error.HTTPError):
+        error.close()
+
+
+def _call[T](function: Callable[..., T], *args: object) -> T:
     """Run one request. A 429 or 5xx, or a network error, waits and tries again; other errors are raised."""
     for attempt in range(1, RETRIES + 1):
         try:
@@ -113,6 +122,7 @@ def _call[T](function: Callable[..., T], *args: Any) -> T:
         except (urllib.error.URLError, TimeoutError) as error:
             if not _retryable(error, attempt):
                 raise
+            _close(error)
         time.sleep(RETRY_WAIT_S)
     raise RuntimeError("unreachable")
 
@@ -125,6 +135,7 @@ def fetch_photo(token: str, photo_id: str, pacer: hub.Pacer) -> dict[str, Any] |
         pacer.wait()
         return {"status": "ok", "data": _call(image_bytes, url), "fetch_url": url}
     except urllib.error.HTTPError as error:
+        error.close()  # the answer's body is not read: free it now
         if error.code in REFUSED:
             return {"status": f"http_{error.code}", "data": None, "fetch_url": None}
         return None
@@ -168,7 +179,7 @@ def read_source(fs: HubFs) -> pa.Table:
         return pq.read_table(handle, columns=SOURCE_COLUMNS)
 
 
-def run(api: HubApi, fs: HubFs, token: str, limit: int, work: Path, table: pa.Table) -> dict[str, Any]:
+def run(api: HubApi, fs: HubFs, token: str, *, limit: int, work: Path, table: pa.Table) -> dict[str, Any]:
     """Fetch the chosen photos and store them as shards. Returns the counts of the run."""
     stored, _ = hub.stored_photos(api, fs, SOURCE)
     stored_ids = {photo_id for platform, photo_id in stored if platform == SOURCE}
@@ -228,7 +239,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     token = token_path.read_text(encoding="utf-8").strip()
     api, fs = hub.connect()
     table = read_source(fs)
-    print(json.dumps(run(api, fs, token, args.limit, work_root(), table)), flush=True)
+    say(json.dumps(run(api, fs, token, limit=args.limit, work=work_root(), table=table)))
 
 
 if __name__ == "__main__":

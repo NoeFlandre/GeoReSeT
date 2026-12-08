@@ -29,7 +29,8 @@ class FakeEncoder:
 
 def test_decode_returns_an_rgb_image():
     image = embed.decode(_jpeg())
-    assert image.mode == "RGB" and image.size == (8, 6)
+    assert image.mode == "RGB"
+    assert image.size == (8, 6)
 
 
 def test_decode_keeps_what_a_truncated_photo_has():
@@ -37,12 +38,14 @@ def test_decode_keeps_what_a_truncated_photo_has():
     Image.effect_noise((64, 64), 64).convert("RGB").save(buf, format="JPEG")
     whole = buf.getvalue()
     image = embed.decode(whole[: len(whole) - 80])
-    assert image.mode == "RGB" and image.size == (64, 64)
+    assert image.mode == "RGB"
+    assert image.size == (64, 64)
 
 
 def test_normalise_gives_unit_rows_and_keeps_a_zero_row_zero():
     out = embed.normalise(np.array([[3.0, 4.0], [0.0, 0.0]]))
-    assert np.allclose(out[0], [0.6, 0.8]) and np.allclose(out[1], [0.0, 0.0])
+    assert np.allclose(out[0], [0.6, 0.8])
+    assert np.allclose(out[1], [0.0, 0.0])
 
 
 def test_ok_photos_keeps_only_ok_rows_that_have_an_image():
@@ -85,7 +88,8 @@ def test_embed_table_runs_the_encoder_in_batches(monkeypatch):
 def test_embed_table_without_images_is_empty():
     table = photo_table([("flickr", "1", "http_404", None)])
     out = embed.embed_table(FakeEncoder(), table)
-    assert out.num_rows == 0 and out.schema == embed.SCHEMA
+    assert out.num_rows == 0
+    assert out.schema == embed.SCHEMA
 
 
 def test_run_embeds_only_the_shards_without_an_embedding_file(tmp_path, hub_root, write_table):

@@ -145,7 +145,7 @@ def test_run_stores_the_ok_and_refused_photos_as_one_shard(tmp_path, hub_root, m
     monkeypatch.setattr(fetch, "image_bytes", lambda url: b"jpeg")
     table = _source([("mapillary", "mapillary://1"), ("mapillary", "mapillary://2")])
     hub = FakeHub(hub_root)
-    counts = fetch.run(hub, hub, "tok", 10, tmp_path / "work", table)
+    counts = fetch.run(hub, hub, "tok", limit=10, work=tmp_path / "work", table=table)
     assert counts == {
         "chosen": 2,
         "stored_ok": 1,
@@ -165,7 +165,7 @@ def test_run_skips_photos_already_stored(tmp_path, hub_root, monkeypatch):
     monkeypatch.setattr(fetch.hub, "stored_photos", lambda api, fs, source: ({("mapillary", "1")}, []))
     table = _source([("mapillary", "mapillary://1"), ("mapillary", "mapillary://2")])
     hub = FakeHub(hub_root)
-    counts = fetch.run(hub, hub, "tok", 10, tmp_path / "work", table)
+    counts = fetch.run(hub, hub, "tok", limit=10, work=tmp_path / "work", table=table)
     assert asked == ["2"]
     assert counts["chosen"] == 1
 

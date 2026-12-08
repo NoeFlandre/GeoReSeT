@@ -20,8 +20,12 @@ def test_a_clean_dataset_passes(hub_root, write_table, tmp_path):
         },
     )
     report = verify.check_dataset(hub, hub)
-    assert report.ok and report.files == 2 and report.stored == 1 and report.duplicates == 0
-    assert report.too_big == [] and report.clashes == []
+    assert report.ok
+    assert report.files == 2
+    assert report.stored == 1
+    assert report.duplicates == 0
+    assert report.too_big == []
+    assert report.clashes == []
 
 
 def test_a_file_over_the_limit_fails_the_check(hub_root, write_table, tmp_path):
@@ -34,7 +38,8 @@ def test_a_file_over_the_limit_fails_the_check(hub_root, write_table, tmp_path):
         },
     )
     report = verify.check_dataset(hub, hub, max_bytes=1)
-    assert not report.ok and report.too_big == ["data/flickr/shard-00000.parquet"]
+    assert not report.ok
+    assert report.too_big == ["data/flickr/shard-00000.parquet"]
 
 
 def test_a_photo_stored_twice_fails_the_check(hub_root, write_table, tmp_path):
@@ -50,7 +55,9 @@ def test_a_photo_stored_twice_fails_the_check(hub_root, write_table, tmp_path):
         },
     )
     report = verify.check_dataset(hub, hub)
-    assert not report.ok and report.duplicates == 1 and report.stored == 1
+    assert not report.ok
+    assert report.duplicates == 1
+    assert report.stored == 1
 
 
 def test_two_files_of_one_folder_with_a_shard_number_in_common_fail_the_check(

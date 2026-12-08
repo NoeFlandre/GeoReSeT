@@ -6,19 +6,28 @@ Only stored photos (status ok) count. Run on Grid'5000, where the index is read.
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import h3.api.basic_int as h3_int
+from matplotlib.figure import Figure
 
-from georeset_photos.cap import located
-from georeset_photos.hub import HubApi, HubFs
+from georeset_photos import hub
+from georeset_photos.cap import CAP, RESOLUTION, located
+from georeset_photos.config import hf_token
+from georeset_photos.index import INDEX_PREFIX
+from georeset_photos.log import say
 
-CAP = 1000  # photos per H3 cell, as in the iNaturalist subset
-RESOLUTION = 5
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from georeset_photos.hub import HubApi, HubFs
+
+AUDIT_FOLDER = "meta/audits/platform_density"
 
 
 def _percentile(sorted_values: list[int], fraction: float) -> int:
@@ -70,9 +79,6 @@ def markdown(summary: dict[str, dict[str, int]], cap: int = CAP) -> str:
 
 def read_cells(api: HubApi, fs: HubFs) -> list[tuple[str, int]]:  # pragma: no cover
     """(platform, H3 cell) of every stored photo of the index, read part by part."""
-    from georeset_photos import hub
-    from georeset_photos.index import INDEX_PREFIX
-
     cells: list[tuple[str, int]] = []
     for path in hub.list_files(api, INDEX_PREFIX):
         rows = hub.read_columns(fs, path, ["platform", "lat", "lon", "status"]).to_pylist()
@@ -99,10 +105,6 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
 
     With --figures-only, the charts are drawn again from the report already on the Hub.
     """
-    import argparse
-
-    from georeset_photos import hub
-
     parser = argparse.ArgumentParser(prog="python -m georeset_photos platform-density", description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("platform_density"))
     parser.add_argument("--figures-only", action="store_true")
@@ -111,20 +113,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
     if args.figures_only:
-        from huggingface_hub import hf_hub_download
-
-        from georeset_photos.config import hf_token
-
-        summary = json.loads(
-            Path(
-                hf_hub_download(
-                    hub.REPO,
-                    "meta/audits/platform_density/report.json",
-                    repo_type="dataset",
-                    token=hf_token(),
-                )
-            ).read_text()
-        )
+        summary = json.loads(hub.fetch_bytes(f"{AUDIT_FOLDER}/report.json", hf_token()))
         (out / "report.json").write_text(json.dumps(summary, indent=2))
         (out / "report.md").write_text(markdown(summary))
     else:
@@ -137,10 +126,10 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
         repo_id=hub.REPO,
         repo_type="dataset",
         folder_path=out,
-        path_in_repo="meta/audits/platform_density",
+        path_in_repo=AUDIT_FOLDER,
         commit_message="Platform density audit: report and figures",
     )
-    print(markdown(summary), flush=True)
+    say(markdown(summary))
 
 
 def write_charts(summary: dict[str, dict[str, int]], folder: Path, cap: int = CAP) -> list[str]:
@@ -148,16 +137,12 @@ def write_charts(summary: dict[str, dict[str, int]], folder: Path, cap: int = CA
 
     The photos above the cap per platform, and the largest cell of each platform against the cap.
     """
-    import matplotlib as mpl
-
-    mpl.use("Agg")
-    import matplotlib.pyplot as plt
-
     platforms = sorted(summary)
     folder.mkdir(parents=True, exist_ok=True)
     names = ["photos_above_cap.png", "max_per_cell.png"]
 
-    fig, ax = plt.subplots(figsize=(7, 3.5))
+    fig = Figure(figsize=(7, 3.5))
+    ax = fig.subplots()
     above = [summary[name]["photos_over_cap"] for name in platforms]
     ax.barh(platforms, above, color="#c0504d")
     for index, value in enumerate(above):
@@ -166,9 +151,9 @@ def write_charts(summary: dict[str, dict[str, int]], folder: Path, cap: int = CA
     ax.set_title("Photos above the cap, per platform (H3 resolution 5)")
     fig.tight_layout()
     fig.savefig(folder / names[0], dpi=120)
-    plt.close(fig)
 
-    fig, ax = plt.subplots(figsize=(7, 3.5))
+    fig = Figure(figsize=(7, 3.5))
+    ax = fig.subplots()
     largest = [summary[name]["max_per_cell"] for name in platforms]
     ax.barh(platforms, largest, color="#4f81bd")
     ax.axvline(cap, color="black", linestyle="--", linewidth=1)
@@ -177,7 +162,6 @@ def write_charts(summary: dict[str, dict[str, int]], folder: Path, cap: int = CA
     ax.set_title("Largest H3 cell of each platform, against the cap")
     fig.tight_layout()
     fig.savefig(folder / names[1], dpi=120)
-    plt.close(fig)
     return names
 
 

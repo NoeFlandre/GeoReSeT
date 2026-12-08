@@ -13,10 +13,10 @@ Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos caption-embed --s
 from __future__ import annotations
 
 import argparse
+import sys
 import time
-from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 import pyarrow as pa
@@ -26,8 +26,13 @@ from georeset_photos import caption, hub, layout, shards
 from georeset_photos.config import work_root
 from georeset_photos.embed import normalise
 from georeset_photos.g5k.worksite import WorkSite
-from georeset_photos.hub import HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from georeset_photos.hub import HubApi, HubFs
 
 MODEL = "microsoft/harrier-oss-v1-0.6b"
 INSTRUCTION = "Instruct: Identify the land use or land cover described\nQuery: "
@@ -172,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
         part=args.part,
         budget_s=budget_s,
     )
-    print(f"{args.source}: {done} caption shards embedded", flush=True)
+    say(f"{args.source}: {done} caption shards embedded")
 
 
 def work_queue(
@@ -212,12 +217,6 @@ def work_queue(
 
 def queue_main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     """A caption-embedding worker: embeds the caption shards of its site queue until the budget ends."""
-    import sys
-
-    from huggingface_hub import HfFileSystem
-
-    from georeset_photos.config import hf_token
-
     parser = argparse.ArgumentParser(
         prog="python -m georeset_photos caption-embed-queue", description=__doc__
     )
@@ -227,7 +226,7 @@ def queue_main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     parser.add_argument("--model-dir", type=Path, required=True, help="local copy of the embedding model")
     parser.add_argument("--budget-minutes", type=float, required=True, help="claim no shard after this")
     args = parser.parse_args(sys.argv[1:] if argv is None else list(argv))
-    fs = HfFileSystem(token=hf_token())
+    _, fs = hub.connect()
     deadline = time.monotonic() + args.budget_minutes * 60
     done = work_queue(
         WorkSite(args.work_dir),
@@ -237,7 +236,7 @@ def queue_main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
         model=args.model,
         deadline=deadline,
     )
-    print(f"{done} caption shards embedded", flush=True)
+    say(f"{done} caption shards embedded")
 
 
 if __name__ == "__main__":

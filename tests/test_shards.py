@@ -1,7 +1,10 @@
 import argparse
 from pathlib import Path
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
+from fakes import FakeHub
 
 from georeset_photos import shards
 
@@ -37,9 +40,6 @@ def test_add_options_gives_the_part_and_the_budget_minutes():
 
 
 def test_run_shards_builds_each_pending_shard_of_the_part_and_commits_it(tmp_path, hub_root, write_table):
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-    from fakes import FakeHub
 
     for n in (1, 2, 3):
         write_table(hub_root / f"data/flickr/shard-{n:05d}.parquet", {"photo_id": [str(n)]})
@@ -70,8 +70,6 @@ def test_run_shards_builds_each_pending_shard_of_the_part_and_commits_it(tmp_pat
 
 
 def test_run_shards_builds_the_shards_in_batches(tmp_path, hub_root, write_table):
-    import pyarrow as pa
-    from fakes import FakeHub
 
     for n in (1, 2, 3):
         write_table(hub_root / f"data/flickr/shard-{n:05d}.parquet", {"photo_id": [str(n)]})
@@ -94,7 +92,8 @@ def test_run_shards_builds_the_shards_in_batches(tmp_path, hub_root, write_table
         verb="built",
         commit_bytes=10**9,
     )
-    assert count == 3 and calls == [2, 1]
+    assert count == 3
+    assert calls == [2, 1]
 
 
 def test_number_reads_the_number_of_a_shard_or_part_file_name():
@@ -103,8 +102,6 @@ def test_number_reads_the_number_of_a_shard_or_part_file_name():
 
 
 def test_run_shards_counts_a_pack_as_done_and_never_builds_from_one(tmp_path, hub_root, write_table):
-    import pyarrow as pa
-    from fakes import FakeHub
 
     for n in (1, 2, 3):
         write_table(hub_root / f"captions/m/flickr/shard-{n:05d}.parquet", {"photo_id": [str(n)]})

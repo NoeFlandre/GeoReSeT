@@ -1,5 +1,6 @@
 import io
 import json
+from typing import TYPE_CHECKING, cast
 
 import h3
 import numpy as np
@@ -13,6 +14,9 @@ from PIL import Image
 
 from georeset_photos import explorer
 from georeset_photos.hub import REPO
+
+if TYPE_CHECKING:
+    from huggingface_hub import HfApi
 
 
 @pytest.fixture(autouse=True)
@@ -207,12 +211,12 @@ def test_build_plan_reads_the_index_and_the_scores_at_the_revision(repo):
 
 def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     plan = explorer.build_plan(repo, repo.list_repo_files(REPO, repo_type="dataset"), REV)
-    explorer.run_thumbs(repo, plan, (0, 1), REV, tmp_path)
-    explorer.run_thumbs(repo, plan, (1, 2), REV, tmp_path)
+    explorer.run_thumbs(plan, (0, 1), REV, tmp_path)
+    explorer.run_thumbs(plan, (1, 2), REV, tmp_path)
     thumbs = pl.read_parquet(tmp_path / "thumbs" / "*.parquet")
     files = repo.list_repo_files(REPO, repo_type="dataset")
-    captions = explorer.read_captions(repo, files, plan.select(explorer.KEYS), REV)
-    counts = explorer.assemble(plan, thumbs, captions, COUNTS, REV, tmp_path / "space")
+    captions = explorer.read_captions(files, plan.select(explorer.KEYS), REV)
+    counts = explorer.assemble(plan, thumbs, captions, COUNTS, revision=REV, out=tmp_path / "space")
     assert counts == {"planned": 2, "photos": 1, "uncovered": 1}
     photos = pl.read_parquet(tmp_path / "space" / "photos.parquet")
     assert photos.select("photo_id", "caption_gemma", "caption_lfm", "score_landscape", "credit").row(0) == (
@@ -240,7 +244,7 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
 
 def test_a_part_without_planned_shards_writes_nothing(repo, tmp_path):
     plan = explorer.build_plan(repo, repo.list_repo_files(REPO, repo_type="dataset"), REV)
-    assert explorer.run_thumbs(repo, plan, (1, 2), REV, tmp_path) is None
+    assert explorer.run_thumbs(plan, (1, 2), REV, tmp_path) is None
     assert not (tmp_path / "thumbs").exists()
 
 
@@ -285,7 +289,7 @@ def _sample(tmp_path):
 
 def test_publish_sends_the_code_then_the_sample_to_the_space(tmp_path):
     api = FakeSpaceApi()
-    explorer.publish(api, tmp_path / "code", _sample(tmp_path), "me/space", REV)
+    explorer.publish(cast("HfApi", api), tmp_path / "code", _sample(tmp_path), "me/space", REV)
     code, data = api.uploads
     assert api.created[0] == ("me/space", {"repo_type": "space", "space_sdk": "gradio", "exist_ok": True})
     assert api.hardware == [("me/space", "zero-a10g")]
@@ -296,20 +300,21 @@ def test_publish_sends_the_code_then_the_sample_to_the_space(tmp_path):
     )
     assert code["allow_patterns"] == explorer.SPACE_FILES
     assert code["delete_patterns"] == explorer.SPACE_FILES
-    assert data["repo_id"] == explorer.SAMPLE_REPO and data["repo_type"] == "dataset"
+    assert data["repo_id"] == explorer.SAMPLE_REPO
+    assert data["repo_type"] == "dataset"
     assert data["folder_path"] == tmp_path / "sample"
     assert REV in data["commit_message"]
 
 
 def test_publish_leaves_python_bytecode_out_of_the_space(tmp_path):
     api = FakeSpaceApi()
-    explorer.publish(api, tmp_path / "code", None, "me/space", REV)
+    explorer.publish(cast("HfApi", api), tmp_path / "code", None, "me/space", REV)
     assert api.uploads[0]["ignore_patterns"] == ["**/__pycache__/**", "*.pyc"]
 
 
 def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path):
     sample = _sample(tmp_path)
-    explorer.publish(FakeSpaceApi(), tmp_path / "code", sample, "me/space", REV)
+    explorer.publish(cast("HfApi", FakeSpaceApi()), tmp_path / "code", sample, "me/space", REV)
     card = (sample / "README.md").read_text()
     assert card.startswith("---\nlicense: other\npretty_name: GeoReSeT Photos Explorer data\n")
     assert f"at revision `{REV[:7]}`" in card
@@ -320,16 +325,16 @@ def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path)
 
 def test_publish_without_a_sample_sends_only_the_code(tmp_path):
     api = FakeSpaceApi()
-    explorer.publish(api, tmp_path / "code", None, "me/space", REV)
+    explorer.publish(cast("HfApi", api), tmp_path / "code", None, "me/space", REV)
     assert len(api.uploads) == 1
 
 
-def test_a_part_already_written_is_not_read_again(repo, tmp_path):
+def test_a_part_already_written_is_not_read_again(repo, tmp_path, monkeypatch):
     plan = explorer.build_plan(repo, repo.list_repo_files(REPO, repo_type="dataset"), REV)
-    first = explorer.run_thumbs(repo, plan, (0, 1), REV, tmp_path)
+    first = explorer.run_thumbs(plan, (0, 1), REV, tmp_path)
     assert first is not None
-    broken = FakeHub(tmp_path / "nothing")
-    assert explorer.run_thumbs(broken, plan, (0, 1), REV, tmp_path) == first
+    monkeypatch.setattr(explorer.hub, "fetch_bytes", lambda *_, **__: pytest.fail("read again"))
+    assert explorer.run_thumbs(plan, (0, 1), REV, tmp_path) == first
     assert pl.read_parquet(first)["photo_id"].to_list() == ["1"]
 
 
@@ -342,8 +347,8 @@ def test_the_parts_of_the_captions_merge_into_the_whole(repo):
     files = repo.list_repo_files(REPO, repo_type="dataset")
     plan = explorer.build_plan(repo, files, REV)
     keys = plan.select(explorer.KEYS)
-    whole = explorer.read_captions(repo, files, keys, REV)
-    parts = [explorer.read_captions(repo, files, keys, REV, part=(i, 2)) for i in range(2)]
+    whole = explorer.read_captions(files, keys, REV)
+    parts = [explorer.read_captions(files, keys, REV, part=(i, 2)) for i in range(2)]
     merged = explorer.merge_captions(parts).sort(explorer.KEYS)
     assert merged.equals(whole.sort(explorer.KEYS))
     assert merged["caption_gemma"].to_list() == ["gemma-4-E4B-it one", "gemma-4-E4B-it two"]
@@ -352,8 +357,9 @@ def test_the_parts_of_the_captions_merge_into_the_whole(repo):
 def test_a_part_without_files_of_its_own_returns_no_photos(repo):
     files = repo.list_repo_files(REPO, repo_type="dataset")
     keys = pl.DataFrame({"platform": ["flickr"], "photo_id": ["1"]})
-    empty = explorer.read_captions(repo, files, keys, REV, part=(5, 8))
-    assert empty.columns == explorer.KEYS and empty.height == 0
+    empty = explorer.read_captions(files, keys, REV, part=(5, 8))
+    assert empty.columns == explorer.KEYS
+    assert empty.height == 0
 
 
 def test_a_read_is_one_request_at_the_revision(repo, monkeypatch):
@@ -364,7 +370,7 @@ def test_a_read_is_one_request_at_the_revision(repo, monkeypatch):
         return _parquet()
 
     monkeypatch.setattr(explorer.hub, "fetch_bytes", fetch)
-    frame = explorer.read(repo, "index/part-00000.parquet", ["platform"], REV)
+    frame = explorer.read("index/part-00000.parquet", ["platform"], REV)
     assert seen == [("index/part-00000.parquet", REV)]
     assert frame.columns == ["platform"]
 
@@ -383,7 +389,7 @@ def test_every_read_waits_for_the_pacer(repo, monkeypatch):
             waits.append(True)
 
     monkeypatch.setattr(explorer, "_PACER", Recording())
-    explorer.read(repo, "index/part-00000.parquet", ["platform"], REV)
+    explorer.read("index/part-00000.parquet", ["platform"], REV)
     assert waits == [True]
 
 
@@ -434,7 +440,8 @@ def test_cell_means_average_the_unit_vectors_of_each_cell_and_platform_at_every_
     rows = {(r, c, p): (n, v) for r, c, p, n, v in frame.rows()}
     assert set(rows) == {(2, "d1", "a"), (2, "d1", "b"), (4, "c1", "a"), (4, "c1", "b")}  # c2 has no vector
     # The mean of the unit vectors, not renormalised: weighted by photos, platforms pool into the cell's mean.
-    assert rows[(4, "c1", "a")][0] == 2 and rows[(4, "c1", "a")][1] == pytest.approx([0.5, 0.5])
+    assert rows[(4, "c1", "a")][0] == 2
+    assert rows[(4, "c1", "a")][1] == pytest.approx([0.5, 0.5])
     assert rows[(2, "d1", "b")] == (1, pytest.approx([0.0, 1.0]))
 
 
@@ -520,7 +527,8 @@ def test_local_means_read_the_downloaded_index_and_caption_embeddings_of_both_mo
     rows = {row["cell"]: row for row in frame.iter_rows(named=True)}
     paris, south = h3.latlng_to_cell(48.85, 2.35, 4), h3.latlng_to_cell(-30.0, 2.35, 4)
     assert set(rows) == {paris, south}
-    assert rows[paris]["photos"] == 2 and rows[paris]["vector"] == pytest.approx([0.5, 0.5])
+    assert rows[paris]["photos"] == 2
+    assert rows[paris]["vector"] == pytest.approx([0.5, 0.5])
 
 
 def test_the_steps_run_in_spawned_processes(monkeypatch):

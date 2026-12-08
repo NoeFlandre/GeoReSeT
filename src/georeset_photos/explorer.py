@@ -39,20 +39,27 @@ import json
 import multiprocessing
 import os
 import shutil
-from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import h3
 import numpy as np
 import polars as pl
 import pyarrow.parquet as pq
+from huggingface_hub import SpaceHardware
 from PIL import Image, UnidentifiedImageError
 
 from georeset_photos import attribution, hub, layout, shards
 from georeset_photos.config import work_root
-from georeset_photos.hub import HubFs
+from georeset_photos.log import say
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from huggingface_hub import HfApi
+
+    from georeset_photos.hub import HubFs
 
 CELL_RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes of the map: the sample has a cell column for each
 MIN_CELL_PHOTOS = 5  # the map leaves cells with fewer photos off (as the Space's corpus.MIN_CELL_PHOTOS)
@@ -183,7 +190,7 @@ REQUESTS_PER_SECOND = float(os.environ.get("EXPLORER_REQUESTS_PER_SECOND", "10")
 _PACER = hub.Pacer(REQUESTS_PER_SECOND)
 
 
-def read(fs: HubFs, path: str, columns: list[str], revision: str) -> pl.DataFrame:
+def read(path: str, columns: list[str], revision: str) -> pl.DataFrame:
     """Some columns of one Parquet file of the dataset at `revision`, in one paced GET."""
     _PACER.wait()
     data = hub.fetch_bytes(path, revision=revision)
@@ -191,7 +198,6 @@ def read(fs: HubFs, path: str, columns: list[str], revision: str) -> pl.DataFram
 
 
 def read_matching(
-    fs: HubFs,
     paths: list[str],
     columns: list[str],
     keys: pl.DataFrame,
@@ -204,7 +210,7 @@ def read_matching(
     """
 
     def one(path: str) -> pl.DataFrame:
-        return read(fs, path, [*KEYS, *columns], revision).join(keys, on=KEYS, how="semi")
+        return read(path, [*KEYS, *columns], revision).join(keys, on=KEYS, how="semi")
 
     return pl.concat(hub.each(paths, one, workers), how="vertical_relaxed")
 
@@ -224,7 +230,7 @@ def build_plan(
     tables = hub.read_each(fs, _under(files, "index/"), INDEX_COLUMNS, workers, revision)
     sample = plan(pl.concat(map(pl.DataFrame, tables), how="vertical_relaxed"), sources=sources)
     keys = sample.select(KEYS)
-    scores = read_matching(fs, _under(files, "scores/"), ["score_landscape"], keys, revision, workers)
+    scores = read_matching(_under(files, "scores/"), ["score_landscape"], keys, revision, workers)
     return sample.join(scores.unique(KEYS), on=KEYS, how="left", maintain_order="left")
 
 
@@ -252,9 +258,9 @@ def cell_counts(index: pl.DataFrame, resolutions: Sequence[int] = COUNT_RESOLUTI
     return pl.concat(frames)
 
 
-def shard_thumbs(fs: HubFs, shard: str, wanted: pl.DataFrame, revision: str) -> pl.DataFrame:
+def shard_thumbs(shard: str, wanted: pl.DataFrame, revision: str) -> pl.DataFrame:
     """The thumbnails of the `wanted` photos of one image shard (platform, photo_id, thumb)."""
-    photos = read(fs, f"data/{shard}", [*KEYS, "image"], revision).join(wanted.select(KEYS), on=KEYS)
+    photos = read(f"data/{shard}", [*KEYS, "image"], revision).join(wanted.select(KEYS), on=KEYS)
     thumbs = [thumbnail(image["bytes"]) for image in photos["image"].to_list()]
     return photos.select(KEYS).with_columns(thumb=pl.Series(thumbs, dtype=pl.Binary)).drop_nulls("thumb")
 
@@ -271,7 +277,6 @@ def merge_captions(frames: list[pl.DataFrame]) -> pl.DataFrame:
 
 
 def read_captions(
-    fs: HubFs,
     files: list[str],
     keys: pl.DataFrame,
     revision: str,
@@ -287,7 +292,7 @@ def read_captions(
         for folder, column in (("captions", "caption"), ("caption_embeddings", "embedding")):
             paths = _every(_under(files, f"{folder}/{model}/"), part)
             if paths:
-                table = read_matching(fs, paths, [column], keys, revision, workers)
+                table = read_matching(paths, [column], keys, revision, workers)
                 found.append(table.rename({column: f"{column}_{short}"}))
     return merge_captions(found) if found else keys.head(0).select(KEYS)
 
@@ -299,7 +304,6 @@ def _write(frame: pl.DataFrame, path: Path) -> Path:
 
 
 def run_thumbs(
-    fs: HubFs,
     plan_frame: pl.DataFrame,
     part: tuple[int, int],
     revision: str,
@@ -324,7 +328,7 @@ def run_thumbs(
 
     def one(shard: str) -> pl.DataFrame:
         wanted = plan_frame.filter(pl.col("shard") == shard)
-        return shard_thumbs(fs, shard, wanted, revision)
+        return shard_thumbs(shard, wanted, revision)
 
     return _write(pl.concat(hub.each(todo, one, workers)), target)
 
@@ -350,6 +354,7 @@ def assemble(
     thumbs: pl.DataFrame,
     captions: pl.DataFrame,
     counts: pl.DataFrame,
+    *,
     revision: str,
     out: Path,
 ) -> dict[str, int]:
@@ -380,7 +385,7 @@ def assemble(
 
 SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
 SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
-SPACE_HARDWARE = "zero-a10g"  # ZeroGPU
+SPACE_HARDWARE = SpaceHardware.ZERO_A10G
 SPACE_CODE = Path("space")  # relative to the checkout the command runs in, like dataset/
 # The files of the Space that come from space/ in this repository (its tests and tooling stay here).
 SPACE_FILES = ["README.md", "app.py", "requirements.txt", "photos_explorer/**"]
@@ -411,7 +416,7 @@ Each photo keeps the license and credit of its source; see the dataset card.
 
 
 def publish(
-    api: Any, code: Path, sample: Path | None, space: str, revision: str, sample_repo: str = SAMPLE_REPO
+    api: HfApi, code: Path, sample: Path | None, space: str, revision: str, *, sample_repo: str = SAMPLE_REPO
 ) -> None:
     """Send the Space its code (replacing the old one) and, if given, the sample with its card to SAMPLE_REPO.
 
@@ -463,7 +468,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _files(api: Any, args: argparse.Namespace) -> list[str]:  # pragma: no cover
+def _files(api: HfApi, args: argparse.Namespace) -> list[str]:  # pragma: no cover
     return api.list_repo_files(hub.REPO, repo_type="dataset", revision=args.revision)
 
 
@@ -561,7 +566,7 @@ def local_means(
 
 
 def _means(
-    _api: Any, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
+    _api: HfApi, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
 ) -> None:  # pragma: no cover
     # The caption embeddings (about 35 GB) are downloaded once to the node's work folder, then read there.
     local = hub.download_folders(["index", "caption_embeddings"], work_root() / "means-hub", args.revision)
@@ -570,7 +575,7 @@ def _means(
 
 
 def _counts(
-    api: Any, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
+    api: HfApi, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
 ) -> None:  # pragma: no cover
     tables = hub.read_each(
         fs, _under(_files(api, args), "index/"), INDEX_COLUMNS, args.workers, args.revision
@@ -580,7 +585,9 @@ def _counts(
     )
 
 
-def _plan(api: Any, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]) -> None:  # pragma: no cover
+def _plan(
+    api: HfApi, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
+) -> None:  # pragma: no cover
     sample = build_plan(
         fs,
         _files(api, args),
@@ -592,37 +599,38 @@ def _plan(api: Any, fs: HubFs, args: argparse.Namespace, _part: tuple[int, int])
 
 
 def _thumbs(
-    _api: Any, fs: HubFs, args: argparse.Namespace, part: tuple[int, int]
+    _api: HfApi, _fs: HubFs, args: argparse.Namespace, part: tuple[int, int]
 ) -> None:  # pragma: no cover
-    run_thumbs(fs, pl.read_parquet(args.out / "plan.parquet"), part, args.revision, args.out, args.workers)
+    run_thumbs(pl.read_parquet(args.out / "plan.parquet"), part, args.revision, args.out, args.workers)
 
 
 def _captions(
-    api: Any, fs: HubFs, args: argparse.Namespace, part: tuple[int, int]
+    api: HfApi, _fs: HubFs, args: argparse.Namespace, part: tuple[int, int]
 ) -> None:  # pragma: no cover
     target = args.out / "captions" / f"part-{part[0]:05d}.parquet"
     if target.exists():  # done by an earlier run of the job
         return
     keys = pl.read_parquet(args.out / "plan.parquet").select(KEYS)
-    _write(read_captions(fs, _files(api, args), keys, args.revision, part, args.workers), target)
+    _write(read_captions(_files(api, args), keys, args.revision, part, args.workers), target)
 
 
 def _assemble(
-    _api: Any, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
+    _api: HfApi, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
 ) -> None:  # pragma: no cover
     plan_frame = pl.read_parquet(args.out / "plan.parquet")
     thumbs = pl.read_parquet(args.out / "thumbs" / "*.parquet")
     parts = sorted((args.out / "captions").glob("part-*.parquet"))
     captions = merge_captions([pl.read_parquet(p) for p in parts])
     counts = pl.read_parquet(args.out / "counts.parquet")
-    print(
-        json.dumps(assemble(plan_frame, thumbs, captions, counts, args.revision, args.out / "space")),
-        flush=True,
+    say(
+        json.dumps(
+            assemble(plan_frame, thumbs, captions, counts, revision=args.revision, out=args.out / "space")
+        )
     )
 
 
 def _publish(
-    api: Any, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
+    api: HfApi, _fs: HubFs, args: argparse.Namespace, _part: tuple[int, int]
 ) -> None:  # pragma: no cover
     publish(
         api,
@@ -630,7 +638,7 @@ def _publish(
         None if args.code_only else args.out / "space",
         args.space,
         args.revision,
-        args.sample_repo,
+        sample_repo=args.sample_repo,
     )
 
 

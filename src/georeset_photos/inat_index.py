@@ -12,16 +12,21 @@ whole index from its inputs and would delete them, so run it only after these pa
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable, Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from georeset_photos import shards
+from georeset_photos import hub, shards
+from georeset_photos.config import job_work
 from georeset_photos.inat_port import index_row
-from georeset_photos.index import INDEX_ROWS_PER_PART
+from georeset_photos.index import INDEX_PREFIX, INDEX_ROWS_PER_PART
+from georeset_photos.log import say
 from georeset_photos.schema import LANDSCAPE, part_name
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+    from pathlib import Path
 
 ROWS_PER_PART = INDEX_ROWS_PER_PART
 FIRST_PART = 63  # the platform index parts are part-00000 to part-00062; the iNaturalist parts follow
@@ -89,15 +94,11 @@ def _refuse_existing(index_paths: list[str]) -> None:
         raise SystemExit(f"index parts from {FIRST_PART} on already exist: remove them before running again")
 
 
-def main(argv: list[str] | None = None) -> None:  # pragma: no cover
+def main() -> None:  # pragma: no cover
     """Add the index rows of the iNaturalist photos not stored, as parts FIRST_PART and up, in one run.
 
     Run as `python -m georeset_photos inat-index`. Refuses to run when parts from FIRST_PART on already exist.
     """
-    from georeset_photos import hub
-    from georeset_photos.config import job_work
-    from georeset_photos.index import INDEX_PREFIX
-
     api, fs = hub.connect()
     index_paths = hub.list_files(api, INDEX_PREFIX)
     _refuse_existing(index_paths)
@@ -114,21 +115,7 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
             buffer.add(local, repo_path)
             written += 1
         buffer.flush()
-    print({"known": len(known), "parts": written}, flush=True)
-
-
-def keep_first_of_each_photo(table: pa.Table, seen: set[tuple[str, str]] | None = None) -> pa.Table:
-    """The rows of an index part with each (platform, photo id) kept once, the first one. Order is kept.
-
-    `seen` holds the keys kept in the earlier parts, so a photo repeated across parts is kept once too.
-    """
-    seen = set() if seen is None else seen
-    keep: list[bool] = []
-    for platform, photo_id in zip(table["platform"].to_pylist(), table["photo_id"].to_pylist(), strict=True):
-        key = (platform, str(photo_id))
-        keep.append(key not in seen)
-        seen.add(key)
-    return table.filter(pa.array(keep, pa.bool_()))
+    say({"known": len(known), "parts": written})
 
 
 def differences(index_ids: set[str], other_ids: set[str]) -> dict[str, object]:
@@ -163,32 +150,28 @@ def ids_of(tables: Iterable, *, platforms: tuple[str, ...] | None = None) -> set
     return ids
 
 
-def gap_main(argv: list[str] | None = None) -> None:  # pragma: no cover
+def gap_main() -> None:  # pragma: no cover
     """Run as `python -m georeset_photos inat-gap`."""
-    from georeset_photos import hub
-    from georeset_photos.index import INDEX_PREFIX
-
     api, fs = hub.connect()
     index = ids_of(
         hub.read_each(fs, hub.list_files(api, INDEX_PREFIX), ["platform", "photo_id"]), platforms=(LANDSCAPE,)
     )
     stored = ids_of(hub.read_each(fs, hub.list_files(api, f"data/{LANDSCAPE}/"), ["photo_id"]))
     embedded = ids_of(hub.read_each(fs, hub.list_files(api, f"embeddings/{LANDSCAPE}/"), ["photo_id"]))
-    print({"index": len(index), "stored_images": len(stored), "stored_embeddings": len(embedded)}, flush=True)
-    print({"stored_images_vs_index": differences(index, stored)}, flush=True)
-    print({"embeddings_vs_index": differences(index, embedded)}, flush=True)
+    say({"index": len(index), "stored_images": len(stored), "stored_embeddings": len(embedded)})
+    say({"stored_images_vs_index": differences(index, stored)})
+    say({"embeddings_vs_index": differences(index, embedded)})
     statuses = status_split(
         hub.read_each(fs, hub.list_files(api, INDEX_PREFIX), ["platform", "photo_id", "status"]), stored
     )
-    print({"index_status": statuses}, flush=True)
+    say({"index_status": statuses})
     new_parts = [p for p in hub.list_files(api, INDEX_PREFIX) if shards.number(p) >= FIRST_PART]
-    print(
+    say(
         {
             "index_rows_new_parts": row_counts(
                 hub.read_each(fs, new_parts, ["platform", "photo_id"]), platforms=(LANDSCAPE,)
             )
-        },
-        flush=True,
+        }
     )
 
 

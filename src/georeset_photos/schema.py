@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import pyarrow as pa
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 LANDSCAPE = "inaturalist"
 SOURCES: tuple[str, ...] = ("mapillary", "flickr", LANDSCAPE)

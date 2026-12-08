@@ -1,4 +1,5 @@
 import itertools
+from concurrent.futures import ThreadPoolExecutor
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -20,9 +21,10 @@ def test_stage_file_writes_pieces_that_keep_every_row_and_the_metadata(tmp_path,
     big = _shard(tmp_path / "big.parquet", [10] * 5)
     fake = FakeHub(hub_root, {"data/kartaview/shard-00000.parquet": big})
     entry = reshard.stage_file(
-        fake, "data/kartaview/shard-00000.parquet", itertools.count(1), tmp_path, budget=25
+        fake, "data/kartaview/shard-00000.parquet", itertools.count(1), work=tmp_path, budget=25
     )
-    assert entry.original == "data/kartaview/shard-00000.parquet" and entry.rows == 5
+    assert entry.original == "data/kartaview/shard-00000.parquet"
+    assert entry.rows == 5
     assert [repo for _, repo in entry.pieces] == [
         "data/kartaview/shard-00001.parquet",
         "data/kartaview/shard-00002.parquet",
@@ -65,7 +67,8 @@ def test_publish_refuses_before_any_commit_when_the_rows_do_not_add_up(tmp_path,
     )
     with pytest.raises(RuntimeError):
         reshard.publish(fake, fake, "kartaview", [entry], tmp_path)
-    assert fake.uploads == [] and fake.deletes == []
+    assert fake.uploads == []
+    assert fake.deletes == []
     assert (hub_root / "data/kartaview/shard-00000.parquet").exists()
 
 
@@ -109,7 +112,8 @@ def test_reshard_source_without_big_files_does_nothing(tmp_path, hub_root):
     small = _shard(tmp_path / "small.parquet", [1])
     fake = FakeHub(hub_root, {"data/flickr/shard-00000.parquet": small})
     assert reshard.reshard_source(fake, fake, "flickr", tmp_path) == []
-    assert fake.uploads == [] and fake.deletes == []
+    assert fake.uploads == []
+    assert fake.deletes == []
 
 
 def test_main_reshards_the_source_with_the_hub_clients(tmp_path, monkeypatch, hub_root, capsys):
@@ -131,7 +135,9 @@ def test_stage_file_creates_the_staging_folder_when_the_work_folder_is_new(tmp_p
     big = _shard(tmp_path / "big.parquet", [10] * 2)
     fake = FakeHub(hub_root, {"data/flickr/shard-00000.parquet": big})
     work = tmp_path / "deep" / "work"
-    entry = reshard.stage_file(fake, "data/flickr/shard-00000.parquet", itertools.count(1), work, budget=100)
+    entry = reshard.stage_file(
+        fake, "data/flickr/shard-00000.parquet", itertools.count(1), work=work, budget=100
+    )
     assert entry.pieces[0][0] == work / "reshard" / "shard-00001.parquet"
     assert entry.pieces[0][0].exists()
 
@@ -153,7 +159,8 @@ def test_reshard_source_ignores_the_big_files_of_other_sources(tmp_path, hub_roo
     other = _shard(tmp_path / "other.parquet", [10] * 5)
     fake = FakeHub(hub_root, {"data/flickr/shard-00000.parquet": other})
     assert reshard.reshard_source(fake, fake, "kartaview", tmp_path, max_bytes=1, budget=25) == []
-    assert fake.deletes == [] and (hub_root / "data/flickr/shard-00000.parquet").exists()
+    assert fake.deletes == []
+    assert (hub_root / "data/flickr/shard-00000.parquet").exists()
 
 
 def test_publish_discards_the_staged_pieces_when_the_commit_fails(tmp_path, hub_root, monkeypatch):
@@ -190,7 +197,7 @@ def test_stage_file_splits_the_captions_and_embeddings_with_their_photos(tmp_pat
         fake,
         "data/kartaview/shard-00000.parquet",
         itertools.count(1),
-        tmp_path,
+        work=tmp_path,
         budget=25,
         companions=frozenset({"captions/gemma-4-E4B-it/kartaview/shard-00000.parquet"}),
     )
@@ -202,9 +209,8 @@ def test_stage_file_splits_the_captions_and_embeddings_with_their_photos(tmp_pat
         ("4", "kartaview/shard-00003.parquet"),
     )
     [companion] = entry.companions
-    assert (
-        companion.original == "captions/gemma-4-E4B-it/kartaview/shard-00000.parquet" and companion.rows == 5
-    )
+    assert companion.original == "captions/gemma-4-E4B-it/kartaview/shard-00000.parquet"
+    assert companion.rows == 5
     assert [repo for _, repo in companion.pieces] == [
         "captions/gemma-4-E4B-it/kartaview/shard-00001.parquet",
         "captions/gemma-4-E4B-it/kartaview/shard-00002.parquet",
@@ -304,7 +310,6 @@ def test_publish_leaves_the_index_parts_without_moved_photos_alone(tmp_path, hub
 
 
 def test_shard_numbers_are_handed_out_once_each_across_threads():
-    from concurrent.futures import ThreadPoolExecutor
 
     numbers = reshard._Numbers(10)
     assert iter(numbers) is numbers

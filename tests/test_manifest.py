@@ -51,7 +51,8 @@ def test_parse_cluster_samples_keeps_only_https_samples_with_their_cluster():
 
 def test_read_scene_ids_without_audit_table_is_empty(tmp_path):
     out = manifest.read_scene_ids(tmp_path)
-    assert out.height == 0 and out.columns == ["platform", "photo_id", "scene_id"]
+    assert out.height == 0
+    assert out.columns == ["platform", "photo_id", "scene_id"]
 
 
 def test_read_scene_ids_reads_the_audit_table(tmp_path, write_table):
@@ -73,7 +74,9 @@ def test_build_manifest_keeps_https_raw_rows_and_prefers_them_over_samples():
     )
     out = manifest.build_manifest(raw, samples, ours)
     flickr_1 = out.filter((pl.col("platform") == "flickr") & (pl.col("photo_id") == "1")).row(0, named=True)
-    assert flickr_1["origin"] == "raw" and flickr_1["cluster_id"] is None and flickr_1["scene_id"] == 4
+    assert flickr_1["origin"] == "raw"
+    assert flickr_1["cluster_id"] is None
+    assert flickr_1["scene_id"] == 4
     assert out.filter(pl.col("platform") == "mapillary").height == 0
     assert out.columns == manifest.MANIFEST_COLUMNS
 

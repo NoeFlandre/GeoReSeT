@@ -81,19 +81,6 @@ def test_parts_default_to_the_index_part_size():
     assert inat_index.ROWS_PER_PART == INDEX_ROWS_PER_PART
 
 
-def test_keep_first_of_each_photo_drops_the_repeats_and_keeps_the_order():
-    table = pa.table(
-        {
-            "platform": ["inaturalist", "inaturalist", "inaturalist"],
-            "photo_id": ["1", "2", "1"],
-            "url": ["a", "b", "c"],
-        }
-    )
-    out = inat_index.keep_first_of_each_photo(table)
-    assert out["photo_id"].to_pylist() == ["1", "2"]
-    assert out["url"].to_pylist() == ["a", "b"]
-
-
 def test_differences_count_the_ids_missing_on_each_side():
     result = inat_index.differences({"1", "2", "3"}, {"2", "3", "4"})
     assert result["in_other_not_index"] == 1
@@ -118,14 +105,6 @@ def test_row_counts_count_the_repeated_photo_ids():
         "distinct": 1,
         "repeated": 1,
     }
-
-
-def test_keep_first_across_parts_drops_a_photo_already_kept_in_an_earlier_part():
-    seen: set[tuple[str, str]] = set()
-    first = pa.table({"platform": ["inaturalist", "inaturalist"], "photo_id": ["1", "2"]})
-    later = pa.table({"platform": ["inaturalist"], "photo_id": ["2"]})
-    assert inat_index.keep_first_of_each_photo(first, seen)["photo_id"].to_pylist() == ["1", "2"]
-    assert inat_index.keep_first_of_each_photo(later, seen).num_rows == 0
 
 
 def test_status_split_counts_the_statuses_of_the_stored_photos_and_of_the_others():

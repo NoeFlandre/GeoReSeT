@@ -20,16 +20,21 @@ import argparse
 import heapq
 import json
 import sys
-from collections.abc import Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from georeset_photos import hub, layout, maps
 from georeset_photos.caption_embed import DIM
 from georeset_photos.config import work_root
-from georeset_photos.hub import HubApi, HubFs
+from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from georeset_photos.hub import HubApi, HubFs
 
 LOW, HIGH = 2, 98
 EXTREMES = 5
@@ -66,11 +71,11 @@ def caption_map(
     cells: np.ndarray, colours: np.ndarray, path: Path, label: str, model: str = layout.GEMMA
 ) -> Path:
     """The places coloured by their RGB, on the Equal Earth map."""
-    fig, ax = maps._figure()
-    maps._land(ax)
-    maps._draw(ax, cells, colours)
-    maps._extent(ax)
-    maps._caption(
+    fig, ax = maps.new_figure()
+    maps.draw_land(ax)
+    maps.draw_cells(ax, cells, colours)
+    maps.set_extent(ax)
+    maps.add_caption(
         fig,
         f"Mean embedding of the {MODEL_NAMES[model]} captions of each H3 cell (resolution "
         f"{maps.CELL_RESOLUTION}) of {label}, projected on the 3 first principal components of the cells, "
@@ -78,7 +83,7 @@ def caption_map(
         f"fewer than {maps.FULL_COUNT} captions are drawn fainter. Places with similar colours have similar "
         "captions; a colour has no fixed meaning.",
     )
-    return maps._save(fig, path)
+    return maps.save_figure(fig, path)
 
 
 class Extremes:
@@ -170,7 +175,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     args = _parser().parse_args(argv)
     api, fs = hub.connect()
     png = run(api, fs, args.source, work_root(), args.model)
-    print(f"{args.source}: {png}", flush=True)
+    say(f"{args.source}: {png}")
 
 
 if __name__ == "__main__":

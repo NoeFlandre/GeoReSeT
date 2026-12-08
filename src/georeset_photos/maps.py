@@ -17,27 +17,31 @@ from __future__ import annotations
 import argparse
 import json
 import textwrap
-from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
-from huggingface_hub import hf_hub_download
-from matplotlib.axes import Axes
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 from matplotlib.figure import Figure
 
 from georeset_photos import hub
-from georeset_photos.config import hf_token, work_root
+from georeset_photos.config import work_root
 from georeset_photos.embed import DIM
-from georeset_photos.hub import HubApi, HubFs
 from georeset_photos.landscape import SOURCE_REPO, SUBSET_COLUMNS, SUBSET_FILE, unique_photos
 from georeset_photos.landscape_embeddings import OUT_PREFIX, float_rows
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    import pyarrow as pa
+    from matplotlib.axes import Axes
+
+    from georeset_photos.hub import HubApi, HubFs
 
 CELL_RESOLUTION = 4
 FULL_COUNT = 100  # photos (or captions) a cell needs to be drawn at full colour; fewer are faded
@@ -45,6 +49,7 @@ FADE_FLOOR = 0.2  # the opacity of a cell with one photo: every cell stays visib
 PLATFORMS: tuple[str, ...] = tuple(source for source in ALL_SOURCES if source != LANDSCAPE)
 LANDSCAPE_LABEL = "the landscape subset of the source"
 LATITUDES = (-60, 85)
+HALF_TURN = 180  # degrees of longitude: a ring wider than this crosses the antimeridian
 LAND = Path(__file__).parent / "assets" / "ne_110m_land.geojson"
 ASSETS = Path("dataset") / "assets"
 _EMPTY_PHOTOS = pl.DataFrame(schema={"photo_id": pl.String, "lat": pl.Float64, "lon": pl.Float64})
@@ -74,7 +79,7 @@ def cell_rings(cells: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
     rings, owners = [], []
     for i, cell in enumerate(cells):
         lat, lon = np.array(h3_int.cell_to_boundary(int(cell))).T
-        if lon.max() - lon.min() > 180:
+        if lon.max() - lon.min() > HALF_TURN:
             lon = np.where(lon < 0, lon + 360, lon)
             rings.append(np.column_stack(equal_earth(lon - 360, lat)))
             owners.append(i)
@@ -118,7 +123,8 @@ def rgb_from_scores(scores: np.ndarray, low_pct: float = 1, high_pct: float = 99
     return np.clip((scores - low) / np.where(high > low, high - low, 1.0), 0.0, 1.0)
 
 
-def _figure() -> tuple[Figure, Any]:
+def new_figure() -> tuple[Figure, Any]:
+    """An empty map: the figure and its axes, on the maps' background."""
     fig = Figure(figsize=(12, 6.4), dpi=DPI, facecolor=SURFACE)
     ax = fig.add_subplot()
     ax.set_facecolor(SURFACE)
@@ -137,13 +143,14 @@ def _polygons(geojson: dict[str, Any]) -> list[np.ndarray]:
     return polygons
 
 
-def _land(ax: Axes) -> None:
+def draw_land(ax: Axes) -> None:
+    """The land, as the background of the cells."""
     ax.add_collection(
         PolyCollection(_polygons(json.loads(LAND.read_text())), facecolors=EMPTY, edgecolors="none")
     )
 
 
-def _extent(ax: Axes) -> None:
+def set_extent(ax: Axes) -> None:
     """Equal Earth over the maps' latitudes, no axes."""
     x = equal_earth(np.array([-180.0, 180.0]), np.zeros(2))[0]
     _, y = equal_earth(np.zeros(2), np.array(LATITUDES, dtype=float))
@@ -153,16 +160,19 @@ def _extent(ax: Axes) -> None:
     ax.axis("off")
 
 
-def _draw(ax: Axes, cells: np.ndarray, colours: np.ndarray) -> None:
+def draw_cells(ax: Axes, cells: np.ndarray, colours: np.ndarray) -> None:
+    """The H3 `cells`, each filled with its row of `colours`."""
     rings, owners = cell_rings(cells)
     ax.add_collection(PolyCollection(rings, facecolors=colours[owners], edgecolors="none"))
 
 
-def _caption(fig: Figure, text: str) -> None:
+def add_caption(fig: Figure, text: str) -> None:
+    """The caption under the map, wrapped."""
     fig.text(0.5, 0.04, textwrap.fill(text, 150), ha="center", va="top", color=TEXT_SECONDARY, fontsize=9)
 
 
-def _save(fig: Figure, path: Path) -> Path:
+def save_figure(fig: Figure, path: Path) -> Path:
+    """Write the map to `path` (its folder made if needed); return the path."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, bbox_inches="tight", facecolor=SURFACE)
     return path
@@ -173,14 +183,14 @@ def counts_map(cells: np.ndarray, counts: np.ndarray, path: Path, label: str) ->
     low = max(float(counts.min()), 1e-9)
     norm = LogNorm(vmin=low, vmax=max(float(counts.max()), 2 * low))
     cmap = LinearSegmentedColormap.from_list("ramp", RAMP)
-    fig, ax = _figure()
-    _land(ax)
-    _draw(ax, cells, cmap(norm(np.maximum(counts, low))))
-    _extent(ax)
+    fig, ax = new_figure()
+    draw_land(ax)
+    draw_cells(ax, cells, cmap(norm(np.maximum(counts, low))))
+    set_extent(ax)
     colourbar = fig.colorbar(ScalarMappable(norm, cmap), ax=ax, orientation="horizontal", fraction=0.04)
     colourbar.set_label("photos per cell, log scale")
-    _caption(fig, counts_caption(label))
-    return _save(fig, path)
+    add_caption(fig, counts_caption(label))
+    return save_figure(fig, path)
 
 
 def counts_caption(label: str) -> str:
@@ -201,12 +211,12 @@ def pca_map(
     counts = np.full(len(cells), float(FULL_COUNT)) if counts is None else counts
     mean, axes = principal_axes(means, weights=cell_weights(counts))
     rgb = rgb_from_scores((means - mean) @ axes)
-    fig, ax = _figure()
-    _land(ax)
-    _draw(ax, cells, np.column_stack([rgb, cell_alpha(counts)]))
-    _extent(ax)
-    _caption(fig, photo_pca_caption(label))
-    return _save(fig, path)
+    fig, ax = new_figure()
+    draw_land(ax)
+    draw_cells(ax, cells, np.column_stack([rgb, cell_alpha(counts)]))
+    set_extent(ax)
+    add_caption(fig, photo_pca_caption(label))
+    return save_figure(fig, path)
 
 
 def photo_pca_caption(label: str) -> str:
@@ -219,7 +229,9 @@ def photo_pca_caption(label: str) -> str:
     )
 
 
-def _add_part(sums: np.ndarray, counts: np.ndarray, table: Any, slot: dict[str, int], dim: int = DIM) -> None:
+def _add_part(
+    sums: np.ndarray, counts: np.ndarray, table: pa.Table, slot: dict[str, int], dim: int = DIM
+) -> None:
     """Add the embeddings of one part to the sum of their cell, for the photos listed in `slot`."""
     ids = table["photo_id"].to_pylist()
     rows = [i for i, photo in enumerate(ids) if photo in slot]
@@ -268,7 +280,7 @@ def platform_photos(api: HubApi, fs: HubFs, source: str) -> pl.DataFrame:
 
 
 def subset_maps(
-    api: HubApi, fs: HubFs, name: str, photos: pl.DataFrame, prefix: str, label: str
+    api: HubApi, fs: HubFs, name: str, *, photos: pl.DataFrame, prefix: str, label: str
 ) -> list[tuple[Path, str]]:
     """The counts map and the PCA map of one subset: (local file, Hub path) pairs.
 
@@ -293,13 +305,17 @@ def landscape_uploads(api: HubApi, fs: HubFs, subset: pl.DataFrame) -> list[tupl
     photos = unique_photos(subset).select(
         photo_id=pl.col("photo_id").cast(pl.String), lat=pl.col("latitude"), lon=pl.col("longitude")
     )
-    return subset_maps(api, fs, LANDSCAPE, with_h3_cells(photos), OUT_PREFIX, LANDSCAPE_LABEL)
+    return subset_maps(
+        api, fs, LANDSCAPE, photos=with_h3_cells(photos), prefix=OUT_PREFIX, label=LANDSCAPE_LABEL
+    )
 
 
 def platform_uploads(api: HubApi, fs: HubFs, source: str) -> list[tuple[Path, str]]:
     """The maps of one platform, as (local file, Hub path) pairs."""
     photos = platform_photos(api, fs, source)
-    return subset_maps(api, fs, source, photos, f"embeddings/{source}/", f"the {source} photos")
+    return subset_maps(
+        api, fs, source, photos=photos, prefix=f"embeddings/{source}/", label=f"the {source} photos"
+    )
 
 
 def subset_uploads(
@@ -322,10 +338,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
     """Command line: draw the maps of one source."""
     source = _parser().parse_args(argv).source
     api, fs = hub.connect()
-    token = hf_token()
-    path = hf_hub_download(
-        SOURCE_REPO, SUBSET_FILE, repo_type="dataset", token=token, local_dir=work_root() / "landscape"
-    )
+    path = hub.download_file(SOURCE_REPO, SUBSET_FILE, work_root() / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
     if source == LANDSCAPE:
         uploads = landscape_uploads(api, fs, subset)

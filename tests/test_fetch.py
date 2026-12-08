@@ -64,19 +64,24 @@ def test_pending_skips_stored_photos():
 def test_to_row_stores_bytes_and_path_when_ok():
     row = fetch.to_row(_result())
     assert row["image"] == {"bytes": b"IMG", "path": "flickr__1.jpg"}
-    assert row["bytes"] == 3 and row["status"] == "ok" and row["scene_id"] == 4
+    assert row["bytes"] == 3
+    assert row["status"] == "ok"
+    assert row["scene_id"] == 4
 
 
 def test_to_row_for_a_failure_has_no_image_and_zero_bytes():
     row = fetch.to_row(_result(status="http_404", content=None, ext=None))
-    assert row["image"] is None and row["bytes"] == 0 and row["status"] == "http_404"
+    assert row["image"] is None
+    assert row["bytes"] == 0
+    assert row["status"] == "http_404"
 
 
 def test_to_row_fills_missing_attributes_with_none():
     row = fetch.to_row(
         {"platform": "kartaview", "photo_id": "9", "content": None, "ext": None, "status": "x"}
     )
-    assert row["lat"] is None and row["cluster_id"] is None
+    assert row["lat"] is None
+    assert row["cluster_id"] is None
     assert set(row) == set(schema.COLUMNS)
 
 
@@ -161,7 +166,8 @@ def test_run_source_without_rows_writes_nothing(tmp_path, hub_root):
         download=_fake_download,
         publish=CommitBuffer(hub, "flickr"),
     )
-    assert count == 0 and hub.uploads == []
+    assert count == 0
+    assert hub.uploads == []
 
 
 def test_main_fetches_only_what_is_missing(tmp_path, monkeypatch, hub_root):
@@ -277,5 +283,5 @@ def test_cut_shards_keeps_every_result_in_order(sizes, budget):
 
 def test_fetch_rows_download_the_source_link_as_it_is(tmp_path):
     chunk = [{"photo_id": "1", "url": "https://x.org/photos/1/original.jpg"}]
-    items = fetch._fetch_chunk(chunk, "inaturalist", tmp_path, 1, lambda item, _: item)
+    items = fetch._fetch_chunk(chunk, tmp_path, 1, lambda item, _: item)
     assert items[0]["fetch_url"] == "https://x.org/photos/1/original.jpg"

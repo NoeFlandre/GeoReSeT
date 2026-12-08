@@ -24,6 +24,7 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo("Europe/Paris")
+SATURDAY = 5  # date.weekday(): Monday is 0
 DAY_START = time(9)
 DAY_END = time(19)
 WORKER_WALLTIME = timedelta(hours=4)
@@ -122,14 +123,14 @@ def pool(site: str, cluster: str) -> Pool | None:
 def restricted(now: datetime) -> bool:
     """Whether `now` is in the default queue's restricted time: working days, 09:00 to 19:00, Paris."""
     local = now.astimezone(PARIS)
-    return local.weekday() < 5 and DAY_START <= local.time() < DAY_END
+    return local.weekday() < SATURDAY and DAY_START <= local.time() < DAY_END
 
 
 def next_restricted_start(now: datetime) -> datetime:
     """The first 09:00 of a working day after `now`, in Paris time."""
     local = now.astimezone(PARIS)
     day = local.date() if local.time() < DAY_START else local.date() + timedelta(days=1)
-    while day.weekday() >= 5:
+    while day.weekday() >= SATURDAY:
         day += timedelta(days=1)
     return datetime.combine(day, DAY_START, tzinfo=PARIS)
 

@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import io
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import h3
 import numpy as np
 import polars as pl
 import pytest
 from PIL import Image
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # Paris, Paris, Sydney, and a photo near the date line.
 LATS = [48.85, 48.86, -33.86, 0.0]

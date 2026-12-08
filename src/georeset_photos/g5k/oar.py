@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from georeset_photos.g5k.policy import Pool, queue_kind
+from georeset_photos.log import say
 
 WORKER = "gcap"
 PREPARE = "gprep"
@@ -143,7 +144,7 @@ def submitted_id(output: str) -> str | None:
 
 def main() -> None:
     """Print the oarsub command of a dispatcher, after job $1 if given (scripts/g5k/start.sh, dispatch.sh)."""
-    print(shlex.join(dispatcher_command(sys.argv[1] if len(sys.argv) > 1 else None)))
+    say(shlex.join(dispatcher_command(sys.argv[1] if len(sys.argv) > 1 else None)))
 
 
 if __name__ == "__main__":
