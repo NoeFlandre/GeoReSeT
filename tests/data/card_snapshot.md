@@ -14,9 +14,7 @@ configs: [{"config_name": "all", "data_files": [{"split": "train", "path": "data
 
 **10 sentences in 1 languages, tied to 7 OpenStreetMap polygons in 2 regions, each labelled for land-use / land-cover relevance by two LLMs.**
 
-🗺️ **[Explore it on a map](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer)**: the GeoReSeT Corpus Explorer Space shows where the sentences are, lets you read them place by place, and finds the ones closest to a description of a landscape, in any language.
-
-📊 **[How much do the sentences say?](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)** GeoReSeT Corpus Assessment measures how well an LLM or a nearest-neighbour vote recovers the habitat and land cover of each place from these sentences.
+[**Corpus Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer): see where the sentences are, read them place by place, and find the ones closest to a description of a landscape, in any language. [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment): how well an LLM or a nearest-neighbour vote recovers the habitat and land cover of each place from these sentences.
 
 Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage articles linked to OpenStreetMap polygons. Every row is one sentence with its language and the location of the polygon it describes. Its relevance labels, one per LLM, are beside the rows in `labels/` (see [Labels](#labels)). Polygon shapes are in a separate `shapes` config.
 
@@ -52,6 +50,9 @@ WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 
 ## Sentences
 
+<details>
+<summary>Maps per source, and of the relevant sentences</summary>
+
 **Sentences per source**: `website`, `osm_description`, then `wikipedia` and `wikivoyage` together:
 
 ![Website sentences per H3 cell](assets/map_website.png)
@@ -63,6 +64,8 @@ WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 **Sentences LFM2.5 labelled relevant** (`decision` is `yes`):
 
 ![Sentences labelled relevant per H3 cell](assets/map_landuse.png)
+
+</details>
 
 | Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) |
 |---|---:|---:|---:|---:|---:|---:|
