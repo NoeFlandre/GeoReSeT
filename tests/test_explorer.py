@@ -521,3 +521,11 @@ def test_local_means_read_the_downloaded_index_and_caption_embeddings_of_both_mo
     paris, south = h3.latlng_to_cell(48.85, 2.35, 4), h3.latlng_to_cell(-30.0, 2.35, 4)
     assert set(rows) == {paris, south}
     assert rows[paris]["photos"] == 2 and rows[paris]["vector"] == pytest.approx([0.5, 0.5])
+
+
+def test_the_steps_run_in_spawned_processes(monkeypatch):
+    """A process forked after Polars started its threads can wait forever on a lock one of them held."""
+    pools = []
+    monkeypatch.setattr(explorer, "ProcessPoolExecutor", lambda n, mp_context: pools.append((n, mp_context)))
+    explorer.process_pool(9)
+    assert [(n, context.get_start_method()) for n, context in pools] == [(9, "spawn")]

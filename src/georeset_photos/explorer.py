@@ -36,6 +36,7 @@ import argparse
 import hashlib
 import io
 import json
+import multiprocessing
 import os
 import shutil
 from collections.abc import Sequence
@@ -644,6 +645,11 @@ STEPS = {
 }
 
 
+def process_pool(workers: int) -> ProcessPoolExecutor:
+    """A pool of `workers` spawned processes: a fork after Polars started its threads can hang on a lock."""
+    return ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"))
+
+
 def _step(args: argparse.Namespace, step: str, part: tuple[int, int] = (0, 1)) -> None:  # pragma: no cover
     """Run one step with the options of the command line, `part` for the thumbnails."""
     api, fs = hub.connect()
@@ -657,7 +663,7 @@ def main(argv: Sequence[str] | None = None) -> None:  # pragma: no cover
         _step(args, args.step, args.part)
         return
     _step(args, "plan")
-    with ProcessPoolExecutor(args.parts + 1) as pool:
+    with process_pool(args.parts + 1) as pool:
         jobs = [pool.submit(_step, args, "thumbs", (i, args.parts)) for i in range(args.parts)]
         jobs.append(pool.submit(_step, args, "captions"))
         for job in jobs:
