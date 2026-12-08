@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from huggingface_hub import constants
 
 from georeset_photos import hub
 
@@ -50,3 +52,15 @@ def _offline(monkeypatch):
         raise AssertionError("tests make no network requests: fake the Hub (see fakes.py)")
 
     monkeypatch.setattr(hub, "get_session", refuse)
+
+
+def pytest_configure() -> None:
+    """The tests never reach the Hub: no token, and huggingface_hub offline.
+
+    A test whose fake misses a call then fails instead of writing to the real repos with the runner's token.
+    """
+    for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+        os.environ.pop(name, None)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    constants.HF_HUB_OFFLINE = True
+    constants.HF_TOKEN_PATH = os.devnull

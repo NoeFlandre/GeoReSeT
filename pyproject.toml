@@ -158,6 +158,8 @@ ignore_decorators = ["@app.command", "@mosaic.command"]  # the commands, reached
 # `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
 # the tests use is reported too. Names reached from outside the code:
 ignore_names = [
+    # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
+    "pytest_configure", "HF_TOKEN_PATH",
     # autouse fixtures that every test uses
     "_no_pacing", "_offline", "_every_cell_shown",
     # parameters of the Protocols that describe huggingface_hub and vLLM (hub.HubApi, caption.Engine)
