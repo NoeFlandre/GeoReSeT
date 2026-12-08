@@ -30,6 +30,9 @@ uv sync
 uv run georeset-assess --help
 ```
 
+Every step is one command (`georeset-assess <command> --help` lists its options). Exit
+codes: 0 done, 1 failed (traceback in the log), 2 usage error.
+
 The model runs on GPU nodes of Grid'5000, from the container image that CI pushes to
 [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment)
 on every merge to main (`docker pull cr.hf.co/noeflandre/georeset-corpus-assessment:<commit>`); see

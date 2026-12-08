@@ -6,12 +6,15 @@ here; an intended change regenerates them with
 ``GOLDEN_UPDATE=1 pytest tests/test_cli.py``.
 """
 
-import argparse
 import json
 from pathlib import Path
+from types import FunctionType
 
 import polars as pl
 import pytest
+import typer
+from typer.core import TyperCommand, TyperGroup, TyperOption
+from typer.testing import CliRunner
 
 from georeset_corpus_assessment import cli
 from georeset_corpus_assessment.legend import load_legend
@@ -21,34 +24,56 @@ from support import CONFIG, make_order
 from test_golden import check_golden
 
 
-def _describe(parser: argparse.ArgumentParser) -> dict:
-    """Return each option of a parser, and each subcommand's, as plain data."""
-    described: dict = {}
-    for action in parser._actions:
-        if isinstance(action, argparse._SubParsersAction):
-            helps = {choice.dest: choice.help for choice in action._choices_actions}
-            described["commands"] = {
-                name: {"help": helps[name], **_describe(sub)} for name, sub in action.choices.items()
-            }
-        elif not isinstance(action, argparse._HelpAction):
-            described[action.dest] = {
-                "flags": action.option_strings,
-                "required": action.required,
-                "default": str(action.default),
-                "type": getattr(action.type, "__name__", None),
-                "choices": list(action.choices) if action.choices else None,
-                "nargs": action.nargs,
-                "help": action.help,
-            }
-    handler = parser.get_default("handler")
-    if handler is not None:
-        described["handler"] = handler.__name__
-    return described
+def _describe(command: object) -> dict:
+    """Return each option of a command, and each subcommand's, as plain data."""
+    if isinstance(command, TyperGroup):
+        return {
+            "commands": {name: {"help": sub.help, **_describe(sub)} for name, sub in command.commands.items()}
+        }
+    assert isinstance(command, TyperCommand)
+    assert isinstance(command.callback, FunctionType)
+    context = typer.Context(command)
+    options = [param for param in command.params if isinstance(param, TyperOption)]
+    described: dict = {
+        option.name: {
+            "flags": [*option.opts, *option.secondary_opts],
+            "required": option.required,
+            "default": str(option.default),
+            "type": option.display_type(context),
+            "metavar": option.metavar,
+            "repeated": option.multiple,
+            "help": option.help,
+        }
+        for option in options
+        if option.name != "help"
+    }
+    assert len(options) == len(command.params)
+    return {**described, "handler": command.callback.__name__}
 
 
 def test_command_line_is_unchanged() -> None:
-    text = json.dumps(_describe(cli._build_parser()), indent=1, sort_keys=True)
+    text = json.dumps(_describe(typer.main.get_command(cli.app)), indent=1, sort_keys=True)
     check_golden("cli.json", text + "\n")
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["no-such-command"],
+        ["fetch"],  # --root is missing
+        ["prepare", "--root", "r", "--round", "r", "--landuse", "maybe"],
+        ["photo-root", "--prepared", "p", "--root", "r", "--captioner", "lfm"],  # no --legend
+    ],
+)
+def test_usage_errors_exit_2(args: list[str]) -> None:
+    assert CliRunner().invoke(cli.app, args).exit_code == 2
+
+
+def test_every_command_is_listed_in_help() -> None:
+    group = typer.main.get_command(cli.app)
+    assert isinstance(group, TyperGroup)
+    listed = CliRunner().invoke(cli.app, ["--help"]).output
+    assert all(name in listed for name in group.commands)
 
 
 def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict) -> Path:
@@ -98,7 +123,8 @@ def test_finalize_writes_the_card_the_root_card_reads(
     tmp_path: Path, legend_table: pl.DataFrame, name: str, record: dict
 ) -> None:
     root = _root(tmp_path, legend_table, record)
-    assert cli.main(["finalize", "--root", str(root)]) == 0
+    result = CliRunner().invoke(cli.app, ["finalize", "--root", str(root)])
+    assert result.exit_code == 0, result.output
     final = root / "final"
     check_golden(f"finalize_{name}.md", (final / "README.md").read_text())
     check_golden(f"finalize_{name}.json", (final / "summary.json").read_text())
@@ -120,3 +146,13 @@ def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None
     (upload,) = cli._uploads([path], tmp_path)
 
     assert upload.path_in_repo == "eunis/photos/gemma/landscape/metrics.parquet"
+
+
+def test_the_entry_point_runs_the_app(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.argv", ["georeset-assess", "--help"])
+    with pytest.raises(SystemExit) as stop:
+        cli.main()
+    assert stop.value.code == 0
+    assert "Usage: georeset-assess" in capsys.readouterr().out

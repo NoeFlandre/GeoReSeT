@@ -25,6 +25,7 @@ dependencies = [
     "numpy>=2.3",
     "pillow>=12",
     "polars[rtcompat]>=2.1.0",
+    "typer>=0.27.3",
 ]
 
 [project.urls]
@@ -112,6 +113,7 @@ ban-relative-imports = "all"
 "tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
 "src/georeset_corpus_assessment/hub.py" = ["TID251"]
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
+"src/georeset_corpus_assessment/cli.py" = ["FBT001", "FBT002", "PLR0917"]  # Typer reads the options from the signature
 # Card templates: a Markdown paragraph is one line.
 "src/georeset_corpus_assessment/{card,comparison,translated_card}.py" = ["E501"]
 
@@ -126,6 +128,7 @@ extra-paths = ["tests"]
 [tool.vulture]
 paths = ["src", "tests", "tools"]
 min_confidence = 60
+ignore_decorators = ["@app.command", "@quality.command"]  # the commands, reached through the command line
 # `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
 # the tests use is reported too. Names reached from outside the code:
 ignore_names = [

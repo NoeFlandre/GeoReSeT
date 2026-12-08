@@ -2,667 +2,643 @@
  "commands": {
   "card-translated": {
    "english": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--english"
     ],
-    "help": "Published folders of the English runs of the whole map",
-    "nargs": "+",
+    "help": "A published folder of an English run of the whole map; repeat for each",
+    "metavar": null,
+    "repeated": true,
     "required": true,
-    "type": null
+    "type": "<list[str]>"
    },
    "handler": "_translated_card",
    "help": "Splice the translated runs' section into the root card",
    "roots": {
-    "choices": null,
     "default": "None",
     "flags": [
-     "--roots"
+     "--root"
     ],
-    "help": null,
-    "nargs": "+",
+    "help": "A translated run's root; repeat for each",
+    "metavar": null,
+    "repeated": true,
     "required": true,
-    "type": "Path"
+    "type": "<list[Path]>"
    },
    "snapshot": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--snapshot"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "control": {
    "handler": "_control",
    "help": "Run the controller loop",
    "hours": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--hours"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "float"
+    "type": "<float>"
    },
    "publish": {
-    "choices": null,
     "default": "True",
     "flags": [
      "--publish",
      "--no-publish"
     ],
     "help": "Publish when every item is in; else only score (COLLECTED)",
-    "nargs": 0,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<bool>"
    },
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "fetch": {
    "handler": "_fetch",
    "help": "Download the published results",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "finalize": {
    "handler": "_finalize",
    "help": "Score and write the card",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "knn": {
    "handler": "_knn",
    "help": "Run the KNN evaluation on one GPU",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "knn-embed": {
    "handler": "_knn_embed",
    "help": "Embed the pool sentences with no stored vector (GPU)",
    "max_tokens": {
-    "choices": null,
     "default": "512",
     "flags": [
      "--max-tokens"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    },
    "model_dir": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--model-dir"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "knn-places": {
    "handler": "_knn_places",
    "help": "Run the per-place KNN on one GPU",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "knn-vectors": {
    "handler": "_knn_vectors",
    "help": "Keep the pool's vectors",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "landscape": {
    "handler": "_landscape",
    "help": "Score the photo evals per landscape-score bin and publish, one commit",
    "scores": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--scores"
     ],
     "help": "Local copy of the photo scores",
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "snapshot": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--snapshot"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "photo-root": {
    "captioner": {
-    "choices": [
-     "gemma",
-     "lfm"
-    ],
     "default": "None",
     "flags": [
      "--captioner"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "gemma|lfm",
+    "repeated": false,
     "required": true,
-    "type": null
+    "type": "<str>"
    },
    "handler": "_photo_root",
    "help": "Set up one captioner's run",
    "legend": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--legend"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "Path"
+    "type": "<path>"
    },
    "prepared": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--prepared"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "revision": {
-    "choices": null,
     "default": "67fb36de102a1f0c49e1a011dafeb5fde3a30795",
     "flags": [
      "--revision"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<str>"
    },
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "task": {
-    "choices": [
-     "eunis",
-     "worldcover"
-    ],
     "default": "eunis",
     "flags": [
      "--task"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "eunis|worldcover",
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<str>"
    }
   },
   "prepare": {
    "handler": "_prepare",
    "help": "Build the order and legend",
    "landuse": {
-    "choices": [
-     "yes",
-     "no"
-    ],
     "default": "yes",
     "flags": [
      "--landuse"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "yes|no",
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<str>"
    },
    "parts": {
-    "choices": null,
     "default": "16",
     "flags": [
      "--parts"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    },
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
-   "round": {
-    "choices": [
-     "lfm25-dspark-p2fb4856",
-     "gemma4-e4b-p2fb4856"
-    ],
+   "round_": {
     "default": "lfm25-dspark-p2fb4856",
     "flags": [
      "--round"
     ],
     "help": "The labelling round whose land-use decisions pick the sentences",
-    "nargs": null,
+    "metavar": "lfm25-dspark-p2fb4856|gemma4-e4b-p2fb4856",
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<str>"
    }
   },
   "prepare-photos": {
    "compact": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--compact"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "handler": "_prepare_photos",
    "help": "Build the photo pool and order",
    "index": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--index"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "out": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--out"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "raster": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--raster"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "prepare-photos-worldcover": {
    "compact": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--compact"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "handler": "_prepare_photos_worldcover",
    "help": "Build the WorldCover photo pool and order",
    "index": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--index"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "out": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--out"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "oversample": {
-    "choices": null,
     "default": "130000",
     "flags": [
      "--oversample"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    },
    "workers": {
-    "choices": null,
     "default": "16",
     "flags": [
      "--workers"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    }
   },
   "prepare-translated": {
    "handler": "_prepare_translated",
    "help": "Translated pool and its matched English pool",
    "matched": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--matched"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "oversample": {
-    "choices": null,
     "default": "140000",
     "flags": [
      "--oversample"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    },
-   "round": {
-    "choices": [
-     "lfm25-dspark-p2fb4856",
-     "gemma4-e4b-p2fb4856"
-    ],
+   "round_": {
     "default": "None",
     "flags": [
      "--round"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "lfm25-dspark-p2fb4856|gemma4-e4b-p2fb4856",
+    "repeated": false,
     "required": true,
-    "type": null
+    "type": "<str>"
    },
    "source": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--source"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "task": {
-    "choices": [
-     "eunis",
-     "worldcover"
-    ],
     "default": "None",
     "flags": [
      "--task"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "eunis|worldcover",
+    "repeated": false,
     "required": true,
-    "type": null
+    "type": "<str>"
    },
    "translated": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--translated"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "workers": {
-    "choices": null,
     "default": "16",
     "flags": [
      "--workers"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    }
   },
   "prepare-worldcover": {
    "handler": "_prepare_worldcover",
    "help": "WorldCover pool",
    "landuse": {
-    "choices": [
-     "yes",
-     "no"
-    ],
     "default": "yes",
     "flags": [
      "--landuse"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "yes|no",
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<str>"
    },
    "oversample": {
-    "choices": null,
     "default": "140000",
     "flags": [
      "--oversample"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    },
    "parts": {
-    "choices": null,
     "default": "16",
     "flags": [
      "--parts"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    },
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
-   "round": {
-    "choices": [
-     "lfm25-dspark-p2fb4856",
-     "gemma4-e4b-p2fb4856"
-    ],
+   "round_": {
     "default": "None",
     "flags": [
      "--round"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": "lfm25-dspark-p2fb4856|gemma4-e4b-p2fb4856",
+    "repeated": false,
     "required": true,
-    "type": null
+    "type": "<str>"
    },
    "workers": {
-    "choices": null,
     "default": "16",
     "flags": [
      "--workers"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": "int"
+    "type": "<int>"
    }
   },
   "publish": {
    "handler": "_publish",
    "help": "Upload one pool to the Hub",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "publish-comparison": {
    "handler": "_publish_comparison",
    "help": "Upload both pools and the comparison, one commit",
    "pending": {
-    "choices": null,
-    "default": "[]",
+    "default": "None",
     "flags": [
      "--pending"
     ],
-    "help": "Runs still to come, one line each",
-    "nargs": "*",
+    "help": "A run still to come; repeat for each",
+    "metavar": null,
+    "repeated": true,
     "required": false,
-    "type": null
+    "type": "<list[str]>"
    },
    "roots": {
-    "choices": null,
     "default": "None",
     "flags": [
-     "--roots"
+     "--root"
     ],
-    "help": null,
-    "nargs": "+",
+    "help": "A run root; repeat for each, the first one leads",
+    "metavar": null,
+    "repeated": true,
     "required": true,
-    "type": "Path"
+    "type": "<list[Path]>"
    },
    "tag": {
-    "choices": null,
     "default": "",
     "flags": [
      "--tag"
     ],
     "help": "Tag the published commit, for example v1.0",
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": false,
-    "type": null
+    "type": "<str>"
    }
   },
   "quality": {
@@ -671,71 +647,67 @@
      "handler": "_quality_card",
      "help": "Add the audit to the live root card, with its figures",
      "report": {
-      "choices": null,
       "default": "None",
       "flags": [
        "--report"
       ],
       "help": null,
-      "nargs": null,
+      "metavar": null,
+      "repeated": false,
       "required": true,
-      "type": "Path"
+      "type": "<path>"
      }
     },
     "report": {
      "handler": "_quality_report",
      "help": "Summary and boxplots",
      "out": {
-      "choices": null,
       "default": "None",
       "flags": [
        "--out"
       ],
       "help": null,
-      "nargs": null,
+      "metavar": null,
+      "repeated": false,
       "required": true,
-      "type": "Path"
+      "type": "<path>"
      },
      "scores": {
-      "choices": null,
       "default": "None",
       "flags": [
        "--scores"
       ],
       "help": null,
-      "nargs": null,
+      "metavar": null,
+      "repeated": false,
       "required": true,
-      "type": "Path"
+      "type": "<path>"
      }
     },
     "score": {
      "dataset": {
-      "choices": [
-       "corpus",
-       "captions-gemma",
-       "captions-lfm"
-      ],
       "default": "None",
       "flags": [
        "--dataset"
       ],
       "help": null,
-      "nargs": null,
+      "metavar": "corpus|captions-gemma|captions-lfm",
+      "repeated": false,
       "required": true,
-      "type": null
+      "type": "<str>"
      },
      "handler": "_quality_score",
      "help": "Score one sample",
      "out": {
-      "choices": null,
       "default": "None",
       "flags": [
        "--out"
       ],
       "help": null,
-      "nargs": null,
+      "metavar": null,
+      "repeated": false,
       "required": true,
-      "type": "Path"
+      "type": "<path>"
      }
     }
    },
@@ -745,141 +717,141 @@
    "handler": "_redraw_maps",
    "help": "Redraw every published map, in one commit",
    "shapes": {
-    "choices": null,
-    "default": "[]",
+    "default": "None",
     "flags": [
      "--shapes"
     ],
     "help": "The run root whose shapes.parquet holds a folder's polygons",
-    "nargs": "*",
+    "metavar": "FOLDER=ROOT",
+    "repeated": true,
     "required": false,
-    "type": null
+    "type": "<list[str]>"
    },
    "snapshot": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--snapshot"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "refresh-card": {
    "handler": "_refresh_card",
    "help": "Rebuild the root card from the published pools, one commit",
    "pending": {
-    "choices": null,
-    "default": "[]",
+    "default": "None",
     "flags": [
      "--pending"
     ],
-    "help": "Runs still to come, one line each",
-    "nargs": "*",
+    "help": "A run still to come; repeat for each",
+    "metavar": null,
+    "repeated": true,
     "required": false,
-    "type": null
+    "type": "<list[str]>"
    }
   },
   "sample-shapes": {
    "handler": "_sample_shapes",
    "help": "Keep the polygons of the sample, for its map (CPU)",
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "shared": {
    "handler": "_shared",
    "help": "Score LFM and Gemma pools on their shared sentences, one commit",
    "snapshot": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--snapshot"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    }
   },
   "work": {
    "gpu": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--gpu"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": null
+    "type": "<str>"
    },
    "handler": "_work",
    "help": "Answer queued items on one GPU",
    "job": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--job"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": null
+    "type": "<str>"
    },
    "memory_mib": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--memory-mib"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "int"
+    "type": "<int>"
    },
    "model_dir": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--model-dir"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "root": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--root"
     ],
-    "help": null,
-    "nargs": null,
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "Path"
+    "type": "<path>"
    },
    "walltime_minutes": {
-    "choices": null,
     "default": "None",
     "flags": [
      "--walltime-minutes"
     ],
     "help": null,
-    "nargs": null,
+    "metavar": null,
+    "repeated": false,
     "required": true,
-    "type": "int"
+    "type": "<int>"
    }
   }
  }

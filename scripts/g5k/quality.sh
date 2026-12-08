@@ -44,16 +44,16 @@ case "$MODE" in
   score)
     DATASET="${2:?usage: quality.sh score corpus | captions-gemma | captions-lfm}"
     mkdir -p "$HOME/gr-quality/scores"
-    uv run --no-sync python -m georeset_corpus_assessment.cli quality score \
+    uv run --no-sync georeset-assess quality score \
       --dataset "$DATASET" --out "$HOME/gr-quality/scores"
     ;;
   report)
     mkdir -p "$HOME/gr-quality/report"
-    uv run --no-sync python -m georeset_corpus_assessment.cli quality report \
+    uv run --no-sync georeset-assess quality report \
       --scores "$HOME/gr-quality/scores" --out "$HOME/gr-quality/report"
     ;;
   card)
-    uv run --no-sync python -m georeset_corpus_assessment.cli quality card \
+    uv run --no-sync georeset-assess quality card \
       --report "$HOME/gr-quality/report"
     ;;
   *)

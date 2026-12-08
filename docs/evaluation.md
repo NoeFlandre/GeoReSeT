@@ -54,7 +54,7 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
    `eunis/sentences/yes/gemma/`; photo and WorldCover runs name their own folder). Each
    folder has `predictions.parquet` (one row per sentence), `metrics.parquet`,
    `summary.json`, the maps, the experiments that ran and the card.
-   `georeset-assess publish-comparison --roots <lfm-yes> <lfm-no> [<other-yes>] [--tag vX.Y]`
+   `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
    adds the root README, the side-by-side comparison and its dataset configs (named
    `<folder>-<experiment>`), in the same commit, removes files of earlier layouts,
    and tags the commit when `--tag` is given.
@@ -309,9 +309,9 @@ GR_ROOT=<root> POOL=<host>:<pool.parquet> bash <root>/code/scripts/g5k/knn.sh
 # Once both are in: score and publish each root (one commit each), then the card
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh finalize
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh publish
-georeset-assess card-translated --roots <roots> --snapshot <dir> \
-  --english eunis/sentences/yes/lfm eunis/sentences/yes/gemma \
-  worldcover/sentences/yes/lfm worldcover/sentences/yes/gemma
+georeset-assess card-translated --root <root> [--root <root> ...] --snapshot <dir> \
+  --english eunis/sentences/yes/lfm --english eunis/sentences/yes/gemma \
+  --english worldcover/sentences/yes/lfm --english worldcover/sentences/yes/gemma
 ```
 
 Workers are named after their run (`gr-w-<cluster>.<root>`), so the controllers of

@@ -8,5 +8,5 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 start_image
 georeset-assess \
-  publish-comparison --roots "$HOME/gr-eval" "$HOME/gr-eval-no" "$HOME/gr-eval-gemma" \
+  publish-comparison --root "$HOME/gr-eval" --root "$HOME/gr-eval-no" --root "$HOME/gr-eval-gemma" \
   ${GR_TAG:+--tag "$GR_TAG"}
