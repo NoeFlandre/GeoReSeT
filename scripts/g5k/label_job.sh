@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# GPU job: label the planned texts with the benchmark's model (SGLang + DSpark) on this node's GPU, from the label
-# image (CUDA toolkit and SGLang built in).
+# GPU job: label the planned texts with the benchmark's model (SGLang + DSpark) on this node's GPU, from
+# the label image (CUDA toolkit and SGLang built in).
 # Usage: LABEL_BUCKET=<owner>/<bucket> label_job.sh
 set -euo pipefail
 IMAGE_FLAVOUR=label

@@ -47,5 +47,6 @@ ARG FLAVOUR
 COPY --from=deps /opt/venv /opt/venv
 RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/venv --no-deps /dist/*.whl
 # CTranslate2 (jobs) loads cuBLAS and cuDNN from the nvidia-* wheels.
-RUN [ "$FLAVOUR" != jobs ] || { find /opt/venv -path '*/nvidia/*/lib' -type d > /etc/ld.so.conf.d/nvidia.conf && ldconfig; }
+RUN [ "$FLAVOUR" != jobs ] \
+    || { find /opt/venv -path '*/nvidia/*/lib' -type d > /etc/ld.so.conf.d/nvidia.conf && ldconfig; }
 CMD ["georeset", "--help"]

@@ -1,7 +1,8 @@
-# Build the runtime images of the Grid'5000 jobs (Dockerfile) and push them to cr.hf.co on every push to main,
-# tagged with the commit SHA that scripts/g5k/image.sh looks up. Pull requests that touch an image build it
-# without pushing; "Run workflow" pushes the images of any branch, to try a change on Grid'5000 before merging.
-# The push token comes from the Hub's trusted publisher for this repository (GitHub OIDC): no secret is stored.
+# Build the runtime images of the Grid'5000 jobs (Dockerfile) and push them to cr.hf.co on every push to
+# main, tagged with the commit SHA that scripts/g5k/image.sh looks up. Pull requests that touch an image
+# build it without pushing; "Run workflow" pushes the images of any branch, to try a change on Grid'5000
+# before merging. The push token comes from the Hub's trusted publisher for this repository (GitHub OIDC):
+# no secret is stored.
 name: Image
 
 on:
@@ -64,7 +65,12 @@ jobs:
           provenance: false
           tags: ${{ env.IMAGE }}:${{ matrix.prefix }}${{ github.sha }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:cache-${{ matrix.flavour }}
-          cache-to: ${{ env.PUSH == 'true' && format('type=registry,ref={0}:cache-{1}', env.IMAGE, matrix.flavour) || '' }}
+          cache-to: >-
+            ${{ env.PUSH == 'true'
+              && format('type=registry,ref={0}:cache-{1}', env.IMAGE, matrix.flavour) || '' }}
       - name: Summary
         if: env.PUSH == 'true'
-        run: echo "Pushed \`$IMAGE:${{ matrix.prefix }}$GITHUB_SHA\`, digest \`${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          TAG: ${{ matrix.prefix }}${{ github.sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "Pushed \`$IMAGE:$TAG\`, digest \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"

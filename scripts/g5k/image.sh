@@ -1,25 +1,27 @@
 # shellcheck shell=bash
-# Sourced by the Grid'5000 job scripts: run the repository's commands from its container image on the Hugging
-# Face registry (cr.hf.co) instead of building an environment in each job. Identical copies live in
-# GeoReSeT-Corpus, GeoReSeT-Corpus-Assessment and GeoReSeT-geotagged-photos as scripts/g5k/image.sh: edit it in
-# GeoReSeT-Corpus, then copy it to the others (`make copies` checks them).
+# Sourced by the Grid'5000 job scripts: run the repository's commands from its container image on the
+# Hugging Face registry (cr.hf.co) instead of building an environment in each job. Identical copies live
+# in GeoReSeT-Corpus, GeoReSeT-Corpus-Assessment and GeoReSeT-geotagged-photos as scripts/g5k/image.sh:
+# edit it in GeoReSeT-Corpus, then copy it to the others (`make copies` checks them).
 #
 # Set before sourcing:
 #   IMAGE_REPO     the image's name, cr.hf.co/<owner>/<repo>
 #   CODE           the git checkout the job runs; its commit names the image (CI tags each image with the
 #                  full SHA of the main commit it was built from)
-#   IMAGE_FLAVOUR  optional, for a repository with more than one image: the tag prefix (`label` -> label-<sha>)
+#   IMAGE_FLAVOUR  optional, for a repository with more than one image: the tag prefix
+#                  (`label` -> label-<sha>)
 #   IMAGE_TAG      optional, a tag to run instead of the checkout's commit
 #
 # After sourcing:
-#   IMAGE          the image pinned to its digest, cr.hf.co/<owner>/<repo>@sha256:<hex>; it is exported to the
-#                  container as GEORESET_IMAGE, which the dataset cards record
+#   IMAGE          the image pinned to its digest, cr.hf.co/<owner>/<repo>@sha256:<hex>; it is exported
+#                  to the container as GEORESET_IMAGE, which the dataset cards record
 #   in_image CMD   run CMD in the image with Apptainer: the GPU when the node has one, the home and /tmp
 #                  mounted as they are outside, and the site's ssh configuration (known hosts) for the
 #                  commands that reach other frontends
 #
-# The image is pulled once per node into /tmp/georeset-images, with the Hub token ($HF_TOKEN, else ~/.hf_token) so that pulls
-# count against the account, never in the home (25 GB quota). Jobs on the same node share the pull.
+# The image is pulled once per node into /tmp/georeset-images, never into the home (25 GB quota), with the
+# Hub token ($HF_TOKEN, else ~/.hf_token) so that pulls count against the account rather than the site's
+# address. Jobs on the same node share the pull.
 IMAGE_REGISTRY="https://cr.hf.co"
 IMAGE_TOKEN_URL="https://huggingface.co/api/registry/token"
 IMAGE_CACHE="/tmp/georeset-images"
@@ -34,7 +36,8 @@ image_token() { echo "${HF_TOKEN:-$(cat "$HOME/.hf_token")}"; }
 image_digest() {
   local token
   token="$(curl -fsS -u "oauth2:$(image_token)" \
-    "$IMAGE_TOKEN_URL?service=container_registry&scope=repository:$1:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+    "$IMAGE_TOKEN_URL?service=container_registry&scope=repository:$1:pull" \
+    | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
   curl -fsSI -H "Authorization: Bearer $token" -H "Accept: $IMAGE_MEDIA_TYPES" \
     "$IMAGE_REGISTRY/v2/$1/manifests/$2" | tr -d '\r' | sed -n 's/^docker-content-digest: *//Ip'
 }
@@ -67,9 +70,13 @@ in_image() {
 
 image_name="${IMAGE_REPO:?set IMAGE_REPO before sourcing image.sh}"
 image_name="${image_name#cr.hf.co/}"
-image_tag="${IMAGE_TAG:-${IMAGE_FLAVOUR:+$IMAGE_FLAVOUR-}$(git -C "${CODE:?set CODE before sourcing image.sh}" rev-parse HEAD)}"
-image_hex="$(image_digest "$image_name" "$image_tag")"
-[ -n "$image_hex" ] || { echo "no image cr.hf.co/$image_name:$image_tag: is CI done for this commit?" >&2; exit 5; }
+image_commit="$(git -C "${CODE:?set CODE before sourcing image.sh}" rev-parse HEAD)"
+image_tag="${IMAGE_TAG:-${IMAGE_FLAVOUR:+$IMAGE_FLAVOUR-}$image_commit}"
+image_hex="$(image_digest "$image_name" "$image_tag")" || true
+if [ -z "$image_hex" ]; then
+  echo "no image cr.hf.co/$image_name:$image_tag: has CI pushed this commit's image?" >&2
+  exit 5
+fi
 IMAGE="cr.hf.co/$image_name@$image_hex"
 IMAGE_SIF="$(image_pull "$IMAGE")"
 export GEORESET_IMAGE="$IMAGE"
