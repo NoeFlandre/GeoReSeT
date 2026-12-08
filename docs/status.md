@@ -10,12 +10,12 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - **WorldCover, corpus sentences:** the same eight pools.
 - **Photo captions:** both captioners (LFM3-VL-2B and Gemma 4 E4B-it) on the same photos, for EUNIS and for WorldCover, pinned to the photo dataset at `f5e6790`, with scores per SigLIP2 landscape-score bin.
 - **Methods:** the LLM, the nearest-neighbour vote with held-out regions, and the per-place nearest neighbours, each with a one-word baseline and 95% bootstrap intervals; tables per source, per gold class and per source language.
+- **Location-only baseline:** the nearest neighbours of every pool searched again by place, the text never read, with the paired gap to the text in each folder's `knn_geo/` and `knn_places_geo/` and a "Location only" section on the root card ([evaluation](evaluation.md#location-only)).
 - **Card:** a short root card (headline table, takeaways, everything else folded) and one card per folder, all rebuilt from the published files by `refresh-card`.
 
 ## Next
 
 1. Noise-filter audit ([evaluation](evaluation.md#noise-filter-audit)): `ablate-filters`, then `ablate-knn` on each sentence root, then `ablation-card`.
-1. Location-only baseline ([evaluation](evaluation.md#location-only)): `knn_geo.sh` on each run root, then `location-card`.
 1. Photo ablations by SigLIP2 landscape score, and LFM against Gemma on one shared pool.
 
 ## Design decisions
