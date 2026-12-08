@@ -1,0 +1,68 @@
+{
+  "breakdown.npy": {
+    "dtype": "float16",
+    "ndim": 2
+  },
+  "breakdown.parquet": {
+    "cell": "String",
+    "source": "String",
+    "language": "String",
+    "relevant": "UInt32",
+    "resolution": "Int64",
+    "embedded": "Int64"
+  },
+  "cells.parquet": {
+    "cell": "String",
+    "relevant": "UInt32",
+    "website": "Int64",
+    "osm_description": "Int64",
+    "wikipedia": "Int64",
+    "wikivoyage": "Int64",
+    "language": "String",
+    "sampled": "Int64"
+  },
+  "index.faiss": "file",
+  "manifest.json": [
+    "areas",
+    "factory",
+    "max_tokens",
+    "model",
+    "places",
+    "prompt",
+    "resolution",
+    "resolutions",
+    "revision",
+    "sentences",
+    "vectors"
+  ],
+  "places.npy": {
+    "dtype": "float16",
+    "ndim": 2
+  },
+  "places.parquet": {
+    "resolution": "Int64",
+    "cell": "String",
+    "r": "UInt8",
+    "g": "UInt8",
+    "b": "UInt8",
+    "at": "UInt32"
+  },
+  "sentences.parquet": {
+    "id": "String",
+    "text": "String",
+    "text_en": "String",
+    "translation": "String",
+    "language": "String",
+    "source": "String",
+    "url": "String",
+    "name": "String",
+    "osm_tag": "String",
+    "lat": "Float64",
+    "lon": "Float64",
+    "cell": "String",
+    "cell_r2": "String",
+    "cell_r3": "String",
+    "cell_r5": "String",
+    "cell_r6": "String"
+  }
+}

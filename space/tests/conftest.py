@@ -71,7 +71,9 @@ def data(tmp_path: Path) -> Path:
         ],
         orient="row",
     )
-    rows = rows.with_columns(cell_r3=pl.Series([cell_at(s[6], COARSE) for s in SENTENCES]))
+    rows = rows.with_columns(
+        **{f"cell_r{r}": pl.Series([cell_at(s[6], r) for s in SENTENCES]) for r in (2, COARSE, 5, 6)}
+    )
     rows.write_parquet(tmp_path / "sentences.parquet")
     pl.DataFrame(
         {
@@ -84,7 +86,7 @@ def data(tmp_path: Path) -> Path:
             "language": ["fra_Latn", "fra_Latn"],
             "sampled": [3, 1],
         }
-    ).write_parquet(tmp_path / "cells.parquet")
+    ).with_columns(pl.col("relevant").cast(pl.UInt32)).write_parquet(tmp_path / "cells.parquet")
     places = {
         "resolution": [4, 4, COARSE, COARSE],
         "cell": [cell(PARIS), cell(LYON), cell_at(PARIS, COARSE), cell_at(LYON, COARSE)],
@@ -136,7 +138,7 @@ def data(tmp_path: Path) -> Path:
             "relevant": [70, 10, 40, 40, 70, 10, 40, 40],
             "embedded": [6, 2, 4, 5, 6, 2, 4, 5],  # those with a vector
         }
-    ).write_parquet(tmp_path / "breakdown.parquet")
+    ).with_columns(pl.col("relevant").cast(pl.UInt32)).write_parquet(tmp_path / "breakdown.parquet")
     np.save(tmp_path / "places.npy", np.array([[1, 0], [0.6, 0.8], [1, 0], [0.6, 0.8]], np.float16))
     ids = [2 * r + k for r in range(len(SENTENCES)) for k in (0, 1) if not (r == 1 and k == 1)]
     index = faiss.index_factory(DIM, "IVF1,Flat", faiss.METRIC_INNER_PRODUCT)
@@ -151,6 +153,7 @@ def data(tmp_path: Path) -> Path:
         "areas": {"3": "12,000", "4": "1,770"},
         "sentences": len(SENTENCES),
         "vectors": len(ids),
+        "places": len(places["cell"]),
         "factory": "IVF1,Flat",
         "model": "microsoft/harrier-oss-v1-0.6b",
         "prompt": "Instruct: Identify the land use or land cover described\nQuery: ",
