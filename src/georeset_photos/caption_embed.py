@@ -47,7 +47,7 @@ SCHEMA = pa.schema(
 )
 
 
-class Encoder(Protocol):
+class Encoder(Protocol):  # pragma: no mutate block (signatures only)
     """Maps a list of texts to one row of DIM features per text."""
 
     def __call__(self, texts: list[str]) -> np.ndarray:

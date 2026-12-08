@@ -262,7 +262,7 @@ uv run georeset-photos verify
 
 ```bash
 make check     # every check below, as CI runs it
-make mutate    # mutation testing with mutmut
+make mutate    # mutation testing with mutmut, and its floor
 ```
 
 | Check | Tool | What it enforces |
@@ -275,6 +275,7 @@ make mutate    # mutation testing with mutmut
 | Duplicates | pylint duplicate-code | no copied blocks of 4 lines or more |
 | Tests | pytest, warnings as errors | 100% branch coverage, no network |
 | Risk | `tools/crap.py` | CRAP score below 6 for every function, the Space's too |
+| Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `tools/mutation.py` |
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 

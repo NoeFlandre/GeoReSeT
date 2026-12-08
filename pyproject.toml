@@ -249,7 +249,9 @@ filterwarnings = ["error"]  # a warning is a bug: a deprecation today is a failu
 [tool.mutmut]
 source_paths = ["src/georeset_photos/"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["tools/"]
+also_copy = ["tools/", "space/", "dataset/", "README.md", "CITATION.cff"]  # read by the explorer, card and version tests
+# These tests read the source text (statement order, imports), which mutmut rewrites; they kill no mutant.
+pytest_add_cli_args = ["--ignore=tests/test_run_as_script.py"]
 process_isolation = "forkserver"
 forkserver_warmup = "none"
 

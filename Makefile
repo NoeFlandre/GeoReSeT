@@ -35,9 +35,14 @@ test:
 crap: test
 	uv run python -m tools.crap coverage.json 6
 
+# Mutation testing: too slow for every pull request, so the Mutation workflow runs it every night. The floor
+# only goes up: raise it when the gate says the score has moved a point above it.
+MUTATION_FLOOR := 0.00
 mutate:
 	uv run mutmut run --max-children 4
 	uv run mutmut results
+	uv run mutmut export-cicd-stats
+	uv run python -m tools.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
 
 # The Space in space/ has its own environment (space/.venv: Python 3.12, Gradio) and the same checks.
 space:
@@ -63,4 +68,4 @@ copies:
 	    cp $(COPY).$$side.py $(COPY).$$side; done;; esac; \
 	  diff -u --label "GeoReSeT-Corpus/$$there" --label "$$here" $(COPY).there $(COPY).here; \
 	done; echo "copies match GeoReSeT-Corpus main"
-COPIES := tools/abaca.py=tools/abaca.py tools/crap.py=tools/crap.py tests/tools/test_abaca.py=tests/tools/test_abaca.py tests/tools/test_crap.py=tests/tools/test_crap.py docs/abaca.md=docs/abaca.md space/photos_explorer/encoder.py=space/explorer/encoder.py scripts/g5k/image.sh=scripts/g5k/image.sh tests/scripts/test_image_sh.py=tests/scripts/test_image_sh.py
+COPIES := tools/abaca.py=tools/abaca.py tools/crap.py=tools/crap.py tests/tools/test_abaca.py=tests/tools/test_abaca.py tests/tools/test_crap.py=tests/tools/test_crap.py docs/abaca.md=docs/abaca.md space/photos_explorer/encoder.py=space/explorer/encoder.py scripts/g5k/image.sh=scripts/g5k/image.sh tests/scripts/test_image_sh.py=tests/scripts/test_image_sh.py tools/mutation.py=tools/mutation.py tests/tools/test_mutation.py=tests/tools/test_mutation.py

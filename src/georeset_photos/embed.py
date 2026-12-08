@@ -46,7 +46,7 @@ SCHEMA = pa.schema(
 )
 
 
-class Encoder(Protocol):
+class Encoder(Protocol):  # pragma: no mutate block (signatures only)
     """Maps a list of RGB images to one row of DIM features per image."""
 
     def __call__(self, images: list[Image.Image]) -> np.ndarray:

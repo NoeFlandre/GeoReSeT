@@ -64,7 +64,7 @@ class GridError(Exception):
     """A site did not answer, or a command failed there."""
 
 
-class Grid(Protocol):
+class Grid(Protocol):  # pragma: no mutate block (signatures only)
     """What the dispatcher needs from Grid'5000: job state, the work queue, submission and file transfer."""
 
     def snapshot(self, site: str) -> tuple[dict[str, Any], list[Job]]:

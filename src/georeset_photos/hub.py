@@ -50,7 +50,7 @@ READ_BATCH = 8
 DOWNLOAD_ATTEMPTS = 10
 
 
-class HubApi(Protocol):
+class HubApi(Protocol):  # pragma: no mutate block (signatures only)
     """The part of huggingface_hub.HfApi this package uses. Tests pass a fake with the same methods."""
 
     def list_repo_files(self, repo_id: str, *, repo_type: str | None = None) -> list[str]:
@@ -79,7 +79,7 @@ class HubApi(Protocol):
         """Commit operations to a repository."""
 
 
-class HubFs(Protocol):
+class HubFs(Protocol):  # pragma: no mutate block (signatures only)
     """The part of huggingface_hub.HfFileSystem this package uses."""
 
     def open(self, path: str, mode: str = "rb") -> BinaryIO:

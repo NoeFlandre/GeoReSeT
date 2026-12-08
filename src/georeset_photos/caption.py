@@ -121,7 +121,7 @@ class Completion:
     finish_reason: str
 
 
-class Captioner(Protocol):
+class Captioner(Protocol):  # pragma: no mutate block (signatures only)
     """Maps photos and their seeds to one completion each, with at most `max_new_tokens` new tokens."""
 
     def __call__(self, images: list[Image.Image], seeds: list[int], max_new_tokens: int) -> list[Completion]:
@@ -402,7 +402,7 @@ def work(
     return done
 
 
-class Engine(Protocol):
+class Engine(Protocol):  # pragma: no mutate block (signatures only)
     """The part of a vLLM engine (vllm.LLM) the captioner uses."""
 
     def generate(self, inputs: list, params: list, *, use_tqdm: bool) -> Sequence[Any]:
