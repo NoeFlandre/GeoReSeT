@@ -115,6 +115,29 @@ def test_sweep_of_a_shard_without_a_flagged_photo_uploads_only_the_flags(tmp_pat
     assert [path for path, _ in api.uploads] == [f"{SHAPE_FLAGS_DIR}/part-00000.parquet"]
 
 
+def test_sweep_drops_the_flags_of_shards_no_longer_on_the_hub(tmp_path, hub_root):
+    kept = put(tmp_path / "src" / "a.parquet", data_shard([("mapillary", "1", _square())]))
+    gone = put(tmp_path / "src" / "b.parquet", data_shard([("mapillary", "2", _square())]))
+    api = FakeHub(
+        hub_root,
+        {"data/mapillary/shard-00000.parquet": kept, "data/mapillary/shard-00001.parquet": gone},
+    )
+    shape.sweep(api, api, tmp_path / "work")
+    (hub_root / "data/mapillary/shard-00001.parquet").unlink()  # resharded or removed since the last sweep
+    flags = shape.sweep(api, api, tmp_path / "work")
+    assert flags["shard"].to_list() == ["data/mapillary/shard-00000.parquet"]
+    assert shape.read_flags(api, api)["shard"].to_list() == ["data/mapillary/shard-00000.parquet"]
+
+
+def test_sweep_with_nothing_stale_or_pending_commits_nothing(tmp_path, hub_root):
+    source = put(tmp_path / "src" / "a.parquet", data_shard([("mapillary", "1", _square())]))
+    api = FakeHub(hub_root, {"data/mapillary/shard-00000.parquet": source})
+    shape.sweep(api, api, tmp_path / "work")
+    before = (len(api.uploads), len(api.deletes))
+    shape.sweep(api, api, tmp_path / "work")
+    assert (len(api.uploads), len(api.deletes)) == before
+
+
 def test_read_flags_is_empty_before_the_first_sweep(hub_root):
     api = FakeHub(hub_root)
     assert shape.read_flags(api, api).height == 0

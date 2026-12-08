@@ -8,8 +8,9 @@ shape360. These limits were fitted to 15 photos labelled by eye (8 panoramas, 7 
 on a larger set: review the subset before trusting it.
 
 The sweep reads every stored shard that the flags table does not cover yet, so new fetches are included and
-a rerun resumes where it stopped. The flags table is committed as parts every CHECKPOINT_SHARDS shards, so a
-crash loses little.
+a rerun resumes where it stopped. It also drops the flags of shards no longer on the Hub (resharded or
+removed), so the table only names shards that exist. The flags table is committed as parts every
+CHECKPOINT_SHARDS shards, so a crash loses little.
 
 Run:  HF_TOKEN=... RECOVERY_ROOT=... python -m georeset_photos shape
 """
@@ -196,10 +197,15 @@ def read_flags(api: HubApi, fs: HubFs) -> pl.DataFrame:
     return pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], rechunk=False)
 
 
-def _pending(api: HubApi, flags: pl.DataFrame) -> list[str]:
-    """Shards on the Hub that the flags table does not cover yet."""
-    seen = set(flags["shard"].unique().to_list()) if flags.height else set()
-    return [shard for shard in hub.list_shards(api) if shard not in seen]
+def _on_hub(flags: pl.DataFrame, shards: list[str]) -> pl.DataFrame:
+    """The flags of the shards still on the Hub: a resharded or removed shard leaves no stale rows behind."""
+    return flags.filter(pl.col("shard").is_in(shards))
+
+
+def _pending(flags: pl.DataFrame, shards: list[str]) -> list[str]:
+    """The shards that the flags table does not cover yet."""
+    seen = set(flags["shard"].unique().to_list())
+    return [shard for shard in shards if shard not in seen]
 
 
 def _stage_subsets(fs: HubFs, shards: list[str], work: Path, publish: CommitBuffer) -> list[pl.DataFrame]:
@@ -231,14 +237,22 @@ def _checkpoint(
 
 
 def sweep(api: HubApi, fs: HubFs, work: Path) -> pl.DataFrame:
-    """Check every shard not yet in the shape flags table. Returns the full flags table."""
-    flags = read_flags(api, fs)
-    pending = _pending(api, flags)
+    """Check every shard not yet in the shape flags table, and drop the flags of shards no longer on the Hub.
+
+    Returns the full flags table. Nothing is committed when nothing changed.
+    """
+    shards = hub.list_shards(api)
+    read = read_flags(api, fs)
+    flags = _on_hub(read, shards)
+    pending = _pending(flags, shards)
+    batches = [
+        pending[start : start + CHECKPOINT_SHARDS] for start in range(0, len(pending), CHECKPOINT_SHARDS)
+    ]
+    if not batches and flags.height < read.height:
+        batches = [[]]  # no shard to check, but stale rows to drop
     publish = CommitBuffer(api, "shape360: subset of flagged photos")
-    for start in range(0, len(pending), CHECKPOINT_SHARDS):
-        flags = _checkpoint(
-            api, fs, flags, pending[start : start + CHECKPOINT_SHARDS], work=work, publish=publish
-        )
+    for batch in batches:
+        flags = _checkpoint(api, fs, flags, batch, work=work, publish=publish)
     return flags
 
 
