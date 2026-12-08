@@ -207,6 +207,17 @@ ignore_imports = [
 ]
 allow_indirect_imports = true
 
+[[tool.importlinter.contracts]]
+name = "Frontend tools use the standard library only: they run on the system Python (docs/adr/0004)"
+type = "forbidden"
+source_modules = [
+    "georeset_photos.g5k.oar", "georeset_photos.g5k.models", "georeset_photos.g5k.status",
+    "georeset_photos.g5k.worksite",
+]
+forbidden_modules = [
+    "h3", "huggingface_hub", "matplotlib", "numpy", "PIL", "polars", "pyarrow", "torch", "transformers", "vllm",
+]
+
 [tool.deptry.per_rule_ignores]
 # The step groups (embed, maps, card, explorer) are runtime dependencies of their steps: the Grid'5000 image
 # installs them (Dockerfile). The caption environment (scripts/g5k/caption-env) brings vllm.
