@@ -8,9 +8,13 @@ from pathlib import Path
 import pytest
 
 G5K = Path(__file__).parents[2] / "scripts" / "g5k"
-# A stand-in for common.sh: no image, and each command logs itself and writes what the real one would.
+# A stand-in for common.sh: no image, a copy for rsync (not installed everywhere the tests run), and each
+# command logs itself and writes what the real one would.
 FAKE_COMMON = """
 start_image() { :; }
+rsync() {  # rsync -a SOURCE DEST: a folder SOURCE/ copies its contents
+  if [ -d "$2" ]; then mkdir -p "$3" && cp -a "$2/." "$3"; else cp -a "$2" "$3"; fi
+}
 georeset-assess() {
   echo "$1" >> "$LOG"
   root="${@: -1}"
