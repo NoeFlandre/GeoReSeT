@@ -28,10 +28,9 @@ from huggingface_hub import (
 from huggingface_hub.errors import EntryNotFoundError
 from huggingface_hub.utils import build_hf_headers, get_session, hf_raise_for_status
 
-from georeset_photos import contracts
+from georeset_photos import contracts, retry
 from georeset_photos.config import hf_token
-from georeset_photos.download import FINAL_STATUSES, backoff_s
-from georeset_photos.log import say
+from georeset_photos.download import FINAL_STATUSES
 from georeset_photos.schema import shard_name, shard_number
 
 if TYPE_CHECKING:
@@ -44,15 +43,16 @@ Revision = NewType("Revision", str)
 MAIN = Revision("main")
 COMMIT_BYTES = 1_000_000_000
 COMMIT_ATTEMPTS = 24
-COMMIT_RETRY_S = 600
+COMMIT_FIRST_WAIT_S = 60
 READ_WORKERS = 8
 READ_ATTEMPTS = 12
-READ_RETRY_S = 30
+READ_FIRST_WAIT_S = 30
 # The Hub limits the resolver to 12,000 requests per 5 minutes for the whole account, shared by every job.
 # One process stays under half of that, so the other jobs keep room.
 READ_PER_SECOND = 20.0
 READ_BATCH = 8
 DOWNLOAD_ATTEMPTS = 10
+DOWNLOAD_FIRST_WAIT_S = 2
 
 
 class HubApi(Protocol):  # pragma: no mutate block (signatures only)
@@ -94,22 +94,9 @@ class HubFs(Protocol):  # pragma: no mutate block (signatures only)
         """The size and other details of a file of the Hub."""
 
 
-def _status(error: Exception) -> int | None:
-    """The HTTP status of a failed Hub request, or None when no answer came back."""
-    return getattr(getattr(error, "response", None), "status_code", None)
-
-
-def _rate_limited(error: Exception) -> bool:
+def _rate_limited(error: BaseException) -> bool:
     """True for the Hub's 429 Too Many Requests (too many commits in the hour)."""
-    return _status(error) == HTTPStatus.TOO_MANY_REQUESTS
-
-
-def _transient(error: Exception) -> bool:
-    """True unless the Hub answered with a client error other than 429: a missing file stays missing."""
-    status = _status(error)
-    return (
-        status is None or status == HTTPStatus.TOO_MANY_REQUESTS or status >= HTTPStatus.INTERNAL_SERVER_ERROR
-    )
+    return retry.status(error) == HTTPStatus.TOO_MANY_REQUESTS
 
 
 def download_folders(
@@ -124,7 +111,7 @@ def download_folders(
 
     Read the files from `local_dir` afterwards: a step that reads a whole folder makes one request per file
     once, instead of a GET per read that a slow answer of the Hub can kill. A failed download backs off and
-    runs again (see `_backed_off`), which skips the files already there.
+    runs again (see `georeset_photos.retry`), which skips the files already there.
     """
 
     def download() -> Path:
@@ -139,7 +126,7 @@ def download_folders(
         )
         return local_dir
 
-    return _backed_off(download, ", ".join(folders), attempts, sleep)
+    return retry.retry(download, attempts=attempts, first_s=DOWNLOAD_FIRST_WAIT_S, sleep=sleep)
 
 
 def download_file(
@@ -157,46 +144,7 @@ def download_file(
             hf_hub_download(repo, filename, repo_type="dataset", local_dir=local_dir, token=hf_token())
         )
 
-    return _backed_off(download, f"{repo}/{filename}", attempts, sleep)
-
-
-def _backed_off[T](call: Callable[[], T], label: str, attempts: int, sleep: Callable[[float], None]) -> T:
-    """Run `call` up to `attempts` times: a timeout, a rate limit (429) or a server error waits `backoff_s`.
-
-    Other errors are raised at once.
-    """
-    for attempt in range(1, attempts):
-        try:
-            return call()
-        except Exception as error:
-            if not _transient(error):
-                raise
-            wait = backoff_s(attempt)
-            say(f"download of {label} failed ({error!r}): again in {wait} s")
-            sleep(wait)
-    return call()
-
-
-def _retried[T](
-    call: Callable[[], T],
-    attempts: int,
-    wait_s: float,
-    sleep: Callable[[float], None] | None = None,
-    again: Callable[[Exception], bool] = _rate_limited,
-) -> T:
-    """Run `call`; on an error `again` accepts, wait `wait_s` s and run it again, `attempts` times in all.
-
-    `again` defaults to a rate limit (429); other errors are raised at once. `sleep` defaults to
-    time.sleep, looked up at each wait.
-    """
-    for _ in range(attempts - 1):
-        try:
-            return call()
-        except Exception as error:
-            if not again(error):
-                raise
-            (sleep or time.sleep)(wait_s)
-    return call()
+    return retry.retry(download, attempts=attempts, first_s=DOWNLOAD_FIRST_WAIT_S, sleep=sleep)
 
 
 def connect() -> tuple[HfApi, HfFileSystem]:
@@ -221,8 +169,9 @@ def send(
 ) -> None:
     """Send the operations (adds, copies, deletes) to `repo` as one atomic commit; none are sent when empty.
 
-    A rate-limited commit (429) is retried every COMMIT_RETRY_S seconds, so a run waits for the
-    hourly limit to reset instead of failing. Any other error is raised at once.
+    A rate-limited commit (429) is retried, waiting from COMMIT_FIRST_WAIT_S seconds up, so a run waits for
+    the hourly limit to reset instead of failing. Any other error is raised at once: a commit that failed on
+    the server's side may have landed.
     """
     if not operations:
         return
@@ -230,7 +179,9 @@ def send(
     def attempt() -> None:
         api.create_commit(repo, operations, commit_message=message, repo_type="dataset")
 
-    _retried(attempt, COMMIT_ATTEMPTS, COMMIT_RETRY_S, sleep)
+    retry.retry(
+        attempt, attempts=COMMIT_ATTEMPTS, first_s=COMMIT_FIRST_WAIT_S, sleep=sleep, again=_rate_limited
+    )
 
 
 def commit(
@@ -381,11 +332,11 @@ def each[T](paths: list[str], one: Callable[[str], T], workers: int = READ_WORKE
     """`one` of every path at once, in the order of `paths`, each with the retries of a read.
 
     `one` may read several files of the Hub for its path: a rate limit, a server error, a dropped connection
-    or a timeout (`_transient`) on any of them runs it again.
+    or a timeout (`retry.transient`) on any of them runs it again.
     """
 
     def read(path: str) -> T:
-        return _retried(lambda: one(path), READ_ATTEMPTS, READ_RETRY_S, again=_transient)
+        return retry.retry(lambda: one(path), attempts=READ_ATTEMPTS, first_s=READ_FIRST_WAIT_S)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(read, paths))
@@ -431,7 +382,7 @@ PACER = Pacer(READ_PER_SECOND)
 
 
 def fetch_bytes(path: str, token: str | None = None, *, revision: Revision = MAIN) -> bytes:
-    """A whole file of the Hub in one GET request, paced by PACER, and retried by _retried when `_transient`.
+    """A whole file of the Hub in one GET request, paced by PACER, and retried when `retry.transient`.
 
     The file system makes a HEAD request before each read too, so this makes half the requests. The retries
     are not left to huggingface_hub: each one would be a request the Hub counts against the limit.
@@ -448,7 +399,7 @@ def fetch_bytes(path: str, token: str | None = None, *, revision: Revision = MAI
         hf_raise_for_status(response)
         return response.content
 
-    return _retried(attempt, READ_ATTEMPTS, READ_RETRY_S, again=_transient)
+    return retry.retry(attempt, attempts=READ_ATTEMPTS, first_s=READ_FIRST_WAIT_S)
 
 
 def file_size(fs: HubFs, path: str) -> int:

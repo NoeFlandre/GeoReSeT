@@ -240,7 +240,7 @@ def test_commit_waits_out_a_rate_limit_and_then_succeeds(tmp_path, hub_root):
     fake = _FlakyHub(hub_root, refusals=2, error=_RateLimitError(429))
     hub.commit(fake, [(local, "data/a/x.parquet")], [], "retried", sleep=waits.append)
     assert fake.attempts == 3
-    assert waits == [hub.COMMIT_RETRY_S, hub.COMMIT_RETRY_S]
+    assert waits == [hub.COMMIT_FIRST_WAIT_S, 2 * hub.COMMIT_FIRST_WAIT_S]
     assert fake.uploads == [("data/a/x.parquet", "retried")]
 
 
@@ -300,7 +300,7 @@ def test_read_each_waits_and_retries_a_rate_limited_read(monkeypatch, tmp_path, 
     monkeypatch.setattr(hub.time, "sleep", waits.append)
     assert hub.read_each(api, ["data/x/shard-00000.parquet"], ["a"])[0]["a"][0].as_py() == 1
     assert len(calls) == 2
-    assert waits == [hub.READ_RETRY_S]
+    assert waits == [hub.READ_FIRST_WAIT_S]
 
 
 @pytest.mark.parametrize("error", [ConnectionError("reset by peer"), TimeoutError("read"), "502"])
@@ -317,7 +317,7 @@ def test_read_each_waits_and_retries_a_read_the_network_or_the_hub_dropped(monke
     monkeypatch.setattr(hub.time, "sleep", waits.append)
     assert hub.read_each(FakeHub(hub_root), ["data/x/shard-00000.parquet"], ["a"])[0]["a"][0].as_py() == 1
     assert len(calls) == 2
-    assert waits == [hub.READ_RETRY_S]
+    assert waits == [hub.READ_FIRST_WAIT_S]
 
 
 def test_read_each_raises_a_missing_file_at_once(monkeypatch, hub_root):

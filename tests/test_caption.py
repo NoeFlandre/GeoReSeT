@@ -249,7 +249,6 @@ def test_work_gives_a_prefetched_batch_back_when_the_budget_ends(tmp_path, monke
 def test_a_shard_that_cannot_be_read_goes_back_to_the_queue(tmp_path, monkeypatch):
     site = WorkSite(tmp_path / "work")
     site.enqueue(_items(1))
-    monkeypatch.setattr(caption, "READ_RETRY_S", 0)
     with pytest.raises(FileNotFoundError):
         caption.work(site, "7", FakeCaptioner(), FakeHub(tmp_path / "empty"), SETTINGS, sleep=lambda s: None)
     assert site.snapshot()["queue"] == _items(1)
@@ -266,10 +265,25 @@ def test_a_read_that_fails_once_is_tried_again(tmp_path, monkeypatch):
             raise OSError("reset")
         return real(fs, path, columns)
 
+    waits = []
     monkeypatch.setattr(caption.hub, "read_columns", flaky)
-    monkeypatch.setattr(caption, "READ_RETRY_S", 0)
+    monkeypatch.setattr(caption.time, "sleep", waits.append)
     assert caption.read_shard(hub, "flickr/shard-00000.parquet").num_rows == 1
     assert len(calls) == 2
+    assert waits == [caption.READ_FIRST_WAIT_S]
+
+
+def test_a_missing_shard_is_not_read_again(tmp_path, monkeypatch):
+    calls = []
+
+    def missing(fs, path, columns):
+        calls.append(path)
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr(caption.hub, "read_columns", missing)
+    with pytest.raises(FileNotFoundError):
+        caption.read_shard(FakeHub(tmp_path / "empty"), "flickr/shard-00000.parquet")
+    assert len(calls) == 1
 
 
 def test_main_runs_a_worker_and_drops_the_model_weights(tmp_path, monkeypatch):

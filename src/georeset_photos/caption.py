@@ -37,7 +37,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from PIL import Image
 
-from georeset_photos import embed, hub, shards
+from georeset_photos import embed, hub, retry, shards
 from georeset_photos.g5k.models import MAX_NEW_TOKENS, PROMPT_VERSION
 from georeset_photos.g5k.worksite import WorkSite
 from georeset_photos.log import say
@@ -61,7 +61,7 @@ IMAGE_COLUMNS = ["platform", "photo_id", "status", "image"]
 IDLE_S = 300  # a worker with an empty queue waits this long for more shards before it stops
 POLL_S = 15
 READ_ATTEMPTS = 5
-READ_RETRY_S = 30
+READ_FIRST_WAIT_S = 30
 MAX_SHARDS_PER_BATCH = 16
 Row = dict[str, Any]
 Photo = tuple[str, str, Image.Image]
@@ -265,14 +265,11 @@ def caption_batch(captioner: Captioner, batch: Batch, settings: Settings) -> lis
 
 def read_shard(fs: HubFs, item: str) -> pa.Table:
     """The image columns of the photo shard `item` (`<source>/<shard>`), tried READ_ATTEMPTS times."""
-    for attempt in range(1, READ_ATTEMPTS + 1):
-        try:
-            return hub.read_columns(fs, f"data/{item}", IMAGE_COLUMNS)
-        except Exception:
-            if attempt == READ_ATTEMPTS:
-                raise
-            time.sleep(READ_RETRY_S)
-    raise AssertionError("unreachable")  # pragma: no cover
+    return retry.retry(
+        lambda: hub.read_columns(fs, f"data/{item}", IMAGE_COLUMNS),
+        attempts=READ_ATTEMPTS,
+        first_s=READ_FIRST_WAIT_S,
+    )
 
 
 def _photos(batch: Batch) -> int:
