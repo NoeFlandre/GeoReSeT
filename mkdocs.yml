@@ -19,6 +19,7 @@ nav:
       - adr/0002-jobs-run-from-container-images.md
       - adr/0003-balanced-sampling.md
       - adr/0004-frontend-tools-are-standard-library.md
+      - adr/0005-filters-flag-and-are-compared-with-matched-controls.md
   - Tech debt: tech-debt.md
 markdown_extensions:
   - admonition

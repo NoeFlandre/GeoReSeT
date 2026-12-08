@@ -103,6 +103,56 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
    published predictions, summaries and KNN regions once, redraws every
    `assets/*.png` and uploads them in one commit, leaving the cards untouched.
    The places map of a folder needs the `shapes.parquet` of its run root.
+## Noise-filter audit
+
+Would dropping some corpus sentences make the evaluation say more about the land? Nine
+candidate filters (`filters.FILTERS`) each flag sentences; nothing is removed from the
+corpus and the audit chooses no filter. Flags are computed for every English sentence
+tied to one polygon, from one download of the corpus at the pinned revision and of both
+labelling rounds' decisions (`filters.corpus_flags`, about a minute and 7 GB of memory).
+
+| Filter | Flags |
+|---|---|
+| `repeated` | a text that appears 10 times or more in the English corpus (case and outer spaces ignored) |
+| `short` | fewer than 4 words |
+| `boilerplate` | website interface text (read more, skip to, cookies, sign in, add to cart, …) |
+| `marketing` | first or second person (we, our, us, you, your) |
+| `listing` | phone, e-mail, web address, price, opening hours |
+| `reference` | citations, reference entries, Wikipedia edit marks, coordinates |
+| `coarse_place` | a polygon tagged `boundary=*` or `place=*` |
+| `disagreement` | the LFM and Gemma rounds do not give the same decision |
+| `indoor_terms` | indoor words (room, kitchen, menu, interior, nave, altar, …) |
+
+Every arm of a comparison is a subset of the same scored sample, so the model, prompt,
+seed and answers are the same (`ablation`). A filter is compared with the unfiltered
+sample and with two kinds of control that drop as many sentences: at random, and in the
+same number per stratum, a sentence's source and level-1 gold classes (*matched*), so the
+mix stays the filter's. The **effect** is the filter's F1 minus the mean F1 of its matched
+controls; the **change** is its F1 minus the unfiltered F1. Each gets a 95% paired
+bootstrap interval (1,000 resamples; each resample goes to the arms it compares, and to a
+different control draw), and the effect a two-sided p-value from the same resamples,
+corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-flag-and-are-compared-with-matched-controls.md).
+
+1. **Rescoring** (`georeset-assess ablate-filters --snapshot <dir>`, any machine with
+   16 GB): the published answers of the eight sentence pools (EUNIS and WorldCover, `yes`
+   and `no`, LFM and Gemma), the LLM's and the nearest neighbours' at the pool's best k,
+   scored without each filter's sentences, 1,000 control draws of each kind. Writes
+   `<pool>/filters/rescored.parquet`, `removed.parquet` (flagged per source) and
+   `examples.parquet` (50 flagged sentences per filter and source), in one commit.
+2. **Search again** (`run.sh ablate-knn`, one GPU job per run root): rescoring only takes
+   flagged sentences out of the test side. This searches the neighbours again with each
+   filter's sentences out of the pool: per sentence, on the test sentences that no filter
+   flags, and per place, on the test places that keep a sentence in every arm. Each arm
+   is a search, so 10 control draws of each kind. Commits `<pool>/filters/rerun.parquet`.
+3. **Card** (`georeset-assess ablation-card --snapshot <dir>`): the "Noise filters"
+   section of the root card (level-1 macro F1 of the LFM `yes` pools) and one dataset
+   config per eval and table, in one commit. `refresh-card` keeps both.
+
+```bash
+oarsub -q abaca -l gpu=1,walltime=3:00 -n gr-ablate-knn -O <root>/logs/%jobid%.out -E <root>/logs/%jobid%.err \
+  "GR_ROOT=<root> bash <code>/scripts/g5k/run.sh ablate-knn"
+```
+
 ## Land-use comparison
 
 The same run on the two pools of the default round, and on the yes pool of the

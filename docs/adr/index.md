@@ -9,6 +9,7 @@ never edited to change its decision. A new record replaces it and says which one
 | [0002](0002-jobs-run-from-container-images.md) | Grid'5000 jobs run from container images on the Hugging Face registry | Accepted |
 | [0003](0003-balanced-sampling.md) | The evaluation order is a seeded round-robin over H3 cells | Accepted |
 | [0004](0004-frontend-tools-are-standard-library.md) | Frontend tools use the standard library only | Accepted |
+| [0005](0005-filters-flag-and-are-compared-with-matched-controls.md) | Noise filters flag sentences and are compared with size- and mix-matched controls | Accepted |
 
 A new record copies this outline:
 

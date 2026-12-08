@@ -22,7 +22,7 @@ RESAMPLES = 1000
 CONFIDENCE = 0.95
 SEED = 0
 # Resample weights held in memory at once (resamples x texts).
-_BATCH_CELLS = 10_000_000
+BATCH_CELLS = 10_000_000
 
 
 @dataclass(frozen=True)
@@ -89,9 +89,9 @@ def bootstrap_f1(
     """
     if not gold:
         return Interval(0.0, 0.0), Interval(0.0, 0.0)
-    counts = _label_counts(gold, predicted)
+    counts = label_counts(gold, predicted)
     rng = np.random.default_rng(SEED)
-    batch = max(1, _BATCH_CELLS // len(gold))
+    batch = max(1, BATCH_CELLS // len(gold))
     scores = np.concatenate(
         [_resample_scores(counts, rng, min(batch, resamples - start)) for start in range(0, resamples, batch)]
     )
@@ -121,7 +121,7 @@ def bootstrap_levels(
     return {level: computed[min(level, deepest)] for level in range(1, MAX_LEVEL + 1)}
 
 
-def _label_counts(gold: Sequence[frozenset[str]], predicted: Sequence[frozenset[str]]) -> NDArray[np.float32]:
+def label_counts(gold: Sequence[frozenset[str]], predicted: Sequence[frozenset[str]]) -> NDArray[np.float32]:
     """Return each text's true positives, false positives and false negatives.
 
     The shape is (texts, 3, labels).
@@ -140,12 +140,26 @@ def _resample_scores(
     counts: NDArray[np.float32], rng: np.random.Generator, draws: int
 ) -> NDArray[np.float64]:
     """Return the micro and macro F1 of ``draws`` resamples, shape (draws, 2)."""
-    texts = counts.shape[0]
+    return weighted_f1(counts, resample_weights(rng, draws, counts.shape[0]))
+
+
+def resample_weights(rng: np.random.Generator, draws: int, texts: int) -> NDArray[np.float32]:
+    """Return ``draws`` bootstrap weights: how often each text is drawn, with replacement."""
     picks = rng.integers(0, texts, size=(draws, texts))
     offsets = (np.arange(draws) * texts)[:, None]
-    weights = np.bincount((picks + offsets).ravel(), minlength=draws * texts)
-    weights = weights.astype(np.float32).reshape(draws, texts)
-    totals = (weights @ counts.reshape(texts, -1)).astype(np.float64).reshape(draws, 3, -1)
+    counts = np.bincount((picks + offsets).ravel(), minlength=draws * texts)
+    return counts.astype(np.float32).reshape(draws, texts)
+
+
+def weighted_f1(counts: NDArray[np.float32], weights: NDArray[np.float32]) -> NDArray[np.float64]:
+    """Return the micro and macro F1 of each row of ``weights``, shape (rows, 2).
+
+    ``counts`` comes from ``label_counts``; a weight is how many times a text counts,
+    so a 0/1 row scores a subset of the texts and a bootstrap row a resample.
+    """
+    texts = counts.shape[0]
+    rows = weights.shape[0]
+    totals = (weights @ counts.reshape(texts, -1)).astype(np.float64).reshape(rows, 3, -1)
     true_positive, false_positive, false_negative = (
         totals[:, 0],
         totals[:, 1],

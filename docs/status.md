@@ -1,6 +1,6 @@
 # Status
 
-What is done and what is next. Last update: 2026-12-04. Open items are GitHub issues labelled `pending`.
+What is done and what is next. Last update: 2026-12-08. Open items are GitHub issues labelled `pending`.
 
 ## Done
 
@@ -14,8 +14,9 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 
 ## Next
 
+1. Noise-filter audit ([evaluation](evaluation.md#noise-filter-audit)): `ablate-filters`, then `ablate-knn` on each sentence root, then `ablation-card`.
 1. WorldCover `no` pool, Gemma: the nearest-neighbour test kept only 1,884 sentences (about 19,500 elsewhere); rerun it ([#8](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment/issues/8)).
-2. Photo ablations by SigLIP2 landscape score, and LFM against Gemma on one shared pool.
+1. Photo ablations by SigLIP2 landscape score, and LFM against Gemma on one shared pool.
 
 ## Design decisions
 

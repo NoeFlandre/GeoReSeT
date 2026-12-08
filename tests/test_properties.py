@@ -88,9 +88,7 @@ def test_bootstrap_intervals_are_shares_in_order(rows):
 def test_the_vectorised_resamples_score_as_score_does_on_each_draw(rows, seed, draws):
     """Differential: the bootstrap's numpy scoring of a draw against ``score`` on the same texts."""
     gold, predicted = [g for g, _ in rows], [p for _, p in rows]
-    fast = metrics._resample_scores(
-        metrics._label_counts(gold, predicted), np.random.default_rng(seed), draws
-    )
+    fast = metrics._resample_scores(metrics.label_counts(gold, predicted), np.random.default_rng(seed), draws)
     picks = np.random.default_rng(seed).integers(0, len(rows), size=(draws, len(rows)))
     for draw, chosen in zip(fast, picks, strict=True):
         slow = metrics.score([gold[i] for i in chosen], [predicted[i] for i in chosen])

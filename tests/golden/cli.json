@@ -1,5 +1,50 @@
 {
  "commands": {
+  "ablate-filters": {
+   "handler": "_ablate_filters",
+   "help": "Score every sentence pool without each noise filter's sentences, one commit",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "ablate-knn": {
+   "handler": "_ablate_knn",
+   "help": "Search the nearest neighbours again without each noise filter's sentences (GPU)",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "ablation-card": {
+   "handler": "_ablation_card",
+   "help": "Put the noise-filter audit into the root card, one commit",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
   "card-translated": {
    "english": {
     "default": "None",
