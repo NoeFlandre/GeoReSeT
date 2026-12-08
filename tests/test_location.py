@@ -20,13 +20,18 @@ def _photos(rows) -> pl.DataFrame:
     ).cast({"lat": pl.Float64, "lon": pl.Float64, "captured_at": pl.String})
 
 
-def _flags(rows, captions=None) -> dict[str, dict[str, object]]:
-    captions = pl.DataFrame(
-        captions or [],
-        schema={"platform": pl.String, "photo_id": pl.String, "caption": pl.String},
-        orient="row",
-    )
-    found = location.location_flags(_photos(rows), captions, ISLAND, NOW)
+def _captions(rows) -> pl.DataFrame:
+    """Captions from rows (platform, photo_id, caption)."""
+    schema = {"platform": pl.String, "photo_id": pl.String, "caption": pl.String}
+    return pl.DataFrame(rows, schema=schema, orient="row")
+
+
+def _captioned(rows) -> pl.DataFrame:
+    return location.caption_flags(_captions(rows).lazy()).collect()
+
+
+def _flags(rows, captions=()) -> dict[str, dict[str, object]]:
+    found = location.location_flags(_photos(rows), _captioned(captions), ISLAND, NOW)
     return {row["photo_id"]: row for row in found.iter_rows(named=True)}
 
 
@@ -173,7 +178,7 @@ def test_bad_timestamps(captured_at, bad):
 def test_location_flags_follow_the_columns_of_the_flags_table():
     found = location.location_flags(
         _photos([("flickr", "a", 5.1, 5.2, None)]),
-        pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, "caption": pl.String}),
+        _captioned([]),
         ISLAND,
         NOW,
     )
@@ -192,7 +197,7 @@ def test_with_found_replaces_the_location_columns_and_leaves_null_for_photos_not
     )
     found = location.location_flags(
         _photos([("flickr", "a", 0.0, 0.0, "2020-05-01T10:00:00Z")]),
-        pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, "caption": pl.String}),
+        _captioned([]),
         ISLAND,
         NOW,
     )
@@ -204,7 +209,7 @@ def test_with_found_replaces_the_location_columns_and_leaves_null_for_photos_not
     assert once.filter(pl.col("photo_id") == "b")["bad_location"].to_list() == [None]
 
 
-def test_stored_photos_and_captions_read_local_copies(tmp_path):
+def test_stored_photos_and_caption_flags_read_local_copies(tmp_path):
     (tmp_path / "index").mkdir()
     pl.DataFrame(
         {
@@ -220,11 +225,16 @@ def test_stored_photos_and_captions_read_local_copies(tmp_path):
     folder = tmp_path / "captions" / "flickr"
     folder.mkdir(parents=True)
     pl.DataFrame(
-        {"platform": ["flickr"] * 2, "photo_id": ["a", "a"], "caption": ["c", "c"], "model": ["m", "m"]}
+        {
+            "platform": ["flickr"] * 2,
+            "photo_id": ["a", "a"],
+            "caption": ["This image is a map."] * 2,
+            "model": ["m", "m"],
+        }
     ).write_parquet(folder / "shard-00000.parquet")
     assert location.stored_photos(tmp_path / "index")["photo_id"].to_list() == ["a"]
-    assert location.read_captions(tmp_path / "captions").to_dicts() == [
-        {"platform": "flickr", "photo_id": "a", "caption": "c"}
+    assert location.read_caption_flags(tmp_path / "captions").to_dicts() == [
+        {"platform": "flickr", "photo_id": "a", "aircraft_view": False, "not_photo": True}
     ]
 
 

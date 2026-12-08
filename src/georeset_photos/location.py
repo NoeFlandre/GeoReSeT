@@ -157,8 +157,8 @@ def bad_timestamp(captured_at: pl.Expr, now: datetime) -> pl.Expr:
     )
 
 
-def caption_flags(captions: pl.DataFrame) -> pl.DataFrame:
-    """KEYS, `aircraft_view` and `not_photo` of each captioned photo."""
+def caption_flags(captions: pl.LazyFrame) -> pl.LazyFrame:
+    """KEYS, `aircraft_view` and `not_photo` of each captioned photo of `captions` (KEYS and `caption`)."""
     text = pl.col("caption").str.to_lowercase()
     return captions.select(
         *KEYS, aircraft_view=text.str.contains(AIRCRAFT), not_photo=text.str.contains(NOT_PHOTO)
@@ -198,9 +198,12 @@ def load_land(paths: list[Path]) -> MultiPolygon:
 
 
 def location_flags(
-    photos: pl.DataFrame, captions: pl.DataFrame, land: MultiPolygon, now: datetime
+    photos: pl.DataFrame, captioned: pl.DataFrame, land: MultiPolygon, now: datetime
 ) -> pl.DataFrame:
-    """KEYS and COLUMNS of every photo of `photos` (KEYS, `lat`, `lon`, `captured_at`)."""
+    """KEYS and COLUMNS of every photo of `photos` (KEYS, `lat`, `lon`, `captured_at`).
+
+    `captioned` holds the `caption_flags` of the captioned photos.
+    """
     lat, lon = pl.col("lat"), pl.col("lon")
     distance = sea_km(photos["lat"].to_numpy(), photos["lon"].to_numpy(), land)
     jumped = track_jumps(photos).with_columns(jumped=pl.lit(value=True))
@@ -210,7 +213,7 @@ def location_flags(
             pile=pl.len().over("platform", lat.round(6), lon.round(6)).cast(pl.Int32),
         )
         .join(jumped, on=KEYS, how="left")
-        .join(caption_flags(captions), on=KEYS, how="left")
+        .join(captioned, on=KEYS, how="left")
         .select(
             *KEYS,
             bad_location=null_or_zero(lat, lon) | pl.col("jumped").fill_null(value=False),
@@ -237,9 +240,10 @@ def stored_photos(index: Path) -> pl.DataFrame:
     )
 
 
-def read_captions(folder: Path) -> pl.DataFrame:
-    """KEYS and `caption` of a local copy of one captioner's caption folder."""
-    return pl.scan_parquet(folder / "**/*.parquet").select(*KEYS, "caption").unique(KEYS).collect()
+def read_caption_flags(folder: Path) -> pl.DataFrame:
+    """`caption_flags` of a local copy of one captioner's caption folder, streamed to hold no caption text."""
+    captions = pl.scan_parquet(folder / "**/*.parquet").select(*KEYS, "caption")
+    return caption_flags(captions).unique(KEYS).collect(engine="streaming")
 
 
 def download_land(work: Path) -> list[Path]:  # pragma: no cover
@@ -260,5 +264,5 @@ def compute(work: Path, now: datetime) -> pl.DataFrame:  # pragma: no cover
     """The location flags of every stored photo, from one download of the index and the captions."""
     local = hub.download_folders(["index", f"captions/{CAPTIONER}"], work / "location-hub", hub.MAIN)
     photos = stored_photos(local / "index")
-    captions = read_captions(local / "captions" / CAPTIONER)
-    return location_flags(photos, captions, load_land(download_land(work / "land")), now)
+    captioned = read_caption_flags(local / "captions" / CAPTIONER)
+    return location_flags(photos, captioned, load_land(download_land(work / "land")), now)
