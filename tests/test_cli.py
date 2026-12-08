@@ -78,8 +78,6 @@ NO_OPTIONS = [
     ("manifest", "manifest", "main"),
     ("landscape", "landscape", "main"),
     ("landscape-embeddings", "landscape_embeddings", "main"),
-    ("inat-index", "inat_index", "main"),
-    ("inat-gap", "inat_index", "gap_main"),
     ("index", "index", "main"),
     ("verify", "verify", "main"),
     ("gaps", "gaps", "main"),
@@ -141,8 +139,6 @@ WITH_OPTIONS = [
     (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
-    (["camera-traps-audit"], "camera_traps_audit", "main", {"out": Path("camera_traps_audit")}),
-    (["camera-traps-audit", "r"], "camera_traps_audit", "main", {"out": Path("r")}),
     (
         ["platform-density", "--figures-only"],
         "platform_density",
@@ -172,12 +168,6 @@ WITH_OPTIONS = [
             "model_dir": Path("m"),
             "budget_minutes": 30.0,
         },
-    ),
-    (
-        ["inat-port", "--worker", "1", "--workers", "4"],
-        "inat_port",
-        "main",
-        {"worker": 1, "workers": 4, "rows": 25_000, "folder": "embeddings/inaturalist"},
     ),
     (
         [

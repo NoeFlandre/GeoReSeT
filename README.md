@@ -38,7 +38,6 @@ shape                 2:1 shape and edge check of the stored images             
 # Image embeddings and landscape score
 embed                 SigLIP2 embedding of each stored photo                      -> embeddings/<source>/shard-NNNNN.parquet
 landscape-embeddings  the subset's embeddings, copied read only                   -> embeddings/inaturalist/part-NNNNN.parquet
-inat-port             one iNaturalist embedding file, float16 at unit length
 landscape-score       landscape score of each embedded photo (one prompt)         -> scores/<source>/shard-NNNNN.parquet
 landscape-mosaic      three thresholds per source, one mosaic each                -> assets/scores_landscape_<source>.jpg
 
@@ -57,10 +56,7 @@ explorer              the sample of the explorer Space (plan, thumbs, assemble, 
 verify                every file under 50 MB, one file per shard number, each photo once -> report, exit status 1 on failure
 
 # Audits and repairs
-camera-traps-audit    H3 overlap and duplicates between the camera-trap sources (report)
 gaps                  stored photos with no caption, per platform and shard
-inat-index            index rows of the iNaturalist photos not stored
-inat-gap              the iNaturalist photo ids of the index, the images and the embeddings
 ```
 
 Every step is a command of one command line: `georeset-photos <command>` (or `python -m georeset_photos <command>`).

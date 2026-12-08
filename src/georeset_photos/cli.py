@@ -156,16 +156,6 @@ def rewrite_cap(
     step.main(part=part, only_index=only_index)
 
 
-@app.command("camera-traps-audit")
-def camera_traps_audit(
-    out: Annotated[Path, typer.Argument(help="the report folder")] = Path("camera_traps_audit"),
-) -> None:
-    """H3 overlap and duplicate photos between the camera-trap sources (reads the Hub; writes the report)."""
-    from georeset_photos import camera_traps_audit as step
-
-    step.main(out=out)
-
-
 @app.command()
 def reshard(source: SourceOption) -> None:
     """Split the Parquet files above the size limit."""
@@ -213,19 +203,6 @@ def landscape_embeddings() -> None:
     from georeset_photos import landscape_embeddings as step
 
     step.main()
-
-
-@app.command("inat-port")
-def inat_port(
-    worker: Annotated[int, typer.Option(help="this worker, K of --workers N")] = 0,
-    workers: Annotated[int, typer.Option(help="workers sharing the files")] = 1,
-    rows: Annotated[int, typer.Option(help="rows of each part (about 40 MB)")] = 25_000,
-    folder: Annotated[str, typer.Option(help="repo folder of the parts")] = "embeddings/inaturalist",
-) -> None:
-    """Copy one embedding file of the iNaturalist source, float16 scaled to unit length (CPU)."""
-    from georeset_photos import inat_port as step
-
-    step.main(worker=worker, workers=workers, rows=rows, folder=folder)
 
 
 @app.command("landscape-score")
@@ -368,22 +345,6 @@ def gaps() -> None:
 
 
 # --- Index, card, checks and the explorer ---------------------------------------------------------------
-
-
-@app.command("inat-index")
-def inat_index() -> None:
-    """Index rows of the iNaturalist photos not stored."""
-    from georeset_photos import inat_index as step
-
-    step.main()
-
-
-@app.command("inat-gap")
-def inat_gap() -> None:
-    """The iNaturalist photo ids of the index, the images and the embeddings."""
-    from georeset_photos import inat_index as step
-
-    step.gap_main()
 
 
 @app.command()
