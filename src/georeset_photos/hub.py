@@ -32,7 +32,7 @@ from georeset_photos import contracts
 from georeset_photos.config import hf_token
 from georeset_photos.download import FINAL_STATUSES, backoff_s
 from georeset_photos.log import say
-from georeset_photos.schema import part_name, shard_name, shard_number
+from georeset_photos.schema import shard_name, shard_number
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
@@ -331,25 +331,6 @@ def write_parquet(table: pa.Table, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(table, path, compression="zstd")
     return path
-
-
-PART_BYTES = 40_000_000  # the size a file should stay under: the card promises 50 MB per Parquet file
-
-
-def table_parts(table: pa.Table, folder: str, work: Path) -> list[tuple[Path, str]]:
-    """Write `table` as parts of about PART_BYTES each under `folder` (part-NNNNN.parquet).
-
-    Returns (local file, repo path) of each part, in order. An empty table is one empty part.
-    """
-    bytes_per_row = max(1, table.nbytes // max(1, table.num_rows))
-    rows = max(1, PART_BYTES // bytes_per_row)
-    starts = range(0, max(1, table.num_rows), rows)
-    parts = []
-    for number, start in enumerate(starts):
-        name = part_name(number)
-        local = write_parquet(table.slice(start, rows), work / folder / name)
-        parts.append((local, f"{folder}/{name}"))
-    return parts
 
 
 def stage(table: pa.Table, work: Path, folder: str, name: str) -> Path:

@@ -31,7 +31,6 @@ if TYPE_CHECKING:
 
 COMMIT_BYTES = hub.COMMIT_BYTES  # private bytes per commit pair
 READ_BATCH = 2 * hub.READ_WORKERS  # files read at the same time
-IMAGE_FOLDERS = ("shape360",)  # the folders besides data/ that hold images, as <folder>/<source>/*.parquet
 MESSAGE = "Move the images of photos whose license does not allow sharing them to the private repo"
 KEY = ["platform", "photo_id"]
 
@@ -159,14 +158,10 @@ def _closed_index(api: HubApi, fs: HubFs) -> pl.DataFrame:  # pragma: no cover
 
 
 def _paths(api: HubApi, fs: HubFs) -> list[str]:  # pragma: no cover
-    """The data shards of the closed photos, then every image file of their sources in IMAGE_FOLDERS."""
+    """The data shards of the closed photos: data/ is the only folder that holds images."""
     index = _closed_index(api, fs)
     say({"closed_photos": index.height, "by_platform": dict(index["platform"].value_counts().iter_rows())})
-    sources = sorted(index["platform"].unique().to_list())
-    images = [
-        path for folder in IMAGE_FOLDERS for s in sources for path in hub.list_files(api, f"{folder}/{s}/")
-    ]
-    return [*targets(index), *images]
+    return targets(index)
 
 
 def main(*, part: tuple[int, int] = (0, 1), check_only: bool = False) -> None:  # pragma: no cover

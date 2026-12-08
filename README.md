@@ -33,7 +33,7 @@ platform-density      photos per H3 cell of each platform against the cap of 1,0
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
-shape                 2:1 shape and edge check of the stored images               -> meta/shape360/
+shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
 
 # Image embeddings and landscape score
 embed                 SigLIP2 embedding of each stored photo                      -> embeddings/<source>/shard-NNNNN.parquet
@@ -248,7 +248,7 @@ uv run georeset-photos verify
 | `src/georeset_photos/maps.py`, `card.py`, `verify.py` | maps, dataset card, checks on the Hub |
 | `src/georeset_photos/explorer.py`, `attribution.py` | the sample of the explorer Space; licenses and credits of the photos shown |
 | `space/` | the [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): map, search, caption comparison (its own README) |
-| `src/georeset_photos/shape.py` | the 360° shape check; its flags in `meta/shape360_flags/` |
+| `src/georeset_photos/shape.py` | the 360° check: `is_360` and its edge score in `flags/` |
 | `src/georeset_photos/cap.py`, `platform_density.py`, `camera_traps_audit.py` | density cap; audits in `meta/audits/` |
 | `scripts/g5k/` | job scripts: dispatcher, worker, site preparation, CPU steps; `caption-env/` (vLLM) |
 | `dataset/TEMPLATE.md` | prose of the dataset card |

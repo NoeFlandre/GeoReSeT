@@ -20,7 +20,6 @@ def test_shard_paths_lists_the_shard_in_every_folder_that_holds_it():
         f"caption_embeddings/{layout.LFM}/mapillary/shard-00001.parquet",
         "embeddings/mapillary/shard-00001.parquet",
         "scores/mapillary/shard-00001.parquet",
-        "shape360/mapillary/shard-00001.parquet",
     ]
 
 

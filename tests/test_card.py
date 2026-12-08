@@ -164,14 +164,19 @@ def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_roo
 SHAPE = pl.DataFrame(
     {
         "platform": ["mapillary", "mapillary", "flickr"],
-        "candidate": [True, True, False],
-        "score": [2.0, 4.0, None],
+        "edge_score": [2.0, 4.0, None],
+        "is_360": [True, False, False],
     }
 )
 
 
 def test_shape_totals_count_checked_candidates_and_flagged():
-    assert card.shape_totals(SHAPE) == {"shape_checked": "3", "shape_candidates": "2", "shape_flagged": "1"}
+    assert card.shape_totals(SHAPE) == {
+        "shape_checked": "3",
+        "shape_candidates": "2",
+        "shape_flagged": "1",
+        "shape_threshold": "4.00",
+    }
 
 
 def test_shape_table_shows_each_platform_with_its_share():
@@ -188,10 +193,11 @@ def test_render_fills_the_shape_placeholders():
 def test_write_card_reads_the_shape_flags_beside_the_index(tmp_path):
     work = tmp_path / "work"
     (work / "index").mkdir(parents=True)
-    (work / "meta" / "shape360_flags").mkdir(parents=True)
+    (work / "flags" / "mapillary").mkdir(parents=True)
+    (work / "flags" / "flickr").mkdir(parents=True)
     INDEX.write_parquet(work / "index" / "part-00000.parquet")
-    SHAPE.head(1).write_parquet(work / "meta" / "shape360_flags" / "part-00000.parquet")
-    SHAPE.tail(2).write_parquet(work / "meta" / "shape360_flags" / "part-00001.parquet")
+    SHAPE.head(2).write_parquet(work / "flags" / "mapillary" / "shards-00000-00000.parquet")
+    SHAPE.tail(1).write_parquet(work / "flags" / "flickr" / "shards-00000-00000.parquet")
     dataset = tmp_path / "dataset"
     dataset.mkdir()
     (dataset / "TEMPLATE.md").write_text("{shape_checked} {shape_flagged}", encoding="utf-8")

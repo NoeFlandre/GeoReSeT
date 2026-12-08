@@ -1,6 +1,6 @@
 """Where the files of a source sit on the Hub.
 
-Data, embeddings, scores and shape360 are one folder per platform: folder/<source>/. Captions and caption
+Data, embeddings, scores and flags are one folder per platform: folder/<source>/. Captions and caption
 embeddings are one folder per caption model, then per platform: folder/<model>/<source>/.
 """
 

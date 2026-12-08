@@ -40,8 +40,8 @@ configs:
   data_files: "embeddings/*/*.parquet"
 - config_name: scores
   data_files: "scores/*/*.parquet"
-- config_name: shape360
-  data_files: "shape360/*/*.parquet"
+- config_name: flags
+  data_files: "flags/*/*.parquet"
 - config_name: captions_gemma-4-E4B-it
   data_files: "captions/gemma-4-E4B-it/*/*.parquet"
 - config_name: captions_LFM3-VL-2B
@@ -101,10 +101,10 @@ Every table joins on `platform` and `photo_id`.
 | `caption_embeddings_gemma-4-E4B-it` | caption | a text embedding of a Gemma caption, 1,024 numbers |
 | `caption_embeddings_LFM3-VL-2B` | caption | a text embedding of an LFM caption, 1,024 numbers |
 | `scores` | photo | how much the photo looks like a landscape, from 0 to 1 |
-| `shape360` | photo | photos that look like 360° panoramas |
+| `flags` | photo | per-photo flags: `is_360` (an equirectangular 360° panorama) and the measures behind it |
 | `index` | link | every link of the source table, stored or not, and why |
 
-The other folders: `assets/` holds the maps (`photos_*`, `captions_*` and `scores_landscape_*` files), `meta/` the rest: `meta/shape360_flags/` (the 360° check of the shapes) and `meta/audits/` (reports on the platforms). In every folder, `inaturalist` means the landscape selection described below.
+The other folders: `assets/` holds the maps (`photos_*`, `captions_*` and `scores_landscape_*` files), `meta/` the rest: `meta/audits/` (reports on the platforms). In every folder, `inaturalist` means the landscape selection described below.
 
 Files: `data/<platform>/shard-NNNNN.parquet` holds about 40 MB of photos. The tables made from them are packed:
 `shards-AAAAA-BBBBB.parquet` holds the rows of photo shards AAAAA to BBBBB, and its `shard` column names the photo
@@ -313,9 +313,14 @@ The caption under each picture names what it shows.
 
 ## 360° panoramas
 
-`shape360` holds the photos at least 400 px wide, twice as wide as high, whose left and right edges join like a
-full-turn picture: {shape_flagged} of {shape_checked} stored photos. The rule was fitted on 15 photos checked by
-eye, so treat it as a first pass.
+`flags` marks the equirectangular 360° panoramas with `is_360`: {shape_flagged} of {shape_checked} stored photos.
+One rule holds for every platform. A photo is a 360 when it is at least 400 px wide, twice as wide as high
+({shape_candidates} photos), and its left and right edges join like a full-turn picture: its `edge_score`, the
+difference between its two edge columns over the typical difference between neighbouring columns, is at most
+{shape_threshold}. That threshold is the 98th percentile of the edge scores of Mapillary's 2:1 photos, which are
+its 360° captures, so no photo was labelled by hand. It keeps 98% of those. A few unusual 2:1 pictures elsewhere
+(spectrograms, for one) may pass; their `edge_score` is in the table. Filter a config on `is_360` by joining on
+`platform` and `photo_id`.
 
 {shape_table}
 
@@ -335,7 +340,8 @@ eye, so treat it as a first pass.
 | `caption`, `finish_reason`, `n_new_tokens` | `captions_gemma-4-E4B-it`, `captions_LFM3-VL-2B`: the paragraph, why it stopped, its length in tokens |
 | `embedding` | `embeddings`: 768 numbers; `caption_embeddings_gemma-4-E4B-it`, `caption_embeddings_LFM3-VL-2B`: 1,024 numbers |
 | `score_landscape` | `scores`: the landscape score |
-| `shard` | `index`: file that holds the photo |
+| `shard` | `index`, `flags`: file that holds the photo |
+| `width`, `height`, `edge_score`, `is_360` | `flags`: the stored image's size, how well its edges join (2:1 photos only), and whether it is a 360° panorama |
 
 ## Licenses and limits
 

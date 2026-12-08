@@ -1,16 +1,23 @@
-"""Shape check of the 360° search: a 2:1 image whose two edges join up.
+"""The 360° check: which stored photos are equirectangular panoramas, kept in the `flags` table.
 
 An equirectangular panorama is twice as wide as it is high, and it wraps around: its left edge and its right
-edge show the same place. For each stored image at least MIN_WIDTH wide and within RATIO_TOLERANCE of 2:1, the
-score is the difference between the two edge columns, divided by the typical difference between neighbouring
-columns. Photos scoring within [SCORE_LOW, SCORE_HIGH] are flagged, and their rows go to the viewer config
-shape360. These limits were fitted to 15 photos labelled by eye (8 panoramas, 7 not) and are not validated
-on a larger set: review the subset before trusting it.
+edge show the same place. For each stored image at least MIN_WIDTH wide and within RATIO_TOLERANCE of 2:1,
+`edge_score` is the difference between the two edge columns, divided by the typical difference between
+neighbouring columns: low when the edges join.
 
-The sweep reads every stored shard that the flags table does not cover yet, so new fetches are included and
-a rerun resumes where it stopped. It also drops the flags of shards no longer on the Hub (resharded or
-removed), so the table only names shards that exist. The flags table is committed as parts every
-CHECKPOINT_SHARDS shards, so a crash loses little.
+One rule holds for every platform: a photo is a 360 (`is_360`) when it is 2:1 and its edge score is at most
+the WRAP_QUANTILE quantile of the edge scores of the Mapillary 2:1 photos (REFERENCE), which are Mapillary's
+360° captures. The threshold is computed again from the table at every write, so no photo is labelled by hand.
+
+The table is laid out like scores/: `flags/<source>/shards-AAAAA-BBBBB.parquet`, one row per stored photo
+with a readable image (FLAGS_SCHEMA), each row with its photo shard in `shard`.
+
+The sweep reads every stored shard that the table does not cover yet, so new fetches are included and a
+rerun resumes where it stopped. It drops the rows of shards no longer on the Hub (resharded or removed), so
+the table only names shards that exist, and it writes the table every CHECKPOINT_SHARDS shards, so a crash
+loses little.
+Nothing is committed when nothing changed. The first write starts from the table of the older layout
+(LEGACY_FLAGS_DIR, with image copies in LEGACY_VIEWER_DIR) and removes both.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos shape
 """
@@ -18,30 +25,33 @@ Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos shape
 from __future__ import annotations
 
 import io
-import json
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import polars as pl
-import pyarrow as pa
 from PIL import Image
 
 from georeset_photos import hub
 from georeset_photos.config import work_root
-from georeset_photos.hub import CommitBuffer, HubApi, HubFs
 from georeset_photos.log import say
-from georeset_photos.schema import FEATURES, SHAPE_FLAGS_DIR, subset_name
+from georeset_photos.schema import FLAGS_DIR
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from pathlib import Path
+
+    import pyarrow as pa
+
+    from georeset_photos.hub import HubApi, HubFs
 
 CHECKPOINT_SHARDS = 100
 MIN_WIDTH = 400
 RATIO_TOLERANCE = 0.02
-SCORE_LOW = 1.5
-SCORE_HIGH = 3.1
 SCORE_WIDTH = 1024
+REFERENCE = "mapillary"
+WRAP_QUANTILE = 0.98
+PACK_ROWS = 1_000_000  # rows of one file of the table, a few MB
+LEGACY_FLAGS_DIR = "meta/shape360_flags"
+LEGACY_VIEWER_DIR = "shape360"
 FLAGS_SCHEMA = pl.Schema(
     {
         "platform": pl.String,
@@ -49,10 +59,11 @@ FLAGS_SCHEMA = pl.Schema(
         "shard": pl.String,
         "width": pl.Int32,
         "height": pl.Int32,
-        "candidate": pl.Boolean,
-        "score": pl.Float64,
+        "edge_score": pl.Float64,
+        "is_360": pl.Boolean,
     }
 )
+_MEASURED = pl.Schema({name: kind for name, kind in FLAGS_SCHEMA.items() if name != "is_360"})
 
 
 def dimensions(image: bytes) -> tuple[int, int] | None:
@@ -68,10 +79,10 @@ def is_candidate(width: int, height: int) -> bool:
     return width >= MIN_WIDTH and abs(width / height - 2) <= RATIO_TOLERANCE
 
 
-def wrap_score(image: bytes) -> float | None:
+def edge_score(image: bytes) -> float | None:
     """Edge-column difference over the typical neighbour-column difference (see the module doc).
 
-    None when the pixels cannot be decoded: such a photo is not flagged.
+    None when the pixels cannot be decoded: such a photo is not a 360.
     """
     try:
         picture = Image.open(io.BytesIO(image)).convert("RGB")
@@ -84,117 +95,114 @@ def wrap_score(image: bytes) -> float | None:
     return float(edge / max(neighbours, 1e-6))
 
 
-def _subset(
-    table: pa.Table, chosen: list[int], widths: list[int], heights: list[int], scores: list[float]
-) -> pa.Table:
-    """The chosen rows with their width, height and score as columns, for the viewer."""
-    subset = table.take(pa.array(chosen))
-    subset = subset.append_column("width", pa.array(widths, pa.int32()))
-    subset = subset.append_column("height", pa.array(heights, pa.int32()))
-    subset = subset.append_column("score", pa.array(scores, pa.float64()))
-    features = {
-        **FEATURES,
-        "width": {"dtype": "int32", "_type": "Value"},
-        "height": {"dtype": "int32", "_type": "Value"},
-        "score": {"dtype": "float64", "_type": "Value"},
-    }
-    return subset.replace_schema_metadata(
-        {b"huggingface": json.dumps({"info": {"features": features}}).encode()}
-    )
-
-
-def _bytes_of(image: dict[str, Any] | None) -> bytes | None:
+def _bytes(image: dict[str, Any] | None) -> bytes | None:
     return None if image is None else image["bytes"]
 
 
-def _size_of(data: bytes | None) -> tuple[int, int] | None:
-    return None if data is None else dimensions(data)
-
-
-def _candidate(size: tuple[int, int] | None) -> bool:
-    return size is not None and is_candidate(*size)
-
-
-def _score_of(data: bytes | None, *, candidate: bool) -> float | None:
-    """The wrap score of a candidate photo; None for anything else."""
-    return wrap_score(data) if data is not None and candidate else None
-
-
-def _dims(size: tuple[int, int] | None) -> tuple[int, int]:
-    """Width and height of a readable image; (0, 0) when there is none."""
-    return (0, 0) if size is None else size
-
-
-def in_band(score: pl.Expr) -> pl.Expr:
-    """Photos whose score is in the flagged band (a polars expression; a missing score is not flagged)."""
-    return ((score >= SCORE_LOW) & (score <= SCORE_HIGH)).fill_null(False)
-
-
-def _flagged(size: tuple[int, int] | None, score: float | None) -> bool:
-    return size is not None and score is not None and SCORE_LOW <= score <= SCORE_HIGH
-
-
-def _measure(table: pa.Table) -> tuple[list[tuple[int, int] | None], list[bool], list[float | None]]:
-    """Size, candidate flag and wrap score of each row's image (None where there is no readable image)."""
-    images = [_bytes_of(image) for image in table["image"].to_pylist()]
-    sizes = [_size_of(data) for data in images]
-    candidates = [_candidate(size) for size in sizes]
-    scores = [
-        _score_of(data, candidate=candidate) for data, candidate in zip(images, candidates, strict=True)
-    ]
-    return sizes, candidates, scores
-
-
-def _flag_rows(
-    table: pa.Table,
-    shard: str,
-    sizes: list[tuple[int, int] | None],
-    candidates: list[bool],
-    scores: list[float | None],
-) -> pl.DataFrame:
-    """One row per photo with a readable image."""
-    rows = [
-        (platform, photo_id, shard, *size, candidate, score)
-        for platform, photo_id, size, candidate, score in zip(
-            table["platform"].to_pylist(),
-            table["photo_id"].to_pylist(),
-            sizes,
-            candidates,
-            scores,
-            strict=True,
-        )
-        if size is not None
-    ]
-    return pl.DataFrame(rows, schema=FLAGS_SCHEMA, orient="row")
-
-
-def _flagged_subset(
-    table: pa.Table, sizes: list[tuple[int, int] | None], scores: list[float | None]
-) -> pa.Table | None:
-    """The rows whose photo is flagged, with their size and score; None when no photo is flagged."""
-    picks = [
-        (i, *_dims(size), score or 0.0)
-        for i, (size, score) in enumerate(zip(sizes, scores, strict=True))
-        if _flagged(size, score)
-    ]
-    if not picks:
+def _measured(data: bytes | None) -> tuple[int, int, float | None] | None:
+    """Width, height and edge score (None unless 2:1) of a photo, or None when it has no readable image."""
+    if data is None:
         return None
-    chosen, widths, heights, values = zip(*picks, strict=True)
-    return _subset(table, list(chosen), list(widths), list(heights), list(values))
+    size = dimensions(data)
+    if size is None:
+        return None
+    return (*size, edge_score(data) if is_candidate(*size) else None)
 
 
-def check(table: pa.Table, shard: str) -> tuple[pl.DataFrame, pa.Table | None]:
-    """Shape flags of one shard: every photo with an image, and the flagged rows when there are any."""
-    sizes, candidates, scores = _measure(table)
-    return _flag_rows(table, shard, sizes, candidates, scores), _flagged_subset(table, sizes, scores)
+def check(table: pa.Table, shard: str) -> pl.DataFrame:
+    """The measures of one shard: a row for every photo with a readable image; `is_360` is set by `decide`."""
+    keys = zip(table["platform"].to_pylist(), table["photo_id"].to_pylist(), strict=True)
+    measured = zip(keys, map(_measured, map(_bytes, table["image"].to_pylist())), strict=True)
+    rows = [(*key, shard, *size) for key, size in measured if size is not None]
+    return pl.DataFrame(rows, schema=_MEASURED, orient="row").with_columns(is_360=pl.lit(None, pl.Boolean))
+
+
+def wrap_max(flags: pl.DataFrame) -> float | None:
+    """The edge-score threshold: the WRAP_QUANTILE quantile of the REFERENCE 2:1 photos (None without any)."""
+    scores = flags.filter(pl.col("platform") == REFERENCE)["edge_score"].drop_nulls()
+    return scores.quantile(WRAP_QUANTILE) if scores.len() else None
+
+
+def decide(flags: pl.DataFrame) -> pl.DataFrame:
+    """The table with `is_360` set on every row from the threshold of the whole table."""
+    threshold = wrap_max(flags)
+    within = (
+        pl.lit(value=False) if threshold is None else (pl.col("edge_score") <= threshold).fill_null(False)
+    )
+    return flags.with_columns(is_360=within)
 
 
 def read_flags(api: HubApi, fs: HubFs) -> pl.DataFrame:
-    """The shape flags table on the Hub, read from its parts (empty when there is none yet)."""
-    paths = hub.list_files(api, f"{SHAPE_FLAGS_DIR}/")
-    if not paths:
+    """The flags table on the Hub, or the table of the older layout until the first write (empty at first)."""
+    paths = hub.list_files(api, f"{FLAGS_DIR}/")
+    if paths:
+        return pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], rechunk=False)
+    legacy = hub.list_files(api, f"{LEGACY_FLAGS_DIR}/")
+    if not legacy:
         return pl.DataFrame(schema=FLAGS_SCHEMA)
-    return pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], rechunk=False)
+    return _from_legacy(pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, legacy)]))
+
+
+def _from_legacy(old: pl.DataFrame) -> pl.DataFrame:
+    """The older table in FLAGS_SCHEMA: its score as `edge_score`, each photo once."""
+    return (
+        old.unique(["platform", "photo_id"], keep="last", maintain_order=True)
+        .rename({"score": "edge_score"})
+        .with_columns(is_360=pl.lit(None, pl.Boolean))
+        .select(FLAGS_SCHEMA.names())
+        .cast(dict(FLAGS_SCHEMA))
+    )
+
+
+def pack(flags: pl.DataFrame, work: Path) -> list[tuple[Path, str]]:
+    """Write the table as packs of whole shards, at most PACK_ROWS rows each unless one shard has more.
+
+    Returns (local file, repo path) per pack: flags/<source>/shards-AAAAA-BBBBB.parquet.
+    """
+    numbered = flags.with_columns(
+        source=pl.col("shard").str.split("/").list.get(1),
+        number=pl.col("shard").str.extract(r"shard-(\d{5})\.parquet$").cast(pl.Int32),
+    ).sort("source", "number", "photo_id")
+    files = []
+    for (source,), rows in numbered.group_by("source", maintain_order=True):
+        for group in _groups(rows):
+            name = f"shards-{group['number'].min():05d}-{group['number'].max():05d}.parquet"
+            repo = f"{FLAGS_DIR}/{source}/{name}"
+            local = hub.write_parquet(group.drop("source", "number").to_arrow(), work / repo)
+            files.append((local, repo))
+    return files
+
+
+def _groups(rows: pl.DataFrame) -> list[pl.DataFrame]:
+    """`rows` (sorted by shard number) cut between shards into groups of at most PACK_ROWS rows."""
+    sizes = rows.group_by("number", maintain_order=True).len()
+    groups, start, current = [], 0, 0
+    for size in sizes["len"].to_list():
+        if current and current + size > PACK_ROWS:
+            groups.append(rows.slice(start, current))
+            start, current = start + current, 0
+        current += size
+    groups.append(rows.slice(start, current))
+    return groups
+
+
+def _old_files(api: HubApi) -> list[str]:
+    """The files of the table, and of the older layout, on the Hub."""
+    return [
+        path
+        for folder in (FLAGS_DIR, LEGACY_FLAGS_DIR, LEGACY_VIEWER_DIR)
+        for path in hub.list_files(api, f"{folder}/")
+    ]
+
+
+def write(api: HubApi, flags: pl.DataFrame, work: Path) -> pl.DataFrame:
+    """Decide `is_360`, commit the table as packs, and remove every other file of the table. Returns it."""
+    decided = decide(flags)
+    files = pack(decided, work / "flags")
+    kept = {repo for _, repo in files}
+    stale = [path for path in _old_files(api) if path not in kept]
+    hub.commit(api, files, stale, "flags: is_360")
+    return decided
 
 
 def _on_hub(flags: pl.DataFrame, shards: list[str]) -> pl.DataFrame:
@@ -208,151 +216,41 @@ def _pending(flags: pl.DataFrame, shards: list[str]) -> list[str]:
     return [shard for shard in shards if shard not in seen]
 
 
-def _stage_subsets(fs: HubFs, shards: list[str], work: Path, publish: CommitBuffer) -> list[pl.DataFrame]:
-    """Check `shards`, stage each viewer subset to publish, and return the flags rows of each shard."""
+def _checked(fs: HubFs, shards: list[str]) -> list[pl.DataFrame]:
+    """The measures of each shard in `shards`, read in batches."""
     frames = []
     for start in range(0, len(shards), hub.READ_BATCH):
         batch = shards[start : start + hub.READ_BATCH]
-        for table, shard in zip(hub.read_each(fs, batch), batch, strict=True):
-            rows, subset = check(table, shard)
-            frames.append(rows)
-            if subset is not None:
-                source, name = shard.split("/")[1], Path(shard).name
-                local = hub.write_parquet(subset, work / Path(SHAPE_FLAGS_DIR).name / source / name)
-                publish.add(local, f"shape360/{source}/{name}")
+        frames.extend(
+            check(table, shard) for table, shard in zip(hub.read_each(fs, batch), batch, strict=True)
+        )
     return frames
 
 
-def _checkpoint(
-    api: HubApi, fs: HubFs, flags: pl.DataFrame, shards: list[str], *, work: Path, publish: CommitBuffer
-) -> pl.DataFrame:
-    """Check `shards`, stage their subset files, add their flags, and commit the table as parts."""
-    merged = pl.concat([flags, *_stage_subsets(fs, shards, work, publish)], how="vertical")
-    publish.flush()
-    parts = hub.table_parts(merged.to_arrow(), SHAPE_FLAGS_DIR, work / "flags")
-    kept = {repo for _, repo in parts}
-    stale = [path for path in hub.list_files(api, f"{SHAPE_FLAGS_DIR}/") if path not in kept]
-    hub.commit(api, parts, stale, "shape360: flags")
-    return merged
+def _batches(pending: list[str], *, changed: bool) -> list[list[str]]:
+    """The pending shards in batches of CHECKPOINT_SHARDS; one empty batch when only a write is due."""
+    batches = [
+        pending[start : start + CHECKPOINT_SHARDS] for start in range(0, len(pending), CHECKPOINT_SHARDS)
+    ]
+    return batches or ([[]] if changed else [])
 
 
 def sweep(api: HubApi, fs: HubFs, work: Path) -> pl.DataFrame:
-    """Check every shard not yet in the shape flags table, and drop the flags of shards no longer on the Hub.
+    """Measure every shard not yet in the flags table, drop the rows of shards gone, and write the table.
 
-    Returns the full flags table. Nothing is committed when nothing changed.
+    Returns the full table, with `is_360` decided.
     """
     shards = hub.list_shards(api)
     read = read_flags(api, fs)
     flags = _on_hub(read, shards)
-    pending = _pending(flags, shards)
-    batches = [
-        pending[start : start + CHECKPOINT_SHARDS] for start in range(0, len(pending), CHECKPOINT_SHARDS)
-    ]
-    if not batches and flags.height < read.height:
-        batches = [[]]  # no shard to check, but stale rows to drop
-    publish = CommitBuffer(api, "shape360: subset of flagged photos")
-    for batch in batches:
-        flags = _checkpoint(api, fs, flags, batch, work=work, publish=publish)
-    return flags
+    legacy = bool(hub.list_files(api, f"{LEGACY_FLAGS_DIR}/") or hub.list_files(api, f"{LEGACY_VIEWER_DIR}/"))
+    for batch in _batches(_pending(flags, shards), changed=legacy or flags.height < read.height):
+        flags = write(api, pl.concat([flags, *_checked(fs, batch)], how="vertical"), work)
+    return decide(flags)
 
 
-PART_BYTES = 30_000_000
-
-
-def _parts(tables: list[pa.Table]) -> list[pa.Table]:
-    """Tables grouped into parts of about PART_BYTES each; the last part may be smaller."""
-    groups: list[pa.Table] = []
-    current: list[pa.Table] = []
-    size = 0
-    for table in tables:
-        current.append(table)
-        size += table.nbytes
-        if size >= PART_BYTES:
-            groups.append(pa.concat_tables(current, promote_options="permissive"))
-            current, size = [], 0
-    if current:
-        groups.append(pa.concat_tables(current, promote_options="permissive"))
-    return groups
-
-
-DELETE_BATCH = 900  # the Hub takes about 1,000 operations a commit
-
-
-def consolidate(api: HubApi, fs: HubFs, work: Path) -> int:
-    """Merge the per-shard viewer files of shape360 into a few parts per source.
-
-    The parts are added first, in one commit. The files they replace are removed afterwards, in batches of
-    DELETE_BATCH, so every commit stays under the Hub's operation limit and no row goes missing from the Hub.
-    Returns the number of parts written. Run it once the sweep has finished.
-    """
-    paths = hub.list_files(api, "shape360/")
-    adds = _merged_parts(fs, paths, work)
-    hub.commit(api, adds, [], "shape360: consolidate the flagged photos into a few parts")
-    added = {repo for _, repo in adds}
-    _remove_in_batches(api, [path for path in paths if path not in added])
-    return len(adds)
-
-
-def _merged_parts(fs: HubFs, paths: list[str], work: Path) -> list[tuple[Path, str]]:
-    """The parts of each source's viewer files, written under work: (local file, Hub path)."""
-    by_source: dict[str, list[str]] = {}
-    for path in paths:
-        by_source.setdefault(path.split("/")[1], []).append(path)
-    adds: list[tuple[Path, str]] = []
-    for source, files in sorted(by_source.items()):
-        for number, table in enumerate(_parts(hub.read_each(fs, files))):
-            name = subset_name(number)
-            local = hub.write_parquet(table, work / "shape360_parts" / source / name)
-            adds.append((local, f"shape360/{source}/{name}"))
-    return adds
-
-
-def _remove_in_batches(api: HubApi, stale: list[str]) -> None:
-    """Remove the files in commits of DELETE_BATCH each."""
-    for number, start in enumerate(range(0, len(stale), DELETE_BATCH), start=1):
-        batch = stale[start : start + DELETE_BATCH]
-        hub.commit(api, [], batch, f"shape360: remove the per-shard files merged into the parts ({number})")
-
-
-def _repair_cli(api: HubApi, fs: HubFs) -> None:  # pragma: no cover
-    have = _have_subsets(api)
-    missing = missing_subsets(read_flags(api, fs), have)
-    say(f"shape360: {len(missing)} shards to repair")
-    say(f"shape360: {repair(api, fs, work_root(), missing)} subset files written")
-
-
-def _have_subsets(api: HubApi) -> set[str]:  # pragma: no cover
-    return {p.removeprefix("shape360/") for p in hub.list_files(api, "shape360/")}
-
-
-def main(*, step: str = "sweep") -> None:  # pragma: no cover
-    """Flag the 360 photos (`sweep`), or `consolidate` or `repair` the flags."""
+def main() -> None:  # pragma: no cover
+    """Flag the 360 photos."""
     api, fs = hub.connect()
-    if step == "consolidate":
-        say(f"shape360: {consolidate(api, fs, work_root())} parts written")
-        return
-    if step == "repair":
-        _repair_cli(api, fs)
-        return
-    sweep(api, fs, work_root())
-    say("shape360 sweep done")
-
-
-def missing_subsets(flags: pl.DataFrame, have: set[str]) -> list[str]:
-    """The shards (`<source>/<shard>`) with flagged photos whose subset file is not on the Hub yet."""
-    flagged = flags.filter(pl.col("candidate") & in_band(pl.col("score")))
-    shards = sorted({shard.removeprefix("data/") for shard in flagged.get_column("shard").to_list()})
-    return [shard for shard in shards if shard not in have]
-
-
-def repair(api: HubApi, fs: HubFs, work: Path, missing: Sequence[str]) -> int:  # pragma: no cover
-    """Write the subset file of each shard in `missing`, and commit them. Returns the files written."""
-    adds: list[tuple[Path, str]] = []
-    for item in missing:
-        _, subset = check(hub.read_table(fs, f"data/{item}"), item)
-        if subset is not None:
-            local = work / "shape360" / item.replace("/", "-")
-            hub.write_parquet(subset, local)
-            adds.append((local, f"shape360/{item}"))
-    hub.commit(api, adds, [], f"shape360: subsets of {len(adds)} shards that had none")
-    return len(adds)
+    flags = sweep(api, fs, work_root())
+    say(f"flags: {int(flags['is_360'].sum()):,} photos are 360s, edge score at most {wrap_max(flags)}")

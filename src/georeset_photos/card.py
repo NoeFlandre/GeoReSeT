@@ -19,8 +19,8 @@ import polars as pl
 from georeset_photos import attribution, hub, layout, packs
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
-from georeset_photos.schema import LANDSCAPE, SHAPE_FLAGS_DIR
-from georeset_photos.shape import in_band
+from georeset_photos.schema import FLAGS_DIR, LANDSCAPE
+from georeset_photos.shape import wrap_max
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -30,9 +30,9 @@ CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"
 HERO = "assets/pipeline.png"  # drawn by tools/hero, uploaded with the card
-CARD_FOLDERS = ("index", SHAPE_FLAGS_DIR, "scores", "captions")  # what the card is built from
+CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is built from
 TOP_LICENSES = 8
-NO_SHAPE = pl.DataFrame(schema={"platform": pl.String, "candidate": pl.Boolean, "score": pl.Float64})
+NO_SHAPE = pl.DataFrame(schema={"platform": pl.String, "edge_score": pl.Float64, "is_360": pl.Boolean})
 NO_SCORES = pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, SCORE: pl.Float64})
 LANDSCAPE_RANKS = ("1st", "2nd", "3rd", "4th", "5th", "6th")
 CAPTION_COLUMNS = ["platform", "caption", "finish_reason", "n_new_tokens"]
@@ -151,7 +151,7 @@ def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, *, candidates
     """Per platform: photos checked, optionally 2:1 candidates, flagged photos, and their share."""
     aggs: dict[str, pl.Expr] = {"checked": pl.len(), "flagged": flagged.sum()}
     if candidates:
-        aggs["candidates"] = pl.col("candidate").sum()
+        aggs["candidates"] = pl.col("edge_score").is_not_null().sum()
     per = flags.group_by("platform").agg(**aggs).sort("checked", descending=True)
     headers = [
         "platform",
@@ -170,16 +170,18 @@ def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, *, candidates
 
 
 def shape_totals(shape: pl.DataFrame) -> dict[str, str]:
-    """Photos checked for the shape check, the 2:1 candidates among them, and those flagged."""
+    """Photos checked for 360s, the 2:1 photos among them, the 360s, and the edge-score threshold."""
+    threshold = wrap_max(shape)
     return {
-        **_flag_totals("shape", shape, in_band(pl.col("score"))),
-        "shape_candidates": f"{int(shape['candidate'].sum()):,}",
+        **_flag_totals("shape", shape, pl.col("is_360")),
+        "shape_candidates": f"{int(shape['edge_score'].is_not_null().sum()):,}",
+        "shape_threshold": "none" if threshold is None else f"{threshold:.2f}",
     }
 
 
 def shape_table(shape: pl.DataFrame) -> str:
-    """Per platform: photos checked, 2:1 candidates, and flagged photos with their share."""
-    return _flag_table(shape, in_band(pl.col("score")), "flagged", candidates=True)
+    """Per platform: photos checked, 2:1 photos, and 360s with their share."""
+    return _flag_table(shape, pl.col("is_360"), "360s", candidates=True)
 
 
 def landscape_score_table(scores: pl.DataFrame, thresholds: dict[str, tuple[float, ...]]) -> str:
@@ -417,7 +419,7 @@ def write_card(root: Path, card_dir: Path) -> Path:
     return _write(
         card_dir,
         read_index(_paths(root / "index", "*.parquet")),
-        shape=read_shape(_paths(root / SHAPE_FLAGS_DIR, "*.parquet")),
+        shape=read_shape(_paths(root / FLAGS_DIR, "*/*.parquet")),
         scores=read_scores(_paths(root / "scores", "*/*.parquet")),
         captioned=captioned,
         lengths=read_lengths(_paths(gemma, "*/*.parquet")),

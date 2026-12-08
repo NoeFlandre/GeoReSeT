@@ -1,7 +1,7 @@
 """Remove photos from the dataset: each file that holds them is rewritten without their rows.
 
 A file left with no rows is deleted, and a file without any dropped row is not touched. The cap drop uses it
-for the shards of the photos above the cap, the shape360 flags and the index parts.
+for the shards of the photos above the cap, the flags and the index parts.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from georeset_photos import cap, hub, layout, shards
 from georeset_photos.config import job_work
 from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.log import say
-from georeset_photos.schema import SHAPE_FLAGS_DIR
+from georeset_photos.schema import FLAGS_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -32,7 +32,6 @@ FOLDERS: tuple[str, ...] = (
     f"caption_embeddings/{layout.LFM}",
     "embeddings",
     "scores",
-    "shape360",
 )
 
 
@@ -129,7 +128,7 @@ def _targets(
     The index is rewritten last, by its own run: until then every part selects the same photos.
     """
     if only_index:
-        return [], [*hub.list_files(api, INDEX_PREFIX), *hub.list_files(api, f"{SHAPE_FLAGS_DIR}/")]
+        return [], [*hub.list_files(api, INDEX_PREFIX), *hub.list_files(api, f"{FLAGS_DIR}/")]
     mine = _part_shards(drops, part)
     return mine, [path for shard in mine for path in shard_paths(shard)]
 

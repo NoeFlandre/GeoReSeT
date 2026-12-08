@@ -204,9 +204,7 @@ WITH_OPTIONS = [
         },
     ),
     (["reshard", "--source", "flickr"], "reshard", "main", {"source": "flickr"}),
-    (["shape"], "shape", "main", {"step": "sweep"}),
-    (["shape", "--repair"], "shape", "main", {"step": "repair"}),
-    (["shape", "--consolidate"], "shape", "main", {"step": "consolidate"}),
+    (["shape"], "shape", "main", {}),
     (["mapillary-fetch", "--limit", "5"], "mapillary_fetch", "main", {"limit": 5}),
     (
         ["landscape-score", "--source", "flickr", "--part", "1/2"],
@@ -277,7 +275,6 @@ def test_dispatch_passes_its_options(monkeypatch):
         ["fetch", "--source", "nowhere"],
         ["embed", "--source", "flickr", "--part", "4/4"],
         ["embed", "--source", "flickr", "--part", "x"],
-        ["shape", "--consolidate", "--repair"],
         ["explorer", "nope", "--revision", "abc"],
     ],
 )

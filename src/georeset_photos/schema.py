@@ -75,12 +75,7 @@ def shard_name(number: int) -> str:
     return f"shard-{number:05d}.parquet"
 
 
-SHAPE_FLAGS_DIR = "meta/shape360_flags"  # the flags of the 360 check, in parts
-
-
-def subset_name(number: int) -> str:
-    """File name of a consolidated subset of the 360 check, e.g. 3 -> subset-00003.parquet."""
-    return f"subset-{number:05d}.parquet"
+FLAGS_DIR = "flags"  # the per-photo flags, packed by shard: flags/<source>/shards-AAAAA-BBBBB.parquet
 
 
 def part_name(number: int) -> str:

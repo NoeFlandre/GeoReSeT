@@ -178,20 +178,11 @@ def reshard(source: SourceOption) -> None:
 
 
 @app.command()
-def shape(
-    consolidate: Annotated[
-        bool, typer.Option(help="merge the per-shard viewer files into a few parts")
-    ] = False,
-    repair: Annotated[
-        bool, typer.Option(help="write the viewer files of flagged shards missing on the Hub")
-    ] = False,
-) -> None:
-    """2:1 shape check of the stored images."""
-    if consolidate and repair:
-        raise typer.BadParameter("--consolidate and --repair exclude each other")
+def shape() -> None:
+    """The 360° check of the stored images: writes `is_360` to the flags table."""
     from georeset_photos import shape as step
 
-    step.main(step="consolidate" if consolidate else "repair" if repair else "sweep")
+    step.main()
 
 
 # --- Embeddings and scores ------------------------------------------------------------------------------

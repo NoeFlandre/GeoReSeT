@@ -1,14 +1,14 @@
 import io
 
 import numpy as np
-import pyarrow as pa
+import polars as pl
 import pyarrow.parquet as pq
 from fakes import FakeHub
 from PIL import Image
 from tables import data_shard, put
 
 from georeset_photos import shape
-from georeset_photos.schema import SHAPE_FLAGS_DIR
+from georeset_photos.schema import FLAGS_DIR
 
 
 def _png(pixels: np.ndarray) -> bytes:
@@ -25,12 +25,46 @@ def _wrapping() -> bytes:
     return _png(np.broadcast_to(band, (shape.SCORE_WIDTH // 2, shape.SCORE_WIDTH, 3)))
 
 
-def _noise() -> bytes:
-    return _png(np.random.default_rng(0).integers(0, 256, (shape.SCORE_WIDTH // 2, shape.SCORE_WIDTH, 3)))
+def _cut() -> bytes:
+    """A 2:1 picture whose edges do not meet: a ramp from black to white."""
+    row = np.linspace(0, 255, shape.SCORE_WIDTH)
+    return _png(
+        np.broadcast_to(np.stack([row, row, row], axis=1), (shape.SCORE_WIDTH // 2, shape.SCORE_WIDTH, 3))
+    )
 
 
 def _square() -> bytes:
     return _png(np.full((400, 400, 3), 90))
+
+
+def _rows(rows) -> pl.DataFrame:
+    """A flags table from rows (platform, photo_id, shard number, edge score or None)."""
+    return pl.DataFrame(
+        [
+            (platform, photo_id, f"data/{platform}/shard-{number:05d}.parquet", 2000, 1000, score, None)
+            for platform, photo_id, number, score in rows
+        ],
+        schema=shape.FLAGS_SCHEMA,
+        orient="row",
+    )
+
+
+def _old_flags(path, rows):
+    """A flags part of the older layout: rows (platform, photo_id, shard, candidate, score)."""
+    platform, photo_id, shard, candidate, score = zip(*rows, strict=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pl.DataFrame(
+        {
+            "platform": platform,
+            "photo_id": photo_id,
+            "shard": shard,
+            "width": pl.Series([2000] * len(rows), dtype=pl.Int32),
+            "height": pl.Series([1000] * len(rows), dtype=pl.Int32),
+            "candidate": candidate,
+            "score": pl.Series(score, dtype=pl.Float64),
+        }
+    ).write_parquet(path)
+    return path
 
 
 def test_dimensions_read_the_header_and_reject_bytes_that_are_not_images():
@@ -45,74 +79,142 @@ def test_is_candidate_wants_a_wide_image_twice_as_wide_as_high():
     assert not shape.is_candidate(300, 150)
 
 
-def test_wrap_score_is_a_number_for_a_readable_picture():
-    assert isinstance(shape.wrap_score(_wrapping()), float)
-    assert isinstance(shape.wrap_score(_noise()), float)
+def test_edge_score_is_low_when_the_edges_meet_and_high_when_they_do_not():
+    joined, cut = shape.edge_score(_wrapping()), shape.edge_score(_cut())
+    assert joined is not None
+    assert cut is not None
+    assert joined * 10 < cut
 
 
-def test_only_scores_inside_the_band_are_flagged():
-    assert not shape._flagged((2000, 1000), 1.0)
-    assert shape._flagged((2000, 1000), 2.5)
-    assert not shape._flagged((2000, 1000), 4.0)
-    assert not shape._flagged((2000, 1000), None)
+def test_edge_score_is_none_for_undecodable_bytes():
+    assert shape.edge_score(b"not an image") is None
 
 
-def test_wrap_score_is_none_for_undecodable_bytes():
-    assert shape.wrap_score(b"not an image") is None
-
-
-def test_check_flags_only_the_band_candidate_and_keeps_a_row_for_every_image(monkeypatch, tmp_path):
-    wrapping, noise = _wrapping(), _noise()
-    monkeypatch.setattr(shape, "wrap_score", lambda data: 2.5 if data == wrapping else 1.0)
+def test_check_keeps_a_row_for_every_readable_image_and_scores_only_the_2_to_1_ones(tmp_path):
     table = pq.read_table(
         put(
             tmp_path / "s.parquet",
             data_shard(
                 [
-                    ("mapillary", "1", wrapping),
-                    ("mapillary", "2", noise),
-                    ("mapillary", "3", _square()),
-                    ("mapillary", "4", None),
+                    ("flickr", "1", _wrapping()),
+                    ("flickr", "2", _square()),
+                    ("flickr", "3", None),
+                    ("flickr", "4", b"not an image"),
                 ]
             ),
         )
     )
-    flags, subset = shape.check(table, "data/mapillary/s.parquet")
-    assert flags["photo_id"].to_list() == ["1", "2", "3"]
-    assert flags["candidate"].to_list() == [True, True, False]
-    assert flags.filter(flags["score"].is_not_null()).height == 2
-    assert subset is not None
-    assert subset["photo_id"].to_pylist() == ["1"]
-    assert {"width", "height", "score"} <= set(subset.column_names)
+    flags = shape.check(table, "data/flickr/shard-00007.parquet")
+    assert flags.schema == shape.FLAGS_SCHEMA
+    assert flags["photo_id"].to_list() == ["1", "2"]
+    assert flags["edge_score"].is_null().to_list() == [False, True]
+    assert flags["shard"].unique().to_list() == ["data/flickr/shard-00007.parquet"]
 
 
-def test_check_without_a_flagged_photo_writes_no_subset(tmp_path):
-    table = pq.read_table(put(tmp_path / "s.parquet", data_shard([("flickr", "9", _square())])))
-    flags, subset = shape.check(table, "data/flickr/s.parquet")
-    assert flags.height == 1
-    assert subset is None
+def test_the_threshold_is_the_quantile_of_the_mapillary_2_to_1_photos():
+    rows = [("mapillary", str(i), 0, float(i)) for i in range(101)]
+    flags = _rows([*rows, ("mapillary", "x", 0, None), ("flickr", "f", 0, 500.0)])
+    assert shape.wrap_max(flags) == 98.0
+    assert shape.wrap_max(_rows([("flickr", "f", 0, 1.0)])) is None
 
 
-def test_sweep_flags_each_shard_once_and_uploads_the_subset(tmp_path, hub_root):
-    source = put(
-        tmp_path / "src" / "a.parquet",
-        data_shard([("mapillary", "1", _wrapping()), ("mapillary", "2", _square())]),
+def test_one_rule_decides_every_platform():
+    rows = [("mapillary", str(i), 0, float(i)) for i in range(101)]
+    extra = [("flickr", "a", 0, 98.0), ("flickr", "b", 0, 98.5), ("inaturalist", "c", 0, None)]
+    decided = shape.decide(_rows([*rows, *extra]))
+    assert decided["is_360"].null_count() == 0
+    assert decided.filter(pl.col("platform") != "mapillary")["is_360"].to_list() == [True, False, False]
+    assert decided.filter(pl.col("platform") == "mapillary")["is_360"].sum() == 99
+
+
+def test_without_mapillary_photos_nothing_is_a_360():
+    assert shape.decide(_rows([("flickr", "a", 0, 0.1)]))["is_360"].to_list() == [False]
+
+
+def test_pack_cuts_each_source_between_shards_and_names_the_range(tmp_path, monkeypatch):
+    monkeypatch.setattr(shape, "PACK_ROWS", 2)
+    flags = _rows(
+        [
+            ("flickr", "a", 3, 1.0),
+            ("flickr", "b", 1, 1.0),
+            ("flickr", "c", 1, None),
+            ("wikimedia", "d", 2, 1.0),
+        ]
     )
-    api = FakeHub(hub_root, {"data/mapillary/shard-00000.parquet": source})
-    flags = shape.sweep(api, api, tmp_path / "work")
-    assert flags.height == 2
-    uploads = [path for path, _ in api.uploads]
-    assert "shape360/mapillary/shard-00000.parquet" in uploads
-    before = len(api.uploads)
-    assert shape.sweep(api, api, tmp_path / "work").height == 2
-    assert len(api.uploads) == before
+    files = shape.pack(flags, tmp_path)
+    assert [repo for _, repo in files] == [
+        f"{FLAGS_DIR}/flickr/shards-00001-00001.parquet",
+        f"{FLAGS_DIR}/flickr/shards-00003-00003.parquet",
+        f"{FLAGS_DIR}/wikimedia/shards-00002-00002.parquet",
+    ]
+    first = pl.read_parquet(files[0][0])
+    assert first.schema == shape.FLAGS_SCHEMA
+    assert first["photo_id"].to_list() == ["b", "c"]
 
 
-def test_sweep_of_a_shard_without_a_flagged_photo_uploads_only_the_flags(tmp_path, hub_root):
-    source = put(tmp_path / "src" / "a.parquet", data_shard([("mapillary", "1", _square())]))
-    api = FakeHub(hub_root, {"data/mapillary/shard-00000.parquet": source})
-    assert shape.sweep(api, api, tmp_path / "work").height == 1
-    assert [path for path, _ in api.uploads] == [f"{SHAPE_FLAGS_DIR}/part-00000.parquet"]
+def test_pack_keeps_a_shard_whole_even_above_the_pack_size(tmp_path, monkeypatch):
+    monkeypatch.setattr(shape, "PACK_ROWS", 1)
+    flags = _rows([("flickr", "a", 1, 1.0), ("flickr", "b", 1, 1.0)])
+    assert [repo for _, repo in shape.pack(flags, tmp_path)] == [
+        f"{FLAGS_DIR}/flickr/shards-00001-00001.parquet"
+    ]
+
+
+def test_read_flags_is_empty_before_the_first_sweep(hub_root):
+    api = FakeHub(hub_root)
+    assert shape.read_flags(api, api).schema == shape.FLAGS_SCHEMA
+
+
+def test_read_flags_starts_from_the_older_table_with_each_photo_once(tmp_path, hub_root):
+    old = _old_flags(
+        tmp_path / "f.parquet",
+        [
+            ("mapillary", "1", "data/mapillary/shard-00000.parquet", True, 0.5),
+            ("mapillary", "1", "data/mapillary/shard-00000.parquet", True, 0.5),
+            ("flickr", "2", "data/flickr/shard-00000.parquet", False, None),
+        ],
+    )
+    api = FakeHub(hub_root, {f"{shape.LEGACY_FLAGS_DIR}/part-00000.parquet": old})
+    flags = shape.read_flags(api, api)
+    assert flags.schema == shape.FLAGS_SCHEMA
+    assert flags["photo_id"].to_list() == ["1", "2"]
+    assert flags["edge_score"].to_list() == [0.5, None]
+
+
+def test_sweep_moves_the_older_layout_to_flags_and_measures_only_the_shards_not_covered(tmp_path, hub_root):
+    covered = put(tmp_path / "src" / "m.parquet", data_shard([("mapillary", "1", _wrapping())]))
+    new = put(tmp_path / "src" / "f.parquet", data_shard([("flickr", "2", _wrapping())]))
+    old = _old_flags(
+        tmp_path / "flags.parquet",
+        [
+            ("mapillary", "1", "data/mapillary/shard-00000.parquet", True, 5.0),
+            ("inaturalist", "9", "data/inaturalist/shard-00004.parquet", True, 0.25),  # shard gone
+        ],
+    )
+    api = FakeHub(
+        hub_root,
+        {
+            "data/mapillary/shard-00000.parquet": covered,
+            "data/flickr/shard-00000.parquet": new,
+            f"{shape.LEGACY_FLAGS_DIR}/part-00000.parquet": old,
+            f"{shape.LEGACY_VIEWER_DIR}/mapillary/subset-00000.parquet": old,
+        },
+    )
+    flags = shape.sweep(api, api, tmp_path / "work").sort("platform")
+    assert flags["photo_id"].to_list() == ["2", "1"]
+    assert flags.filter(pl.col("platform") == "mapillary")["edge_score"].to_list() == [
+        5.0
+    ]  # not measured again
+    assert flags["is_360"].to_list() == [True, True]
+    assert sorted(path for path, _ in api.uploads) == [
+        f"{FLAGS_DIR}/flickr/shards-00000-00000.parquet",
+        f"{FLAGS_DIR}/mapillary/shards-00000-00000.parquet",
+    ]
+    assert sorted(api.deletes) == [
+        f"{shape.LEGACY_FLAGS_DIR}/part-00000.parquet",
+        f"{shape.LEGACY_VIEWER_DIR}/mapillary/subset-00000.parquet",
+    ]
+    assert shape.read_flags(api, api).sort("platform").equals(flags)
 
 
 def test_sweep_drops_the_flags_of_shards_no_longer_on_the_hub(tmp_path, hub_root):
@@ -127,6 +229,7 @@ def test_sweep_drops_the_flags_of_shards_no_longer_on_the_hub(tmp_path, hub_root
     flags = shape.sweep(api, api, tmp_path / "work")
     assert flags["shard"].to_list() == ["data/mapillary/shard-00000.parquet"]
     assert shape.read_flags(api, api)["shard"].to_list() == ["data/mapillary/shard-00000.parquet"]
+    assert api.deletes == [f"{FLAGS_DIR}/mapillary/shards-00000-00001.parquet"]
 
 
 def test_sweep_with_nothing_stale_or_pending_commits_nothing(tmp_path, hub_root):
@@ -138,75 +241,16 @@ def test_sweep_with_nothing_stale_or_pending_commits_nothing(tmp_path, hub_root)
     assert (len(api.uploads), len(api.deletes)) == before
 
 
-def test_read_flags_is_empty_before_the_first_sweep(hub_root):
-    api = FakeHub(hub_root)
-    assert shape.read_flags(api, api).height == 0
-
-
-def _viewer_file(path, platform, photo_ids):
-    """A viewer file of the shape check: whole rows with width, height and score."""
-    n = len(photo_ids)
-    table = pa.table(
-        {
-            "image": [{"bytes": b"jpeg-bytes", "path": "x.jpg"} for _ in range(n)],
-            "platform": [platform] * n,
-            "photo_id": photo_ids,
-            "width": pa.array([1000] * n, pa.int32()),
-            "height": pa.array([500] * n, pa.int32()),
-            "score": pa.array([2.0] * n, pa.float64()),
-        }
-    )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(table, path)
-    return path
-
-
-def test_parts_group_tables_up_to_the_part_size(monkeypatch):
-    tables = [pa.table({"a": [i]}) for i in range(3)]
-    monkeypatch.setattr(shape, "PART_BYTES", 10**9)
-    assert [t.num_rows for t in shape._parts(tables)] == [3]
-    monkeypatch.setattr(shape, "PART_BYTES", 1)
-    assert [t.num_rows for t in shape._parts(tables)] == [1, 1, 1]
-
-
-def test_consolidate_merges_the_shard_files_per_source(tmp_path, hub_root):
+def test_sweep_writes_every_checkpoint(tmp_path, hub_root, monkeypatch):
+    monkeypatch.setattr(shape, "CHECKPOINT_SHARDS", 1)
     files = {
-        "shape360/mapillary/shard-00000.parquet": _viewer_file(
-            tmp_path / "a.parquet", "mapillary", ["1", "2"]
-        ),
-        "shape360/mapillary/shard-00001.parquet": _viewer_file(tmp_path / "b.parquet", "mapillary", ["3"]),
-        "shape360/flickr/shard-00002.parquet": _viewer_file(tmp_path / "c.parquet", "flickr", ["4"]),
-    }
-    api = FakeHub(hub_root, files)
-    assert shape.consolidate(api, api, tmp_path / "work") == 2
-    assert sorted(path for path, _ in api.uploads) == [
-        "shape360/flickr/subset-00000.parquet",
-        "shape360/mapillary/subset-00000.parquet",
-    ]
-    assert sorted(api.deletes) == sorted(files)
-    merged = pq.read_table(hub_root / "shape360/mapillary/subset-00000.parquet")
-    assert merged["photo_id"].to_pylist() == ["1", "2", "3"]
-    assert {"width", "height", "score"} <= set(merged.column_names)
-
-
-def test_consolidate_adds_the_parts_first_then_removes_the_files_in_batches(tmp_path, hub_root, monkeypatch):
-    files = {
-        "shape360/mapillary/shard-00000.parquet": _viewer_file(
-            tmp_path / "a.parquet", "mapillary", ["1", "2"]
-        ),
-        "shape360/mapillary/shard-00001.parquet": _viewer_file(tmp_path / "b.parquet", "mapillary", ["3"]),
-        "shape360/flickr/shard-00002.parquet": _viewer_file(tmp_path / "c.parquet", "flickr", ["4"]),
+        f"data/mapillary/shard-0000{n}.parquet": put(
+            tmp_path / "src" / f"{n}.parquet", data_shard([("mapillary", str(n), _square())])
+        )
+        for n in range(2)
     }
     api = FakeHub(hub_root, files)
     commits = []
-    real_commit = shape.hub.commit
-
-    def record(api_, adds, deletes, message, **kwargs):
-        commits.append((len(adds), len(deletes)))
-        real_commit(api_, adds, deletes, message, **kwargs)
-
-    monkeypatch.setattr(shape.hub, "commit", record)
-    monkeypatch.setattr(shape, "DELETE_BATCH", 2)
-    assert shape.consolidate(api, api, tmp_path / "work") == 2
-    assert commits == [(2, 0), (0, 2), (0, 1)]
-    assert sorted(api.deletes) == sorted(files)
+    monkeypatch.setattr(shape.hub, "commit", lambda *args: commits.append(len(args[1])))
+    shape.sweep(api, api, tmp_path / "work")
+    assert commits == [1, 1]
