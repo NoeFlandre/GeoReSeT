@@ -338,12 +338,14 @@ for experiment 2, the split map, for each of `<root>/knn` and
 Do the nearest neighbours read the text, or the place? Similar texts often come
 from nearby places, which share their land. This baseline (`location`) repeats
 experiments 2 and 3 with the text never read: a text's vector is its point on
-the unit sphere, from its `lat` and `lon`, so its nearest neighbours are the
-training texts closest on the map (great-circle distance; a k-d tree, exact, on
-the CPU). Everything else is the text test's: the same test texts, training pool
+the unit sphere, at the centre of its H3 resolution-5 cell (about 9 km across:
+every pool keeps the cell, not always the coordinates), so its nearest
+neighbours are the training texts closest on the map (great-circle distance; a
+k-d tree, exact, on the CPU). Texts of one cell share a point, and the search
+breaks their ties in a fixed order. Everything else is the text test's: the same test texts, training pool
 and held-out regions, so the closest neighbours lie outside the test text's
 region too, the same copy rule, vote, k values and scores. Each row keeps its
-own point, even when another row has the same text. A place's point is the mean
+own point, even when another row elsewhere has the same text. A place's point is the mean
 of its texts' points, normalised again.
 
 1. **Search** (`knn_geo.sh --pool <folder>`, one CPU job per run root, minutes):

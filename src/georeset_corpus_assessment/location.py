@@ -16,6 +16,7 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+import h3
 import numpy as np
 import polars as pl
 from scipy.spatial import KDTree
@@ -58,7 +59,8 @@ _INTRO = (
     "When the nearest neighbours guess a text's land right, is it thanks to what the text says, or "
     "because similar texts come from nearby places, which share their land? This baseline runs the same "
     "test with the text never read: each test text takes the classes of the k training texts **closest "
-    "on the map** (great-circle distance), whatever they say. Everything else is the text test's: the "
+    "on the map** (great-circle distance between the centres of their H3 cells, about 9 km across), "
+    "whatever they say. Everything else is the text test's: the "
     "same test texts, the same training pool, the same held-out regions (so the closest neighbours also "
     "lie outside the test text's region), the same vote, k values and scores. A place's point is the "
     "mean of its texts' points."
@@ -90,17 +92,19 @@ class Located:
 
 
 def sphere_vectors(frame: pl.DataFrame) -> pl.DataFrame:
-    """Return ``id`` and ``vector``, each row's ``lat`` and ``lon`` as a point on the unit sphere.
+    """Return ``id`` and ``vector``: the centre of each row's H3 ``cell`` as a point on the unit sphere.
 
     The dot product of two such points is the cosine of the angle between them, so the most
-    similar vectors are the closest places.
+    similar vectors are the closest places. Every pool keeps each text's resolution-5 cell
+    (about 9 km across), not always its coordinates, so the cell's centre is the text's place.
     """
-    lat = np.radians(frame["lat"].to_numpy())
-    lon = np.radians(frame["lon"].to_numpy())
+    cells = frame["cell"].unique().to_list()
+    lat, lon = np.radians(np.array([h3.cell_to_latlng(cell) for cell in cells]).reshape(-1, 2)).T
     points = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1)
-    return frame.select("id").with_columns(
-        pl.Series("vector", points.astype(np.float32), dtype=pl.Array(pl.Float32, 3))
+    centres = pl.DataFrame(
+        {"cell": cells, "vector": pl.Series(points.astype(np.float32), dtype=pl.Array(pl.Float32, 3))}
     )
+    return frame.select("id", "cell").join(centres, on="cell", how="left", maintain_order="left").drop("cell")
 
 
 class SphereNearest:

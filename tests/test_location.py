@@ -27,6 +27,7 @@ from georeset_corpus_assessment.location import (
     sphere_vectors,
 )
 from georeset_corpus_assessment.places import run_places
+from support import cell
 
 PARIS = (48.86, 2.35)
 BRUSSELS = (50.85, 4.35)
@@ -36,12 +37,10 @@ MADRID = (40.42, -3.70)
 
 
 def located(rows: list[tuple[str, tuple[float, float], str, str, list[int]]]) -> pl.DataFrame:
-    """Return pool rows: id, place, polygon, text and gold codes."""
+    """Return pool rows as a root's pool.parquet holds them: id, H3 cell, polygon, text and gold codes."""
     return pl.DataFrame(
         {
             "id": [r[0] for r in rows],
-            "lat": [r[1][0] for r in rows],
-            "lon": [r[1][1] for r in rows],
             "cell": [h3.latlng_to_cell(*r[1], 5) for r in rows],
             "polygon_id": [r[2] for r in rows],
             "text": [r[3] for r in rows],
@@ -51,15 +50,23 @@ def located(rows: list[tuple[str, tuple[float, float], str, str, list[int]]]) ->
     )
 
 
-def test_sphere_vectors_put_each_row_on_the_unit_sphere() -> None:
-    frame = pl.DataFrame(
-        {"id": ["equator", "east", "pole"], "lat": [0.0, 0.0, 90.0], "lon": [0.0, 90.0, 0.0]}
-    )
+def test_sphere_vectors_put_each_row_at_the_centre_of_its_cell() -> None:
+    cells = [h3.latlng_to_cell(lat, lon, 5) for lat, lon in [(0.0, 0.0), (0.0, 90.0), (90.0, 0.0)]]
+    frame = pl.DataFrame({"id": ["equator", "east", "pole"], "cell": cells})
     vectors = sphere_vectors(frame)
     assert vectors["id"].to_list() == ["equator", "east", "pole"]
     assert vectors["vector"].dtype == pl.Array(pl.Float32, 3)
     points = vectors["vector"].to_numpy()
-    assert points == pytest.approx(np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), abs=1e-6)
+    assert np.linalg.norm(points, axis=1) == pytest.approx([1.0, 1.0, 1.0])
+    # A resolution-5 cell is about 9 km across, under 0.002 of the unit sphere's radius.
+    assert points == pytest.approx(np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), abs=2e-3)
+
+
+def test_sphere_vectors_give_the_rows_of_one_cell_one_point() -> None:
+    frame = pl.DataFrame({"id": ["a", "b", "c"], "cell": [cell("paris"), cell("rome"), cell("paris")]})
+    points = sphere_vectors(frame)["vector"].to_numpy()
+    assert points[0] == pytest.approx(points[2])
+    assert points[0] != pytest.approx(points[1])
 
 
 def test_kilometres_turn_a_cosine_into_a_great_circle_distance() -> None:
@@ -84,8 +91,7 @@ def test_sphere_nearest_agrees_with_the_exact_cosine_ranking(
         frame = pl.DataFrame(
             {
                 "id": [str(i) for i in range(len(rows))],
-                "lat": [r[0] for r in rows],
-                "lon": [r[1] for r in rows],
+                "cell": [h3.latlng_to_cell(*r, 5) for r in rows],
             }
         )
         return sphere_vectors(frame)["vector"].to_numpy().astype(np.float64)
