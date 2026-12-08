@@ -12,3 +12,4 @@ coverage.json
 .DS_Store
 space/data/
 dist/
+.hypothesis/
