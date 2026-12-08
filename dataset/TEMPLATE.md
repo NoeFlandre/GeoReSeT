@@ -233,6 +233,8 @@ Each check reads only `lat`, `lon`, `captured_at` and the Gemma caption, never t
 | `not_photo` | the caption says the image is a map, drawing, scan or other non-photograph |
 | `bad_timestamp` | `captured_at` missing, unreadable, in the future, or a camera default date |
 
+{location_table}
+
 iNaturalist dates have no time of day, so its photos get no track check. The two caption flags come from a list of
 phrases: expect some misses and some false hits.
 

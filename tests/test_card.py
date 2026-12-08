@@ -367,3 +367,26 @@ def test_license_kinds_count_the_private_images_and_the_nc_and_nd_photos():
         }
     )
     assert card.license_kinds(index) == {"private_images": "2", "nc_photos": "2", "nd_photos": "2"}
+
+
+def test_the_location_table_counts_each_flag_over_the_photos_it_checked():
+    flags = pl.DataFrame(
+        {
+            "platform": ["flickr", "flickr", "mapillary", "mapillary"],
+            "bad_location": [True, False, False, None],
+            "at_sea": [False, False, True, True],
+            "coarse_location": pl.Series([None] * 4, dtype=pl.Boolean),
+        }
+    )
+    table = card.location_table(flags)
+    assert "| `coarse_location` | 0 | n/a |" in table
+    assert "| `bad_location` | 1 | 33.33% |" in table
+    assert "| `at_sea` | 2 | 50.00% |" in table
+    assert "not_photo" not in table
+
+
+def test_the_card_fills_the_location_table_from_the_flags():
+    flags = pl.DataFrame({"platform": ["flickr"], "edge_score": [None], "is_360": [False], "at_sea": [True]})
+    flags = flags.with_columns(pl.col("edge_score").cast(pl.Float64))
+    text = card.render(INDEX, "{location_table}", date(2026, 1, 1), shape=flags)
+    assert "| `at_sea` | 1 | 100.00% |" in text

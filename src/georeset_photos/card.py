@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
-from georeset_photos import attribution, hub, layout, packs
+from georeset_photos import attribution, hub, layout, location, packs
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
 from georeset_photos.schema import FLAGS_DIR, LANDSCAPE
@@ -186,6 +186,20 @@ def shape_table(shape: pl.DataFrame) -> str:
     return _flag_table(shape, pl.col("is_360"), "360s", candidates=True)
 
 
+LOCATION_FLAGS = [name for name, dtype in location.COLUMNS.items() if dtype == pl.Boolean]
+
+
+def location_table(flags: pl.DataFrame) -> str:
+    """Per location flag in `flags`: photos flagged, and their share of the photos it checked (not null)."""
+    rows = []
+    for name in (column for column in LOCATION_FLAGS if column in flags.columns):
+        values = flags[name]
+        checked = values.len() - values.null_count()
+        flagged = int(values.sum())
+        rows.append([f"`{name}`", f"{flagged:,}", f"{flagged / checked:.2%}" if checked else "n/a"])
+    return _markdown(["flag", "photos", "share"], rows)
+
+
 def landscape_score_table(scores: pl.DataFrame, thresholds: dict[str, tuple[float, ...]]) -> str:
     """Per platform: scored photos, its thresholds, and the photos at or above each one."""
     headers = ["platform", "scored photos", "thresholds", *(f"at or above the {r}" for r in LANDSCAPE_RANKS)]
@@ -320,6 +334,7 @@ def render(
         **landscape_stats(index),
         **shape_totals(shape),
         shape_table=shape_table(shape),
+        location_table=location_table(shape),
         landscape_scored=f"{scores.height:,}",
         landscape_score_table=landscape_score_table(scores, thresholds or {}),
         **caption_stats(index, set(captioned)),
