@@ -29,7 +29,6 @@ The vectors are inner-product searchable (they are L2-normalised). ``FACTORY`` c
 hundred bytes each, so the same build scales from the sample to the whole corpus.
 """
 
-import contextlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -41,13 +40,11 @@ import numpy as np
 import polars as pl
 import pyarrow.compute as pc
 import pyarrow.dataset as ds
-from huggingface_hub import HfApi, SpaceHardware
-from huggingface_hub.errors import EntryNotFoundError
 
 if TYPE_CHECKING:
     import faiss
 
-from georeset import contracts
+from georeset import hub
 from georeset.build.release import EXPLORER_SPACE
 from georeset.hub import Revision
 from georeset.label import attach
@@ -432,7 +429,6 @@ def build(release: Path, out: Path, revision: Revision, target: int = SAMPLE, fa
 SPACE = EXPLORER_SPACE
 DATA_REPO = "NoeFlandre/GeoReSeT-Corpus-Explorer-data"
 APP = ("README.md", "app.py", "requirements.txt", "explorer/**")  # what the Space runs, from ``space/``
-BYTECODE = ["**/__pycache__/**", "*.pyc"]  # left by the Space's tests, never uploaded
 DATA_CARD = """---
 license: other
 pretty_name: GeoReSeT Corpus Explorer data
@@ -459,23 +455,8 @@ Licenses are those of the sentences' sources; see the corpus card.
 
 
 def publish_app(app: Path, space: str = SPACE) -> str:
-    """Upload the Space's code (``APP`` of ``app``) to ``space``, created if missing; drop its old data."""
-    api = HfApi()
-    api.create_repo(
-        space, repo_type="space", space_sdk="gradio", space_hardware=SpaceHardware.ZERO_A10G, exist_ok=True
-    )
-    with contextlib.suppress(EntryNotFoundError):  # nothing to drop: the Space never had data
-        api.delete_folder("data", repo_id=space, repo_type="space", commit_message="Data moved")
-    info = api.upload_folder(
-        folder_path=app,
-        repo_id=space,
-        repo_type="space",
-        allow_patterns=list(APP),
-        delete_patterns=list(APP),
-        ignore_patterns=BYTECODE,
-        commit_message="App",
-    )
-    return str(info.commit_url)
+    """Upload the Space's code (``APP`` of ``app``) to ``space``; returns the commit's URL."""
+    return hub.publish_space(app, space, APP)
 
 
 def publish_data(data: Path, repo: str = DATA_REPO) -> str:
@@ -483,7 +464,6 @@ def publish_data(data: Path, repo: str = DATA_REPO) -> str:
 
     Data that breaks its contracts (``contracts.enforce``) raises before anything is sent.
     """
-    contracts.enforce(data)
     manifest = json.loads((data / "manifest.json").read_text())
     card = DATA_CARD.format(
         revision=manifest["revision"][:7],
@@ -491,13 +471,6 @@ def publish_data(data: Path, repo: str = DATA_REPO) -> str:
         sentences=manifest["sentences"],
     )
     (data / "README.md").write_text(card)
-    api = HfApi()
-    api.create_repo(repo, repo_type="dataset", exist_ok=True)
-    info = api.upload_folder(  # one commit for the whole folder: a few requests, not one per file
-        folder_path=data,
-        repo_id=repo,
-        repo_type="dataset",
-        commit_message=f"Data from the corpus at {manifest['revision'][:7]}",
-        delete_patterns=["*.parquet", "*.npy", "*.faiss"],  # an older build's files not in this one
-    )
-    return str(info.commit_url)
+    message = f"Data from the corpus at {manifest['revision'][:7]}"
+    # An older build's files that this one does not have go.
+    return hub.publish_snapshot(data, repo, message, replaces=["*.parquet", "*.npy", "*.faiss"])

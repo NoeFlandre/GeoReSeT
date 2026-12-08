@@ -242,6 +242,16 @@ forbidden_modules = ["georeset.hub", "georeset.bucket", "georeset.workqueue", "h
 allow_indirect_imports = true  # the release's constants live beside its Hub reads
 
 [[tool.importlinter.contracts]]
+name = "The Hub is reached through georeset.hub (and the bucket through georeset.bucket)"
+type = "forbidden"
+source_modules = [
+    "georeset.cli", "georeset.embedding", "georeset.explorer", "georeset.pca", "georeset.next_release",
+    "georeset.translate", "georeset.workqueue", "georeset.build", "georeset.sources", "georeset.normalize",
+]
+forbidden_modules = ["huggingface_hub"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "GPU libraries are imported only by the GPU workers"
 type = "forbidden"
 source_modules = [

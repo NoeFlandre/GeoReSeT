@@ -4,17 +4,19 @@ Reads pin a revision and download each file once; reads and writes are retried w
 is transient (``georeset.retry``).
 """
 
+import contextlib
 import shutil
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from http import HTTPStatus
 from pathlib import Path
 from typing import NewType, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+from huggingface_hub import HfApi, SpaceHardware, hf_hub_download, snapshot_download
+from huggingface_hub.errors import EntryNotFoundError
 
 from georeset import contracts, retry
 
@@ -106,6 +108,54 @@ def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> Non
         commit_message="Update dataset card",
         revision=revision,
     )
+
+
+BYTECODE = ["**/__pycache__/**", "*.pyc"]  # left by a Space's tests, never uploaded
+
+
+def publish_space(app: Path, space: str, files: Sequence[str]) -> str:
+    """Upload the ``files`` (glob patterns) of ``app`` to the ZeroGPU Gradio Space ``space``, made if missing.
+
+    A file of an earlier upload that matches ``files`` and is no longer in ``app`` is deleted, and bytecode is
+    never sent. The Space's ``data`` folder, from before its data had a dataset of its own, is dropped when
+    it is still there. Returns the commit's URL.
+    """
+    api = HfApi()
+    api.create_repo(
+        space, repo_type="space", space_sdk="gradio", space_hardware=SpaceHardware.ZERO_A10G, exist_ok=True
+    )
+    with contextlib.suppress(EntryNotFoundError):  # nothing to drop: the Space never had data
+        api.delete_folder("data", repo_id=space, repo_type="space", commit_message="Data moved")
+    info = api.upload_folder(
+        folder_path=app,
+        repo_id=space,
+        repo_type="space",
+        allow_patterns=list(files),
+        delete_patterns=list(files),
+        ignore_patterns=BYTECODE,
+        commit_message="App",
+    )
+    return str(info.commit_url)
+
+
+def publish_snapshot(folder: Path, repo_id: str, message: str, *, replaces: Sequence[str]) -> str:
+    """Upload ``folder`` to the dataset ``repo_id``, created if missing, in one commit; returns its URL.
+
+    One commit costs a few requests, not one per file. Files of the repo that match ``replaces`` and are not
+    in ``folder`` are deleted. A folder that breaks its data contracts raises ``contracts.ContractError``
+    before anything is sent.
+    """
+    contracts.enforce(folder)
+    api = HfApi()
+    api.create_repo(repo_id, repo_type="dataset", exist_ok=True)
+    info = api.upload_folder(
+        folder_path=folder,
+        repo_id=repo_id,
+        repo_type="dataset",
+        commit_message=message,
+        delete_patterns=list(replaces),
+    )
+    return str(info.commit_url)
 
 
 def propose(folder: Path, repo_id: str, title: str, drop: Iterable[str] = ()) -> str:
