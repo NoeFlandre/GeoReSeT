@@ -105,3 +105,15 @@ def test_commands_call_their_steps(tmp_path, monkeypatch):
         (cli.REPO, "v2.5", keys),
         (8, "refs/pr/8", ["k"], tmp_path / "s"),
     ]
+
+
+def test_keys_writes_the_keys_flagged_in_every_data_file(tmp_path):
+    remote = Remote(
+        {
+            "data/a.parquet": _rows(["a", "b"], [["wrong_language"], ["wrong_language"]]).to_arrow(),
+            "data/b.parquet": _rows(["a", "b"], [["length_ratio_outlier"], []]).to_arrow(),
+        }
+    )
+    out = tmp_path / "dropped.parquet"
+    assert translation_drop.keys(remote, out) == 1
+    assert translation_drop.read_dropped(out).to_list() == [sha256_text("a")]

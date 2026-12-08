@@ -101,6 +101,19 @@ def work_on_gpu(bucket: Bucket, scratch: Path) -> None:  # pragma: no cover
         engine.shutdown()
 
 
+def spread(files: list[str], count: int) -> list[str]:
+    """At most ``count`` of ``files``, evenly spaced from the first."""
+    return files[:: max(1, len(files) // count)][:count]
+
+
+def balanced(frame: pl.DataFrame, n: int, seed: int) -> pl.DataFrame:
+    """``n`` rows of ``frame``, half labelled relevant (``landuse``) and half not, drawn with ``seed``."""
+    half = n // 2
+    relevant = frame.filter(pl.col("landuse")).sample(half, seed=seed)
+    other = frame.filter(~pl.col("landuse")).sample(n - half, seed=seed)
+    return pl.concat([relevant, other])
+
+
 def _corpus_sample(n: int, seed: int) -> pl.DataFrame:  # pragma: no cover
     """``n`` corpus rows, half labelled relevant and half not, from four data files spread over the repo."""
     files = sorted(
@@ -108,13 +121,10 @@ def _corpus_sample(n: int, seed: int) -> pl.DataFrame:  # pragma: no cover
         for f in HfApi().list_repo_files(REPO, repo_type="dataset")
         if f.startswith("data/") and f.endswith(".parquet")
     )
-    picked = files[:: max(1, len(files) // 4)][:4]
-    frames = [pl.read_parquet(hub.download(REPO, name), columns=["id", "text", "landuse"]) for name in picked]
-    frame = pl.concat(frames)
-    half = n // 2
-    relevant = frame.filter(pl.col("landuse")).sample(half, seed=seed)
-    other = frame.filter(~pl.col("landuse")).sample(n - half, seed=seed)
-    return pl.concat([relevant, other])
+    columns = ["id", "text", "landuse"]
+    return balanced(
+        pl.concat(pl.read_parquet(hub.download(REPO, f), columns=columns) for f in spread(files, 4)), n, seed
+    )
 
 
 def _results(generations: list[Generation]) -> pl.DataFrame:

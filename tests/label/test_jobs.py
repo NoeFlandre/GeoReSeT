@@ -69,3 +69,19 @@ def test_remove_deletes_the_whole_bucket():
     bucket = Bucket()
     jobs.remove(bucket)
     assert bucket.removed
+
+
+def test_the_sample_reads_four_files_spread_over_the_repo():
+    files = [f"data/s/train-{i:02d}.parquet" for i in range(10)]
+    assert jobs.spread(files, 4) == [files[0], files[2], files[4], files[6]]
+    assert jobs.spread(files[:3], 4) == files[:3]
+
+
+def test_the_sample_is_half_relevant_half_not_and_fixed_by_its_seed():
+    frame = pl.DataFrame(
+        {"id": [str(i) for i in range(20)], "text": ["t"] * 20, "landuse": [i % 4 == 0 for i in range(20)]}
+    )
+    sample = jobs.balanced(frame, 5, seed=1)
+    assert sample["landuse"].to_list() == [True, True, False, False, False]
+    assert sample.equals(jobs.balanced(frame, 5, seed=1))
+    assert sample["id"].n_unique() == 5
