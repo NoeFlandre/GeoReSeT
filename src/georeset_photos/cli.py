@@ -438,9 +438,10 @@ def explorer(
 ) -> None:
     """The sample of the explorer Space: one STEP, or all of them."""
     from georeset_photos import explorer as step
+    from georeset_photos.hub import Revision
 
     options = step.Options(
-        revision=revision,
+        revision=Revision(revision),
         out=out or work_root() / "explorer",
         part=part,
         workers=workers,

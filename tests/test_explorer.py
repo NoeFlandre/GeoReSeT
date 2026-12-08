@@ -15,7 +15,7 @@ from typer.testing import CliRunner
 
 from georeset_photos import cli, explorer
 from georeset_photos.contracts import ContractError
-from georeset_photos.hub import REPO
+from georeset_photos.hub import REPO, Revision
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
@@ -156,7 +156,7 @@ def test_vectors_fail_when_a_photo_has_none():
 
 # Reading the dataset: a small repo in the fake hub.
 
-REV = "abc123"
+REV = Revision("abc123")
 COUNTS = pl.DataFrame({"resolution": [3], "cell": ["x"], "platform": ["flickr"], "photos": [1]})
 
 

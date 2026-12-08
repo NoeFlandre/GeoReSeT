@@ -191,7 +191,7 @@ REQUESTS_PER_SECOND = float(os.environ.get("EXPLORER_REQUESTS_PER_SECOND", "10")
 _PACER = hub.Pacer(REQUESTS_PER_SECOND)
 
 
-def read(path: str, columns: list[str], revision: str) -> pl.DataFrame:
+def read(path: str, columns: list[str], revision: hub.Revision) -> pl.DataFrame:
     """Some columns of one Parquet file of the dataset at `revision`, in one paced GET."""
     _PACER.wait()
     data = hub.fetch_bytes(path, revision=revision)
@@ -202,7 +202,7 @@ def read_matching(
     paths: list[str],
     columns: list[str],
     keys: pl.DataFrame,
-    revision: str,
+    revision: hub.Revision,
     workers: int = hub.READ_WORKERS,
 ) -> pl.DataFrame:
     """The rows of `keys` found in the files: their KEYS and `columns`, whatever the files are named.
@@ -223,7 +223,7 @@ def _under(files: list[str], folder: str) -> list[str]:
 def build_plan(
     fs: HubFs,
     files: list[str],
-    revision: str,
+    revision: hub.Revision,
     sources: pl.DataFrame | None = None,
     workers: int = hub.READ_WORKERS,
 ) -> pl.DataFrame:
@@ -259,7 +259,7 @@ def cell_counts(index: pl.DataFrame, resolutions: Sequence[int] = COUNT_RESOLUTI
     return pl.concat(frames)
 
 
-def shard_thumbs(shard: str, wanted: pl.DataFrame, revision: str) -> pl.DataFrame:
+def shard_thumbs(shard: str, wanted: pl.DataFrame, revision: hub.Revision) -> pl.DataFrame:
     """The thumbnails of the `wanted` photos of one image shard (platform, photo_id, thumb)."""
     photos = read(f"data/{shard}", [*KEYS, "image"], revision).join(wanted.select(KEYS), on=KEYS)
     thumbs = [thumbnail(image["bytes"]) for image in photos["image"].to_list()]
@@ -280,7 +280,7 @@ def merge_captions(frames: list[pl.DataFrame]) -> pl.DataFrame:
 def read_captions(
     files: list[str],
     keys: pl.DataFrame,
-    revision: str,
+    revision: hub.Revision,
     part: tuple[int, int] = (0, 1),
     workers: int = hub.READ_WORKERS,
 ) -> pl.DataFrame:
@@ -307,7 +307,7 @@ def _write(frame: pl.DataFrame, path: Path) -> Path:
 def run_thumbs(
     plan_frame: pl.DataFrame,
     part: tuple[int, int],
-    revision: str,
+    revision: hub.Revision,
     out: Path,
     workers: int = hub.READ_WORKERS,
 ) -> Path | None:
@@ -356,7 +356,7 @@ def assemble(
     captions: pl.DataFrame,
     counts: pl.DataFrame,
     *,
-    revision: str,
+    revision: hub.Revision,
     out: Path,
 ) -> dict[str, int]:
     """The files of the Space: photos.parquet, thumbs.parquet, vectors-<model>.npy and meta.json.
@@ -392,7 +392,7 @@ SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
 class Options:
     """The options of an explorer build, shared by its steps (`georeset-photos explorer --help`)."""
 
-    revision: str  # the commit of the dataset to read
+    revision: hub.Revision  # the commit of the dataset to read
     out: Path  # the work folder shared by the steps
     part: tuple[int, int] = (0, 1)  # this job's part of the shards
     workers: int = hub.READ_WORKERS  # files read at once
@@ -433,7 +433,13 @@ Each photo keeps the license and credit of its source; see the dataset card.
 
 
 def publish(
-    api: HfApi, code: Path, sample: Path | None, space: str, revision: str, *, sample_repo: str = SAMPLE_REPO
+    api: HfApi,
+    code: Path,
+    sample: Path | None,
+    space: str,
+    revision: hub.Revision,
+    *,
+    sample_repo: str = SAMPLE_REPO,
 ) -> None:
     """Send the Space its code (replacing the old one) and, if given, the sample with its card to SAMPLE_REPO.
 

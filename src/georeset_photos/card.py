@@ -410,7 +410,7 @@ def write_card(root: Path, card_dir: Path) -> Path:
 def main(*, no_upload: bool = False) -> None:
     """Write the dataset card and upload it, unless `no_upload`."""
     api, _ = hub.connect()
-    root = hub.download_folders(CARD_FOLDERS, work_root() / "card", "main")
+    root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.MAIN)
     card = write_card(root, CARD_DIR)
     if not no_upload:
         hub.commit(api, [(card, "README.md"), (CARD_DIR / HERO, HERO)], [], "Update the dataset card")

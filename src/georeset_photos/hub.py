@@ -11,7 +11,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, BinaryIO, Protocol
+from typing import TYPE_CHECKING, Any, BinaryIO, NewType, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -38,6 +38,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
 
 REPO = "NoeFlandre/GeoReSeT-geotagged-photos"
+# A commit or a tag of the dataset repo: a step that reads a pinned revision says so in its types.
+Revision = NewType("Revision", str)
+MAIN = Revision("main")
 COMMIT_BYTES = 1_000_000_000
 COMMIT_ATTEMPTS = 24
 COMMIT_RETRY_S = 600
@@ -111,7 +114,7 @@ def _transient(error: Exception) -> bool:
 def download_folders(
     folders: Sequence[str],
     local_dir: Path,
-    revision: str,
+    revision: Revision,
     *,
     attempts: int = DOWNLOAD_ATTEMPTS,
     sleep: Callable[[float], None] = time.sleep,
@@ -354,7 +357,7 @@ def _paced_open(fs: HubFs, path: str) -> BinaryIO:
     return fs.open(path, "rb")
 
 
-def read_columns(fs: HubFs, path: str, columns: list[str], revision: str | None = None) -> pa.Table:
+def read_columns(fs: HubFs, path: str, columns: list[str], revision: Revision | None = None) -> pa.Table:
     """Read some columns of one Parquet file on the Hub, at `revision` (a commit, a tag) or on main."""
     repo = f"{REPO}@{revision}" if revision else REPO
     with _paced_open(fs, f"datasets/{repo}/{path}") as handle:
@@ -366,7 +369,7 @@ def read_each(
     paths: list[str],
     columns: list[str] | None = None,
     workers: int = READ_WORKERS,
-    revision: str | None = None,
+    revision: Revision | None = None,
 ) -> list[pa.Table]:
     """Read many files at once, in the order of `paths`: only `columns` of each, or whole files when None.
 
@@ -433,7 +436,7 @@ class Pacer:
 PACER = Pacer(READ_PER_SECOND)
 
 
-def fetch_bytes(path: str, token: str | None = None, *, revision: str = "main") -> bytes:
+def fetch_bytes(path: str, token: str | None = None, *, revision: Revision = MAIN) -> bytes:
     """A whole file of the Hub in one GET request, paced by PACER, and retried by _retried when `_transient`.
 
     The file system makes a HEAD request before each read too, so this makes half the requests. The retries

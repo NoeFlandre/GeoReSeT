@@ -19,13 +19,14 @@ from photos_explorer.corpus import Corpus
 from PIL import Image
 
 from georeset_photos import explorer
+from georeset_photos.hub import Revision
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
 
     from georeset_photos.hub import HubFs
 
-REV = "e2e0000"
+REV = Revision("e2e0000")
 PLACES = {"paris": (48.85, 2.35), "sydney": (-33.86, 151.2), "nairobi": (-1.29, 36.82)}
 # (platform, photo id, place, license): Paris and Sydney have 5 open photos each, Nairobi 1.
 PHOTOS = [
