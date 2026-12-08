@@ -124,8 +124,11 @@ def cell_counts(rows: pl.LazyFrame) -> pl.DataFrame:
 
 
 def cap(sizes: np.ndarray, target: int) -> int:
-    """The largest per-group number keeping the total of ``min(size, cap)`` within ``target`` (1 at least)."""
-    low, high = 1, int(sizes.max())
+    """The largest per-group number keeping the total of ``min(size, cap)`` within ``target`` (1 at least).
+
+    With no group at all (no text to sample), 1.
+    """
+    low, high = 1, int(sizes.max(initial=1))
     while low < high:
         mid = (low + high + 1) // 2
         if np.minimum(sizes, mid).sum() <= target:
