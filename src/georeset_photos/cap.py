@@ -21,7 +21,7 @@ from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable
     from pathlib import Path
 
 CAP = 1000  # photos per H3 cell
@@ -54,31 +54,33 @@ def select_drops(
     return dropped
 
 
-def _index_rows(api: hub.HubApi, fs: hub.HubFs) -> Iterator[dict]:  # pragma: no cover
-    """Every row of the index on the Hub, for the columns the cap needs."""
-    columns = ["platform", "photo_id", "lat", "lon", "status", "shard"]
-    for path in hub.list_files(api, INDEX_PREFIX):
-        yield from hub.read_columns(fs, path, columns).to_pylist()
-
-
 def located(row: dict) -> bool:
     """True for a stored photo with coordinates."""
     return row["status"] == "ok" and row["lat"] is not None and row["lon"] is not None
 
 
-def _located_rows(api: hub.HubApi, fs: hub.HubFs) -> list[dict]:  # pragma: no cover
-    """The index rows that are stored and have coordinates."""
-    return [row for row in _index_rows(api, fs) if located(row)]
+LOCATED_COLUMNS = ["status", "lat", "lon"]  # what `located` reads
 
 
-def dropped_photos(api: hub.HubApi, fs: hub.HubFs) -> list[tuple[str, str, str]]:  # pragma: no cover
-    """(platform, photo id, shard) of every photo above the cap, read from the index on the Hub."""
-    rows = _located_rows(api, fs)
+def located_rows(api: hub.HubApi, fs: hub.HubFs, columns: list[str]) -> list[dict]:
+    """`columns` of the index rows that are stored photos with coordinates, read part by part from the Hub."""
+    read = list(dict.fromkeys([*columns, *LOCATED_COLUMNS]))
+    return [
+        {name: row[name] for name in columns}
+        for path in hub.list_files(api, INDEX_PREFIX)
+        for row in hub.read_columns(fs, path, read).to_pylist()
+        if located(row)
+    ]
+
+
+def dropped_photos(api: hub.HubApi, fs: hub.HubFs, *, cap: int = CAP) -> list[tuple[str, str, str]]:
+    """(platform, photo id, shard) of every photo above `cap`, read from the index on the Hub."""
+    rows = located_rows(api, fs, ["platform", "photo_id", "lat", "lon", "shard"])
     cells = [
         (r["platform"], r["photo_id"], h3_int.latlng_to_cell(r["lat"], r["lon"], RESOLUTION)) for r in rows
     ]
     shard_of = {(r["platform"], r["photo_id"]): r["shard"] for r in rows}
-    return [(p, i, shard_of[(p, i)]) for p, i in sorted(select_drops(cells))]
+    return [(p, i, shard_of[(p, i)]) for p, i in sorted(select_drops(cells, cap=cap))]
 
 
 def main(*, out: Path) -> None:  # pragma: no cover

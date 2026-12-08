@@ -1,3 +1,6 @@
+import h3.api.basic_int as h3_int
+from fakes import FakeHub
+
 from georeset_photos import platform_density as density
 
 
@@ -31,3 +34,20 @@ def test_the_charts_are_written_as_png_files_one_per_question(tmp_path):
     assert names == ["photos_above_cap.png", "max_per_cell.png"]
     for name in names:
         assert (tmp_path / name).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_read_cells_gives_the_cell_of_each_stored_photo_with_coordinates(write_table, tmp_path, hub_root):
+    part = write_table(
+        tmp_path / "part.parquet",
+        {
+            "platform": ["flickr", "flickr", "wikimedia"],
+            "lat": [48.85, None, 45.76],
+            "lon": [2.35, None, 4.84],
+            "status": ["ok", "ok", "ok"],
+        },
+    )
+    hub = FakeHub(hub_root, {"index/part-00000.parquet": part})
+    assert density.read_cells(hub, hub) == [
+        ("flickr", h3_int.latlng_to_cell(48.85, 2.35, density.RESOLUTION)),
+        ("wikimedia", h3_int.latlng_to_cell(45.76, 4.84, density.RESOLUTION)),
+    ]

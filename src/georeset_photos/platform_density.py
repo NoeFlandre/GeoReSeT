@@ -15,9 +15,8 @@ import h3.api.basic_int as h3_int
 from matplotlib.figure import Figure
 
 from georeset_photos import hub
-from georeset_photos.cap import CAP, RESOLUTION, located
+from georeset_photos.cap import CAP, RESOLUTION, located_rows
 from georeset_photos.config import hf_token
-from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.log import say
 
 if TYPE_CHECKING:
@@ -75,17 +74,10 @@ def markdown(summary: dict[str, dict[str, int]], cap: int = CAP) -> str:
     return "\n".join(lines) + "\n"
 
 
-def read_cells(api: HubApi, fs: HubFs) -> list[tuple[str, int]]:  # pragma: no cover
-    """(platform, H3 cell) of every stored photo of the index, read part by part."""
-    cells: list[tuple[str, int]] = []
-    for path in hub.list_files(api, INDEX_PREFIX):
-        rows = hub.read_columns(fs, path, ["platform", "lat", "lon", "status"]).to_pylist()
-        cells.extend(
-            (row["platform"], h3_int.latlng_to_cell(row["lat"], row["lon"], RESOLUTION))
-            for row in rows
-            if located(row)
-        )
-    return cells
+def read_cells(api: HubApi, fs: HubFs) -> list[tuple[str, int]]:
+    """(platform, H3 cell) of every stored photo of the index that has coordinates."""
+    rows = located_rows(api, fs, ["platform", "lat", "lon"])
+    return [(row["platform"], h3_int.latlng_to_cell(row["lat"], row["lon"], RESOLUTION)) for row in rows]
 
 
 FIGURES_NOTE = """# Platform density: figures

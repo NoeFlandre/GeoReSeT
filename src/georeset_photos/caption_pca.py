@@ -113,6 +113,32 @@ def _captions(axes: list[list[tuple[float, str, str]]]) -> list[list[str]]:
     return [[caption for _, _, caption in axis] for axis in axes]
 
 
+def track_extremes(
+    api: HubApi, fs: HubFs, source: str, model: str, *, mean: np.ndarray, axes: np.ndarray
+) -> Extremes:
+    """The captions at both ends of each axis, over every caption embedding of one platform and model.
+
+    Each embedding file is read with its caption file, a batch of files at a time; captions are matched to
+    embeddings by photo id, whatever their order.
+    """
+    tracker = Extremes(axes.shape[1])
+    names = hub.list_files(api, f"caption_embeddings/{model}/{source}/")
+    for start in range(0, len(names), hub.READ_BATCH):
+        batch = names[start : start + hub.READ_BATCH]
+        for embedded, captioned in zip(
+            hub.read_each(fs, batch, ["photo_id", "embedding"]),
+            hub.read_each(
+                fs, [n.replace("caption_embeddings/", "captions/") for n in batch], ["photo_id", "caption"]
+            ),
+            strict=True,
+        ):
+            text = dict(zip(captioned["photo_id"].to_pylist(), captioned["caption"].to_pylist(), strict=True))
+            ids = embedded["photo_id"].to_pylist()
+            vectors = maps.float_rows(embedded["embedding"], list(range(len(ids))), DIM)
+            tracker.update(ids, [text[i] for i in ids], (vectors - mean) @ axes)
+    return tracker
+
+
 def run(
     api: HubApi, fs: HubFs, source: str, work: Path, model: str = layout.GEMMA
 ) -> Path:  # pragma: no cover
@@ -129,21 +155,7 @@ def run(
     png = caption_map(
         cells, np.column_stack([rgb, maps.cell_alpha(counts)]), work / f"{stem}.png", source, model
     )
-    tracker = Extremes()
-    names = hub.list_files(api, f"caption_embeddings/{model}/{source}/")
-    for start in range(0, len(names), hub.READ_BATCH):
-        batch = names[start : start + hub.READ_BATCH]
-        for embedded, captioned in zip(
-            hub.read_each(fs, batch, ["photo_id", "embedding"]),
-            hub.read_each(
-                fs, [n.replace("caption_embeddings/", "captions/") for n in batch], ["photo_id", "caption"]
-            ),
-            strict=True,
-        ):
-            text = dict(zip(captioned["photo_id"].to_pylist(), captioned["caption"].to_pylist(), strict=True))
-            ids = embedded["photo_id"].to_pylist()
-            vectors = maps.float_rows(embedded["embedding"], list(range(len(ids))), DIM)
-            tracker.update(ids, [text[i] for i in ids], (vectors - mean) @ axes)
+    tracker = track_extremes(api, fs, source, model, mean=mean, axes=axes)
     report = work / f"{stem}.json"
     report.write_text(
         json.dumps(with_metadata(tracker.report(shares), source, model), indent=2) + "\n", encoding="utf-8"

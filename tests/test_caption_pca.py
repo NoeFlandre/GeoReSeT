@@ -1,8 +1,10 @@
 import h3.api.basic_int as h3_int
 import numpy as np
 import pyarrow as pa
+from fakes import FakeHub
 
 from georeset_photos import caption_pca, layout, maps
+from georeset_photos.caption_embed import DIM
 
 
 def test_thin_cells_weigh_less_in_the_axes_and_are_drawn_fainter():
@@ -94,3 +96,24 @@ def test_extremes_report_the_captions_at_each_end_of_each_axis():
     tracker.update(["a", "b", "c"], ["x", "y", "z"], np.array([[0.1], [0.9], [0.5]]))
     report = tracker.report(np.array([0.61234]))
     assert report == {"variance": [0.6123], "high": [["y", "z", "x"]], "low": [["x", "z", "y"]]}
+
+
+def test_the_extremes_pair_each_embedding_with_its_caption_across_files(tmp_path, hub_root, write_table):
+    model, folder = layout.GEMMA, f"{layout.GEMMA}/flickr"
+    files = {}
+    for shard, ids in enumerate([["3", "1"], ["2", "0"]]):
+        vectors = np.zeros((len(ids), DIM), np.float16)
+        vectors[:, 0] = [float(i) for i in ids]  # each photo scores its id on the first axis
+        embedding = pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float16()), DIM)
+        files[f"caption_embeddings/{folder}/shard-{shard:05d}.parquet"] = write_table(
+            tmp_path / f"e{shard}.parquet", pa.table({"photo_id": ids, "embedding": embedding})
+        )
+        files[f"captions/{folder}/shard-{shard:05d}.parquet"] = write_table(  # the captions in another order
+            tmp_path / f"c{shard}.parquet",
+            {"photo_id": ids[::-1], "caption": [f"photo {i}" for i in ids[::-1]]},
+        )
+    hub = FakeHub(hub_root, files)
+    axes = np.eye(DIM, caption_pca.AXES)
+    tracker = caption_pca.track_extremes(hub, hub, "flickr", model, mean=np.zeros(DIM), axes=axes)
+    assert [caption for _, _, caption in tracker.high[0]] == ["photo 3", "photo 2", "photo 1", "photo 0"]
+    assert [score for score, _, _ in tracker.low[0]] == [0.0, 1.0, 2.0, 3.0]
