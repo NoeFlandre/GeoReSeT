@@ -190,6 +190,9 @@ pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["tools/", "scripts/", "CITATION.cff"]  # read by the tools, job-script and version tests
 # Matplotlib styling only; checked visually (see the module docstring).
 do_not_mutate = ["src/georeset/publish/figures.py"]
+# Mutate only the lines the tests run: what coverage excludes (`pragma: no cover`, omitted files)
+# has no test that could kill its mutants.
+mutate_only_covered_lines = true
 # polars' thread pool does not survive fork(): fork workers from a clean server instead.
 process_isolation = "forkserver"
 forkserver_warmup = "none"
