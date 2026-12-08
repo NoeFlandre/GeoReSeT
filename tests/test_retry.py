@@ -1,0 +1,142 @@
+"""``georeset_corpus_assessment.retry``: which failures are waited out, how long, and how often."""
+
+from urllib.error import URLError
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from georeset_corpus_assessment import retry
+
+
+class Answer:
+    def __init__(self, status: int, retry_after: str | None = None) -> None:
+        self.status_code = status
+        self.headers = {} if retry_after is None else {"Retry-After": retry_after}
+
+
+class HttpError(Exception):
+    """Shaped as a Hub error: the server's answer is ``response``."""
+
+    def __init__(self, status: int, retry_after: str | None = None) -> None:
+        super().__init__(f"HTTP {status}")
+        self.response = Answer(status, retry_after)
+
+
+class UrlError(Exception):
+    """Shaped as a ``urllib`` HTTPError: the status is ``code``."""
+
+    def __init__(self, code: int) -> None:
+        super().__init__(f"HTTP {code}")
+        self.code = code
+
+
+class DroppedError(OSError):
+    """Shaped as a ``requests`` connection error or timeout: an ``OSError`` with no answer."""
+
+
+class Failing:
+    """A call that raises ``errors`` in turn, then returns "ok"; ``calls`` counts the calls."""
+
+    def __init__(self, *errors: Exception) -> None:
+        self.left = list(errors)
+        self.calls = 0
+
+    def __call__(self) -> str:
+        self.calls += 1
+        if self.left:
+            raise self.left.pop(0)
+        return "ok"
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (HttpError(404), 404),
+        (UrlError(503), 503),
+        (ConnectionError("reset"), None),
+        (ValueError("bug"), None),
+    ],
+)
+def test_the_status_is_read_from_a_hub_or_urllib_error(error, status):
+    assert retry.status(error) == status
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (HttpError(429), True),
+        (HttpError(500), True),
+        (HttpError(503), True),
+        (ConnectionError("reset"), True),
+        (TimeoutError(), True),
+        (DroppedError("connection aborted"), True),
+        (URLError("name or service not known"), True),
+        (HttpError(404), False),
+        (HttpError(401), False),
+        (HttpError(412), False),
+        (ValueError("a bug"), False),
+        (FileNotFoundError("data/missing.parquet"), False),
+    ],
+)
+def test_only_a_missing_answer_a_rate_limit_or_a_server_error_is_transient(error, expected):
+    assert retry.transient(error) is expected
+
+
+def test_a_transient_failure_is_waited_out_doubling_from_the_first_wait():
+    slept: list[float] = []
+    call = Failing(HttpError(429), HttpError(502), ConnectionError())
+    assert retry.retry(call, sleep=slept.append, first_s=2.0) == "ok"
+    assert slept == [2.0, 4.0, 8.0]
+    assert call.calls == 4
+
+
+def test_the_server_sets_the_wait_when_it_says_so():
+    slept: list[float] = []
+    assert retry.retry(Failing(HttpError(429, retry_after="17")), sleep=slept.append) == "ok"
+    assert slept == [17.0]
+
+
+def test_the_wait_never_passes_the_cap():
+    slept: list[float] = []
+    retry.retry(Failing(*[HttpError(503)] * 5), sleep=slept.append, first_s=100.0)
+    assert slept == [100.0, 200.0, retry.MAX_WAIT_S, retry.MAX_WAIT_S, retry.MAX_WAIT_S]
+
+
+def test_any_other_failure_is_raised_at_once():
+    slept: list[float] = []
+    call = Failing(HttpError(404))
+    with pytest.raises(HttpError, match="404"):
+        retry.retry(call, sleep=slept.append)
+    assert (call.calls, slept) == (1, [])
+
+
+def test_the_last_attempt_raises_its_failure():
+    slept: list[float] = []
+    call = Failing(*[HttpError(429)] * 3)
+    with pytest.raises(HttpError, match="429"):
+        retry.retry(call, attempts=3, sleep=slept.append)
+    assert (call.calls, len(slept)) == (3, 2)
+
+
+def test_the_caller_can_wait_out_more_failures():
+    slept: list[float] = []
+    call = Failing(HttpError(412))
+    assert retry.retry(call, sleep=slept.append, again=lambda e: retry.status(e) == 412) == "ok"
+    assert slept == [1.0]
+
+
+def test_each_wait_is_logged(capsys):
+    retry.retry(Failing(HttpError(429)), sleep=lambda _: None, first_s=3.0)
+    assert capsys.readouterr().err == "HTTP 429: retry 1 of 5 in 3 s\n"
+
+
+@given(st.integers(min_value=1, max_value=8), st.floats(min_value=0.1, max_value=100.0))
+def test_the_waits_never_shrink_and_stay_under_the_cap(attempts, first_s):
+    slept: list[float] = []
+    retry.retry(
+        Failing(*[HttpError(503)] * (attempts - 1)), attempts=attempts, sleep=slept.append, first_s=first_s
+    )
+    assert len(slept) == attempts - 1
+    assert slept == sorted(slept)
+    assert all(0 < wait <= retry.MAX_WAIT_S for wait in slept)

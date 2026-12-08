@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 from huggingface_hub import CommitOperationAdd, HfApi
 
-from georeset_corpus_assessment import hub, settings
+from georeset_corpus_assessment import hub, retry, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
 from georeset_corpus_assessment.card import (
     LANGUAGES,
@@ -35,7 +35,6 @@ from georeset_corpus_assessment.comparison import (
     render_comparison,
     source_revision_of,
 )
-from georeset_corpus_assessment.hub import with_backoff
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_GOLD,
@@ -275,9 +274,9 @@ def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str])
 def publish_root_card(pending: Sequence[str]) -> str:  # pragma: no cover
     """Refresh every card of the dataset in one commit, refused if it moved since."""
     api = HfApi()
-    head = with_backoff(lambda: api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha)
+    head = retry.retry(lambda: api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha)
     root = hub.snapshot(settings.RESULTS_DATASET, list(SMALL_FILES), revision=head)
-    files = with_backoff(
+    files = retry.retry(
         lambda: api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head)
     )
     info = api.create_commit(

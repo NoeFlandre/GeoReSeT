@@ -13,8 +13,7 @@ from huggingface_hub import (
     HfApi,
 )
 
-from georeset_corpus_assessment import hub, settings
-from georeset_corpus_assessment.hub import SERVER_ERRORS, with_backoff
+from georeset_corpus_assessment import hub, retry, settings
 from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.prepare import (
     legend_table_from_csv,
@@ -65,10 +64,7 @@ def eunis_legend(folder: Path) -> pl.DataFrame:  # pragma: no cover
     """Download the detailed EUNIS legend and return its hierarchy table."""
     folder.mkdir(parents=True, exist_ok=True)
     legend_csv = folder / "eunis_legend_detailed.csv"
-    with_backoff(
-        lambda: urllib.request.urlretrieve(settings.LEGEND_URL, legend_csv),  # noqa: S310
-        statuses=SERVER_ERRORS,
-    )
+    retry.retry(lambda: urllib.request.urlretrieve(settings.LEGEND_URL, legend_csv))  # noqa: S310
     table = legend_table_from_csv(legend_csv)
     legend_csv.unlink()
     return table

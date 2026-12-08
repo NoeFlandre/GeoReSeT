@@ -140,7 +140,7 @@ ignore_names = [
     "pytest_configure", "HF_TOKEN_PATH",
     # tools/abaca.py: the Grid'5000 helpers that jobs and agents call (docs/abaca.md)
     "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
-    "Pacer",
+    "Pacer", "with_backoff",
 ]
 
 # --- Duplicate code (DRY) ---------------------------------------------------
