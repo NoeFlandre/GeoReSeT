@@ -274,6 +274,8 @@ make card      # the dataset card on the Hub against the Hub files
 | Dependencies | deptry (`make deps`) | every import declared, every declared dependency used |
 | Dead code | vulture, twice | unused code, then code that only the tests use |
 | Duplicates | pylint duplicate-code | no copied blocks of 4 lines or more |
+| Spelling | typos (`make spelling`) | no typo in code, docs or comments; licence and cluster names listed in `pyproject.toml` |
+| Workflows | zizmor (`make workflows`) | least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Tests | pytest, warnings as errors | 100% branch coverage, no network |
 | Properties | Hypothesis (`tests/test_properties.py`) | rules that hold for any input: every cell the map shows keeps a photo of each of its platforms, the cap keeps exactly its quota, counts and caption means cover every photo |
 | End to end | `tests/test_end_to_end.py`, `space/tests/test_smoke.py` | every explorer step on a tiny dataset through to a dry-run publish, and every cell the Space then shows lists a photo; the Space's page is served and a click on a cell reaches its panel through Gradio |

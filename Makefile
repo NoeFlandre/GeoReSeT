@@ -1,4 +1,4 @@
-.PHONY: sync format check lint shared imports deps dead-code duplicates type test crap mutate card space docs hero
+.PHONY: sync format check lint shared spelling workflows imports deps dead-code duplicates type test crap mutate card space docs hero
 
 sync:
 	uv sync
@@ -9,12 +9,18 @@ format:
 
 check: lint type test crap space docs  ## Everything CI runs
 
-lint: shared dead-code duplicates imports deps
+lint: shared spelling workflows dead-code duplicates imports deps
 	uv run ruff format --check .
 	uv run ruff check .
 
 shared:  ## The files shared with the other GeoReSeT repositories match the pinned GeoReSeT-common
 	uv run python -m georeset_common.sync --check
+
+spelling:  ## Typos in code, docs and comments
+	uv run typos
+
+workflows:  ## The GitHub Actions workflows: least privilege, no persisted credentials (zizmor)
+	uv run zizmor --offline --quiet .github/workflows
 
 imports:  ## The architecture: layers, no cycles, the Hub and the GPU libraries where they belong
 	uv run lint-imports
