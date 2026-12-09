@@ -71,18 +71,28 @@ WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 
 </details>
 
-| Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) |
-|---|---:|---:|---:|---:|---:|---:|
-| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |
-| **total** | 10 | 50 | 3 | 1 | 2 | 40.0% |
+| Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) | No answer (LFM2.5) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
+| **total** | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
+
+No answer: the share of sentences the model gave no usable yes/no for (see [Unlabelled sentences](#unlabelled-sentences)). LFM2.5's failures were moved to `unlabelled` (`failed`), so its share is over the rows plus those; Gemma's stay in the rows as `failed`.
 
 `polygons` counts distinct polygons linked to the sentences; the `shapes` config holds all 7. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 
-![Sentences per language, top 20](assets/languages.png)
+The 20 language labels with the most sentences, all sources together. A label is a language and its script (`srp_Cyrl`, `srp_Latn`), so one language can have several; the headline's 1 languages count each language once (see [Languages](#languages)).
 
-| Continent | Sentences | Polygons |
+![Sentences per language label (language + script), top 20](assets/languages.png)
+
+*Figure: sentences per language label, the top 20 of 1.*
+
+Sentences per continent: a sentence counts toward the continent of its first polygon's region (`continent`).
+
+| Continent | Sentences | Linked polygons |
 |---|---:|---:|
 | europe | 10 | 3 |
+
+*Table: sentences and the distinct polygons they link to, per continent, most sentences first.*
 
 Polygon areas, over all 7 polygons:
 
@@ -131,10 +141,12 @@ Labels follow GlotLID: ISO 639-3 + ISO 15924 script. How the language was found 
 * `osm_description`: [Lingua](https://github.com/pemistahl/lingua-py), with GlotLID v3 as fallback.
 * `wikipedia`, `wikivoyage`: the language edition of the article (`fr.wikipedia.org` → `fra_Latn`), not detected.
 
-Only text in the 85 languages of the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter was split and labelled.
-Labels are finer than that: individual languages of a macrolanguage (`nob_Latn` and `nno_Latn` for Norwegian, `cmn_Hani` and `yue_Hani` for Chinese)
-stay distinct, and so do scripts (`srp_Cyrl` and `srp_Latn`, or romanised `ben_Latn`). Counts of languages on this card ignore the script,
-so its 1 languages hold 1 labels. Other languages appear only in `unlabelled`, as `unsplit`.
+Why two detectors: descriptions are a few words long, and Lingua was chosen for its documented suitability on short text; GlotLID v3 only settles the ones Lingua leaves `uncertain`. Websites are whole pages, and GlotLID gives the card's label (ISO 639-3 + script) directly. Neither detector was benchmarked on this corpus (see [`osm-polygon-description-tag`](https://github.com/NoeFlandre/osm-polygon-description-tag/blob/main/docs/language-detection.md#limitations)).
+
+The corpus covers **1 languages**: every language the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter supports,
+with Chinese, Norwegian and Kurdish each split into its two languages (`cmn`/`yue`, `nob`/`nno`, `kmr`/`ckb`).
+The `language` label also names the script, so a few languages have two labels (`srp_Cyrl`/`srp_Latn`, romanised `ben_Latn`…): 1 labels in all.
+Text in other languages is not split or labelled and stays in `unlabelled`, as `unsplit`.
 
 ### Unlabelled sentences
 
@@ -171,7 +183,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    * `description` and `description:*` tags: [`osm-polygon-description-tag`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-description-tag) ([code](https://github.com/NoeFlandre/osm-polygon-description-tag));
    * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`osm-polygon-wikidata-and-wikipedia`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-and-wikipedia) ([code](https://github.com/NoeFlandre/osm-polygon-wikidata-only)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
-4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm) in its 85 languages; text in other languages is left whole (`unsplit`).
+4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); text in languages it does not support is left whole (`unsplit`).
 5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmark-llms-landuse-relevance`](https://huggingface.co/datasets/NoeFlandre/benchmark-llms-landuse-relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
@@ -205,6 +217,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.1 | 2026-12-09 | Both models' no-answer shares side by side; the language chart titled, captioned and counted by label; the continent table introduced; languages counted by ISO code, not script; why GlotLID and Lingua | v2.0.0 |
 | v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |
 | v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
 | v2.6 | 2026-12-05 | The shapes config named `shapes`, as its folder | v2.0.0 |

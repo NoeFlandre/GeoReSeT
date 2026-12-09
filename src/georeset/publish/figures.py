@@ -21,6 +21,7 @@ from matplotlib.colorbar import Colorbar
 from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap, ListedColormap, Normalize, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import Polygon
+from matplotlib.ticker import FuncFormatter
 
 from georeset.normalize.languages import display_name
 from georeset.publish.geo import (
@@ -166,17 +167,31 @@ def diverging_map(
     return _save(fig, path)
 
 
+MILLION = 1_000_000
+
+
 def language_bars(top: pl.DataFrame, path: Path) -> Path:
-    """Horizontal bars of sentences per language, largest on top."""
-    fig, ax = _figure(8, 0.32 * top.height + 0.6)
+    """Horizontal bars of sentences per language label (language + script), largest on top."""
+    fig, ax = _figure(8, 0.32 * top.height + 1.1)
     labels = [display_name(c) for c in top["language"]][::-1]
     values = top["sentences"].to_list()[::-1]
     ax.barh(labels, values, color=BAR, height=0.7)
     for y, value in enumerate(values):
         ax.text(value, y, f" {value:,}", va="center", fontsize=8, color=TEXT_SECONDARY)
+    ax.set_title(
+        f"Sentences per language label (language + script), top {top.height}",
+        loc="left",
+        fontsize=10,
+        color=TEXT,
+    )
+    ax.set_xlabel("sentences", fontsize=8, color=TEXT_SECONDARY)
+    ax.xaxis.set_major_formatter(
+        FuncFormatter(lambda x, _: f"{x / MILLION:g}M" if x >= MILLION else f"{x:,.0f}")
+    )
+    ax.tick_params(axis="x", colors=TEXT_SECONDARY, labelsize=7)
     ax.tick_params(axis="y", colors=TEXT, labelsize=9, length=0)
-    ax.xaxis.set_visible(False)
-    for side in ("top", "right", "bottom", "left"):
+    for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(TEXT_SECONDARY)
     ax.set_xlim(0, max(values) * 1.18)
     return _save(fig, path)

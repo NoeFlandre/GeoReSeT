@@ -20,7 +20,6 @@ SENTENCE_MAPS = {
     "map_description.png": pl.col("source") == "osm_description",
     "map_wikimedia.png": pl.col("source").is_in(["wikipedia", "wikivoyage"]),
 }
-TOP_LANGUAGES = 20
 HERO = files("georeset.publish").joinpath("assets/hero.png")
 
 
@@ -105,7 +104,9 @@ def build_card(layout: Layout, repo_id: str) -> Path:
     """Draw the figures, compute the statistics, write the STAC Collection and the card; return its path."""
     data = attach.corpus(layout.out)
     draw_maps(data, layout.out)
-    figures.language_bars(stats.top_languages(data, TOP_LANGUAGES), layout.out / "assets" / "languages.png")
+    figures.language_bars(
+        stats.top_languages(data, card.TOP_LANGUAGES), layout.out / "assets" / "languages.png"
+    )
     polygons = pl.scan_parquet(layout.out / "polygons" / "shapes" / "*.parquet")
     unlabelled = pl.scan_parquet(layout.out / "unlabelled" / "*.parquet")
     context = card.Context(

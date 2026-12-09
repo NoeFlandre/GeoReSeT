@@ -163,8 +163,8 @@ def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
     ctx = _context()
     by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
     text = card.render(replace(ctx, by_source=by_source))
-    assert "| Relevant (LFM2.5) | Relevant (Gemma) | Gemma no answer |" in text
-    assert "| 40.0% | 45.0% | 5.0% |" in text
+    assert "| Relevant (LFM2.5) | Relevant (Gemma) | No answer (LFM2.5) | No answer (Gemma) |" in text
+    assert "| 40.0% | 45.0% | 9.1% | 5.0% |" in text
 
 
 def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
@@ -176,7 +176,37 @@ def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
 
 
 def test_source_table_names_the_labelling_model_without_gemma():
-    assert "| Relevant (LFM2.5) |\n" in card.render(_context())
+    assert "| Relevant (LFM2.5) | No answer (LFM2.5) |\n" in card.render(_context())
+
+
+def test_source_table_counts_lfm25s_failures_moved_to_unlabelled():
+    """LFM2.5's failures left the rows for ``unlabelled``: its no-answer share is over the rows plus them."""
+    text = card.render(_context())
+    assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |" in text
+    assert "LFM2.5's failures were moved to `unlabelled` (`failed`)" in text
+
+
+def test_card_introduces_and_captions_the_language_chart():
+    text = card.render(_context())
+    chart = text.index("](assets/languages.png)")
+    intro = text.rindex("\n\n", 0, chart)
+    assert "The 20 language labels with the most sentences" in text[text.rindex("\n\n", 0, intro) : intro]
+    assert text[chart:].startswith("](assets/languages.png)\n\n*Figure: sentences per language label")
+
+
+def test_card_introduces_and_captions_the_continent_table():
+    text = card.render(_context())
+    assert "Sentences per continent: a sentence counts toward the continent of its first polygon" in text
+    assert "| Continent | Sentences | Linked polygons |" in text
+    table = text.index("| Continent |")
+    assert text[table:].split("\n\n", 2)[1].startswith("*Table: sentences and the distinct polygons")
+
+
+def test_card_says_why_glotlid_and_lingua():
+    languages = card.render(_context()).split("### Languages\n", 1)[1].split("\n### ", 1)[0]
+    assert "Why two detectors:" in languages
+    assert "short text" in languages
+    assert "Neither detector was benchmarked on this corpus" in languages
 
 
 def test_card_documents_no_label_column_on_the_rows():
@@ -534,7 +564,14 @@ def test_headline_counts_languages_not_their_scripts():
     assert "10 sentences in 2 languages, tied to" in text
     assert "![How the corpus is made: " in text
     assert "split into sentences in 2 languages;" in text
-    assert "so its 2 languages hold 3 labels." in text
+    assert "The corpus covers **2 languages**: every language the" in text
+    assert ": 3 labels in all." in text
+
+
+def test_card_gives_one_language_count_not_the_splitters():
+    assert " 85 languages" not in card.render(_context()).replace(
+        "25,500 labelled sentences in 85 languages", ""
+    )
 
 
 def test_card_ends_with_its_citation_and_links_the_assessment():
