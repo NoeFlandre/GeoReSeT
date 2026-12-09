@@ -67,6 +67,8 @@ $translation_quickstart
 
 $by_source
 
+No answer: the share of sentences the model gave no usable yes/no for (see [Unlabelled sentences](#unlabelled-sentences)). LFM2.5's failures were moved to `unlabelled` (`failed`), so its share is over the rows plus those; Gemma's stay in the rows as `failed`.
+
 `polygons` counts distinct polygons linked to the sentences; the `shapes` config holds all $polygons. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 
 ![Sentences per language, top 20](assets/languages.png)

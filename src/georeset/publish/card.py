@@ -225,11 +225,16 @@ def _total(ctx: Context) -> dict[str, Any]:
 
 
 TITLE = "GeoReSeT Corpus"
-# The Gemma round's columns of the source table, when the release has that round.
+# The source table's label shares: relevant, then no answer; LFM2.5's, then Gemma's when the release has it.
+LFM_SHARES: dict[str, Column] = {
+    "landuse": ("Relevant (LFM2.5)", pct),
+    "lfm_failed": ("No answer (LFM2.5)", pct),
+}
 GEMMA_SHARES: dict[str, Column] = {
     "gemma": ("Relevant (Gemma)", pct),
-    "gemma_failed": ("Gemma no answer", pct),
+    "gemma_failed": ("No answer (Gemma)", pct),
 }
+_SHARE_ORDER = ("landuse", "gemma", "lfm_failed", "gemma_failed")
 LICENSES = ("odbl", "cc-by-sa-4.0", "other")
 TAGS = ("openstreetmap", "land-use", "land-cover", "geospatial", "multilingual")
 EUNIS_DIR = "polygons/eunis"
@@ -250,6 +255,23 @@ def _folders(ctx: Context) -> tuple[str, ...]:
 
 def _has_gemma(ctx: Context) -> bool:
     return "gemma" in ctx.by_source.columns
+
+
+def _shares(ctx: Context) -> dict[str, Column]:
+    shares = LFM_SHARES | (GEMMA_SHARES if _has_gemma(ctx) else {})
+    return {name: shares[name] for name in _SHARE_ORDER if name in shares}
+
+
+def _by_source(ctx: Context) -> pl.DataFrame:
+    """``by_source`` with ``lfm_failed``: LFM2.5's failures (in ``unlabelled``) over the rows plus them."""
+    failed = ctx.unlabelled.select("source", "failed")
+    return (
+        ctx.by_source.join(failed, on="source", how="left")
+        .with_columns(
+            lfm_failed=pl.col("failed").fill_null(0) / (pl.col("sentences") + pl.col("failed").fill_null(0))
+        )
+        .drop("failed")
+    )
 
 
 def _configs(ctx: Context) -> list[dict[str, Any]]:
@@ -545,7 +567,7 @@ def render(ctx: Context) -> str:
         regions=fmt(total["regions"]),
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
         by_source=table(
-            _bold_total(ctx.by_source, "source"),
+            _bold_total(_by_source(ctx), "source"),
             {
                 "source": ("Source", str),
                 "sentences": ("Sentences", fmt),
@@ -553,9 +575,8 @@ def render(ctx: Context) -> str:
                 "polygons": ("Polygons", fmt),
                 "languages": ("Languages", fmt),
                 "regions": ("Regions", fmt),
-                "landuse": ("Relevant (LFM2.5)", pct),
             }
-            | (GEMMA_SHARES if _has_gemma(ctx) else {}),
+            | _shares(ctx),
         ),
         continents=table(
             ctx.continents,

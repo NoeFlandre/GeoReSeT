@@ -71,10 +71,12 @@ WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 
 </details>
 
-| Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) |
-|---|---:|---:|---:|---:|---:|---:|
-| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |
-| **total** | 10 | 50 | 3 | 1 | 2 | 40.0% |
+| Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) | No answer (LFM2.5) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
+| **total** | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
+
+No answer: the share of sentences the model gave no usable yes/no for (see [Unlabelled sentences](#unlabelled-sentences)). LFM2.5's failures were moved to `unlabelled` (`failed`), so its share is over the rows plus those; Gemma's stay in the rows as `failed`.
 
 `polygons` counts distinct polygons linked to the sentences; the `shapes` config holds all 7. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 

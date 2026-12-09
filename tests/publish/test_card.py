@@ -163,8 +163,8 @@ def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
     ctx = _context()
     by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
     text = card.render(replace(ctx, by_source=by_source))
-    assert "| Relevant (LFM2.5) | Relevant (Gemma) | Gemma no answer |" in text
-    assert "| 40.0% | 45.0% | 5.0% |" in text
+    assert "| Relevant (LFM2.5) | Relevant (Gemma) | No answer (LFM2.5) | No answer (Gemma) |" in text
+    assert "| 40.0% | 45.0% | 9.1% | 5.0% |" in text
 
 
 def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
@@ -176,7 +176,14 @@ def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
 
 
 def test_source_table_names_the_labelling_model_without_gemma():
-    assert "| Relevant (LFM2.5) |\n" in card.render(_context())
+    assert "| Relevant (LFM2.5) | No answer (LFM2.5) |\n" in card.render(_context())
+
+
+def test_source_table_counts_lfm25s_failures_moved_to_unlabelled():
+    """LFM2.5's failures left the rows for ``unlabelled``: its no-answer share is over the rows plus them."""
+    text = card.render(_context())
+    assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |" in text
+    assert "LFM2.5's failures were moved to `unlabelled` (`failed`)" in text
 
 
 def test_card_documents_no_label_column_on_the_rows():
