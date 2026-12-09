@@ -167,7 +167,7 @@ The `unlabelled` config holds sentences without a usable label, kept to be label
 $unlabelled
 
 *Table: unlabelled sentences per source and status.*
-$pca_section$translation_section$extras_section
+$pca_section$translation_section$extras_section$worldcover_section
 ## Files
 
 ```
@@ -175,7 +175,7 @@ data/<source>/<language>/train-*.parquet   labelled sentences, sorted by region
 unlabelled/train-*.parquet                 sentences without a label (see above)
 labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
 labels/<round>/raw/train-*.parquet         the model's full outputs, by round
-$polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$english_files
+$polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$worldcover_files$english_files
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
 ```
 
@@ -219,7 +219,7 @@ $method_steps
 
 * OpenStreetMap data (`osm_description` text, polygons, names, tags): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors.
 * Wikipedia and Wikivoyage text: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `url` points to the exact revision for attribution.
-* Website text (`license = other`): © the respective site owners, included for research. To have content removed, open a discussion on this repository.$translation_license
+* Website text (`license = other`): © the respective site owners, included for research. To have content removed, open a discussion on this repository.$translation_license$worldcover_license
 
 ## Changelog
 
@@ -227,6 +227,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.3 | 2026-12-09 | WorldCover labels of every polygon, `polygons/worldcover` (config `worldcover`), in the layout of the EUNIS ones; the EUNIS line of Files aligned | v2.0.0 |
 | v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts; where the translations' extra source languages come from | v2.0.0 |
 | v3.1 | 2026-12-09 | Both models' no-answer shares side by side; the language chart titled, captioned and counted by label; the continent table introduced; languages counted by ISO code, not script; why GlotLID and Lingua | v2.0.0 |
 | v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |

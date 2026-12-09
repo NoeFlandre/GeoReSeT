@@ -199,3 +199,13 @@ def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
     (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
     text = report.build_card(layout, "me/data").read_text()
     assert f"Code: {release.CODE_URL}, run from the container image `{image}`" in text
+
+
+def test_worldcover_context_counts_the_worldcover_labels(tmp_path):
+    out = tmp_path / "out"
+    assert report.worldcover_context(out) is None
+    (out / "polygons" / "worldcover").mkdir(parents=True)
+    pl.DataFrame(
+        {"polygon_id": ["way/1", "way/2", "way/3"], "max_worldcover_share_code": [10, None, None]}
+    ).write_parquet(out / "polygons" / "worldcover" / "train-0.parquet")
+    assert report.worldcover_context(out) == report.card.WorldCover(labelled=1)

@@ -608,8 +608,34 @@ def test_card_closes_with_considerations_licence_changelog_and_citation():
     assert "| v2.6 | 2026-12-05 |" in text
 
 
+def _with_worldcover(**more):
+    return replace(_context(), worldcover=card.WorldCover(labelled=5), **more)
+
+
+def test_card_with_worldcover_lists_and_describes_its_labels():
+    text = card.render(_with_worldcover(extras=_extras()))
+    configs = [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]]
+    assert configs.index("eunis") + 1 == configs.index("worldcover")
+    assert "5 of the 7 polygons have one." in text
+    assert "\npolygons/worldcover/train-*.parquet " in text
+    assert text.index("## EUNIS labels") < text.index("## WorldCover labels") < text.index("## Files")
+    assert "cc-by-4.0" in DatasetCard(text).data.to_dict()["license"]
+    assert "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)" in text
+
+
+def test_card_without_worldcover_has_none_of_its_text():
+    text = _without_changelog(card.render(_with_extras()))
+    assert "worldcover" not in text.lower()
+    assert "cc-by-4.0" not in DatasetCard(text).data.to_dict()["license"]
+    assert card.worldcover_parts(_context()) == dict.fromkeys(card.WORLDCOVER_PARTS, "")
+
+
+def test_worldcover_template_has_every_part():
+    assert tuple(card.parts(card.WORLDCOVER_TEMPLATE.read_text())) == card.WORLDCOVER_PARTS
+
+
 def _full():
-    """Every optional part at once: Gemma, translations, EUNIS labels, English vectors and both PCAs."""
+    """Every optional part at once: Gemma, translations, both maps' labels, English vectors, both PCAs."""
     ctx = _context()
     by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
     return replace(
@@ -617,6 +643,7 @@ def _full():
         by_source=by_source,
         translation=_translation(),
         extras=_extras(),
+        worldcover=card.WorldCover(labelled=5),
         english=_english(),
         themes=(_themes(), _pool()),
     )

@@ -24,6 +24,8 @@ PCA_TEMPLATE = files("georeset.publish").joinpath("templates/pca.md")
 EXTRAS_TEMPLATE = files("georeset.publish").joinpath("templates/extras.md")
 EXTRAS_PARTS = ("files", "section")
 EXTRAS_FOLDERS = ("embeddings", "polygons_labels_shares")
+WORLDCOVER_TEMPLATE = files("georeset.publish").joinpath("templates/worldcover.md")
+WORLDCOVER_PARTS = ("files", "section", "license")
 ENGLISH_TEMPLATE = files("georeset.publish").joinpath("templates/english.md")
 ENGLISH_PARTS = ("files", "method")
 THEMES_TEMPLATE = files("georeset.publish").joinpath("templates/themes.md")
@@ -194,6 +196,13 @@ class Extras:
 
 
 @dataclass(frozen=True)
+class WorldCover:
+    """The polygons' ESA WorldCover labels (``polygons/worldcover``)."""
+
+    labelled: int  # polygons with a WorldCover label
+
+
+@dataclass(frozen=True)
 class English:
     """The vectors of the English translations (``embeddings_en``)."""
 
@@ -220,6 +229,7 @@ class Context:
     translation: Translation | None = None
     extras: Extras | None = None
     english: English | None = None
+    worldcover: WorldCover | None = None
 
 
 def _bold_total(df: pl.DataFrame, column: str) -> pl.DataFrame:
@@ -247,6 +257,8 @@ _SHARE_ORDER = ("landuse", "gemma", "lfm_failed", "gemma_failed")
 LICENSES = ("odbl", "cc-by-sa-4.0", "other")
 TAGS = ("openstreetmap", "land-use", "land-cover", "geospatial", "multilingual")
 EUNIS_DIR = "polygons/eunis"
+WORLDCOVER_DIR = "polygons/worldcover"
+WORLDCOVER_LICENSE = "cc-by-4.0"
 
 
 def vectors_path(folder: str) -> str:
@@ -255,11 +267,12 @@ def vectors_path(folder: str) -> str:
 
 
 def _folders(ctx: Context) -> tuple[str, ...]:
-    """Folders beyond the corpus' own: each PCA's vectors, the EUNIS labels and vectors, English vectors."""
+    """Folders beyond the corpus' own: PCA vectors, EUNIS labels and vectors, WorldCover labels, English."""
     pca = (vectors_path(themes.corpus.folder) for themes in ctx.themes)
     extras = (vectors_path("embeddings"), EUNIS_DIR) if ctx.extras else ()
+    worldcover = (WORLDCOVER_DIR,) if ctx.worldcover else ()
     english = (vectors_path("embeddings_en"),) if ctx.english else ()
-    return tuple(dict.fromkeys((*pca, *extras, *english)))
+    return tuple(dict.fromkeys((*pca, *extras, *worldcover, *english)))
 
 
 def _has_gemma(ctx: Context) -> bool:
@@ -297,7 +310,7 @@ def _config_names(ctx: Context) -> str:
 
 def _front_matter(ctx: Context) -> str:
     meta = {
-        "license": list(LICENSES),
+        "license": [*LICENSES, *((WORLDCOVER_LICENSE,) if ctx.worldcover else ())],
         "pretty_name": TITLE,
         "language": iso_codes([lang for _, lang in ctx.partitions]),
         "task_categories": ["text-classification"],
@@ -445,9 +458,22 @@ def extras_parts(ctx: Context) -> dict[str, str]:
         "labelled": fmt(ctx.extras.labelled),
         "polygons": fmt(ctx.polygons),
         "shares_path": EUNIS_DIR,
-        "shares_name": PurePosixPath(EUNIS_DIR).name,
+        "files_cell": _files_cell(f"{EUNIS_DIR}/train-*.parquet"),
     }
     return _fill(EXTRAS_TEMPLATE, values)
+
+
+def worldcover_parts(ctx: Context) -> dict[str, str]:
+    """The WorldCover labels' text, or empty strings for a card without them."""
+    if ctx.worldcover is None:
+        return dict.fromkeys(WORLDCOVER_PARTS, "")
+    values = {
+        "labelled": fmt(ctx.worldcover.labelled),
+        "polygons": fmt(ctx.polygons),
+        "path": WORLDCOVER_DIR,
+        "files_cell": _files_cell(f"{WORLDCOVER_DIR}/train-*.parquet"),
+    }
+    return _fill(WORLDCOVER_TEMPLATE, values)
 
 
 def _themes_first(ctx: Context) -> int:
@@ -553,6 +579,7 @@ _OPTIONAL = {
     "pca": pca_parts,
     "translation": translation_parts,
     "extras": extras_parts,
+    "worldcover": worldcover_parts,
     "english": english_parts,
     "themes": theme_parts,
 }
