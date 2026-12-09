@@ -217,8 +217,10 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
 
         def upload_folder(self, **options):
             calls.append(("upload", options["repo_id"], options.get("delete_patterns")))
+            folders.append(options.get("path_in_repo"))
             return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
 
+    folders: list[str | None] = []
     monkeypatch.setattr(hub, "HfApi", Api)
     data = tmp_path / "data"
     data.mkdir()
@@ -229,6 +231,8 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
     app_dir.mkdir()
     result = CliRunner().invoke(cli.app, ["explorer-publish", "--data", str(data), "--app", str(app_dir)])
     assert result.exit_code == 0, result.output
+    assert explorer.DATA_REPO == "NoeFlandre/GeoReSeT-Corpus"  # the explorer's data is a folder of the corpus
+    assert folders[0] == explorer.DATA_FOLDER == "explorer"
     assert calls == [
         ("create", explorer.DATA_REPO, "dataset"),
         ("upload", explorer.DATA_REPO, ["*.parquet", "*.npy", "*.faiss"]),  # files of an older build go
@@ -394,6 +398,12 @@ def test_each_resolution_column_holds_cells_of_that_resolution():
             column = out[f"cell_r{r}"].to_list()
             assert [h3.get_resolution(c) for c in column] == [r, r]
     assert out["cell"].to_list() == [_cell(PARIS), _cell(LYON)]
+
+
+def test_the_data_readme_is_a_folder_readme_without_a_card_header():
+    readme = explorer.DATA_CARD.format(revision="abc1234", resolution=4, sentences=10)
+    assert not readme.startswith("---")
+    assert readme.startswith("# Corpus Explorer data")
 
 
 def test_the_data_card_names_every_file_the_build_writes():
