@@ -1,5 +1,5 @@
 # Every night, check that the dataset card on the Hub still matches the dataset's files: each config finds files,
-# and each column a field table documents exists (tools/card_check.py). It reads one Parquet footer per table.
+# and each column a field table documents exists (georeset_common.card_check). It reads one Parquet footer per table.
 name: Card
 
 on:

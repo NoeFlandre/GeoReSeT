@@ -1,7 +1,7 @@
 """The Hugging Face Hub I/O layer: every read and write of the code goes through it.
 
 Reads pin a revision and download each file once; reads and writes are retried while the Hub's failure
-is transient (``georeset.retry``).
+is transient (``georeset_common.retry``).
 """
 
 import contextlib
@@ -15,10 +15,11 @@ from typing import NewType, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common import retry
 from huggingface_hub import CommitOperation, HfApi, SpaceHardware, hf_hub_download, snapshot_download
 from huggingface_hub.errors import EntryNotFoundError
 
-from georeset import contracts, retry
+from georeset import contracts
 
 # The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job. A download
 # makes two requests (a HEAD and a GET), so 2.5 downloads a second keeps a process at 5 requests a second.
