@@ -11,7 +11,8 @@ reproducible.
 ## Decision
 
 - The judge is `LiquidAI/LFM2.5-2.6B` with its DSpark draft on SGLang, chosen on
-  [`benchmark-llms-landuse-relevance`](https://huggingface.co/datasets/NoeFlandre/benchmark-llms-landuse-relevance)
+  [`benchmarks/relevance/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/benchmarks/relevance)
+  (formerly the `benchmark-llms-landuse-relevance` dataset)
   (53 models, 25,500 sentences in 85 languages).
 - The benchmark's model and draft revisions, prompt (by its SHA-256), greedy sampling, token budget and parser
   are reused verbatim (`label/config.py`, `label/prompt.py`, `label/parse.py`); tests pin them.
