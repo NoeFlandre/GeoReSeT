@@ -53,11 +53,11 @@ mutate:
 	uv run mutmut export-cicd-stats
 	uv run python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
 
-# The dataset card's promises about the Hub files (configs, documented columns); the Card workflow runs it
-# every night.
+# The dataset card's promises about the Hub files (configs, documented columns) and its frozen structure
+# (templates/card.skeleton); the Card workflow runs it every night.
 DATASET := NoeFlandre/GeoReSeT-Corpus
 card:
-	uv run python -m georeset_common.card_check $(DATASET)
+	uv run python -m georeset_common.card_check $(DATASET) --skeleton src/georeset/publish/templates/card.skeleton
 
 # The Space in space/ has its own environment (space/.venv: Python 3.12, Gradio) and the same checks.
 space:

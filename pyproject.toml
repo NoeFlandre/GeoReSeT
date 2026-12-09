@@ -74,7 +74,7 @@ conflicts = [
 
 [tool.uv.sources]
 # The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.5.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
 # The benchmark that chose the model: its generation budget and failure checks are reused as they are.
 llms-xx-to-en-translation = { git = "https://github.com/NoeFlandre/llms-xx-to-en-translation", rev = "d0458863b6d3ab8eb3950d4d7b6b917f68dba30b" }
 
