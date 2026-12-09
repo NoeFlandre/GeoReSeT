@@ -1,5 +1,3 @@
-import subprocess
-import sys
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -175,12 +173,6 @@ def test_pca_commands_call_their_jobs(monkeypatch):
     ]
 
 
-def test_the_cli_loads_without_the_translation_benchmark():
-    """``llms-xx-to-en-translation`` is a git dependency of the ``translate`` extra only, for the GPU jobs."""
-    code = "import sys, georeset.cli; assert not any(m.startswith('xx_to_en') for m in sys.modules)"
-    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603  our own code, run in a fresh interpreter
-
-
 def test_reshard_command_calls_its_job(monkeypatch):
     calls = []
     monkeypatch.setattr(cli.reshard, "run", lambda *a: calls.append(a) or ["train-00000-of-00002.parquet"])
@@ -201,6 +193,18 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     assert runner.invoke(cli.app, args).exit_code == 0
     assert calls == [("open", cli.REPO), ("shard", 1, 4, 9, tmp_path)]
     assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output
+
+
+def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.repair, "residual", lambda *a: calls.append(("residual", *a)))
+    monkeypatch.setattr(
+        cli.repair_release, "assemble", lambda *a: calls.append(("assemble", *a)) or "https://pr"
+    )
+    assert runner.invoke(cli.app, ["repair-residual", "--pr", "9", "--scratch", str(tmp_path)]).exit_code == 0
+    assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
+    assert assemble.output == "https://pr\n"
+    assert calls == [("residual", 9, tmp_path), ("assemble", 9, tmp_path)]
 
 
 def test_benchmark_fold_command_calls_its_job(monkeypatch):

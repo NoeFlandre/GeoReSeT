@@ -20,6 +20,7 @@ from georeset_common.log import say
 from huggingface_hub import (
     CommitOperation,
     CommitOperationAdd,
+    CommitOperationDelete,
     HfApi,
     SpaceHardware,
     hf_hub_download,
@@ -306,6 +307,14 @@ def commit_to_pr(repo: str, pr: int, operations: Sequence[CommitOperation], mess
 def open_pull_request(repo: str, title: str) -> int:
     """Open an empty pull request on the dataset ``repo``; returns its number."""
     return int(HfApi().create_pull_request(repo, title=title, repo_type="dataset").num)
+
+
+def operations(adds: Mapping[str, Path], deletes: Iterable[str]) -> list[CommitOperation]:
+    """One commit's operations: add (or replace) each file, then delete the others."""
+    return [
+        *(CommitOperationAdd(name, path) for name, path in adds.items()),
+        *(CommitOperationDelete(name) for name in deletes),
+    ]
 
 
 def add_to_pr(repo: str, pr: int, files: Mapping[str, Path], message: str) -> None:

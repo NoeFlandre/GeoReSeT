@@ -1,8 +1,7 @@
 """Translate work shards on a GPU until the job's time budget runs out.
 
 Settings are those of the benchmark that chose the model (``llms-xx-to-en-translation``): greedy decoding,
-an output budget of 3x the source tokens clamped to [32, 2048] (``xx_to_en.lengths``), float16, and its
-failure checks (``xx_to_en.failures``) with GlotLID v4 for the output language.
+float16, and its generation budget and failure checks (``checks``), with GlotLID v4 for the output language.
 
 Jobs share the work shards through ``georeset.workqueue``.
 """
@@ -12,6 +11,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import polars as pl
+
+from georeset.translate import checks
 
 CHUNK = 1024  # sentences per call to the model, so that each call's budget fits its sentences
 MAX_INPUT_TOKENS = 1024  # NLLB's positions; longer inputs are cut and flagged
@@ -45,25 +46,17 @@ Identify = Callable[[list[str]], list[str]]
 
 def flags(source: str, output: Output, budget: int, source_tokens: int, identify_one: str) -> list[str]:
     """Names of the failed checks: the benchmark's, ``truncated`` (budget reached) and ``input_truncated``."""
-    from xx_to_en.failures import detect  # the translate extra: GPU jobs only
-
-    found = detect(source, output.text, identify=lambda _: identify_one)
-    names = [name for name in _CHECKS if getattr(found, name)]
+    names = checks.failed(source, output.text, identify_one)
     names += ["truncated"] if output.tokens >= budget else []
     return names + (["input_truncated"] if source_tokens > MAX_INPUT_TOKENS - 2 else [])
-
-
-_CHECKS = ("empty", "repetition_loop", "length_ratio_outlier", "untranslated_copy", "wrong_language")
 
 
 def translate_group(
     engine: Engine, texts: list[str], language: str
 ) -> tuple[list[Output], list[int], list[int]]:
     """Outputs, budgets and source token counts for texts of one language, chunk by chunk."""
-    from xx_to_en.lengths import max_new_tokens  # the translate extra: GPU jobs only
-
     counts = engine.count(texts, language)
-    budgets = [min(max_new_tokens(n), MAX_OUTPUT_TOKENS) for n in counts]
+    budgets = [min(checks.budget(n), MAX_OUTPUT_TOKENS) for n in counts]
     outputs: list[Output] = []
     for start in range(0, len(texts), CHUNK):
         chunk = slice(start, start + CHUNK)

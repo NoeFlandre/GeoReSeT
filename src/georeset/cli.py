@@ -6,7 +6,17 @@ from typing import Annotated
 
 import typer
 
-from georeset import benchmark, embedding, explorer, hub, next_release, pca, reshard, translation_drop
+from georeset import (
+    benchmark,
+    embedding,
+    explorer,
+    hub,
+    next_release,
+    pca,
+    repair_release,
+    reshard,
+    translation_drop,
+)
 from georeset.bucket import Bucket
 from georeset.build import pipeline, stage
 from georeset.build.release import REPO
@@ -300,6 +310,24 @@ def repair_shard(
 def repair_benchmark(scratch: Scratch = Path("/tmp/georeset-repair-benchmark")) -> None:
     """Force the benchmark's cut LFM2.5 answers and score them against its labels (GPU job)."""
     typer.echo(json.dumps(repair.benchmark(scratch), indent=2))
+
+
+@app.command("repair-residual")
+def repair_residual(
+    pr: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
+    scratch: Scratch = Path("/tmp/georeset-repair-residual"),
+) -> None:
+    """Label again, in both rounds, what no staged shard decided, and stage it (GPU job, after the shards)."""
+    repair.residual(pr, scratch)
+
+
+@app.command("repair-assemble")
+def repair_assemble(
+    staging: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
+    scratch: Scratch = Path("/tmp/georeset-repair-assemble"),
+) -> None:
+    """Merge the staged repair into the release, open its pull request and print its URL (CPU job)."""
+    typer.echo(repair_release.assemble(staging, scratch))
 
 
 @app.command("explorer-build")

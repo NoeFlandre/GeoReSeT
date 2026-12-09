@@ -434,3 +434,12 @@ def test_add_to_pr_commits_each_file_at_its_path(monkeypatch, tmp_path):
         str(tmp_path / "x.parquet"),
         "message",
     )
+
+
+def test_operations_add_then_delete(tmp_path):
+    (tmp_path / "new.parquet").write_bytes(b"x")
+    ops = hub.operations({"a/new.parquet": tmp_path / "new.parquet"}, ["a/gone"])
+    assert [(type(op).__name__, op.path_in_repo) for op in ops] == [
+        ("CommitOperationAdd", "a/new.parquet"),
+        ("CommitOperationDelete", "a/gone"),
+    ]
