@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 import time
 from http import HTTPStatus
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,7 +23,8 @@ MAX_WAIT_S = 300.0
 def status(error: BaseException) -> int | None:
     """The HTTP status of a failed request: a Hub error's ``response``, or a ``urllib`` error's ``code``."""
     found = getattr(getattr(error, "response", None), "status_code", None)
-    return found if found is not None else getattr(error, "code", None)
+    code = found if found is not None else getattr(error, "code", None)
+    return cast("int | None", code)  # pragma: no mutate (types only)
 
 
 def transient(error: BaseException) -> bool:

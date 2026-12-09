@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -7,7 +8,7 @@ from georeset_common import crap as module
 from georeset_common.crap import Function, crap, functions, report
 
 
-def coverage_of(path: Path, executed: list[int], missing: list[int]) -> dict:
+def coverage_of(path: Path, executed: list[int], missing: list[int]) -> dict[str, Any]:
     lines = {"executed_lines": executed, "missing_lines": missing}
     return {"files": {str(path): lines}}
 

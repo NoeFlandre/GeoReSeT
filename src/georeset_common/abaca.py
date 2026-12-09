@@ -106,7 +106,7 @@ def _ssh(site: str, command: str) -> subprocess.CompletedProcess[str]:
 def _record(block: str) -> tuple[dict[str, str], dict[str, str]]:
     pairs = (line.partition(": ") for line in block.splitlines())
     fields = {key.strip(): value.strip() for key, sep, value in pairs if sep}
-    props = dict(PROPERTY.findall(fields.get("properties", "")))
+    props = {str(key): str(value) for key, value in PROPERTY.findall(fields.get("properties", ""))}
     return fields, props
 
 
@@ -338,7 +338,7 @@ def _is_stale(
 ) -> bool:
     waiting = entry["state"] == "Waiting"
     own = str(entry["name"]).startswith(prefix)
-    return waiting and own and now - float(entry["submission_time"]) > max_wait_s
+    return bool(waiting and own and now - float(entry["submission_time"]) > max_wait_s)
 
 
 def stale_job_ids(

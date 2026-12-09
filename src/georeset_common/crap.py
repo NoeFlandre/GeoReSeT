@@ -11,6 +11,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from radon.complexity import cc_visit
 from radon.visitors import Function as RadonFunction
@@ -32,7 +33,7 @@ def crap(complexity: int, coverage: float) -> float:
     return complexity**2 * (1 - coverage) ** 3 + complexity
 
 
-def functions(cov: dict) -> list[Function]:
+def functions(cov: dict[str, Any]) -> list[Function]:
     """Return every function and method in a ``coverage json`` report."""
     out = []
     for path, data in cov["files"].items():

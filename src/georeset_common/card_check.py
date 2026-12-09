@@ -17,6 +17,7 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import PurePosixPath
+from typing import Any
 
 import polars as pl
 from huggingface_hub import DatasetCard, HfApi
@@ -29,24 +30,24 @@ _DIGITS = re.compile(r"\d+")
 RETRY_WAITS = (5, 30, 120)  # seconds before each retry of a failed read (the Hub throttles bursts)
 
 
-def _listed(value: str | list) -> list:
+def _listed(value: str | list[str]) -> list[str]:
     """``value`` as a list: a lone string is a list of one."""
     return [value] if isinstance(value, str) else value
 
 
-def _paths(entry: str | list | dict) -> list[str]:
+def _paths(entry: str | list[str] | dict[str, Any]) -> list[str]:
     """The patterns of one ``data_files`` entry: a pattern, a list of them, or a split with its ``path``."""
     return _listed(entry["path"] if isinstance(entry, dict) else entry)
 
 
-def patterns(config: dict) -> list[str]:
+def patterns(config: dict[str, Any]) -> list[str]:
     """The file patterns of one config, whichever form its ``data_files`` takes."""
     files = config["data_files"]
     entries = list(files.values()) if isinstance(files, dict) else _listed(files)
     return [path for entry in entries for path in _paths(entry)]
 
 
-def unmatched(configs: list[dict], files: list[str]) -> list[str]:
+def unmatched(configs: list[dict[str, Any]], files: list[str]) -> list[str]:
     """The patterns of ``configs`` that no file of ``files`` matches (``*`` stays within a folder)."""
     paths = [PurePosixPath(file) for file in files]
     pairs = _named_patterns(configs)
@@ -55,7 +56,7 @@ def unmatched(configs: list[dict], files: list[str]) -> list[str]:
     ]
 
 
-def _named_patterns(configs: list[dict]) -> list[tuple[str, str]]:
+def _named_patterns(configs: list[dict[str, Any]]) -> list[tuple[str, str]]:
     return [(config["config_name"], pattern) for config in configs for pattern in patterns(config)]
 
 
@@ -98,7 +99,7 @@ def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]]
 
 def read_card(repo: str) -> str:  # pragma: no cover (reads the Hub)
     """The README of a dataset repository."""
-    return DatasetCard.load(repo, repo_type="dataset").content
+    return str(DatasetCard.load(repo, repo_type="dataset").content)
 
 
 def list_files(repo: str) -> list[str]:  # pragma: no cover (reads the Hub)
