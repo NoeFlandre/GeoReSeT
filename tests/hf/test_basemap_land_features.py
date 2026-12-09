@@ -22,7 +22,7 @@ def test_empty_file_yields_no_features(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("content", ["{not json", "[1, 2, 3]"])
-def test_unparseable_or_non_mapping_file_yields_no_features(tmp_path: Path, content: str) -> None:
+def test_unparsable_or_non_mapping_file_yields_no_features(tmp_path: Path, content: str) -> None:
     path = tmp_path / "bad.geojson"
     path.write_text(content, encoding="utf-8")
 

@@ -395,7 +395,7 @@ def _refresh_augmentation_manifest(data_root: DataRoot, stem: str) -> None:
     Used after a test overwrites the canonical Wikipedia-document (or
     legacy articles) file so the stored manifest hashes match the
     on-disk bytes. Without this refresh ``augmentation_is_current``
-    returns False and the region is mis-classified as AUGMENT, which
+    returns False and the region is misclassified as AUGMENT, which
     would then issue a real Wikidata/Wikipedia fetch.
     """
     from osm_polygon_wikidata_only.augmentation.steps import sha256_file
@@ -731,7 +731,7 @@ def test_reconciliation_limited_to_input_stems(
     # transport call and no coverage-map download.
     assert recorder.wikimedia_calls == [], (
         f"Augmentation transport was called {len(recorder.wikimedia_calls)} "
-        "time(s); a finalized region was mis-classified as AUGMENT."
+        "time(s); a finalized region was misclassified as AUGMENT."
     )
     assert recorder.urlretrieve_calls == [], (
         f"urllib.request.urlretrieve was called {len(recorder.urlretrieve_calls)} "
@@ -1236,7 +1236,7 @@ def test_existing_paired_legacy_retirement_remains_intact(
     # transport call and no coverage-map download.
     assert recorder.wikimedia_calls == [], (
         f"Augmentation transport was called {len(recorder.wikimedia_calls)} "
-        "time(s); a finalized region was mis-classified as AUGMENT."
+        "time(s); a finalized region was misclassified as AUGMENT."
     )
     assert recorder.urlretrieve_calls == [], (
         f"urllib.request.urlretrieve was called {len(recorder.urlretrieve_calls)} "

@@ -6,7 +6,7 @@ recorded at write time. ``augmentation_is_current`` must read the
 ``expected`` paths directly -- not select a different policy-based path --
 so a region whose manifest has been repointed to the canonical document
 while the legacy staging file still exists is correctly recognised as
-current instead of being mis-classified as stale.
+current instead of being misclassified as stale.
 """
 
 from __future__ import annotations

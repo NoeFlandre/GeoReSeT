@@ -1,6 +1,6 @@
 """Let the nested preprocessing suite be collected from the repository root.
 
-The preprocessing project has its own environment (``just preprocessing-check``).
+The preprocessing project has its own environment (``make preprocessing-check``).
 When pytest runs from the repository root instead, the package is not installed
 and its ``duckdb`` dependency may be absent. Put ``preprocessing/src`` on the
 import path, and skip collecting these tests when ``duckdb`` is unavailable so

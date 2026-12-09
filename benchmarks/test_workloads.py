@@ -1,6 +1,6 @@
 """Workload benchmarks over the repository's expensive public paths.
 
-Inputs are synthetic and seeded (see ``_workloads``). Run with ``just bench``;
+Inputs are synthetic and seeded (see ``_workloads``). Run with ``make bench``;
 a plain ``pytest`` run does not collect this directory. Memory-sensitive cases
 also assert an Arrow memory-pool peak so a memory regression fails even when the
 elapsed time barely moves.

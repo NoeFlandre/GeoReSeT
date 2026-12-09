@@ -219,7 +219,7 @@ def run_results(arguments: list[str], *, root: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the mutation scope used by the Justfile mutation gate."""
+    """Run the mutation scope used by the `make mutate` gate."""
     arguments = sys.argv[1:] if argv is None else argv
     return _main(arguments)
 

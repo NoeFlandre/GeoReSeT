@@ -39,10 +39,10 @@ RUN uv sync --frozen --no-dev --no-editable
 # no tests, docs, source checkout, or development tools.
 FROM build AS development
 
-# `just` is needed only by development recipe tests; keep the runtime image
-# free of the recipe runner and its package layer.
+# `make` is needed only by the Makefile tests; keep the runtime image free of
+# it and its package layer.
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y just \
+    && apt-get install --no-install-recommends -y make \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .

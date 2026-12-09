@@ -112,7 +112,7 @@ def test_missing_manifest_is_rejected(tmp_path: Path) -> None:
         _provenance(tmp_path)
 
 
-def test_unparseable_manifest_is_rejected(tmp_path: Path) -> None:
+def test_unparsable_manifest_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "manifests" / "processed_pbfs.json"
     path.parent.mkdir(parents=True)
     path.write_text("{not json", encoding="utf-8")

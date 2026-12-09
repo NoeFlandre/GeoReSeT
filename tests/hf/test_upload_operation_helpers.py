@@ -371,7 +371,7 @@ class _HubHTTPErrorWithResponse(Exception):
     ],
     ids=[
         "empty-retry-after",
-        "unparseable-retry-after",
+        "unparsable-retry-after",
         "no-headers-value",
         "headers-none",
         "no-headers-attribute",

@@ -44,19 +44,19 @@ def test_project_uses_ty_as_its_only_static_type_checker() -> None:
     config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     development = config["dependency-groups"]["dev"]
     locked = _locked_versions(root / "uv.lock")
-    ty_pins = [
-        dependency.partition("==")[2] for dependency in development if dependency.startswith("ty==")
+    ty_floors = [
+        dependency.partition(">=")[2] for dependency in development if dependency.startswith("ty>=")
     ]
 
-    assert len(ty_pins) == 1
-    assert ty_pins[0] == locked["ty"]
+    assert len(ty_floors) == 1
+    assert "ty" in locked
     assert not any(dependency.startswith("mypy") for dependency in development)
     assert "mypy" not in config["tool"]
 
     workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    justfile = (root / "Justfile").read_text(encoding="utf-8")
-    assert "run: just quality-gauntlet" in workflow
-    assert "uv run ty check src scripts tests" in justfile
+    makefile = (root / "Makefile").read_text(encoding="utf-8")
+    assert "run: make check" in workflow
+    assert "uv run ty check --error-on-warning src tests scripts" in makefile
     assert "uv run mypy" not in workflow
 
 
@@ -81,7 +81,6 @@ def test_project_declares_operator_and_quality_tooling_directly() -> None:
         "pytest-cov",
         "ruff",
         "ty",
-        "pre-commit",
     } <= development_names
     assert (
         config["project"]["scripts"]["osm-polygon-wikidata-only-audit-remote"]
@@ -105,85 +104,34 @@ def test_project_declares_operator_and_quality_tooling_directly() -> None:
     ]
 
 
-@pytest.mark.requires_just
-def test_justfile_is_the_uv_managed_quality_command_catalog() -> None:
-    root = Path(__file__).parents[1]
-    listed = subprocess.run(
-        ["just", "--list"],
-        cwd=root,
+def _dry_run(target: str, environment: dict[str, str] | None = None) -> str:
+    rendered = subprocess.run(
+        ["make", "--no-print-directory", "--dry-run", target],
+        cwd=Path(__file__).parents[1],
+        env=environment,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert listed.returncode == 0, listed.stderr
-    for recipe in (
-        "sync",
-        "test",
-        "coverage",
-        "baseline",
-        "ruff",
-        "lint",
-        "tests",
-        "property-tests",
-        "acceptance-tests",
-        "architecture-checks",
-        "format",
-        "format-check",
-        "typecheck",
-        "ty",
-        "build",
-        "package-smoke",
-        "preprocessing-package-smoke",
-        "docs",
-        "trackio",
-        "mutation",
-        "crap",
-        "crap-report",
-        "crap-quality",
-        "crap-all",
-        "crap-preprocessing",
-        "crap-upload",
-        "quality-strength",
-        "quality-fast",
-        "smoke-test",
-        "diff-review",
-        "qa-gauntlet",
-        "quality-gauntlet",
-        "check",
-    ):
-        assert recipe in listed.stdout
-
-    for recipe in (
-        "baseline",
-        "ruff",
-        "ty",
-        "tests",
-        "property-tests",
-        "acceptance-tests",
-        "architecture-checks",
-        "crap-all",
-        "mutation",
-        "smoke-test",
-        "diff-review",
-        "quality-fast",
-    ):
-        rendered = subprocess.run(
-            ["just", "--dry-run", recipe],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert rendered.returncode == 0, rendered.stderr
+    assert rendered.returncode == 0, rendered.stderr
+    return rendered.stdout
 
 
-def test_github_actions_runs_the_canonical_gauntlet_once() -> None:
+def test_makefile_is_the_uv_managed_quality_command_catalog() -> None:
+    root = Path(__file__).parents[1]
+    makefile = (root / "Makefile").read_text(encoding="utf-8")
+    stages = "baseline lint type test coverage-floor architecture crap mutate smoke diff-review"
+
+    assert f"check: {stages}" in makefile
+    for target in (*stages.split(), "sync", "format", "build", "docs", "package-smoke", "audit"):
+        _dry_run(target)
+
+
+def test_github_actions_runs_the_canonical_gate_once() -> None:
     root = Path(__file__).parents[1]
     workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
-    assert workflow.count("run: just quality-gauntlet") == 1
-    assert "run: just qa-gauntlet" not in workflow
-    assert "run: just quality-strength" not in workflow
+    assert workflow.count("run: make check") == 1
 
 
 def test_pre_commit_runs_fast_uv_managed_quality_hooks() -> None:
@@ -191,32 +139,28 @@ def test_pre_commit_runs_fast_uv_managed_quality_hooks() -> None:
     config = (root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
 
     assert "repo: local" in config
-    assert "uv run ruff check src tests scripts" in config
-    assert "uv run ruff format --check src tests scripts" in config
-    assert "uv run ty check src scripts tests" in config
+    assert "entry: uv run ruff check --fix" in config
+    assert "entry: uv run ruff format" in config
+    assert "entry: make type" in config
     assert "mypy" not in config
 
 
-def test_github_actions_delegates_quality_commands_to_just() -> None:
+def test_github_actions_delegates_quality_commands_to_make() -> None:
     root = Path(__file__).parents[1]
     workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
-    assert "taiki-e/install-action@" in workflow
-    assert "tool: just" in workflow
     for line in workflow.splitlines():
         if "uses:" in line:
             ref = line.split("@", 1)[1].split()[0]
             assert len(ref) == 40, f"action not pinned to a commit SHA: {line.strip()}"
-    assert "run: just quality-gauntlet" in workflow
+    assert "run: make check" in workflow
     assert 'MUTMUT_MAX_CHILDREN: "4"' in workflow
-    for recipe in ("coverage", "lint", "format-check", "typecheck", "build"):
-        assert f"run: just {recipe}" not in workflow
+    for target in ("lint", "type", "test", "build"):
+        assert f"run: make {target}\n" not in workflow
     assert "uv sync --frozen" not in workflow
 
 
-@pytest.mark.requires_just
 def test_coverage_recipes_use_configured_runtime_paths(tmp_path: Path) -> None:
-    root = Path(__file__).parents[1]
     runtime = tmp_path / "quality runtime"
     environment = os.environ.copy()
     environment["QUALITY_RUNTIME_DIR"] = str(runtime)
@@ -228,25 +172,13 @@ def test_coverage_recipes_use_configured_runtime_paths(tmp_path: Path) -> None:
         "UV_CACHE_DIR",
     ):
         environment.pop(name, None)
-    rendered = subprocess.run(
-        ["just", "--dry-run", "tests"],
-        cwd=root,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    assert rendered.returncode == 0, rendered.stderr
-    output = rendered.stdout + rendered.stderr
+    output = _dry_run("test", environment)
     assert str(runtime / "reports" / "coverage.json") in output
     assert str(runtime / "tmp" / "tests-pytest") in output
     assert "/var/folders/hostile" not in output
 
 
-@pytest.mark.requires_just
 def test_crap_report_covers_root_and_preprocessing_sources(tmp_path: Path) -> None:
-    root = Path(__file__).parents[1]
     runtime = tmp_path / "quality runtime"
     environment = os.environ.copy()
     environment["QUALITY_RUNTIME_DIR"] = str(runtime)
@@ -257,17 +189,7 @@ def test_crap_report_covers_root_and_preprocessing_sources(tmp_path: Path) -> No
         "UV_CACHE_DIR",
     ):
         environment.pop(name, None)
-    rendered = subprocess.run(
-        ["just", "--dry-run", "crap-report"],
-        cwd=root,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    assert rendered.returncode == 0, rendered.stderr
-    output = rendered.stdout + rendered.stderr
+    output = _dry_run("crap", environment)
     assert "radon cc --show-closures -j src scripts" in output
     assert (
         "cd preprocessing && uv run --project .. python -m radon cc --show-closures -j src"
@@ -275,24 +197,6 @@ def test_crap_report_covers_root_and_preprocessing_sources(tmp_path: Path) -> No
     )
     assert str(runtime / "reports" / "coverage.json") in output
     assert str(runtime / "reports" / "preprocessing-coverage.json") in output
-    assert "crap4py" not in output
-
-
-@pytest.mark.requires_just
-def test_crap_all_refreshes_reports_before_running_the_canonical_reporter() -> None:
-    root = Path(__file__).parents[1]
-    rendered = subprocess.run(
-        ["just", "--dry-run", "crap-all"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-    assert rendered.returncode == 0, rendered.stderr
-    output = rendered.stdout + rendered.stderr
-    assert output.index("just tests") < output.index("just preprocessing-check")
-    assert output.index("just preprocessing-check") < output.index("just crap-report")
     assert "crap4py" not in output
 
 

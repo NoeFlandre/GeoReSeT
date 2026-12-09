@@ -31,9 +31,7 @@ def test_ci_runs_the_canonical_full_quality_gate() -> None:
     """CI must execute the same complete gate documented for contributors."""
     workflow = (REPOSITORY / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
-    assert "run: just quality-gauntlet" in workflow
-    assert "run: just check" not in workflow
-    assert "run: just coverage" not in workflow
+    assert workflow.count("run: make check") == 1
 
 
 def test_pull_requests_build_docs_but_only_main_deploys() -> None:
@@ -47,26 +45,26 @@ def test_pull_requests_build_docs_but_only_main_deploys() -> None:
 
 def test_ci_gates_prs_through_one_aggregate_check_without_duplicate_jobs() -> None:
     workflow = (REPOSITORY / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    justfile = (REPOSITORY / "Justfile").read_text(encoding="utf-8")
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
 
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in workflow
     assert "  preprocessing:\n" not in workflow
-    aggregate = workflow.split("  all-green:\n", maxsplit=1)[1]
+    aggregate = workflow.split("  check:\n", maxsplit=1)[1]
     assert "if: always()" in aggregate
     assert "needs: [quality, security, container]" in aggregate
-    architecture = justfile.split("architecture-checks:", maxsplit=1)[1].split("\n\n")[0]
-    for recipe in ("just build", "just docs", "just package-smoke", "just preprocessing-check"):
-        assert recipe in architecture
+    architecture = makefile.split("\narchitecture:", maxsplit=1)[1].split("\n", maxsplit=1)[0]
+    for target in ("build", "docs", "package-smoke", "preprocessing-check"):
+        assert target in architecture.split()
 
 
 def test_ci_audits_dependencies_and_runs_codeql() -> None:
     workflow = (REPOSITORY / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    justfile = (REPOSITORY / "Justfile").read_text(encoding="utf-8")
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
     codeql = (REPOSITORY / ".github/workflows/codeql.yml").read_text(encoding="utf-8")
 
     security = workflow.split("  security:\n", maxsplit=1)[1].split("\n\n")[0]
-    assert "run: just audit" in security
-    audit = justfile.split("\naudit:", maxsplit=1)[1].split("\n\n")[0]
+    assert "run: make audit" in security
+    audit = makefile.split("\naudit:", maxsplit=1)[1].split("\n\n")[0]
     assert audit.count("pip-audit") == 2
     assert "--strict" in audit
     assert "--directory preprocessing" in audit

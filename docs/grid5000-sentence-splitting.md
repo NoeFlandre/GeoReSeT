@@ -99,11 +99,11 @@ The controller exits with success only when all these conditions are true:
 Keep the ledger and the receipts with the external data root for provenance. The checks below are local. They do not submit another job:
 
 ```bash
-just test
-just ruff
-just ty
-just crap-all
-just mutation
+make test
+make lint
+make type
+make preprocessing-check crap
+make mutate
 ```
 
 The pure CRAP scope and the pure mutation scope include the `sentence_protocol.py` helpers. Focused fake-boundary tests cover the SSH and OAR transitions. The mutation tests do not mutate them, because they are not pure functions.

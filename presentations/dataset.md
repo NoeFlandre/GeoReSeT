@@ -242,9 +242,12 @@ custom_css: |
 
 ```python
 from datasets import load_dataset
+
 ds = load_dataset(
     "parquet",
-    data_files={"polygons": "hf://datasets/NoeFlandre/osm-polygon-wikidata-only/polygons/*.parquet"},
+    data_files={
+        "polygons": "hf://datasets/NoeFlandre/osm-polygon-wikidata-only/polygons/*.parquet"
+    },
 )
 ```
 

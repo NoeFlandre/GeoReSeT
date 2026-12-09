@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import socket
 import sys
 from pathlib import Path
@@ -52,17 +51,6 @@ os.environ.setdefault(
     "MPLCONFIGDIR",
     str(Path(__file__).resolve().parents[1] / ".pytest_cache" / "matplotlib"),
 )
-
-
-def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Skip tests marked ``requires_just`` when the ``just`` runner is absent."""
-
-    if shutil.which("just") is not None:
-        return
-    skip_just = pytest.mark.skip(reason="just executable is not installed")
-    for item in items:
-        if item.get_closest_marker("requires_just") is not None:
-            item.add_marker(skip_just)
 
 
 @pytest.fixture(autouse=True)

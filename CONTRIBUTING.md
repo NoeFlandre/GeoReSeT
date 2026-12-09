@@ -11,9 +11,9 @@ Thank you for your help with `osm-polygon-wikidata-only`. The project accepts sm
 5. Refactor the code while the tests pass.
 6. Run the complete local quality gate. [`docs/development.md`](docs/development.md) describes it.
 
-Before you request a review, run `just quality-gauntlet`. It is the standard fail-fast sequence. The sequence has these stages: baseline, Ruff, ty, tests, coverage floor, architecture checks, CRAP, mutation tests, smoke test, and diff review.
+Before you request a review, run `make check`. It is the standard fail-fast sequence, with the same target names as every GeoReSeT repository. The sequence has these stages: baseline, lint (Ruff, shared files, typos, zizmor, vulture, duplicates, deptry), ty, tests, coverage floor, architecture checks, CRAP, mutation tests, smoke test, and diff review. Install the hooks once with `uvx pre-commit install`.
 
-The CRAP stage (`just crap-report`) applies two rules to each function:
+The CRAP stage (`make crap`) applies two rules to each function:
 
 - The cyclomatic complexity must be 5 or less.
 - A function with a complexity of 3 or more must have at least 80% coverage.

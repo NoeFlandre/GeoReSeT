@@ -63,6 +63,18 @@ docker compose run --rm pipeline sync-dir /data/raw --data-root /data --skip-exi
 
 The second command writes on the local disk. Add `--push` only when you want to publish. At runtime, Compose passes `HF_TOKEN` from the untracked `.env` file. For a direct `docker run`, use `--env-file .env`. Never put the token in a Dockerfile or in an image. For the host UID/GID mapping and the bind-mount permissions, see the [Docker guide](docs/development.md#docker-compose-runtime).
 
+## Development
+
+The project follows the same rules as every GeoReSeT repository: `uv`, Ruff, ty, test-driven changes, and one completion gate that CI also runs:
+
+```bash
+uv sync --frozen
+uvx pre-commit install
+make check
+```
+
+The [development guide](docs/development.md) lists the stages, and [tech debt](docs/tech-debt.md) lists the known weaknesses and how each goes away.
+
 ## Documentation
 
 [Architecture](docs/architecture.md) ·

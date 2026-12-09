@@ -102,15 +102,15 @@ def test_development_stage_declares_no_ambient_data_root() -> None:
     assert 'VOLUME ["/data"]' not in development
 
 
-def test_dockerfile_installs_just_only_in_development() -> None:
+def test_dockerfile_installs_make_only_in_development() -> None:
     dockerfile = _read("Dockerfile")
     development = dockerfile.split("FROM build AS development", maxsplit=1)[1].split(
         "FROM ${UV_IMAGE} AS runtime", maxsplit=1
     )[0]
     runtime = dockerfile.split("FROM ${UV_IMAGE} AS runtime", maxsplit=1)[1]
 
-    assert "apt-get install --no-install-recommends -y just" in development
-    assert "apt-get install --no-install-recommends -y just" not in runtime
+    assert "apt-get install --no-install-recommends -y make" in development
+    assert "apt-get install --no-install-recommends -y make" not in runtime
     assert 'CMD ["uv", "run", "pytest", "-q", "-m", "not repository"]' in development
 
 
@@ -142,18 +142,18 @@ def test_dockerignore_excludes_local_data_secrets_and_presentations() -> None:
     assert patterns.index(".env.*") < patterns.index("!.env.example")
 
 
-def test_justfile_documents_safe_docker_targets_and_opt_in_pipeline() -> None:
-    justfile = _read("Justfile")
+def test_makefile_documents_safe_docker_targets_and_opt_in_pipeline() -> None:
+    makefile = _read("Makefile")
 
     for recipe in ("docker-build:", "docker-help:", "docker-test:", "docker-check:"):
-        assert recipe in justfile
-    assert "docker-run data_root: docker-build" in justfile
-    assert '--user "$(id -u):$(id -g)"' in justfile
-    assert "--mount" in justfile
-    assert "dst=/data/raw,readonly" in justfile
-    assert "--data-root /data" in justfile
-    assert "sync-dir /data/raw" in justfile
-    assert "--push" in justfile
+        assert recipe in makefile
+    assert "docker-run: docker-build" in makefile
+    assert '--user "$$(id -u):$$(id -g)"' in makefile
+    assert "--mount" in makefile
+    assert "dst=/data/raw,readonly" in makefile
+    assert "--data-root /data" in makefile
+    assert "sync-dir /data/raw" in makefile
+    assert "--push" in makefile
 
 
 def test_development_docs_explain_reproducible_docker_mounts_and_safety() -> None:
@@ -187,9 +187,9 @@ def test_architecture_docs_describe_the_container_data_boundary() -> None:
 
 def test_ci_builds_and_smoke_tests_the_runtime_image() -> None:
     workflow = _read(".github/workflows/ci.yml")
-    justfile = _read("Justfile")
+    makefile = _read("Makefile")
 
-    assert "run: just quality-gauntlet" in workflow
+    assert "run: make check" in workflow
     assert "docker build --target runtime" in workflow
     assert "docker compose run --rm --no-deps pipeline --help" in workflow
     assert "--network none" not in workflow
@@ -198,23 +198,19 @@ def test_ci_builds_and_smoke_tests_the_runtime_image() -> None:
     assert "--entrypoint /bin/sh pipeline" in workflow
     assert "touch /data/.compose-writable-check" in workflow
     assert "touch /data/raw/.compose-readonly-check" in workflow
-    assert "smoke-test:" in justfile
-    assert "uv run osm-polygon-wikidata-only --help" in justfile
-    assert "uv run osm-polygon-wikidata-only sync-dir --help" in justfile
-    assert "docker build --target runtime" in justfile
-    assert "docker run --rm" in justfile
+    assert "smoke:" in makefile
+    assert "uv run osm-polygon-wikidata-only --help" in makefile
+    assert "uv run osm-polygon-wikidata-only sync-dir --help" in makefile
+    assert "docker build --target runtime" in makefile
+    assert "docker run --rm" in makefile
 
 
 @pytest.mark.parametrize("recipe", ["docker-test", "docker-check"])
 def test_docker_recipes_parse_without_a_git_checkout(tmp_path: Path, recipe: str) -> None:
-    just = shutil.which("just")
-    if just is None:
-        pytest.skip("just executable is not installed")
-
-    isolated_justfile = tmp_path / "Justfile"
-    isolated_justfile.write_text(_read("Justfile"), encoding="utf-8")
+    isolated_makefile = tmp_path / "Makefile"
+    isolated_makefile.write_text(_read("Makefile"), encoding="utf-8")
     result = subprocess.run(
-        [just, "--justfile", str(isolated_justfile), "--dry-run", recipe],
+        ["make", "--no-print-directory", "--file", str(isolated_makefile), "--dry-run", recipe],
         cwd=tmp_path,
         capture_output=True,
         text=True,

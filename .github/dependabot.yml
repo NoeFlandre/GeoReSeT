@@ -1,27 +1,40 @@
-# Weekly, grouped update PRs. Actions stay pinned by SHA; Dependabot bumps the
-# SHA and the trailing version comment together.
+# Weekly, grouped updates for every pinned ecosystem, after a week's cooldown. Actions and the Docker base
+# images are pinned by SHA or digest; the two uv.lock files pin Python packages.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      github-actions:
+      actions:
         patterns: ["*"]
-
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: ["*"]
   - package-ecosystem: uv
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      python-dependencies:
+      python:
         patterns: ["*"]
-
   - package-ecosystem: uv
     directory: /preprocessing
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      preprocessing-dependencies:
+      preprocessing:
         patterns: ["*"]

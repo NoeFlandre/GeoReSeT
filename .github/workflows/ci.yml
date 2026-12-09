@@ -18,55 +18,57 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     # The deterministic gate includes the full suite, all configured CRAP scopes,
-    # bounded mutation tests, and (via `architecture-checks`) the strict docs
+    # bounded mutation tests, and (via `architecture`) the strict docs
     # build, wheel/sdist build, package smoke install and the preprocessing
     # checks, so no separate job repeats them. Keep enough time for a cold runner.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.32"
           enable-cache: true
-      - uses: taiki-e/install-action@cb30b4c9cca98bbd320daf128741850f83d8a99f # v2 (just)
-        with:
-          tool: just
       - name: Install Python
         run: uv python install
       - name: Verify the lockfiles match pyproject.toml
         run: |
           uv lock --check
           uv lock --check --directory preprocessing
-      - name: Run the deterministic QA gauntlet
+      - name: Run the completion gate
         env:
           # CI runners have more headroom than local Macs; keep the same
           # mutation population while reducing wall-clock time.
           MUTMUT_MAX_CHILDREN: "4"
-        run: just quality-gauntlet
+        run: make check
 
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.32"
           enable-cache: true
-      - uses: taiki-e/install-action@cb30b4c9cca98bbd320daf128741850f83d8a99f # v2 (just)
-        with:
-          tool: just
       - name: Install Python
         run: uv python install
       - name: Audit both lockfiles for known vulnerabilities
-        run: just audit
+        run: make audit
 
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build the development test image
         run: docker build --target development --tag osm-polygon-wikidata-only:ci-development .
-      # The full non-repository suite already runs in the quality job's `tests`
+      # The full non-repository suite already runs in the quality job's `test`
       # stage, so this container job runs only a smoke selection.
       - name: Run the development pytest smoke selection
         run: >-
@@ -99,7 +101,7 @@ jobs:
   # Warn-only observation period (issue #125): regressions are reported but do not
   # fail the build. Switch BENCH_MODE to ``enforce`` after one week of stable runs
   # against a baseline recorded from this job's bench.json on the CI runner type. Shared runners are
-  # noisy, so this is not part of ``all-green``.
+  # noisy, so this is not part of ``check``.
   benchmarks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -107,18 +109,18 @@ jobs:
       BENCH_MODE: warn
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.32"
           enable-cache: true
-      - uses: taiki-e/install-action@cb30b4c9cca98bbd320daf128741850f83d8a99f # v2 (just)
-        with:
-          tool: just
       - name: Install Python
         run: uv python install
       - name: Install dependencies
-        run: just sync
+        run: make sync
       - name: Run the benchmark suite
-        run: just bench-json bench.json
+        run: make bench-json OUT=bench.json
       - name: Upload the benchmark results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -142,10 +144,10 @@ jobs:
               print(f"| {benchmark['fullname']} | {benchmark['stats']['median']:.4f}s |")
           PY
       - name: Compare with the committed baseline
-        run: just bench-compare "$BENCH_MODE" bench.json
+        run: make bench-compare MODE="$BENCH_MODE" OUT=bench.json
 
   # The single required status check: it fails unless every needed job succeeded.
-  all-green:
+  check:
     if: always()
     needs: [quality, security, container]
     runs-on: ubuntu-latest

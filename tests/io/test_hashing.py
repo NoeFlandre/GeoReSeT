@@ -112,7 +112,7 @@ def test_flushed_index_stores_size_inode_and_mtime_before_the_digest(tmp_path: P
         '{"contract": "other", "entries": {"a": [1, 2, 3, "d"]}}',
         '{"contract": "sha256-v1", "entries": []}',
     ],
-    ids=["unparseable", "not-an-object", "wrong-contract", "entries-not-an-object"],
+    ids=["unparsable", "not-an-object", "wrong-contract", "entries-not-an-object"],
 )
 def test_an_unusable_persisted_index_is_ignored(tmp_path: Path, payload: str) -> None:
     cache_dir = tmp_path / "cache"

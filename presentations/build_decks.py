@@ -521,14 +521,14 @@ def _codebase_quality_tools(_s: DatasetSnapshot) -> str:
 <h3>Automation</h3>
 <ul class="tight">
   <li>Pre-commit runs fast local checks.</li>
-  <li>Justfile commands are shared by developers and CI.</li>
+  <li>Makefile targets are shared by developers and CI.</li>
   <li>GitHub Actions runs tests, coverage, lint, type checks, builds, and docs.</li>
   <li>Docs are built with MkDocs Material.</li>
 </ul>
 
 <p class="callout">A new change should preserve schemas, public imports, deterministic outputs, resumability, and publication order.</p>
 
-{_notes("pyproject.toml, Justfile, .pre-commit-config.yaml, .github/workflows/ci.yml, .github/workflows/docs.yml, and docs/architecture.md.")}
+{_notes("pyproject.toml, Makefile, .pre-commit-config.yaml, .github/workflows/ci.yml, .github/workflows/docs.yml, and docs/architecture.md.")}
 
 """
 

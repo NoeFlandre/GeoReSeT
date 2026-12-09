@@ -1,6 +1,6 @@
 """Micro-benchmarks for the pure functions every extracted polygon passes through.
 
-Run with ``just bench``. A plain ``pytest`` run does not collect this directory.
+Run with ``make bench``. A plain ``pytest`` run does not collect this directory.
 """
 
 from __future__ import annotations

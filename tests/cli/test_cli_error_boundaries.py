@@ -29,7 +29,7 @@ def test_main_fails_fast_when_another_sync_holds_the_run_lock(
     def busy_lock(path: Path) -> Generator[None, None, None]:
         del path
         raise RunLockError("Unified sync is already running")
-        yield
+        yield  # noqa: V201 - makes the function a generator, as contextmanager needs
 
     monkeypatch.setattr(commands, "exclusive_run_lock", busy_lock)
 
