@@ -1,9 +1,7 @@
+INHERIT: mkdocs.base.yml
 site_name: GeoReSeT Corpus
 site_url: https://noeflandre.github.io/GeoReSeT-Corpus/
 repo_url: https://github.com/NoeFlandre/GeoReSeT-Corpus
-theme:
-  name: material
-  features: [content.code.copy]
 nav:
   - Overview: index.md
   - Pipeline: pipeline.md
@@ -17,15 +15,3 @@ nav:
   - Tech debt: tech-debt.md
   - Abaca helper: abaca.md
   - Reference: reference.md
-plugins:
-  - search
-  - mkdocstrings:
-      handlers:
-        python:
-          paths: [src]
-          options:
-            show_source: false
-            show_root_heading: true
-markdown_extensions:
-  - admonition
-  - pymdownx.superfences

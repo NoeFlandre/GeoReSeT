@@ -16,10 +16,11 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Types | ty | `--error-on-warning`, tests included, with no rule turned off |
 | Import boundaries | import-linter | layers from `cli` down to `hub`/`bucket`, no cycle between sibling modules, no GPU library outside the workers |
 | Dependencies | deptry | every import declared, every dependency used |
-| Dead code | vulture | on src, tests and tools; then on src and tools alone, which finds code only tests use |
+| Dead code | vulture | on src and tests; then on src alone, which finds code only tests use |
 | Duplicate code | pylint | 4 similar lines or more |
 | Tests | pytest | 100% branch coverage; any warning fails |
-| CRAP | `tools/crap.py` | every function under 6 |
+| CRAP | `georeset_common.crap` | every function under 6 |
+| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's `encoder.py` match the pinned [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common) |
 | Docs | mkdocs | `--strict` |
 
 Every push to the Hub (`hub.publish`, `hub.propose`, `reshard`, the explorer's data) first runs
@@ -46,13 +47,13 @@ broken release raises `ContractError` and nothing is sent.
   survive `fork()`): the aim is every mutant killed; equivalent ones are marked
   `# pragma: no mutate (<reason>)` (speed-only settings, idempotent setup, scratch names).
   `publish/figures.py` holds only matplotlib styling and is excluded; its maths lives in `publish/geo.py`.
-  It is too slow for every pull request, so the Mutation workflow runs it on `main` every night. `tools/mutation.py`
+  It is too slow for every pull request, so the Mutation workflow runs it on `main` every night. `georeset_common.mutation`
   fails the run when the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the Makefile.
   The floor only goes up: the gate asks to raise it once the score is a point above it.
-* **Dataset card** (`make card`, `tools/card_check.py`): the card on the Hub must keep its promises about the
+* **Dataset card** (`make card`, `georeset_common.card_check`): the card on the Hub must keep its promises about the
   dataset's files. Every config's `data_files` pattern matches a file, and every column a field table names
   is held by a Parquet file (one footer read per table). The Card workflow runs it every night.
-* **CRAP** (`tools/crap.py`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
+* **CRAP** (`georeset_common.crap`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
   Every function must stay under 6.
 * **Speed**: polars throughout, list columns exploded before joins, streaming scans for large text columns,
   parallel downloads with a cap on concurrent conversions.

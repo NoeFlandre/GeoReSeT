@@ -1,8 +1,8 @@
 # Grid'5000 abaca helper
 
-`tools/abaca.py` is the one helper for abaca jobs in the three GeoReSeT repos. It is
-stdlib only, and the same file sits in each repo. Edit it in one repo, then copy it to
-the others. Run it on a Grid'5000 frontend or inside a job, never on a laptop.
+`georeset_common.abaca`, from [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common), is the one
+helper for abaca jobs in the GeoReSeT repos. It is stdlib only. Run it on a Grid'5000 frontend or inside a
+job, never on a laptop. This page is written by `python -m georeset_common.sync`: edit it in GeoReSeT-common.
 
 ## What it does
 
@@ -25,8 +25,8 @@ the others. Run it on a Grid'5000 frontend or inside a job, never on a laptop.
 
 Jobs do not build environments: each repo's job scripts run its commands from the container image that
 its CI builds from the repo's `Dockerfile` and pushes to the Hugging Face registry on every merge to
-main, tagged with the commit SHA. `scripts/g5k/image.sh`, a shell helper that also sits in each repo
-(edit it in GeoReSeT-Corpus, then copy it), does the rest in the job:
+main, tagged with the commit SHA. `scripts/g5k/image.sh`, a shell helper that `georeset_common.sync` writes into each repo, does the
+rest in the job:
 
 - **Pin:** it finds the tag of the commit checked out on the frontend (`IMAGE_FLAVOUR`, when set,
   prefixes it, as `label-<sha>`) and resolves it to its digest, so a job runs the code it was

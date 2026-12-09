@@ -3,6 +3,9 @@
 ZeroGPU gives each visitor a daily GPU quota; past it (or when no GPU is free) the GPU call fails. Then the
 query is encoded on the CPU by a second copy of the model, loaded the first time it is needed, and the visitor
 is told why the search is slower.
+
+Shared by the Spaces of GeoReSeT-Corpus and GeoReSeT-geotagged-photos, whose tests cover it: written into each
+by `python -m georeset_common.sync`. Edit it in GeoReSeT-common, never in place.
 """
 
 import logging
