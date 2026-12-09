@@ -54,6 +54,21 @@ The project vendors it in `src/landuse_filter/adapters/data/land_110m.json`. H3 
 from the `map` extra. Only publish jobs install them.
 
 
+### The card lock
+
+The structure of each published card is frozen in `src/landuse_filter/data/card_skeletons/`. A skeleton keeps the headings and the table columns of a card (`georeset_common.skeleton`). Each Hub upload of `README.md` to a `-landuse` repo goes through `adapters/card_guard.py`. The guard refuses a card that leaves its skeleton. It also refuses a table or a figure without an intro sentence and an italic `*Table: …*` or `*Figure: …*` caption.
+
+The live cards also have hand-written audit sections (the GPU breakdown and the scheduler-reserved GPU-hours) that `render_card` does not write. Thus the guard refuses a card that the publisher renders again without these sections. It does not let the publisher remove them.
+
+Only the generated numbers can change freely. If you add a section, a heading or a column, write the skeleton again in the same pull request and give the reason:
+
+```bash
+uv run python -m georeset_common.skeleton write README.md src/landuse_filter/data/card_skeletons/<dataset>-landuse.skeleton
+```
+
+Each change that a reader of a card can see gets a row in `CHANGELOG` in `application/card.py`. `make card`, which the Card workflow runs every night, checks the three cards on the Hub against their files and their skeletons.
+
+
 ## Viewer table
 
 `viewer/<input path>.parquet` has only the data that a reader of the dataset viewer needs:

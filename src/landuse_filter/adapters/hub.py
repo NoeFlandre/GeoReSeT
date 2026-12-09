@@ -4,6 +4,8 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import IO, Protocol
 
+from landuse_filter.adapters.card_guard import CARD_PATH, check_card
+
 BATCH = 200  # files per commit
 
 
@@ -25,6 +27,9 @@ def upload(repo_id: str, files: Sequence[tuple[Path, str]], message: str) -> str
     Returns the last commit's id (``None`` when there was nothing to commit)."""
     from huggingface_hub import CommitOperationAdd, HfApi
 
+    for src, dst in files:
+        if dst == CARD_PATH:
+            check_card(repo_id, src.read_bytes().decode())
     api = HfApi()
     oid: str | None = None
     for start in range(0, len(files), BATCH):

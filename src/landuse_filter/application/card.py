@@ -25,6 +25,14 @@ DECISION_MEANING = {
 
 
 MAP_ASSET = "assets/yes_share_map.png"
+TAKEDOWN = "To have content removed, open a discussion on this repository."
+# Each row is a change a reader of the card would notice, newest first.
+CHANGELOG = (
+    (
+        "2026-12-09",
+        "Every table and figure has a legend; a changelog and a takedown note are added.",
+    ),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,9 +104,11 @@ def _map_section(m: MapFacts | None, dataset: str) -> str:
     return f"""
 ## Where the labels are
 
+Each hexagon is an [H3](https://h3geo.org) cell (resolution 3) holding the `yes`/`no` sentences {SPECS[dataset].placement}. Colour is the share of `yes` in the cell, centred on the dataset-wide share ({m.share:.1%}); grey cells hold fewer than 10 sentences. {m.located:,} of {m.labelled:,} `yes`/`no` sentences ({m.located / m.labelled:.1%}) are placed, in {m.cells:,} cells; `failed` and `skipped_unsplit` rows are not.
+
 ![Share of yes among yes/no sentences per H3 cell]({MAP_ASSET})
 
-Each hexagon is an [H3](https://h3geo.org) cell (resolution 3) holding the `yes`/`no` sentences {SPECS[dataset].placement}. Colour is the share of `yes` in the cell, centred on the dataset-wide share ({m.share:.1%}); grey cells hold fewer than 10 sentences. {m.located:,} of {m.labelled:,} `yes`/`no` sentences ({m.located / m.labelled:.1%}) are placed, in {m.cells:,} cells; `failed` and `skipped_unsplit` rows are not.
+*Figure: share of `yes` among the `yes`/`no` sentences in each H3 cell (resolution 3).*
 """
 
 
@@ -167,6 +177,8 @@ A land-use / land-cover relevance label for every sentence of [`NoeFlandre/{f.da
 | `decision` | Rows | Share | Meaning |
 |---|---:|---:|---|
 {_decision_table(f.decisions)}
+
+*Table: rows by model decision; the meaning column defines each decision.*
 """
 
 
@@ -182,6 +194,8 @@ usable answer. Reasons:
 | `failure_reason` | Rows | Share | Meaning |
 |---|---:|---:|---|
 {_failure_table(f.failures)}
+
+*Table: failed rows by failure reason.*
 """
 
 
@@ -234,6 +248,8 @@ Only GPU types that passed a pre-registered non-inferiority gate on the full 25,
 |---|---:|---:|---:|---:|---:|
 {gates}
 
+*Table: each admitted GPU type's difference from the reference run on the benchmark; MCC in parentheses is its one-sided 95 % lower bound.*
+
 Greedy decoding is not batch- or GPU-invariant: about 12 % of individual decisions would flip between two runs of the reference setup. The gate guarantees aggregate quality, not per-row reproducibility.
 """
 
@@ -241,10 +257,23 @@ Greedy decoding is not batch- or GPU-invariant: about 12 % of individual decisio
 def _license_section(f: CardFacts) -> str:
     license_text = SPECS[f.dataset].text_license
     extra = f"\n{license_text}" if license_text else ""
+    changelog = "\n".join(f"| {date} | {change} |" for date, change in CHANGELOG)
     return f"""
+## Changelog
+
+Each row is a change a reader of this card would notice, newest first.
+
+| Date | Change |
+|---|---|
+{changelog}
+
+*Table: the card's changes, by date.*
+
 ## License and citation
 
 Labels: ODbL, like the OpenStreetMap-derived input.{extra}
+
+{TAKEDOWN}
 
 Code and configuration (fingerprint `{f.fingerprint}`): https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse
 """

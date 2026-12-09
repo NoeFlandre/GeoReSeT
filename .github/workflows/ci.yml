@@ -53,7 +53,8 @@ jobs:
       - name: The wheel installs and runs
         run: |
           uv venv --python 3.12 /tmp/wheel
-          uv pip install --python /tmp/wheel dist/*.whl
+          uv export --locked --no-dev --no-emit-project --no-hashes -o /tmp/runtime.txt
+          uv pip install --python /tmp/wheel -r /tmp/runtime.txt dist/*.whl
           /tmp/wheel/bin/luf --help
 
   image:

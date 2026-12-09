@@ -28,6 +28,8 @@ A land-use / land-cover relevance label for every sentence of [`NoeFlandre/osm-p
 | `skipped_unsplit` | 2 | 10.0% | text not segmented upstream; not sent to the model |
 | **total** | **20** | | |
 
+*Table: rows by model decision; the meaning column defines each decision.*
+
 ### Failed rows
 
 3 rows (15.0% of all rows) have no
@@ -37,6 +39,8 @@ usable answer. Reasons:
 |---|---:|---:|---|
 | `truncated` | 2 | 66.7% | hit the token limit before answering |
 | `no_label` | 1 | 33.3% | no yes/no in the answer |
+
+*Table: failed rows by failure reason.*
 
 ## Tables
 
@@ -64,10 +68,24 @@ Only GPU types that passed a pre-registered non-inferiority gate on the full 25,
 | `a100_sxm4_40gb` | 9 (75.0%) | -0.0000 | -0.0014 (-0.0080) | +0.0016 | -0.33 pp |
 | `l40s` | 3 (25.0%) | -0.0018 | -0.0060 (-0.0123) | -0.0018 | -0.16 pp |
 
+*Table: each admitted GPU type's difference from the reference run on the benchmark; MCC in parentheses is its one-sided 95 % lower bound.*
+
 Greedy decoding is not batch- or GPU-invariant: about 12 % of individual decisions would flip between two runs of the reference setup. The gate guarantees aggregate quality, not per-row reproducibility.
+
+## Changelog
+
+Each row is a change a reader of this card would notice, newest first.
+
+| Date | Change |
+|---|---|
+| 2026-12-09 | Every table and figure has a legend; a changelog and a takedown note are added. |
+
+*Table: the card's changes, by date.*
 
 ## License and citation
 
 Labels: ODbL, like the OpenStreetMap-derived input.
+
+To have content removed, open a discussion on this repository.
 
 Code and configuration (fingerprint `71dd8471f52321ab`): https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse

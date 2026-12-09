@@ -1,11 +1,9 @@
 # The same targets as every GeoReSeT repository: `make check` runs everything CI runs.
-# The runtime pins Python < 3.13 (SGLang), and GeoReSeT-common needs 3.13, so its tools run in their own
-# environment through uvx, at the tag below.
-COMMON := uvx --python 3.13 --from "georeset-common[tools] @ git+https://github.com/NoeFlandre/GeoReSeT-common@v0.6.0"
+# GeoReSeT-common's tools come from the locked dev environment.
 HYPOTHESIS_PROFILE ?= ci
 export HYPOTHESIS_PROFILE
 
-.PHONY: sync format check lint shared spelling workflows shell imports deps dead-code duplicates type test crap smoke mutate docs
+.PHONY: sync format check lint shared spelling workflows shell imports deps dead-code duplicates type test crap smoke card mutate docs
 
 sync:
 	uv sync --extra tokenize --extra map
@@ -21,7 +19,7 @@ lint: shared spelling workflows shell dead-code duplicates imports deps
 	uv run ruff check .
 
 shared:  ## The files shared with the other GeoReSeT repositories match the pinned GeoReSeT-common
-	$(COMMON) python -m georeset_common.sync --check
+	uv run python -m georeset_common.sync --check
 
 spelling:  ## Typos in code, docs and comments
 	uv run typos
@@ -52,7 +50,7 @@ test:  ## Unit, property, acceptance and architecture tests, with coverage
 	uv run pytest --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json
 
 crap: test  ## CRAP < 6 for every function except the frozen ones (crap-frozen.txt), whose list only shrinks
-	$(COMMON) python -m georeset_common.crap coverage.json 6 crap-frozen.txt
+	uv run python -m georeset_common.crap coverage.json 6 crap-frozen.txt
 
 smoke:  ## The CLI runs
 	uv run luf version
@@ -61,11 +59,17 @@ smoke:  ## The CLI runs
 # Mutation testing: the Mutation workflow runs it every night on the paths in [tool.mutmut] source_paths.
 # The floor only goes up: raise it when the gate says the score has moved a point above it.
 MUTATION_FLOOR := 0.0
+card:  ## The three Hub cards' promises about their files, and their frozen structure; nightly in Card
+	for dataset in osm-polygon-description-tag osm-polygon-website-tag osm-polygon-wikidata-and-wikipedia; do \
+		uv run python -m georeset_common.card_check NoeFlandre/$$dataset-landuse \
+			--skeleton src/landuse_filter/data/card_skeletons/$$dataset-landuse.skeleton || exit 1; \
+	done
+
 mutate:
 	uv run mutmut run --max-children 4
 	uv run mutmut results
 	uv run mutmut export-cicd-stats
-	$(COMMON) python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
+	uv run python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
 
 docs:
 	uv run mkdocs build --strict
