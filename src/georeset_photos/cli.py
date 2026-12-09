@@ -125,19 +125,6 @@ def mapillary_fetch(limit: Annotated[int, typer.Option(help="photos to ask for i
     step.main(limit=limit)
 
 
-@app.command("platform-density")
-def platform_density(
-    out: Annotated[Path, typer.Option(help="the report folder")] = Path("platform_density"),
-    figures_only: Annotated[
-        bool, typer.Option(help="draw the charts again from the report on the Hub")
-    ] = False,
-) -> None:
-    """Photos per H3 cell of each platform against the cap of 1,000 (CPU)."""
-    from georeset_photos import platform_density as step
-
-    step.main(out=out, figures_only=figures_only)
-
-
 @app.command()
 def cap(out: Annotated[Path | None, typer.Option(help="default: <work root>/cap")] = None) -> None:
     """Photos above the cap of 1,000 per H3 cell, selected with a fixed seed (no change on the Hub)."""
@@ -168,14 +155,6 @@ def private(
     from georeset_photos import private as step
 
     step.main(part=part, check_only=check)
-
-
-@app.command()
-def reshard(source: SourceOption) -> None:
-    """Split the Parquet files above the size limit."""
-    from georeset_photos import reshard as step
-
-    step.main(source=source)
 
 
 @app.command()
@@ -355,14 +334,6 @@ def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA) -> Non
     from georeset_photos import caption_pca as step
 
     step.main(source=source, model=model)
-
-
-@app.command()
-def gaps() -> None:
-    """Stored photos with no caption, per platform and shard."""
-    from georeset_photos import gaps as step
-
-    step.main()
 
 
 # --- Index, card, checks and the explorer ---------------------------------------------------------------

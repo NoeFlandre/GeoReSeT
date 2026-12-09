@@ -81,7 +81,6 @@ NO_OPTIONS = [
     ("landscape-embeddings", "landscape_embeddings", "main"),
     ("index", "index", "main"),
     ("verify", "verify", "main"),
-    ("gaps", "gaps", "main"),
 ]
 
 
@@ -143,12 +142,6 @@ WITH_OPTIONS = [
     (["private", "--part", "1/4"], "private", "main", {"part": Part(1, 4), "check_only": False}),
     (["private", "--check"], "private", "main", {"part": Part(0, 1), "check_only": True}),
     (
-        ["platform-density", "--figures-only"],
-        "platform_density",
-        "main",
-        {"out": Path("platform_density"), "figures_only": True},
-    ),
-    (
         [
             "caption-embed-queue",
             "--work-dir",
@@ -204,7 +197,6 @@ WITH_OPTIONS = [
             "code_commit": "abc",
         },
     ),
-    (["reshard", "--source", "flickr"], "reshard", "main", {"source": "flickr"}),
     (["shape"], "shape", "main", {}),
     (["location"], "shape", "locate", {}),
     (["caption-similarity"], "shape", "compare_captions", {}),
@@ -336,7 +328,7 @@ def test_the_explorer_names_match_the_explorer():
         (["landscape-score", "--source", "inaturalist"], "landscape_score", True),
         (["landscape-score", "--source", "kartaview"], "landscape_score", False),
         (["maps", "--source", "wildobs"], "maps", True),
-        (["reshard", "--source", "unknown"], "reshard", False),
+        (["maps", "--source", "unknown"], "maps", False),
     ],
 )
 def test_the_sources_each_command_takes(monkeypatch, argv, module, ok):

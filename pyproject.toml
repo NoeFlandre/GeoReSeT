@@ -222,7 +222,7 @@ type = "forbidden"
 source_modules = [
     "georeset_photos.cli", "georeset_photos.hub", "georeset_photos.shards", "georeset_photos.g5k",
     "georeset_photos.card", "georeset_photos.maps", "georeset_photos.explorer", "georeset_photos.fetch",
-    "georeset_photos.index", "georeset_photos.reshard", "georeset_photos.verify",
+    "georeset_photos.index", "georeset_photos.verify",
 ]
 forbidden_modules = ["torch", "transformers", "vllm"]
 allow_indirect_imports = true  # card and maps read embed's constants, beside its model code

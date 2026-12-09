@@ -349,12 +349,6 @@ def read_table(fs: HubFs, path: str, repo: str = REPO) -> pa.Table:
         return pq.read_table(handle)
 
 
-def read_bytes(fs: HubFs, path: str) -> bytes:
-    """A whole file of the Hub as bytes, in one download (no ranged reads, which the Hub may refuse)."""
-    with _paced_open(fs, f"datasets/{REPO}/{path}") as handle:
-        return handle.read()
-
-
 class Pacer:
     """Spaces the requests of one process so that it makes at most `per_second` of them, on average."""
 

@@ -6,7 +6,6 @@ manifest              every photo with a public https link                      
 landscape             the iNaturalist landscape subset, as manifest rows (source inaturalist)
 fetch                 download per source, shards of about 40 MB of images        -> data/<source>/shard-NNNNN.parquet
 mapillary-fetch       the mapillary:// rows through the Graph API, capped          -> data/mapillary/shard-NNNNN.parquet
-platform-density      photos per H3 cell of each platform against the cap of 1,000 (report)
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
@@ -29,15 +28,11 @@ caption-similarity    cosine of each photo's two caption embeddings             
 caption-pca           PCA maps of the caption embeddings, per platform            -> assets/
 
 # Publication
-reshard               split any Parquet file above 50 MB, same rows               -> replaces the big files, one commit per group
 maps                  two maps (counts, PCA) of each subset, landscape and platforms -> assets/*.png
 card                  dataset card, statistics computed from the index            -> README.md of the dataset
 explorer              the sample of the explorer Space (plan, thumbs, assemble, publish) -> the Space and its data repository
 verify                every file under 50 MB, one file per shard number, each photo once -> report, exit status 1 on failure
 private               the images whose license does not allow sharing them, to the private repo -> the private dataset
-
-# Audits and repairs
-gaps                  stored photos with no caption, per platform and shard
 ```
 
 Every step is a command of one command line: `georeset-photos <command>` (or `python -m georeset_photos <command>`).
@@ -49,11 +44,9 @@ Inputs and work files come from the environment:
 token, never committed).
 
 Every Parquet file on the Hub stays under 50 MB so the Hub can preview it, and no folder holds more than 10,000
-files. The Hub allows 128 commits per hour, so writes are batched: `CommitBuffer` sends about 1 GB per commit, a
-re-shard group commits its new files and its deletions together, and the caption dispatcher is the only writer
-of the captions, at most one commit of up to 1,000 files every 10 minutes. A rate-limited commit (429) waits and
-tries again.
+files. The Hub allows 128 commits per hour, so writes are batched: `CommitBuffer` sends about 1 GB per commit, and
+the caption dispatcher is the only writer of the captions, at most one commit of up to 1,000 files every 10
+minutes. A rate-limited commit (429) waits and tries again.
 
 `fetch` resumes: photos already on the Hub with status `ok`, or refused for good (`http_403`, `http_404`,
-`http_410`), are skipped. `reshard` is idempotent. The captions resume from the Hub: a shard with a caption file is
-never captioned again.
+`http_410`), are skipped. The captions resume from the Hub: a shard with a caption file is never captioned again.
