@@ -11,7 +11,7 @@ from georeset_corpus_assessment.card import (
     EVALS,
     markdown_table,
 )
-from georeset_corpus_assessment.comparison.by_source import gold_mix, slice_cells
+from georeset_corpus_assessment.comparison.by_source import SMALL_SLICE, gold_mix, slice_cells
 from georeset_corpus_assessment.comparison.pools import Variant, best_k
 from georeset_corpus_assessment.landscape import (
     EXAMPLES_CREDITS,
@@ -83,11 +83,23 @@ def landscape_section(pools: list[Variant]) -> str:
 
 Does a caption say more about the land when its photo shows the land? Each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}): high for open views of the land, low for close-ups, people, text and maps. Each photo pool's sample is ranked by it and cut into tenths of equal size, each scored on its own (level 1, 95% intervals) and not reweighted to one class mix.
 
+What the photos of each tenth look like:
+
 ![Example photos of each tenth, from the lowest landscape scores to the highest.]({EXAMPLES_FIGURE})
+
+*Figure: example photos of each tenth of the landscape score, from the lowest (left) to the highest (right).*
+
+How the scores change from tenth to tenth:
 
 ![Micro and macro F1 of the language model per tenth, per eval and captioner, beside a baseline that answers each tenth's most frequent class.]({LANDSCAPE_FIGURE})
 
+*Figure: micro and macro F1 at level 1 (0 to 1) of the language model per tenth of the landscape score, with 95% bootstrap intervals, per eval and captioner; the baseline answers each tenth's most frequent class.*
+
+And class by class, for the frequent classes:
+
 ![F1 of each frequent true class per tenth, per eval and captioner.]({LANDSCAPE_CLASSES_FIGURE})
+
+*Figure: F1 (0 to 1) of each frequent true class per tenth of the landscape score, per eval and captioner.*
 
 {landscape_conclusion(evals)}
 
@@ -188,6 +200,8 @@ def pool_landscape_section(pool: Variant, tables: Landscape) -> str:
 Each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}), as published with the [photos](https://huggingface.co/datasets/{settings.PHOTO_DATASET}): high for open views of the land, low for close-ups, people, text and maps. The sample is ranked by that score and cut into thirds of equal size, each scored on its own (micro and macro F1 at level 1, 95% intervals). The thirds are not reweighted to one class mix: `Gold classes` gives each third's most frequent classes, so a gap between thirds can come from easier classes as well as from better captions. Nearest neighbours are at the k with the best micro F1, on their own test photos. Every level, k and tenth, and a baseline that answers each part's most frequent class, are in `{LANDSCAPE_SCORES}`; every class of every part is in `{LANDSCAPE_GOLD}`, with the model's F1 on it in `{LANDSCAPE_CLASSES}`.
 
 {_third_table(pool, tables)}
+
+*Table: one row per third of the sample, from the lowest landscape scores to the highest; F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets; † and italics mark a third of fewer than {SMALL_SLICE} photos.*
 
 """
 

@@ -22,7 +22,7 @@ import polars as pl
 from scipy.spatial import KDTree
 
 from georeset_corpus_assessment.ablation import level_counts
-from georeset_corpus_assessment.card import markdown_table
+from georeset_corpus_assessment.card import exhibit, markdown_table
 from georeset_corpus_assessment.comparison import best_k
 from georeset_corpus_assessment.knn import KS, run_knn
 from georeset_corpus_assessment.metrics import (
@@ -222,7 +222,27 @@ def location_section(pools: Mapping[str, Located]) -> str:
         ["Pool", "By text, micro F1", "By location, micro F1", "Words add, micro F1", "Words add, macro F1"],
         [_cells(name, pool.places) for name, pool in pools.items() if pool.places is not None],
     )
-    parts = ["## Location only", _INTRO, _READING, "### Per text", texts, "### Per place", places, _FILES]
+    parts = [
+        "## Location only",
+        _INTRO,
+        _READING,
+        "### Per text",
+        exhibit(
+            "Each pool's test texts, by what they say and by where they are:",
+            texts,
+            "one row per pool; F1 at level 1 (0 to 1); the gap with its 95% paired bootstrap interval in "
+            "brackets; the median distance to the closest training text, in km.",
+        ),
+        "### Per place",
+        exhibit(
+            "The same test on places, each place's point the mean of its texts' points "
+            "(sentence pools only):",
+            places,
+            "one row per sentence pool; F1 at level 1 (0 to 1); the gap with its 95% paired bootstrap "
+            "interval in brackets.",
+        ),
+        _FILES,
+    ]
     return "\n\n".join(parts) + "\n\n"
 
 

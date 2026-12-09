@@ -14,7 +14,7 @@ from importlib.resources import files
 from typing import TYPE_CHECKING, cast
 
 import polars as pl
-from georeset_common.skeleton import changes
+from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import contracts, settings
@@ -320,22 +320,37 @@ def comparison_operations(readme: str) -> list[CommitOperationAdd]:
 
 
 class CardStructureError(ValueError):
-    """A root card whose structure differs from the frozen :data:`SKELETON`."""
+    """A root card whose structure differs from the frozen :data:`SKELETON`, or that lacks a legend."""
 
 
 def locked(commit_operations: Sequence[CommitOperation]) -> Sequence[CommitOperation]:
-    """Return ``commit_operations``, refused if the root card they upload leaves :data:`SKELETON`.
+    """Return ``commit_operations``, refused if the root card they upload breaks the card's rules.
+
+    The card keeps the structure of :data:`SKELETON`, and every table and figure has an intro
+    before it and a ``*Table: …*`` or ``*Figure: …*`` caption after it.
 
     Raises:
-        CardStructureError: with the headings and table rows added (+) or dropped (-).
+        CardStructureError: with the headings and table rows added (+) or dropped (-), and the
+            first line of each table or figure without a legend.
     """
-    snapshot = files(__package__).joinpath(SKELETON).read_text(encoding="utf-8")
-    for operation in commit_operations:
-        if isinstance(operation, CommitOperationAdd) and operation.path_in_repo == "README.md":
-            card = cast("bytes", operation.path_or_fileobj).decode("utf-8")
-            if found := changes(card, snapshot):
-                raise CardStructureError("\n".join(found))
+    if found := [problem for card in _root_cards(commit_operations) for problem in _broken_rules(card)]:
+        raise CardStructureError("\n".join(found))
     return commit_operations
+
+
+def _root_cards(commit_operations: Sequence[CommitOperation]) -> list[str]:
+    """Return the text of the root card each operation uploads: none, or one."""
+    return [
+        cast("bytes", operation.path_or_fileobj).decode("utf-8")
+        for operation in commit_operations
+        if isinstance(operation, CommitOperationAdd) and operation.path_in_repo == "README.md"
+    ]
+
+
+def _broken_rules(card: str) -> list[str]:
+    """Return how ``card`` leaves :data:`SKELETON`, then each table or figure without a legend."""
+    snapshot = files(__package__).joinpath(SKELETON).read_text(encoding="utf-8")
+    return changes(card, snapshot) + [f"no legend: {line}" for line in missing_legends(card)]
 
 
 def quality_operations(report: Path) -> list[CommitOperationAdd]:

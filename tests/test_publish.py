@@ -132,7 +132,12 @@ def test_photo_folder_is_under_eunis_or_worldcover() -> None:
 def _card_of_the_skeleton() -> str:
     """A card with exactly the frozen structure: each heading, and each table header with its rule."""
     lines = files("georeset_corpus_assessment").joinpath(SKELETON).read_text(encoding="utf-8").splitlines()
-    return "".join(f"{line}\n|---|\n" if line.startswith("|") else f"{line}\n\nProse.\n" for line in lines)
+    return "".join(
+        f"Intro:\n\n{line}\n|---|\n\n*Table: caption.*\n\n"
+        if line.startswith("|")
+        else f"{line}\n\nProse.\n\n"
+        for line in lines
+    )
 
 
 def test_a_root_card_with_the_frozen_structure_goes_through() -> None:
@@ -143,6 +148,12 @@ def test_a_root_card_with_the_frozen_structure_goes_through() -> None:
 def test_a_root_card_with_a_new_section_is_refused() -> None:
     card = _card_of_the_skeleton().replace("## Limitations\n", "## Limitations\n## Roadmap\n")
     with pytest.raises(CardStructureError, match=r"\+## Roadmap"):
+        locked(comparison_operations(card))
+
+
+def test_a_root_card_with_a_table_without_a_legend_is_refused() -> None:
+    card = _card_of_the_skeleton().replace("\n\n*Table: caption.*", "", 1)
+    with pytest.raises(CardStructureError, match=r"no legend: \| Eval and best pool"):
         locked(comparison_operations(card))
 
 

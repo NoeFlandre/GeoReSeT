@@ -75,7 +75,11 @@ configs:
 
 # GeoReSeT Corpus Assessment
 
+How a text is scored, from the text to the land-cover map at its place:
+
 ![The eval: corpus sentences and photo captions go to a predictor (LLM or nearest neighbours) and to the land-cover map at their place (EUNIS or WorldCover); F1 with 95% intervals compares the two, per source, place, label and language.](assets/pipeline.png)
+
+*Figure: the eval, step by step; [How it works](#how-it-works) gives the details of each step.*
 
 > **Can a language model tell what the land looks like from one sentence, or one photo caption, about a place?** 18 graded answers from 6 runs, scored against two land-cover maps.
 
@@ -90,6 +94,8 @@ F1 at level 1 (0 to 1, higher is better) of the best pool of each eval, with 95%
 | EUNIS habitats, corpus sentences<br>*LFM2.5-2.6B, describes land use* | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.100 | 0.010 | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
 | EUNIS habitats, photo captions<br>*LFM3-VL-2B captions* | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.100 | 0.010 | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
 | WorldCover land cover, corpus sentences<br>*LFM2.5-2.6B, describes land use* | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | - | - | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
+
+*Table: one row per eval, its best pool in italics; each cell is F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets.*
 
 - **The language model beats the baseline on macro F1 in 0 of 3 evals**, and on micro F1 in 0.
 - **Nearest neighbours, with no language model, beat it on micro F1 in 0 of 2 evals.**
@@ -122,6 +128,8 @@ One folder per run, each with its own card. Each config holds one kind of table 
 
 ### EUNIS habitats, corpus sentences
 
+Micro and macro F1 (0 to 1, higher is better) of each pool and method, with 95% bootstrap intervals:
+
 | Pool | Method | Micro F1, L1 | Micro F1, L2 | Micro F1, L3 | Macro F1, L1 | Macro F1, L2 | Macro F1, L3 |
 |---|---|---|---|---|---|---|---|
 | LFM2.5-2.6B, describes land use | Language model | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] |
@@ -145,7 +153,11 @@ One folder per run, each with its own card. Each config holds one kind of table 
 |  | Nearest neighbours per place, k=1 | 0.110 | 0.210 | 0.310 | 0.010 | 0.020 | 0.030 |
 |  | Baseline on the neighbour test | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |
 
+*Table: one row per method of each pool, each cell F1 with its 95% interval in brackets; L1 to L3 are the levels of the class tree; the nearest neighbours use the k with the best micro F1 at level 1.*
+
 ### EUNIS habitats, photo captions
+
+Micro and macro F1 (0 to 1, higher is better) of each pool and method, with 95% bootstrap intervals:
 
 | Pool | Method | Micro F1, L1 | Micro F1, L2 | Micro F1, L3 | Macro F1, L1 | Macro F1, L2 | Macro F1, L3 |
 |---|---|---|---|---|---|---|---|
@@ -154,12 +166,18 @@ One folder per run, each with its own card. Each config holds one kind of table 
 |  | Nearest neighbours, k=1 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |
 |  | Baseline on the neighbour test | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |
 
+*Table: one row per method of each pool, each cell F1 with its 95% interval in brackets; L1 to L3 are the levels of the class tree; the nearest neighbours use the k with the best micro F1 at level 1.*
+
 ### WorldCover land cover, corpus sentences
+
+Micro and macro F1 (0 to 1, higher is better) of each pool and method, with 95% bootstrap intervals:
 
 | Pool | Method | Micro F1 | Macro F1 |
 |---|---|---|---|
 | LFM2.5-2.6B, describes land use | Language model | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] |
 |  | Baseline: most common class | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
+
+*Table: one row per method of each pool, each cell F1 with its 95% interval in brackets.*
 
 </details>
 
@@ -175,10 +193,14 @@ F1 at level 1 of the same model on the sentences a labeller marked as describing
 | EUNIS habitats, corpus sentences | LFM2.5-2.6B | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | +0.000 | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | +0.000 |
 | EUNIS habitats, corpus sentences | Gemma 4 E4B-it | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | +0.000 | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | +0.000 |
 
+*Table: one row per eval and labeller; F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets; the difference is `yes` minus `no`.*
+
 </details>
 
 <details>
 <summary>The folders</summary>
+
+Each run's folder on the Hub, with its eval, its texts and the model that labelled or captioned them:
 
 | Folder | Eval | Texts | In the pool | Labelled or captioned by | Source revision |
 |---|---|---|---|---|---|
@@ -189,6 +211,8 @@ F1 at level 1 of the same model on the sentences a labeller marked as describing
 | [`worldcover/sentences/yes/lfm/`](worldcover/sentences/yes/lfm/README.md) | WorldCover land cover, corpus sentences | describes land use | 10 | LFM2.5-2.6B | `2d89d7c` |
 | [`eunis/photos/lfm/`](eunis/photos/lfm/README.md) | EUNIS habitats, photo captions | photo captions | 10 | LFM3-VL-2B | `f5e6790` |
 
+*Table: one row per folder; 'In the pool' counts the texts the sample was drawn from; the source revision is the commit of the dataset the texts were read at.*
+
 </details>
 
 <details>
@@ -196,38 +220,64 @@ F1 at level 1 of the same model on the sentences a labeller marked as describing
 
 ### EUNIS habitats, corpus sentences: LFM2.5-2.6B, describes land use
 
+Where this pool's sample lies:
+
 ![Where the sample is: texts per H3 cell](eunis/sentences/yes/lfm/assets/worldmap.png)
 ![Neighbour and test regions](eunis/sentences/yes/lfm/assets/knn_split.png)
 
+*Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
+
 ### EUNIS habitats, corpus sentences: LFM2.5-2.6B, does not
+
+Where this pool's sample lies:
 
 ![Where the sample is: texts per H3 cell](eunis/sentences/no/lfm/assets/worldmap.png)
 ![Neighbour and test regions](eunis/sentences/no/lfm/assets/knn_split.png)
 
+*Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
+
 ### EUNIS habitats, corpus sentences: Gemma 4 E4B-it, describes land use
+
+Where this pool's sample lies:
 
 ![Where the sample is: texts per H3 cell](eunis/sentences/yes/gemma/assets/worldmap.png)
 ![Neighbour and test regions](eunis/sentences/yes/gemma/assets/knn_split.png)
 
+*Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
+
 ### EUNIS habitats, corpus sentences: Gemma 4 E4B-it, does not
+
+Where this pool's sample lies:
 
 ![Where the sample is: texts per H3 cell](eunis/sentences/no/gemma/assets/worldmap.png)
 ![Neighbour and test regions](eunis/sentences/no/gemma/assets/knn_split.png)
 
+*Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
+
 ### WorldCover land cover, corpus sentences: LFM2.5-2.6B, describes land use
+
+Where this pool's sample lies:
 
 ![Where the sample is: texts per H3 cell](worldcover/sentences/yes/lfm/assets/worldmap.png)
 
+*Figure: the number of sampled texts per H3 cell (resolution 5).*
+
 ### EUNIS habitats, photo captions: LFM3-VL-2B captions
+
+Where this pool's sample lies:
 
 ![Where the sample is: texts per H3 cell](eunis/photos/lfm/assets/worldmap.png)
 ![The places (polygons) of the sample](eunis/photos/lfm/assets/polygons.png)
 ![Neighbour and test regions](eunis/photos/lfm/assets/knn_split.png)
 
+*Figure: the number of sampled texts per H3 cell (resolution 5); the polygons the texts are tied to; the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
+
 </details>
 
 <details>
 <summary>Data fields</summary>
+
+The columns of the folder tables, as the `predictions` and `metrics` configs hold them:
 
 | Column | Meaning |
 |---|---|
@@ -248,6 +298,8 @@ F1 at level 1 of the same model on the sentences a labeller marked as describing
 | `invalid` | Names the model gave that are not in the list |
 | `parse_error` | Empty, `truncated` or `no_final_line` |
 | `prompt_version`, `model_id`, `model_revision`, `dataset_revision`, `seed`, `engine`, `gpu`, `created_at` | Run details: prompt, model, source, seed, engine, GPU, time |
+
+*Table: one row per column or group of columns, with what it holds.*
 
 </details>
 
@@ -275,9 +327,12 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
 | v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
 | v1.0 | 2026-12-02 | Publish the land-use pools, the labelling comparison and the comparison card | none |
+
+*Table: one row per Hub tag, newest first; dates are UTC, as YYYY-MM-DD.*
 
 ## Citation
 

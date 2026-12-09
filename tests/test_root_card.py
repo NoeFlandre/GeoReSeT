@@ -226,6 +226,6 @@ def test_a_sentence_folder_card_gets_its_shared_section(tmp_path: Path, legend: 
     card = folder_card(pool, folder, "")
 
     assert pool.shared is not None
-    assert card.rstrip().endswith("|")
+    assert card.rstrip().endswith("bootstrap interval in brackets.*")  # the section closes the card
     assert "## Same sentences as the other labeller" in card
     assert f"*/{SHARED_SCORES}" in SMALL_FILES

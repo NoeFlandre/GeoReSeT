@@ -48,7 +48,7 @@ from georeset_corpus_assessment.comparison.landscape_sections import (
 )
 from georeset_corpus_assessment.comparison.pools import LEVELS, Variant, best_k
 from georeset_corpus_assessment.comparison.readme import render_comparison
-from georeset_corpus_assessment.comparison.results import results_section, results_table
+from georeset_corpus_assessment.comparison.results import results_exhibit, results_section
 from georeset_corpus_assessment.comparison.splicing import (
     folded,
     folded_section,
@@ -86,8 +86,8 @@ __all__ = [
     "pool_shared_section",
     "relevance_section",
     "render_comparison",
+    "results_exhibit",
     "results_section",
-    "results_table",
     "shared_section",
     "short_heading",
     "source_revision_of",

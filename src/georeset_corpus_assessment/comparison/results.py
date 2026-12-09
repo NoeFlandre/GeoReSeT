@@ -5,6 +5,7 @@ from __future__ import annotations
 import polars as pl
 
 from georeset_corpus_assessment.card import (
+    exhibit,
     markdown_table,
     scored,
 )
@@ -24,7 +25,22 @@ _METRICS = ("micro", "macro")
 def results_section(pools: list[Variant]) -> str:
     """Return one table per eval that has pools, under its heading."""
     return "\n\n".join(
-        f"### {heading}\n\n{results_table(members)}" for heading, members in eval_groups(pools)
+        f"### {heading}\n\n{results_exhibit(members)}" for heading, members in eval_groups(pools)
+    )
+
+
+def results_exhibit(pools: list[Variant]) -> str:
+    """Return the ``results_table`` of one eval's pools with its intro and caption."""
+    levels = LEVELS[pools[0].task]
+    notes = ["one row per method of each pool, each cell F1 with its 95% interval in brackets"]
+    if len(levels) > 1:
+        notes.append(f"L1 to L{levels[-1]} are the levels of the class tree")
+    if any(pool.knn is not None for pool in pools):
+        notes.append("the nearest neighbours use the k with the best micro F1 at level 1")
+    return exhibit(
+        "Micro and macro F1 (0 to 1, higher is better) of each pool and method, with 95% bootstrap intervals:",
+        results_table(pools),
+        "; ".join(notes) + ".",
     )
 
 

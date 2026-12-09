@@ -15,7 +15,7 @@ import polars as pl
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import LANGUAGES, markdown_table, scored
 from georeset_corpus_assessment.comparison import (
-    results_table,
+    results_exhibit,
     splice_section,
 )
 from georeset_corpus_assessment.configs import retired
@@ -28,6 +28,11 @@ if TYPE_CHECKING:
 HEADING = "## Translated sentences"
 TASKS = (("eunis", "EUNIS habitats"), ("worldcover", "WorldCover land cover"))
 # The per-language files a translated run adds: the model's, and the neighbours'.
+_LANGUAGE_CAPTION = (
+    "*Table: one row per source language; each cell is the language model's micro / macro F1 at level 1 "
+    "(0 to 1, 95% bootstrap intervals in brackets) on the run's sentences in that language, then their "
+    "number; n/a where the run has none.*"
+)
 
 
 def translation_section(runs: Sequence[Variant], languages: Mapping[str, pl.DataFrame]) -> str:
@@ -56,7 +61,7 @@ def _task_part(title: str, members: list[Variant], languages: Mapping[str, pl.Da
     lines = [
         f"### {title}",
         "",
-        results_table(members),
+        results_exhibit(members),
         "",
         f"**In short:** {_takeaway(members)}",
     ]
@@ -70,6 +75,8 @@ def _task_part(title: str, members: list[Variant], languages: Mapping[str, pl.Da
             ),
             "",
             language_table(tables),
+            "",
+            _LANGUAGE_CAPTION,
         ]
     return "\n".join(lines) + "\n"
 

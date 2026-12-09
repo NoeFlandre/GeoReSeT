@@ -67,6 +67,15 @@ _POWER = (
     "Searching again takes one search per arm, so each filter has 10 control draws of each kind there "
     "against 1,000 in rescoring: only a large effect can be significant."
 )
+_POOL_CAPTION = (
+    "*Table: one row per filter; 'Flagged' is the share of the LLM sample's sentences it flags; each "
+    "other cell is a change of level-1 macro F1 in points, with its 95% paired bootstrap interval in "
+    "brackets, bold where significant after Holm; pending where the arm has not run yet.*"
+)
+_EFFECTS_CAPTION = (
+    "*Table: one row per significant effect, in the order of the filters; level-1 macro F1 in points, "
+    "with its 95% paired bootstrap interval in brackets.*"
+)
 _FILES = (
     "Every pool, level and metric is in each sentence pool's `filters/` folder: `rescored.parquet` (the "
     "published answers without each filter's sentences), `rerun.parquet` (the nearest neighbours searched "
@@ -127,7 +136,7 @@ def _significant(pools: Mapping[str, PoolFilters]) -> str:
         f"**Every pool.** Of the {len(effects)} level-1 macro F1 effects in {len(pools)} {plural}, "
         f"{len(shown)} are significant after Holm; the rest are within the spread of the matched controls."
     )
-    return f"{count}\n\n{_effects_table(shown)}" if shown else count
+    return f"{count}\n\n{_effects_table(shown)}\n\n{_EFFECTS_CAPTION}" if shown else count
 
 
 def _all_effects(pools: Mapping[str, PoolFilters]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -180,7 +189,7 @@ def _pool_table(name: str, pool: PoolFilters) -> str:
         lines.append(
             f"| `{filter_name}` | {description} | {flagged[filter_name]:.1%} | " + " | ".join(cells) + " |"
         )
-    return f"{title}\n\n" + "\n".join(lines)
+    return f"{title}\n\n" + "\n".join(lines) + f"\n\n{_POOL_CAPTION}"
 
 
 def _flagged_shares(removed: pl.DataFrame) -> dict[str, float]:

@@ -170,6 +170,16 @@ def markdown_table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
     return "\n".join(lines)
 
 
+def exhibit(intro: str, body: str, caption: str) -> str:
+    """Return a table or figures with their legend: ``intro`` before, an italic caption after.
+
+    The caption reads ``*Figure: …*`` under images and ``*Table: …*`` under a table, the form
+    ``georeset_common.skeleton.missing_legends`` checks.
+    """
+    kind = "Figure" if body.lstrip().startswith("![") else "Table"
+    return f"{intro}\n\n{body.strip()}\n\n*{kind}: {caption}*"
+
+
 def scored(row: Mapping[str, Any], column: str) -> str:
     """Return a score to three decimals, then its 95% interval when the row has one."""
     value = f"{row[column]:.3f}"

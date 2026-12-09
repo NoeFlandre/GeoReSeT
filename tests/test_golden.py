@@ -9,12 +9,14 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
+from georeset_common.skeleton import missing_legends
+
 from georeset_corpus_assessment.card import (
     render,
     render_photo_card,
     render_worldcover_card,
 )
-from georeset_corpus_assessment.comparison import render_comparison
+from georeset_corpus_assessment.comparison import Variant, render_comparison
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from support import full_card, make_results
@@ -50,9 +52,10 @@ def test_photo_and_worldcover_cards_are_unchanged(legend: Legend) -> None:
     check_golden("card_worldcover.md", worldcover)
 
 
-def test_root_card_is_unchanged(legend: Legend) -> None:
+def _root_pools(legend: Legend) -> list[Variant]:
+    """Pools of every kind the root card shows: both labellers, WorldCover, photos."""
     yes = make_variant(legend, "yes", 10)
-    pools = [
+    return [
         yes,
         make_variant(legend, "no", 20),
         make_variant(legend, "yes", 30, "gemma4-e4b-p2fb4856"),
@@ -74,4 +77,11 @@ def test_root_card_is_unchanged(legend: Legend) -> None:
             polygon_map=True,
         ),
     ]
-    check_golden("card_root.md", render_comparison(pools, ["A run still to come"]))
+
+
+def test_root_card_is_unchanged(legend: Legend) -> None:
+    check_golden("card_root.md", render_comparison(_root_pools(legend), ["A run still to come"]))
+
+
+def test_every_table_and_figure_of_the_root_card_has_a_legend(legend: Legend) -> None:
+    assert missing_legends(render_comparison(_root_pools(legend), ["A run still to come"])) == []

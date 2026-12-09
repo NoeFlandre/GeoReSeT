@@ -9,6 +9,7 @@ from georeset_corpus_assessment.card import (
     LEGEND_RECORD,
     WORLDCOVER_RECORD,
     columns_table,
+    exhibit,
     front_matter,
 )
 from georeset_corpus_assessment.comparison.by_source import breakdown_section
@@ -59,7 +60,11 @@ def render_comparison(
     body = f"""
 # GeoReSeT Corpus Assessment
 
+How a text is scored, from the text to the land-cover map at its place:
+
 ![The eval: corpus sentences and photo captions go to a predictor (LLM or nearest neighbours) and to the land-cover map at their place (EUNIS or WorldCover); F1 with 95% intervals compares the two, per source, place, label and language.]({HERO})
+
+*Figure: the eval, step by step; [How it works](#how-it-works) gives the details of each step.*
 
 > **Can a language model tell what the land looks like from one sentence, or one photo caption, about a place?** {texts:,} graded answers from {len(pools)} runs, scored against two land-cover maps.
 
@@ -70,6 +75,8 @@ def render_comparison(
 F1 at level 1 (0 to 1, higher is better) of the best pool of each eval, with 95% bootstrap intervals. The baseline always answers the most common true class.
 
 {headline_table(pools)}
+
+*Table: one row per eval, its best pool in italics; each cell is F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets.*
 
 {takeaways(pools)}
 
@@ -114,9 +121,12 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
 | v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
 | v1.0 | 2026-12-02 | Publish the land-use pools, the labelling comparison and the comparison card | none |
+
+*Table: one row per Hub tag, newest first; dates are UTC, as YYYY-MM-DD.*
 
 ## Citation
 
@@ -165,7 +175,14 @@ def _more_results(pools: list[Variant]) -> str:
         ("Scores by source and gold classes", breakdown_section(pools)),
         ("The folders", folders_table(pools)),
         ("Maps", maps_section(pools)),
-        ("Data fields", columns_table()),
+        (
+            "Data fields",
+            exhibit(
+                "The columns of the folder tables, as the `predictions` and `metrics` configs hold them:",
+                columns_table(),
+                "one row per column or group of columns, with what it holds.",
+            ),
+        ),
     ]
     return "\n".join(folded(summary, body) for summary, body in parts if body.strip())
 

@@ -90,7 +90,8 @@ field table names is held by a Parquet file (one footer read per table).
 The card's structure is frozen too. `src/georeset_corpus_assessment/assets/card.skeleton`
 holds its headings in order and each table's header row, with digits as `N`. Every
 commit of the root card goes through `publish.locked`, which refuses a card whose
-structure differs, and `make card` compares the live card with it. Only generated
+structure differs or whose tables and figures lack a legend (an intro paragraph before,
+an italic `*Table: …*` or `*Figure: …*` caption after; `card.exhibit` writes both), and `make card` compares the live card with it. Only generated
 numbers change between releases. A new section, heading or column rewrites the
 skeleton in the same pull request, with the reason in its description:
 

@@ -2,6 +2,7 @@
 
 import polars as pl
 import pytest
+from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.comparison import Variant, splice_section
@@ -59,6 +60,7 @@ def test_section_compares_translated_matched_and_english_runs(
 ) -> None:
     text = translation_section(runs, LANGUAGES)
     assert text.startswith("## Translated sentences\n")
+    assert missing_legends(text) == []
     assert "### EUNIS habitats" in text
     assert "### WorldCover" not in text
     assert "Gemma 4 E4B-it, describes land use, translated |" in text

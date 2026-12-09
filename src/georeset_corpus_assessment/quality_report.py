@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
+from georeset_corpus_assessment.card import exhibit
 from georeset_corpus_assessment.quality import METRICS
 from georeset_corpus_assessment.quality_figures import FIGURES, render_figures
 
@@ -32,6 +33,33 @@ _FIGURES_NOTE = (
     "confidence is near 1.0 on every platform, so the language figure covers the "
     "corpus only."
 )
+_TABLE_CAPTION = (
+    "one row per dataset and source; 'Texts' counts the texts checked, the other columns are medians: "
+    "words and sentences per text, MTLD (higher is more varied), the share of characters in repeated "
+    "word 3-grams (0 to 1) and the GlotLID confidence (0 to 1)."
+)
+# Each figure's intro and caption, by file name.
+_FIGURE_LEGENDS = {
+    "corpus-length.png": (
+        "How long the corpus texts are, per source:",
+        "median words per text, with the interquartile range, per corpus source.",
+    ),
+    "corpus-language-confidence.png": (
+        "How sure GlotLID is of each corpus text's labelled language:",
+        "median GlotLID confidence (0 to 1), with the interquartile range, by source and by top language.",
+    ),
+    "captions-length.png": (
+        "How long the two captioners' captions are, per platform:",
+        "median words per caption, with the interquartile range, per photo platform and captioner.",
+    ),
+    "captions-lexical-diversity.png": (
+        "How varied the two captioners' words are, per platform:",
+        (
+            "median MTLD per caption (higher is more varied), with the interquartile range, per platform "
+            "and captioner."
+        ),
+    ),
+}
 
 
 def summarise(scores: pl.DataFrame, dimension: str) -> pl.DataFrame:
@@ -102,8 +130,13 @@ def _table(summary: pl.DataFrame) -> str:
 
 def quality_section(summary: pl.DataFrame) -> str:
     """Return the card section of the text quality audit, from its summary table."""
-    figures = "\n\n".join(
-        f"![{name.removesuffix('.png').replace('-', ' ').capitalize()}](quality/{name})" for name in FIGURES
-    )
-    parts = ["## Text quality", _INTRO, _table(summary), figures, _FIGURES_NOTE]
+    figures = [
+        exhibit(
+            _FIGURE_LEGENDS[name][0],
+            f"![{name.removesuffix('.png').replace('-', ' ').capitalize()}](quality/{name})",
+            _FIGURE_LEGENDS[name][1],
+        )
+        for name in FIGURES
+    ]
+    parts = ["## Text quality", exhibit(_INTRO, _table(summary), _TABLE_CAPTION), *figures, _FIGURES_NOTE]
     return "\n\n".join(parts) + "\n\n"

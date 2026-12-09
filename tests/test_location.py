@@ -6,6 +6,7 @@ import h3
 import numpy as np
 import polars as pl
 import pytest
+from georeset_common.skeleton import missing_legends
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -220,6 +221,7 @@ def test_location_section_gives_one_row_per_pool_and_a_place_table() -> None:
     }
     section = location_section(results)
     assert section.startswith("## Location only\n")
+    assert missing_legends(section) == []
     assert "| `eunis/sentences/yes/lfm` | 0.370 | 0.300 | +0.070 [+0.060, +0.080] |" in section
     assert "| `eunis/photos/gemma` | 0.420 | 0.450 | -0.030 [-0.040, -0.020] |" in section
     assert "| 120 km |" in section

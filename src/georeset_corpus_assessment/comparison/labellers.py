@@ -55,6 +55,8 @@ def relevance_section(pools: list[Variant]) -> str:
 F1 at level 1 of the same model on the sentences a labeller marked as describing land use (`yes`), and on the others (`no`). A positive difference means the label picks sentences that say more about the land. The difference is clear only where the two intervals do not overlap.
 
 {table}
+
+*Table: one row per eval and labeller; F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets; the difference is `yes` minus `no`.*
 """
 
 
@@ -91,6 +93,8 @@ def shared_section(pools: list[Variant]) -> str:
 Each labeller's pool gives it its own sample, so the two labellers' rows above score partly different sentences. Here both are scored on the sentences their two samples share: micro F1 at level 1 of the language model. Each folder's card has every score on them.
 
 {table}
+
+*Table: one row per eval and kind of sentence; 'Shared' counts the sentences both samples hold; micro F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets; the difference is LFM minus Gemma.*
 """
 
 
@@ -151,6 +155,8 @@ def pool_shared_section(pool: Variant, shared: pl.DataFrame) -> str:
 {other} labelled the corpus too, and its pool for this eval gives a sample that shares only part of this one's sentences. To compare the two labellers on identical text, this pool is scored again on the shared sentences alone (level 1, 95% intervals), beside its scores on its whole sample. All levels and k are in `{SHARED_SCORES}`.
 
 {table}
+
+*Table: one row per method and set of sentences; F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets.*
 
 """
 

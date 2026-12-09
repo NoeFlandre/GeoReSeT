@@ -7,12 +7,15 @@ from georeset_corpus_assessment.breakdown import BREAKDOWN_DIR
 from georeset_corpus_assessment.card import (
     LANGUAGES,
     MEANING,
+    exhibit,
     markdown_table,
 )
 from georeset_corpus_assessment.comparison.pools import Variant, heading_of, name_of
 from georeset_corpus_assessment.configs import KINDS
+from georeset_corpus_assessment.knn import SPLIT_RESOLUTION
 from georeset_corpus_assessment.landscape import LANDSCAPE_DIR
 from georeset_corpus_assessment.photos import CAPTIONERS
+from georeset_corpus_assessment.pool import H3_RESOLUTION
 from georeset_corpus_assessment.publish import (
     KNN_DIR,
     KNN_MAP,
@@ -39,7 +42,7 @@ def folders_table(pools: list[Variant]) -> str:
         ]
         for pool in pools
     ]
-    return markdown_table(
+    table = markdown_table(
         [
             "Folder",
             "Eval",
@@ -49,6 +52,12 @@ def folders_table(pools: list[Variant]) -> str:
             "Source revision",
         ],
         rows,
+    )
+    return exhibit(
+        "Each run's folder on the Hub, with its eval, its texts and the model that labelled or captioned them:",
+        table,
+        "one row per folder; 'In the pool' counts the texts the sample was drawn from; the source revision "
+        "is the commit of the dataset the texts were read at.",
     )
 
 
@@ -68,16 +77,15 @@ def maps_section(pools: list[Variant]) -> str:
 
 def _pool_maps(pool: Variant) -> str:
     name = f"{heading_of(pool)}: {name_of(pool)}"
-    lines = [
-        f"### {name}",
-        "",
-        f"![Where the sample is: texts per H3 cell]({pool.prefix}{MAP})",
-    ]
+    figures = [f"![Where the sample is: texts per H3 cell]({pool.prefix}{MAP})"]
+    caption = f"the number of sampled texts per H3 cell (resolution {H3_RESOLUTION})"
     if pool.polygon_map:
-        lines.append(f"![The places (polygons) of the sample]({pool.prefix}{POLYGON_MAP})")
+        figures.append(f"![The places (polygons) of the sample]({pool.prefix}{POLYGON_MAP})")
+        caption += "; the polygons the texts are tied to"
     if pool.knn is not None:
-        lines.append(f"![Neighbour and test regions]({pool.prefix}{KNN_MAP})")
-    return "\n".join(lines)
+        figures.append(f"![Neighbour and test regions]({pool.prefix}{KNN_MAP})")
+        caption += f"; the H3 regions (resolution {SPLIT_RESOLUTION}) the nearest neighbours learn from and are tested on"
+    return f"### {name}\n\n" + exhibit("Where this pool's sample lies:", "\n".join(figures), f"{caption}.")
 
 
 def folder_files(variant: Variant) -> list[str]:

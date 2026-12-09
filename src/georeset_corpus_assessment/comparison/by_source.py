@@ -10,6 +10,7 @@ from georeset_corpus_assessment.breakdown import (
     ALL_SOURCES,
 )
 from georeset_corpus_assessment.card import (
+    exhibit,
     markdown_table,
     scored,
 )
@@ -37,7 +38,21 @@ def breakdown_section(pools: list[Variant]) -> str:
     groups = eval_groups([pool for pool in pools if pool.breakdown is not None])
     if not groups:
         return ""
-    by_source, gold = _per_eval(groups, source_table), _per_eval(groups, gold_table)
+    by_source = _per_eval(
+        groups,
+        source_table,
+        "Each source's slice of this eval's pools, model then nearest neighbours:",
+        "one row per pool and source; F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets; "
+        f"† and italics mark a slice of fewer than {SMALL_SLICE} texts; the gold classes are the three most "
+        "frequent, with their share of class occurrences.",
+    )
+    gold = _per_eval(
+        groups,
+        gold_table,
+        "The level-1 classes of this eval's pools, the most frequent first:",
+        "one row per class; each cell is the class's share of all class occurrences in the pool's whole sample, "
+        "then its number of texts in brackets; - where the pool never has it.",
+    )
     return f"""
 ### Scores by source
 
@@ -53,8 +68,13 @@ How often each level-1 class is the truth in each pool's whole sample: share of 
 """
 
 
-def _per_eval(groups: list[tuple[str, list[Variant]]], table: Callable[[list[Variant]], str]) -> str:
-    return "\n\n".join(f"#### {heading}\n\n{table(pools)}" for heading, pools in groups)
+def _per_eval(
+    groups: list[tuple[str, list[Variant]]], table: Callable[[list[Variant]], str], intro: str, caption: str
+) -> str:
+    """Return one table per eval, under its heading, each with ``intro`` and ``caption``."""
+    return "\n\n".join(
+        f"#### {heading}\n\n{exhibit(intro, table(pools), caption)}" for heading, pools in groups
+    )
 
 
 def source_table(pools: list[Variant]) -> str:

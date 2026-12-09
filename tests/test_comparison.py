@@ -4,6 +4,7 @@ import re
 from dataclasses import replace
 
 import polars as pl
+from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.breakdown import breakdown
@@ -167,7 +168,8 @@ def test_full_tables_are_folded_under_more_results(legend: Legend) -> None:
 def test_card_shows_the_pipeline_right_under_its_title(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
     title = "# GeoReSeT Corpus Assessment\n\n"
-    assert text[text.index(title) + len(title) :].startswith("![The eval: ")
+    intro = "How a text is scored, from the text to the land-cover map at its place:\n\n"
+    assert text[text.index(title) + len(title) :].startswith(f"{intro}![The eval: ")
     assert f"]({HERO})\n" in text
 
 
@@ -673,3 +675,11 @@ def test_quick_start_filters_on_columns_every_config_has(legend: Legend) -> None
     filtered = re.findall(r'row\["(\w+)"\]', quick)
     assert filtered
     assert set(filtered) <= set(TAGS)
+
+
+def test_every_table_and_figure_of_the_breakdown_and_landscape_sections_has_a_legend(legend: Legend) -> None:
+    pools = [broken_down(legend), broken_down(legend, "no"), landscaped(legend)]
+    assert missing_legends(render_comparison(pools)) == []
+    landscape_pool = pools[-1]
+    assert landscape_pool.landscape is not None
+    assert missing_legends(pool_landscape_section(landscape_pool, landscape_pool.landscape)) == []

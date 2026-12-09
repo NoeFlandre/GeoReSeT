@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import polars as pl
+from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment.ablation import ABLATION_SCHEMA
 from georeset_corpus_assessment.ablation_card import (
@@ -59,6 +60,7 @@ def test_the_section_has_one_table_per_shown_pool_and_a_row_per_filter() -> None
     section = filters_section({"eunis/sentences/yes/lfm": pool, "eunis/sentences/no/lfm": pool})
 
     assert section.startswith("## Noise filters\n")
+    assert missing_legends(section) == []
     assert section.count("**EUNIS, sentences labelled relevant by LFM2.5-2.6B**") == 1
     assert "labelled not relevant" not in section
     rows = [line for line in section.splitlines() if line.startswith("| `") and "%" in line]

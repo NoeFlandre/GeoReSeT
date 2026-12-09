@@ -4,6 +4,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment.comparison import splice_quality
 from georeset_corpus_assessment.publish import (
@@ -50,6 +51,7 @@ def test_quality_section_gives_medians_by_dataset_and_source() -> None:
     section = quality_section(summary)
 
     assert section.startswith("## Text quality\n")
+    assert missing_legends(section) == []
     assert "| captions-gemma | flickr | 3,000 | 165 | 6 | 106 | 0.000 | 0.997 |" in section
 
 
