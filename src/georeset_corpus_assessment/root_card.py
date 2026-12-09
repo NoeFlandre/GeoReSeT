@@ -49,6 +49,7 @@ from georeset_corpus_assessment.publish import (
     POLYGON_MAP,
     SUMMARY,
     comparison_operations,
+    locked,
 )
 from georeset_corpus_assessment.scoring import Summary
 from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
@@ -286,7 +287,7 @@ def publish_root_card(pending: Sequence[str]) -> str:  # pragma: no cover
     info = api.create_commit(
         settings.RESULTS_DATASET,
         repo_type="dataset",
-        operations=refresh_operations(root, pending, files),
+        operations=locked(refresh_operations(root, pending, files)),
         commit_message="Refresh the root and folder cards from the published pools",
         parent_commit=head,
     )

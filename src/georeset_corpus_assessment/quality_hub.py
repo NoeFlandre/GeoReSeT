@@ -16,6 +16,7 @@ from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.comparison import splice_quality
 from georeset_corpus_assessment.photos import CAPTIONERS
 from georeset_corpus_assessment.publish import (
+    locked,
     quality_operations,
     stale_quality_deletions,
 )
@@ -153,12 +154,11 @@ def publish_quality_card(report: Path) -> str:  # pragma: no cover
     api = HfApi()
     head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
     readme = hub.download(settings.RESULTS_DATASET, "README.md", revision=head).read_text(encoding="utf-8")
+    existing = api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
     info = api.create_commit(
         settings.RESULTS_DATASET,
         repo_type="dataset",
-        operations=card_operations(
-            readme, report, api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
-        ),
+        operations=locked(card_operations(readme, report, existing)),
         commit_message="Add the text quality audit to the root card",
         parent_commit=head,
     )

@@ -86,3 +86,14 @@ signatures only.
 files: every config's `data_files` pattern matches a file, and every column a
 field table names is held by a Parquet file (one footer read per table).
 `georeset_common.card_check` does it. The Card workflow runs it every night.
+
+The card's structure is frozen too. `src/georeset_corpus_assessment/assets/card.skeleton`
+holds its headings in order and each table's header row, with digits as `N`. Every
+commit of the root card goes through `publish.locked`, which refuses a card whose
+structure differs, and `make card` compares the live card with it. Only generated
+numbers change between releases. A new section, heading or column rewrites the
+skeleton in the same pull request, with the reason in its description:
+
+```bash
+uv run python -m georeset_common.skeleton write README.md src/georeset_corpus_assessment/assets/card.skeleton
+```

@@ -1,17 +1,22 @@
 """Commits name every file under its variant folder, and clear the old root files."""
 
 import json
+from importlib.resources import files
 from pathlib import Path
 
 import h3
 import polars as pl
 import pytest
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment.contracts import ContractError
 from georeset_corpus_assessment.publish import (
     HERO,
+    SKELETON,
+    CardStructureError,
     comparison_operations,
     legacy_deletions,
+    locked,
     operations,
     photo_folder,
     redraw_operations,
@@ -122,3 +127,25 @@ def test_redraw_operations_redraw_every_published_map(tmp_path: Path) -> None:
 def test_photo_folder_is_under_eunis_or_worldcover() -> None:
     assert photo_folder("gemma", "eunis") == "eunis/photos/gemma"
     assert photo_folder("lfm", "worldcover") == "worldcover/photos/lfm"
+
+
+def _card_of_the_skeleton() -> str:
+    """A card with exactly the frozen structure: each heading, and each table header with its rule."""
+    lines = files("georeset_corpus_assessment").joinpath(SKELETON).read_text(encoding="utf-8").splitlines()
+    return "".join(f"{line}\n|---|\n" if line.startswith("|") else f"{line}\n\nProse.\n" for line in lines)
+
+
+def test_a_root_card_with_the_frozen_structure_goes_through() -> None:
+    commit = [*comparison_operations(_card_of_the_skeleton()), CommitOperationDelete("old.parquet")]
+    assert locked(commit) == commit
+
+
+def test_a_root_card_with_a_new_section_is_refused() -> None:
+    card = _card_of_the_skeleton().replace("## Limitations\n", "## Limitations\n## Roadmap\n")
+    with pytest.raises(CardStructureError, match=r"\+## Roadmap"):
+        locked(comparison_operations(card))
+
+
+def test_only_the_root_card_is_held_to_the_skeleton() -> None:
+    commit = [CommitOperationAdd("eunis/photos/gemma/README.md", b"# Any folder card\n")]
+    assert locked(commit) == commit

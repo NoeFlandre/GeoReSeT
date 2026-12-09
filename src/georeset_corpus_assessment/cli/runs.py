@@ -38,6 +38,7 @@ from georeset_corpus_assessment.publish import (
     PREDICTIONS,
     CardInputs,
     finalize,
+    locked,
     operations,
 )
 from georeset_corpus_assessment.record import RunRecord
@@ -223,7 +224,7 @@ def _splice_card(section: str) -> bool:  # pragma: no cover
         api.create_commit(
             settings.RESULTS_DATASET,
             repo_type="dataset",
-            operations=[CommitOperationAdd("README.md", card.encode("utf-8"))],
+            operations=locked([CommitOperationAdd("README.md", card.encode("utf-8"))]),
             commit_message="Root card: the translated sentences section",
             parent_commit=head,
         )

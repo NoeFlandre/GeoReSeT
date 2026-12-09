@@ -22,6 +22,7 @@ from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.prepare import (
     legend_table_from_csv,
 )
+from georeset_corpus_assessment.publish import locked
 from georeset_corpus_assessment.worldcover import legend_table as worldcover_legend
 
 if TYPE_CHECKING:
@@ -116,7 +117,7 @@ def commit_to_hub(
     info = HfApi(token=hub_token()).create_commit(
         settings.RESULTS_DATASET,
         repo_type="dataset",
-        operations=tagged_operations(commit_operations, summary_reader(commit_operations, parent)),
+        operations=tagged_operations(locked(commit_operations), summary_reader(commit_operations, parent)),
         commit_message=message,
         parent_commit=parent,
     )

@@ -14,6 +14,7 @@ from importlib.resources import files
 from typing import TYPE_CHECKING, cast
 
 import polars as pl
+from georeset_common.skeleton import changes
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import contracts, settings
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
     from pathlib import Path
 
+    from huggingface_hub import CommitOperation
     from shapely.geometry.base import BaseGeometry
 
     from georeset_corpus_assessment.card import KnnResults, PlaceResults
@@ -59,6 +61,10 @@ EXTRAS = (PREDICTIONS, "metrics.parquet", LANGUAGES, "README.md", SUMMARY, MAP)
 # the package, and committed with the card at the same path.
 HERO = "assets/pipeline.png"
 KEPT_AT_ROOT = ("README.md", ".gitattributes", HERO)
+# The root card's frozen structure (headings in order, table columns), shipped in the
+# package. Only generated numbers change between releases: a change of structure
+# rewrites this file in the same pull request (`python -m georeset_common.skeleton write`).
+SKELETON = "assets/card.skeleton"
 EUNIS_FOLDER = "eunis/"
 WORLDCOVER_FOLDER = "worldcover/"
 QUALITY_FOLDER = "quality/"
@@ -311,6 +317,25 @@ def comparison_operations(readme: str) -> list[CommitOperationAdd]:
         CommitOperationAdd("README.md", readme.encode("utf-8")),
         CommitOperationAdd(HERO, files(__package__).joinpath(HERO).read_bytes()),
     ]
+
+
+class CardStructureError(ValueError):
+    """A root card whose structure differs from the frozen :data:`SKELETON`."""
+
+
+def locked(commit_operations: Sequence[CommitOperation]) -> Sequence[CommitOperation]:
+    """Return ``commit_operations``, refused if the root card they upload leaves :data:`SKELETON`.
+
+    Raises:
+        CardStructureError: with the headings and table rows added (+) or dropped (-).
+    """
+    snapshot = files(__package__).joinpath(SKELETON).read_text(encoding="utf-8")
+    for operation in commit_operations:
+        if isinstance(operation, CommitOperationAdd) and operation.path_in_repo == "README.md":
+            card = cast("bytes", operation.path_or_fileobj).decode("utf-8")
+            if found := changes(card, snapshot):
+                raise CardStructureError("\n".join(found))
+    return commit_operations
 
 
 def quality_operations(report: Path) -> list[CommitOperationAdd]:
