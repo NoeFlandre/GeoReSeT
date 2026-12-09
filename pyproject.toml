@@ -126,6 +126,7 @@ exclude_also = ['if __name__ == "__main__":']
 source_paths = ["src/georeset_common/"]
 do_not_mutate = ["src/georeset_common/files/*"]
 pytest_add_cli_args_test_selection = ["tests/"]
+also_copy = ["CITATION.cff"]  # tests/test_version.py reads it
 mutate_only_covered_lines = true
 
 [tool.deptry]

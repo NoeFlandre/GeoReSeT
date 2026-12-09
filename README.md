@@ -16,7 +16,7 @@ The code and tooling that the GeoReSeT repositories share, written once:
 | `georeset_common.sync` | Write the shared files (`image.sh`, `abaca.md`, `mkdocs.base.yml`, the Spaces' `encoder.py`) into a repository; `--check` in CI | stdlib |
 | `georeset_common.crap` | Fail when a function's CRAP score reaches a threshold | `[tools]` extra |
 | `georeset_common.mutation` | Fail when the mutation score falls below a floor that only goes up | `[tools]` extra |
-| `georeset_common.card_check` | Check that a dataset card on the Hub matches the dataset's files | `[tools]` extra |
+| `georeset_common.card_check` | Check that a dataset card on the Hub, its code snippets included, matches the dataset's files | `[tools]` extra |
 
 ## Use
 

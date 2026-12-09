@@ -1,16 +1,21 @@
 """Check that a dataset card on the Hub matches the dataset's files.
 
-Two rules, each a promise the card makes to its readers:
+Three rules, each a promise the card makes to its readers:
 
 - every config's ``data_files`` pattern matches at least one file of the repository;
 - every column that a field table of the card names (a table whose first header is ``Field`` or ``Column``)
-  is held by at least one Parquet file of the repository.
+  is held by at least one Parquet file of the repository;
+- the card's code snippets run against the repository as it is: each Python snippet parses, each
+  ``load_dataset`` call of the repository names a config the card declares (or a default one) and
+  ``data_files`` that match, and each ``hf://datasets/<repo>/`` path matches a file. The snippets are read,
+  never run, so the check downloads no data.
 
 Columns are read from the schema of the first Parquet file of each table: one footer per table, never the
 rows, and never a glob on the Hub. Usage, which exits 1 on any problem:
 ``python -m georeset_common.card_check NoeFlandre/GeoReSeT-Corpus``.
 """
 
+import ast
 import posixpath
 import re
 import sys
@@ -27,6 +32,9 @@ _FIELD_HEADER = re.compile(r"\|\s*(field|column)\s*\|", re.IGNORECASE)
 _TABLE = re.compile(r"(?:^\|.*(?:\n|$))+", re.MULTILINE)  # a run of lines that start with |
 _NAME = re.compile(r"`([^`]+)`")
 _DIGITS = re.compile(r"\d+")
+_CODE = re.compile(
+    r"^```(\w*)\n(.*?)^```", re.MULTILINE | re.DOTALL
+)  # a fenced block: its language, its code
 RETRY_WAITS = (5, 30, 120)  # seconds before each retry of a failed read (the Hub throttles bursts)
 
 
@@ -87,14 +95,90 @@ def table_files(files: list[str]) -> list[str]:
     return list(tables.values())
 
 
-def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]]) -> list[str]:
-    """Every broken promise of ``card`` about ``files``; ``columns_of`` gives the columns of one file."""
-    configs = DatasetCard(card).data.to_dict().get("configs", [])
+def snippets(card: str, repo: str, files: list[str]) -> list[str]:
+    """The problems of the card's code snippets: unparsable Python, unknown configs, unmatched files."""
+    configs = _configs(card)
+    found: list[str] = []
+    for language, code in _CODE.findall(card):
+        if language == "python":
+            found += _python(code, repo, configs, files)
+        found += _unread(re.findall(rf"hf://datasets/{re.escape(repo)}/([^'\"\s]+)", code), files)
+    return found
+
+
+def _python(code: str, repo: str, configs: list[dict[str, Any]], files: list[str]) -> list[str]:
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as error:
+        return [f"a Python snippet does not parse: {error.msg} (line {error.lineno})"]
+    found: list[str] = []
+    for call in ast.walk(tree):
+        if isinstance(call, ast.Call) and _loads(call, repo):
+            found += _loaded(call, configs, files)
+    return found
+
+
+def _loads(call: ast.Call, repo: str) -> bool:
+    """Whether ``call`` is ``load_dataset(repo, ...)``."""
+    called = ast.unparse(call.func) in {"load_dataset", "datasets.load_dataset"}
+    return called and bool(call.args) and _literal(call.args[0]) == repo
+
+
+def _loaded(call: ast.Call, configs: list[dict[str, Any]], files: list[str]) -> list[str]:
+    """The problems of one ``load_dataset`` call; an argument the snippet computes is not checked."""
+    keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    if "data_files" in keywords:
+        return _read(_literal(keywords["data_files"]), files)
+    named = call.args[1] if len(call.args) > 1 else keywords.get("name")
+    return _default(configs) if named is None else _declared(_literal(named), configs)
+
+
+def _read(data_files: object, files: list[str]) -> list[str]:
+    return [] if data_files is None else _unread(patterns({"data_files": data_files}), files)
+
+
+def _default(configs: list[dict[str, Any]]) -> list[str]:
+    """A lone config is the default; of several, the one marked ``default: true`` is."""
+    defaults = [config for config in configs if config.get("default")] if len(configs) > 1 else configs
+    return [] if defaults else ["a snippet loads the default config, which the card does not declare"]
+
+
+def _declared(name: object, configs: list[dict[str, Any]]) -> list[str]:
+    declared = {config["config_name"] for config in configs}
+    return (
+        []
+        if name is None or name in declared
+        else [f"a snippet loads config {name}, which the card does not declare"]
+    )
+
+
+def _literal(node: ast.expr) -> object:
+    """The value of a literal argument, or None for anything computed."""
+    try:
+        return ast.literal_eval(node)
+    except ValueError:
+        return None
+
+
+def _unread(read: list[str], files: list[str]) -> list[str]:
+    paths = [PurePosixPath(file) for file in files]
+    return [
+        f"a snippet reads {pattern}, which no file matches"
+        for pattern in read
+        if not _matched(pattern, paths)
+    ]
+
+
+def _configs(card: str) -> list[dict[str, Any]]:
+    return DatasetCard(card).data.to_dict().get("configs", [])
+
+
+def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]], *, repo: str) -> list[str]:
+    """Every broken promise of ``card`` about the ``files`` of ``repo``; ``columns_of`` reads columns."""
     held = set().union(*map(columns_of, table_files(files)))
     missing = [name for name in dict.fromkeys(named_columns(card)) if name not in held]
-    return unmatched(configs, files) + [
-        f"the card documents `{name}`, which no Parquet file holds" for name in missing
-    ]
+    documented = [f"the card documents `{name}`, which no Parquet file holds" for name in missing]
+    return unmatched(_configs(card), files) + documented + snippets(card, repo, files)
 
 
 def read_card(repo: str) -> str:  # pragma: no cover (reads the Hub)
@@ -125,7 +209,7 @@ def parquet_columns(repo: str) -> Callable[[str], list[str]]:  # pragma: no cove
 def main(argv: list[str]) -> int:
     """Entry point: ``python -m georeset_common.card_check <dataset repo>``."""
     repo = argv[0]
-    found = problems(read_card(repo), list_files(repo), parquet_columns(repo))
+    found = problems(read_card(repo), list_files(repo), parquet_columns(repo), repo=repo)
     for line in found or ["the card matches its files"]:
         print(f"{repo}: {line}")  # noqa: T201
     return 1 if found else 0
