@@ -135,6 +135,9 @@ To refresh the base images that a digest pins is a dependency-maintenance change
 | Changed-module mutation gate | `make mutation-scope BASE=<base>` |
 | CI quality gates | `make check` plus one `make mutation-module FILTERS=<filters>` shard per changed module |
 | Strict docs build | `make docs` |
+| Hub card against its files and frozen structure (nightly in Card) | `make card` |
+
+The card's structure is frozen in `src/osm_polygon_website_tag/publishing/card.skeleton`: its headings and table columns (`georeset_common.skeleton`). Both uploaders refuse a `README.md` that leaves it, or that holds a table or figure without an intro sentence and an italic `*Table: …*` or `*Figure: …*` caption. Only generated numbers change freely: a new section, heading or column rewrites the skeleton in the same pull request, with the reason (`uv run python -m georeset_common.skeleton write README.md src/osm_polygon_website_tag/publishing/card.skeleton`).
 
 All Python tools run in the locked `uv` environment. If a hook fails, run the named recipe directly. Fix the reported problem and try again. Do not bypass the hooks with `--no-verify`.
 

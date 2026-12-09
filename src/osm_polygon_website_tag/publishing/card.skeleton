@@ -1,0 +1,25 @@
+# OSM Polygon Website Dataset
+## At a glance
+|  |  |
+## Website text
+| Tag | URLs | Successful | Empty | Failed | Words |
+## Languages
+| Metric | Value |
+| Language | Texts |
+## Sentences
+| Metric | Value |
+## Geographic distribution
+## Polygon geometry
+| Metric | Value |
+### Top `website` hostnames
+| Hostname | Polygons |
+### Top `contact:website` hostnames
+| Hostname | Polygons |
+## Dataset contents
+## Public polygon schema
+| Column | Type | Nullable |
+## Method
+## Provenance and license
+## Changelog
+| Date | Change |
+## Citation

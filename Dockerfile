@@ -31,7 +31,7 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 COPY pyproject.toml uv.lock .python-version README.md LICENSE ./
 
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y build-essential \
+    && apt-get install --no-install-recommends -y build-essential git \
     && rm -rf /var/lib/apt/lists/*
 
 # Install third-party runtime dependencies before copying source for a stable

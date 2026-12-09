@@ -122,7 +122,9 @@ def test_build_card_writes_readme_and_yaml(tmp_path: Path) -> None:
     assert "blob/main/CITATION.cff" in content
     assert "https://huggingface.co/datasets/NoeFlandre/osm-polygon-website-tag" in content
     assert "assets/hero.png" in content
-    assert content.index("assets/hero.png") < content.index("# OSM Polygon Website Dataset") + 200
+    # The hero follows the title and its intro sentence, and carries a caption.
+    assert content.index("# OSM Polygon Website Dataset") < content.index("assets/hero.png")
+    assert "(assets/hero.png)\n\n*Figure: " in content
     assert content.index("## Public polygon schema") < content.index("## Method")
     assert "Top `website` hostnames" not in content
     assert "Top `contact:website` hostnames" not in content
@@ -160,6 +162,8 @@ def test_snapshot_section_renders_its_metrics_as_markdown_rows() -> None:
     assert _render_snapshot_section(stats) == [
         "## At a glance",
         "",
+        "The snapshot in numbers.",
+        "",
         "| | |",
         "| --- | ---: |",
         "| Polygons | 4 |",
@@ -171,6 +175,8 @@ def test_snapshot_section_renders_its_metrics_as_markdown_rows() -> None:
         "| Candidates rejected | 8 |",
         "| Status | Done |",
         "",
+        "*Table: the snapshot at a glance.*",
+        "",
     ]
 
 
@@ -180,11 +186,15 @@ def test_render_markdown_has_a_stable_complete_output_contract() -> None:
         r"""
         # OSM Polygon Website Dataset
 
-        ![osm-polygon-website-tag hero banner](assets/hero.png)
-
         OpenStreetMap polygons that carry a `website` or `contact:website` tag, with the full main-page text of each site. Every number below is recomputed from the published Parquet files.
 
+        ![osm-polygon-website-tag hero banner](assets/hero.png)
+
+        *Figure: OpenStreetMap polygons linked, through their website tags, to the text of their sites.*
+
         ## At a glance
+
+        The snapshot in numbers.
 
         | | |
         | --- | ---: |
@@ -197,20 +207,28 @@ def test_render_markdown_has_a_stable_complete_output_contract() -> None:
         | Candidates rejected | 4 |
         | Status | In progress |
 
+        *Table: the snapshot at a glance.*
+
         ## Website text
+
+        Text extraction per website tag.
 
         | Tag | URLs | Successful | Empty | Failed | Words |
         | --- | ---: | ---: | ---: | ---: | ---: |
         | `website` | 9 | 10 | 11 | 12 | 13 |
         | `contact:website` | 14 | 15 | 16 | 17 | 18 |
 
+        *Table: URLs, extraction outcomes and words, per tag.*
+
         Counts are unique `(osm_type, osm_id)` polygons -- 31 words in total. Regional overlap duplicates are removed globally.
 
         ## Geographic distribution
 
+        Where the polygons with extracted text are.
+
         ![H3 polygon density](assets/geographic_polygon_density.png)
 
-        **21** occupied H3 cells at resolution 20, covering **22** unique polygons with extracted text. Log colour scale, Natural Earth 1:110m backdrop.
+        *Figure: 21 occupied H3 cells at resolution 20, covering 22 unique polygons with extracted text; log colour scale, Natural Earth 1:110m backdrop.*
 
         ## Polygon geometry
 
@@ -228,20 +246,30 @@ def test_render_markdown_has_a_stable_complete_output_contract() -> None:
         | Rows with holes | 33 |
         | Rows below 1 m² | 31 |
 
+        *Table: area and shape of the published polygons.*
+
         Dataset bounding box: `[-1.500000, -2.500000, 3.500000, 4.500000]` (min lon, min lat, max lon, max lat).
 
 
         ### Top `website` hostnames
 
+        The hostnames that the most `website` tags link to.
+
         | Hostname | Polygons |
         | --- | ---: |
         | `example.org` | 23 |
 
+        *Table: the top `website` hostnames, by polygons.*
+
         ### Top `contact:website` hostnames
+
+        The hostnames that the most `contact:website` tags link to.
 
         | Hostname | Polygons |
         | --- | ---: |
         | `contact.example` | 24 |
+
+        *Table: the top `contact:website` hostnames, by polygons.*
 
         ## Dataset contents
 
@@ -252,9 +280,13 @@ def test_render_markdown_has_a_stable_complete_output_contract() -> None:
 
         ## Public polygon schema
 
+        The columns of `polygons/*.parquet`.
+
         | Column | Type | Nullable |
         | --- | --- | :---: |
         | `polygon_id` | `string` | no |
+
+        *Table: the public polygon schema.*
 
         ## Method
 
@@ -271,6 +303,24 @@ def test_render_markdown_has_a_stable_complete_output_contract() -> None:
         © OpenStreetMap contributors, under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) -- see the [copyright page](https://www.openstreetmap.org/copyright). Extracts from [Geofabrik](https://download.geofabrik.de/).
 
         **The website text is not covered by the ODbL.** It is third-party content; rights stay with each source site. Check a site's terms before reusing its text.
+
+        To have content removed, open a discussion on this repository.
+
+        ## Changelog
+
+        Each row is a change a reader of this card would notice, newest first.
+
+        | Date | Change |
+        | --- | --- |
+        | 2026-12-09 | Every table and figure introduced and captioned; the takedown line; this changelog |
+        | 2026-12-09 | Website text licence declared; links only to public pages |
+        | 2026-09-30 | Snapshot frozen and marked complete |
+        | 2026-09-19 | Polygon geometry statistics (`polygon_geometry_stats.json`) |
+        | 2026-09-05 | Detected-language aggregates, then sentence segmentation |
+        | 2026-08-13 | Globally canonical polygon snapshot; citation metadata |
+        | 2026-07-27 | First release |
+
+        *Table: the card's changes, by date.*
 
         ## Citation
 

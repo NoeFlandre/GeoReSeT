@@ -93,6 +93,8 @@ def test_geometry_renderers_have_stable_numeric_and_newline_contracts() -> None:
         "| Rows with holes | 33 |",
         "| Rows below 1 m² | 31 |",
         "",
+        "*Table: area and shape of the published polygons.*",
+        "",
         "Dataset bounding box: `[-1.500000, -2.500000, 3.500000, 4.500000]` (min lon, min lat, max lon, max lat).",
         "",
     ]
@@ -165,7 +167,7 @@ def test_update_geographic_section_replaces_inserts_and_appends() -> None:
         b"prefix\n## Geographic distribution\nstale\n## Links\nkeep\n", stats
     )
     assert b"stale" not in replaced
-    assert b"**3** occupied H3 cells" in replaced
+    assert b"*Figure: 3 occupied H3 cells" in replaced
     assert replaced.endswith(b"## Links\nkeep\n")
 
     inserted = update_geographic_section(b"prefix\n## Polygon geometry\nkeep\n", stats)
@@ -416,12 +418,16 @@ def test_language_section_has_an_exact_empty_and_detected_contract() -> None:
         "| Labeled `website` texts | 10 |",
         "| Labeled `contact:website` texts | 15 |",
         "",
+        "*Table: language labels, overall and per tag.*",
+        "",
         "Top 2 labels across both tags:",
         "",
         "| Language | Texts |",
         "| --- | ---: |",
         "| `eng_Latn` | 25 |",
         "| `deu_Latn` | 5 |",
+        "",
+        "*Table: the most frequent language labels.*",
         "",
     ]
 
@@ -576,7 +582,9 @@ def test_render_hostnames_covers_empty_valid_and_invalid_rows() -> None:
         hostname_key="website_hostname",
     ) == (
         "### Top `website` hostnames\n\n"
-        "| Hostname | Polygons |\n| --- | ---: |\n| `example.org` | 1,234 |"
+        "The hostnames that the most `website` tags link to.\n\n"
+        "| Hostname | Polygons |\n| --- | ---: |\n| `example.org` | 1,234 |\n\n"
+        "*Table: the top `website` hostnames, by polygons.*"
     )
     with pytest.raises(ValueError) as missing_hostname:
         card_rendering._render_hostnames(

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from osm_polygon_website_tag.publishing.card_guard import check_folder_card
 from osm_polygon_website_tag.publishing.hf_token import resolve_hf_token
 from osm_polygon_website_tag.reporting.geographic.layout import POLYGON_DENSITY_ASSET_REL_PATH
 from osm_polygon_website_tag.reporting.verify import verify_results
@@ -188,6 +189,7 @@ def _upload_folder(
     module."""
     from huggingface_hub import upload_large_folder
 
+    check_folder_card(run_dir)
     folder = run_dir
     # Upload only paths bound by the completion receipt.
     kwargs: dict[str, Any] = dict(  # noqa: C408

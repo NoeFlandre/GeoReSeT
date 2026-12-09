@@ -20,6 +20,7 @@ classifiers = [
 
 # Runtime dependencies are bounded below their next major version.
 dependencies = [
+    "georeset-common>=0.8.0,<1",  # the frozen card structure and legends (georeset_common.skeleton)
     "duckdb>=1.0.0,<2",
     "fasttext>=0.9.3,<1",
     "h3>=4,<5",
@@ -59,12 +60,16 @@ HuggingFace = "https://huggingface.co/datasets/NoeFlandre/osm-polygon-website-ta
 requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
 
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+
 # The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
 [tool.georeset-common.files]
 "mkdocs.base.yml" = "mkdocs.base.yml"
 
 [dependency-groups]
 dev = [
+    "georeset-common[tools]>=0.8.0,<1",
     # Every tool is bounded to its tested series; Dependabot proposes the next one.
     "deptry>=0.25.1,<0.26",
     "hypothesis>=6,<7",

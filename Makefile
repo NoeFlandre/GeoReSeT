@@ -1,14 +1,13 @@
 # The same targets as every GeoReSeT repository: `make check` runs everything CI runs on a pull request.
 # GeoReSeT-common needs Python 3.13 and this project runs on 3.12, so its tools run in their own environment
 # through uvx, at the tag below.
-COMMON := uvx --python 3.13 --from "georeset-common[tools] @ git+https://github.com/NoeFlandre/GeoReSeT-common@v0.6.0"
 MUTATION_CHILDREN ?= 4
 BASE ?= origin/main
 DOCKER_IMAGE := osm-polygon-website-tag:local
 
 .PHONY: sync format check lint lock shared spelling workflows shell dead-code duplicates deps type test crap \
 	audit build docs focused bench bench-save bench-compare mutate mutation-clean mutation-scope mutation-module \
-	mutation-gate release-stats-dry-run release-stats release-verify docker-build docker-smoke
+	mutation-gate card release-stats-dry-run release-stats release-verify docker-build docker-smoke
 
 sync:
 	uv sync --locked
@@ -27,7 +26,7 @@ lock:  ## uv.lock matches pyproject.toml
 	uv lock --check
 
 shared:  ## The files shared with the other GeoReSeT repositories match the pinned GeoReSeT-common
-	$(COMMON) python -m georeset_common.sync --check
+	uv run python -m georeset_common.sync --check
 
 spelling:  ## Typos in code, docs and comments
 	uv run typos
@@ -55,7 +54,7 @@ test:  ## The whole suite, sharded across cores, with coverage
 	uv run pytest -n auto --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json
 
 crap: test  ## CRAP < 6 for every function
-	$(COMMON) python -m georeset_common.crap coverage.json 6
+	uv run python -m georeset_common.crap coverage.json 6
 
 audit:  ## No locked dependency with a known vulnerability (PyPI advisory database)
 	uv export --locked --no-hashes --no-emit-project --quiet > /tmp/osm-polygon-website-tag-requirements.txt
@@ -110,6 +109,10 @@ mutation-gate:  ## Fail on any unverified mutant the baseline does not record (S
 	uv run mutmut results --all true > /tmp/osm-polygon-website-tag-mutmut-results.txt
 	uv run python scripts/quality/mutation_gate.py --results /tmp/osm-polygon-website-tag-mutmut-results.txt \
 		--baseline docs/quality/mutation-baseline.txt --strict-baseline $(SCOPES)
+
+card:  ## The Hub card's promises about its files, and its frozen structure; the Card workflow runs it nightly
+	uv run python -m georeset_common.card_check NoeFlandre/osm-polygon-website-tag \
+		--skeleton src/osm_polygon_website_tag/publishing/card.skeleton
 
 release-stats-dry-run:  ## Verify and recompute the card and statistics of RUN_DIR without uploading
 	uv run osm-polygon-website-tag release-stats --run-dir "$(RUN_DIR)" \

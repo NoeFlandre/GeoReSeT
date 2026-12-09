@@ -42,7 +42,7 @@ def test_build_card_map_counts_only_polygons_with_extracted_text(tmp_path: Path)
     build_card(run_dir)
 
     card = (run_dir / "README.md").read_text()
-    assert "covering **1** unique polygons with extracted text" in card
+    assert "covering 1 unique polygons with extracted text" in card
 
 
 def test_build_card_embeds_observation_count(tmp_path: Path) -> None:

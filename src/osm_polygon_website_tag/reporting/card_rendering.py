@@ -48,6 +48,7 @@ def render_markdown(
         *_render_schema_section(schema),
         *_render_methodology_section(stats),
         *_render_provenance_section(),
+        *_render_changelog_section(),
         *_render_citation_section(),
     ]
     return "\n".join(parts) + "\n"
@@ -58,13 +59,15 @@ def _render_intro_section() -> list[str]:
     return [
         "# OSM Polygon Website Dataset",
         "",
-        f"![osm-polygon-website-tag hero banner]({HERO_ASSET_REL_PATH})",
-        "",
         (
             "OpenStreetMap polygons that carry a `website` or `contact:website` tag, "
             "with the full main-page text of each site. Every number below is "
             "recomputed from the published Parquet files."
         ),
+        "",
+        f"![osm-polygon-website-tag hero banner]({HERO_ASSET_REL_PATH})",
+        "",
+        "*Figure: OpenStreetMap polygons linked, through their website tags, to the text of their sites.*",
         "",
     ]
 
@@ -73,6 +76,8 @@ def _render_snapshot_section(stats: CardStats) -> list[str]:
     """Render snapshot status and artifact counts."""
     return [
         "## At a glance",
+        "",
+        "The snapshot in numbers.",
         "",
         "| | |",
         "| --- | ---: |",
@@ -85,6 +90,8 @@ def _render_snapshot_section(stats: CardStats) -> list[str]:
         f"| Candidates rejected | {stats.rejection_count:,} |",
         f"| Status | {_dataset_status_label(stats)} |",
         "",
+        "*Table: the snapshot at a glance.*",
+        "",
     ]
 
 
@@ -93,6 +100,8 @@ def _render_website_text_section(stats: CardStats) -> list[str]:
     combined_words = stats.website_total_words + stats.contact_website_total_words
     return [
         "## Website text",
+        "",
+        "Text extraction per website tag.",
         "",
         "| Tag | URLs | Successful | Empty | Failed | Words |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -108,6 +117,8 @@ def _render_website_text_section(stats: CardStats) -> list[str]:
             f"{stats.contact_website_text_failure_count:,} | "
             f"{stats.contact_website_total_words:,} |"
         ),
+        "",
+        "*Table: URLs, extraction outcomes and words, per tag.*",
         "",
         (
             f"Counts are unique `(osm_type, osm_id)` polygons -- {combined_words:,} words "
@@ -136,11 +147,15 @@ def _render_language_section(stats: CardStats) -> list[str]:
         f"| Labeled `website` texts | {stats.website_language_count:,} |",
         f"| Labeled `contact:website` texts | {stats.contact_website_language_count:,} |",
         "",
+        "*Table: language labels, overall and per tag.*",
+        "",
         f"Top {len(top)} labels across both tags:",
         "",
         "| Language | Texts |",
         "| --- | ---: |",
         *(f"| `{label}` | {count:,} |" for label, count in top),
+        "",
+        "*Table: the most frequent language labels.*",
         "",
     ]
 
@@ -173,6 +188,8 @@ def _render_sentence_section(stats: CardStats) -> list[str]:
         f"| Left unsplit: unsupported language | {unsupported:,} |",
         f"| Sentence-splitting coverage | {coverage} |",
         f"| Unsupported-language share | {unsupported_share} |",
+        "",
+        "*Table: sentences and sentence-splitting coverage.*",
         "",
         f"Mean sentences per segmented text: **{mean_sentences}**",
         "",
@@ -247,6 +264,8 @@ def _render_polygon_geometry_section(geometry: GeometryStats) -> list[str]:
         f"| Rows with holes | {geometry.shape.with_holes_row_count:,} |",
         f"| Rows below 1 m² | {geometry.area.below_one_m2_row_count:,} |",
         "",
+        "*Table: area and shape of the published polygons.*",
+        "",
         f"Dataset bounding box: `{_render_bbox(geometry.extent.bbox)}` "
         "(min lon, min lat, max lon, max lat).",
         "",
@@ -265,12 +284,15 @@ def _render_geographic_section(stats: CardStats) -> list[str]:
     return [
         "## Geographic distribution",
         "",
+        "Where the polygons with extracted text are.",
+        "",
+        f"![H3 polygon density]({POLYGON_DENSITY_ASSET_REL_PATH})",
+        "",
         (
-            f"![H3 polygon density]({POLYGON_DENSITY_ASSET_REL_PATH})\n\n"
-            f"**{stats.occupied_h3_cell_count:,}** occupied H3 cells at resolution "
+            f"*Figure: {stats.occupied_h3_cell_count:,} occupied H3 cells at resolution "
             f"{stats.polygon_density_h3_resolution}, covering "
-            f"**{stats.polygon_density_row_count:,}** unique polygons with extracted text. "
-            "Log colour scale, Natural Earth 1:110m backdrop."
+            f"{stats.polygon_density_row_count:,} unique polygons with extracted text; "
+            "log colour scale, Natural Earth 1:110m backdrop.*"
         ),
         "",
     ]
@@ -325,9 +347,13 @@ def _render_schema_section(schema: pa.Schema) -> list[str]:
     return [
         "## Public polygon schema",
         "",
+        "The columns of `polygons/*.parquet`.",
+        "",
         "| Column | Type | Nullable |",
         "| --- | --- | :---: |",
         *_schema_rows(schema),
+        "",
+        "*Table: the public polygon schema.*",
         "",
     ]
 
@@ -354,6 +380,39 @@ def _render_provenance_section() -> list[str]:
             "content; rights stay with each source site. Check a site's terms "
             "before reusing its text."
         ),
+        "",
+        "To have content removed, open a discussion on this repository.",
+        "",
+    ]
+
+
+# The card's history, newest first: one row per change a reader would notice.
+CHANGELOG: tuple[tuple[str, str], ...] = (
+    (
+        "2026-12-09",
+        "Every table and figure introduced and captioned; the takedown line; this changelog",
+    ),
+    ("2026-12-09", "Website text licence declared; links only to public pages"),
+    ("2026-09-30", "Snapshot frozen and marked complete"),
+    ("2026-09-19", "Polygon geometry statistics (`polygon_geometry_stats.json`)"),
+    ("2026-09-05", "Detected-language aggregates, then sentence segmentation"),
+    ("2026-08-13", "Globally canonical polygon snapshot; citation metadata"),
+    ("2026-07-27", "First release"),
+)
+
+
+def _render_changelog_section() -> list[str]:
+    """Render the card's changelog."""
+    return [
+        "## Changelog",
+        "",
+        "Each row is a change a reader of this card would notice, newest first.",
+        "",
+        "| Date | Change |",
+        "| --- | --- |",
+        *(f"| {date} | {change} |" for date, change in CHANGELOG),
+        "",
+        "*Table: the card's changes, by date.*",
         "",
     ]
 
@@ -434,11 +493,19 @@ def _render_hostnames(
     if not rows:
         lines.append("_No hostnames observed._")
         return "\n".join(lines)
-    lines.extend(["| Hostname | Polygons |", "| --- | ---: |"])
+    lines.extend(
+        [
+            f"The hostnames that the most `{label}` tags link to.",
+            "",
+            "| Hostname | Polygons |",
+            "| --- | ---: |",
+        ]
+    )
     for row in rows[:CARD_TOP_HOSTNAME_LIMIT]:
         hostname = row[hostname_key]
         row_count = row["row_count"]
         if not isinstance(hostname, str) or not isinstance(row_count, int):
             raise ValueError("invalid hostname analysis row")
         lines.append(f"| `{hostname}` | {row_count:,} |")
+    lines.extend(["", f"*Table: the top `{label}` hostnames, by polygons.*"])
     return "\n".join(lines)

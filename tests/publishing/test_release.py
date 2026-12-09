@@ -357,7 +357,7 @@ def test_release_rebuilds_stale_geographic_bundle_from_the_canonical_text_summar
     assert "STALE geographic values" not in updated_readme
     assert "STALE website values" not in updated_readme
     assert "Regional overlap duplicates are removed globally" in updated_readme
-    assert "covering **1** unique polygons with extracted text" in updated_readme
+    assert "covering 1 unique polygons with extracted text" in updated_readme
     dataset = parse_front_matter(dataset_yaml.read_text(encoding="utf-8"))
     assert dataset["polygon_density_row_count"] == 1
     assert dataset["unique_text_identity_count"] == 1
@@ -486,7 +486,8 @@ def test_release_adds_geometry_without_replacing_existing_card_or_configuration(
     assert updated_readme[:geographic_start] == readme_prefix
     assert geographic_start < geometry_start < unrelated_start
     assert updated_readme[geographic_start:geometry_start].startswith(
-        "## Geographic distribution\n\n![H3 polygon density]"
+        "## Geographic distribution\n\nWhere the polygons with extracted text are.\n\n"
+        "![H3 polygon density]"
     )
     assert "The existing geographic section remains untouched." not in updated_readme
     assert updated_readme[unrelated_start:] == readme_suffix[readme_suffix.index("## Unrelated") :]
@@ -693,6 +694,8 @@ def test_upload_card_files_passes_only_the_release_patterns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, object] = {}
+    # The run's toy card is not the published one; test_card_lock covers the card check.
+    monkeypatch.setattr(release_module, "check_folder_card", lambda _folder: None)
 
     def upload_folder(**kwargs: object) -> None:
         captured.update(kwargs)
@@ -925,6 +928,8 @@ def test_release_upload_folder_includes_exact_repository_and_commit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, object] = {}
+    # The run's toy card is not the published one; test_card_lock covers the card check.
+    monkeypatch.setattr(release_module, "check_folder_card", lambda _folder: None)
     monkeypatch.setitem(
         sys.modules,
         "huggingface_hub",

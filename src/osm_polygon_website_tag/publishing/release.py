@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from osm_polygon_website_tag.publishing.card_artifacts import refresh_card_for_release
+from osm_polygon_website_tag.publishing.card_guard import check_folder_card
 from osm_polygon_website_tag.publishing.hf_token import resolve_hf_token
 from osm_polygon_website_tag.publishing.remote_identity import (
     _read_receipt_payload,
@@ -431,9 +432,10 @@ def _upload_card_files(
     repo_kind: str,
     files: tuple[ReleasedFile, ...],
 ) -> None:
-    """Upload exactly the released metadata files and nothing else."""
+    """Upload exactly the released metadata files and nothing else, once the card is checked."""
     from huggingface_hub import upload_folder
 
+    check_folder_card(run_dir)
     upload_folder(
         repo_id=repo_id,
         repo_type=repo_kind,

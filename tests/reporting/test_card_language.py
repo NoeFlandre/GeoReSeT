@@ -278,6 +278,8 @@ def test_sentence_section_has_a_stable_line_contract() -> None:
         "| Sentence-splitting coverage | 80.0% |",
         "| Unsupported-language share | 20.0% |",
         "",
+        "*Table: sentences and sentence-splitting coverage.*",
+        "",
         "Mean sentences per segmented text: **5.0**",
         "",
         "Most common unsupported languages: `hrv_Latn` (2), `zho_Hani` (1).",

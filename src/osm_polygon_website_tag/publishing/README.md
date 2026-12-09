@@ -2,13 +2,16 @@
 
 Adapts verified artifacts to Hugging Face publication.
 
-- Modules: `card_artifacts`, `errors`, `hf_token`, `incremental`, `publish`,
-  `release`, `remote_identity`, and `trackio`. `errors` holds the exceptions the
+- Modules: `card_artifacts`, `card_guard`, `errors`, `hf_token`, `incremental`,
+  `publish`, `release`, `remote_identity`, and `trackio`. `errors` holds the exceptions the
   CLI maps to exit codes (`TrackioUnavailableError`, exit 5).
 - `release` orchestrates the local card/report release flow; `remote_identity`
   owns the read-only Hub checks (`default_hub_verifier`, remote revision, data,
   Parquet, text-population, and per-file size/SHA-256 identity) that the
   release gate runs before and after upload.
+- `card_guard` holds the card's frozen skeleton (`card.skeleton`): both
+  uploaders refuse a `README.md` that leaves it or holds a table or figure
+  without an intro sentence and an italic caption (`georeset_common.skeleton`).
 - Dependencies: `reporting`, `runtime`, and `storage`.
 - `incremental` compares content hashes for one polygon shard and the global
   README/YAML/map bundle. It uploads only changed files and atomically records
