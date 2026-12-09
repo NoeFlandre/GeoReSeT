@@ -210,3 +210,40 @@ def test_the_benchmark_s_cut_answers_are_scored_against_their_labels():
         "balanced_accuracy": 0.5,
         "by_label": {"no": 0.0, "yes": 1.0},
     }
+
+
+def test_best_prefers_a_decided_verdict_then_the_latest_failure():
+    results = pl.LazyFrame(
+        {
+            "text_sha256": ["a", "a", "b", "b", "c"],
+            "decision": ["failed", "yes", "failed", "failed", "no"],
+            "failure": ["truncated", None, "truncated", "no_label", None],
+            "answer": [None, "forced", None, None, "direct"],
+        }
+    )
+    assert repair.best(results).collect().sort("text_sha256").rows() == [
+        ("a", "yes", None, "forced"),
+        ("b", "failed", "no_label", None),
+        ("c", "no", None, "direct"),
+    ]
+
+
+def test_undecided_texts_are_those_no_verdict_decides(tmp_path):
+    texts = pl.LazyFrame({"text_sha256": ["a", "b", "c", "c"], "text": ["A", "B", "C", "C"]})
+    verdicts = pl.LazyFrame({"text_sha256": ["a", "b"], "decision": ["yes", "failed"]})
+    assert repair.undecided(texts, verdicts).collect().sort("text_sha256").rows() == [("b", "B"), ("c", "C")]
+
+
+def test_staged_verdicts_are_read_kind_by_kind_and_reduced_to_the_best(tmp_path):
+    for kind, decision in (("gemma4-reread", "failed"), ("gemma4", "yes")):
+        folder = tmp_path / "repair" / kind
+        folder.mkdir(parents=True)
+        frame = {
+            "text_sha256": ["a"],
+            "decision": [decision],
+            "failure": [None],
+            "answer": ["direct"],
+            "x": [1],
+        }
+        pl.DataFrame(frame).write_parquet(folder / "shard-00000-of-00001.parquet")
+    assert repair.staged(tmp_path, repair.KINDS["gemma4"]).collect().rows() == [("a", "yes", None, "direct")]

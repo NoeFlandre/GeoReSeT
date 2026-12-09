@@ -45,6 +45,9 @@ from georeset.label.worker import AsyncEngine, Item, label
 
 # A failed generation whose reasoning was left open: closed for the model, it can still answer.
 OPEN = frozenset({Failure.TRUNCATED, Failure.UNCLOSED_THINK})
+DECIDED = pl.col("decision").is_in([str(Decision.YES), str(Decision.NO)])
+# The staged result kinds of each round, oldest first: a later failure replaces an earlier one.
+KINDS = {"lfm25": ("lfm25", "lfm25-residual"), "gemma4": ("gemma4-reread", "gemma4", "gemma4-residual")}
 TODO = pl.Schema({"text_sha256": pl.String, "text": pl.String, "reasoning": pl.String})
 REREAD = pl.Schema(dict.fromkeys(("text_sha256", "decision", "failure", "answer"), pl.String))
 RESULT = pl.Schema(
@@ -254,6 +257,18 @@ BENCHMARK = "NoeFlandre/benchmark-llms-landuse-relevance"
 BENCHMARK_RUN = "LiquidAI__LFM2.5-2.6B+DSpark-throughput-b16"
 
 
+def best(results: pl.LazyFrame) -> pl.LazyFrame:
+    """One verdict per text across shards and retries: a decided one, else the latest failure."""
+    ranked = results.with_row_index("order").sort(DECIDED, "order", descending=[True, True])
+    return ranked.unique("text_sha256", keep="first").select("text_sha256", "decision", "failure", "answer")
+
+
+def undecided(texts: pl.LazyFrame, verdicts: pl.LazyFrame) -> pl.LazyFrame:
+    """The ``texts`` (``text_sha256``, ``text``) that no verdict decides: what a residual run labels again."""
+    decided = verdicts.filter(DECIDED).select("text_sha256")
+    return texts.join(decided, on="text_sha256", how="anti").unique("text_sha256", keep="first")
+
+
 def staged_name(kind: str, index: int, count: int) -> str:
     """Where shard ``index`` of ``count`` stages one kind of result in the staging pull request."""
     return f"{STAGING}/{kind}/shard-{index:05d}-of-{count:05d}.parquet"
@@ -300,6 +315,44 @@ def shard(index: int, count: int, pr: int, scratch: Path) -> None:  # pragma: no
     hub.add_to_pr(
         REPO, pr, {**files, names["gemma4-reread"]: out / "reread.parquet"}, f"Repair shard {index}"
     )
+
+
+def residual(pr: int, scratch: Path) -> None:  # pragma: no cover
+    """One GPU job, once every shard is staged: label again what no staged verdict decides, in both rounds."""
+    revision = hub.Revision(f"refs/pr/{pr}")
+    hub.snapshot(REPO, revision, scratch / "staged", [f"{STAGING}/*"])
+    corpus = hub.revision_of(REPO, RELEASE)
+    hub.snapshot(REPO, corpus, scratch / "corpus", ["unlabelled/*", "data/*"])
+    failed = failed_texts(pl.scan_parquet(scratch / "corpus" / "unlabelled" / "*.parquet")).select(
+        "text_sha256", "text"
+    )
+    reread_failed = staged(scratch / "staged", ("gemma4-reread",)).filter(~DECIDED).select("text_sha256")
+    texts = pl.scan_parquet(scratch / "corpus" / "data" / "*" / "*" / "*.parquet").select("text")
+    data_texts = texts.with_columns(
+        text_sha256=pl.col("text").map_elements(sha256_text, return_dtype=pl.String)
+    )
+    gemma_texts = pl.concat(
+        [failed, data_texts.join(reread_failed, on="text_sha256", how="semi").select("text_sha256", "text")]
+    )
+    out = scratch / "out"
+    files = {}
+    with tracked(TRACKIO_PROJECT, "repair residual", {"pr": pr}) as log:
+        for key, texts_of in (("lfm25", failed), ("gemma4", gemma_texts)):
+            verdicts = staged(scratch / "staged", KINDS[key])
+            todo(undecided(texts_of, verdicts)).collect().write_parquet(scratch / f"{key}.parquet")
+            work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)
+            files[staged_name(f"{key}-residual", 0, 1)] = out / f"{key}.parquet"
+    hub.add_to_pr(REPO, pr, files, "Repair residual")
+
+
+def staged(folder: Path, kinds: Sequence[str]) -> pl.LazyFrame:
+    """The staged verdicts of ``kinds`` (in that order, the shards of each in name order), one per text."""
+    parts = [
+        pl.scan_parquet(path)
+        for kind in kinds
+        for path in sorted((folder / STAGING / kind).glob("*.parquet"))
+    ]
+    return best(pl.concat([part.select("text_sha256", "decision", "failure", "answer") for part in parts]))
 
 
 def _generations(

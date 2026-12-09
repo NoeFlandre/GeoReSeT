@@ -434,3 +434,21 @@ def test_add_to_pr_commits_each_file_at_its_path(monkeypatch, tmp_path):
         str(tmp_path / "x.parquet"),
         "message",
     )
+
+
+def test_operations_copy_then_add_then_delete(tmp_path):
+    (tmp_path / "new.parquet").write_bytes(b"x")
+    ops = hub.operations(
+        {"a/new.parquet": tmp_path / "new.parquet"},
+        {"a/old.parquet": "a/moved.parquet", "a/same": "a/same"},
+        ["a/gone"],
+    )
+    assert [type(op).__name__ for op in ops] == [
+        "CommitOperationCopy",
+        "CommitOperationAdd",
+        "CommitOperationDelete",
+    ]
+    copy = ops[0]
+    assert isinstance(copy, hub.CommitOperationCopy)
+    assert (copy.src_path_in_repo, copy.path_in_repo) == ("a/old.parquet", "a/moved.parquet")
+    assert (ops[1].path_in_repo, ops[2].path_in_repo) == ("a/new.parquet", "a/gone")
