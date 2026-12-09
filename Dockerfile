@@ -23,7 +23,9 @@ ENV UV_LINK_MODE=copy \
 
 # The production CLI invokes the real osmium-tool binary. Install it in the
 # shared base so development and runtime images use the same binary contract.
+# Debian's security fixes are applied too, so trivy finds no fixed CVE in the base.
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends libpcre2-8-0 osmium-tool \
     && rm -rf /var/lib/apt/lists/*
 
