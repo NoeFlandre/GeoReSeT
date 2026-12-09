@@ -37,9 +37,8 @@ class Nllb:
     def _ids(self, texts: Sequence[str], language: str) -> list[list[int]]:
         """``[language] tokens </s>`` per text, as the benchmark's tokenizer calls produce."""
         self.tokenizer.src_lang = language
-        return cast(
-            "list[list[int]]", self.tokenizer(list(texts)).input_ids
-        )  # pragma: no mutate (types only)
+        ids = self.tokenizer(list(texts)).input_ids
+        return cast("list[list[int]]", ids)  # pragma: no mutate (types only)
 
     def count(self, texts: Sequence[str], language: str) -> list[int]:
         """Source tokens of each text, without the special tokens."""
