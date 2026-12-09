@@ -22,12 +22,12 @@ TRANSLATION_TEMPLATE = files("georeset.publish").joinpath("templates/translation
 TRANSLATION_PARTS = ("headline", "quickstart", "fields", "section", "files", "method", "license")
 PCA_TEMPLATE = files("georeset.publish").joinpath("templates/pca.md")
 EXTRAS_TEMPLATE = files("georeset.publish").joinpath("templates/extras.md")
-EXTRAS_PARTS = ("files", "configs", "section")
+EXTRAS_PARTS = ("files", "section")
 EXTRAS_FOLDERS = ("embeddings", "polygons_labels_shares")
 ENGLISH_TEMPLATE = files("georeset.publish").joinpath("templates/english.md")
-ENGLISH_PARTS = ("files", "configs", "method")
+ENGLISH_PARTS = ("files", "method")
 THEMES_TEMPLATE = files("georeset.publish").joinpath("templates/themes.md")
-THEME_PARTS = ("files", "configs", "method")
+THEME_PARTS = ("files", "method")
 _PART = re.compile(r"^<!-- (\w+) -->\n", re.MULTILINE)
 
 
@@ -79,16 +79,17 @@ def _config(name: str, path: str) -> dict[str, Any]:
 POLYGONS_DIR = "polygons/shapes"
 
 
-def configs(partitions: list[tuple[str, str]], polygons: str = "polygons") -> list[dict[str, Any]]:
-    """``all`` (default), one per source, one per language, then ``unlabelled`` and ``shapes``."""
-    sources = sorted({s for s, _ in partitions})
-    languages = sorted({lang for _, lang in partitions})
+def configs(rounds: tuple[str, ...]) -> list[dict[str, Any]]:
+    """One config per kind of table: ``sentences`` (default), ``unlabelled``, one per round, ``shapes``.
+
+    A round's config is ``labels_`` and its model's slug (``lfm25-dspark-p2fb4856`` is ``labels_lfm25``).
+    Languages and sources are columns of ``sentences``, and folders of ``data/``, not configs.
+    """
     return [
-        {**_config("all", "data/*/*/*.parquet"), "default": True},
-        *(_config(s, f"data/{s}/*/*.parquet") for s in sources),
-        *(_config(lang, f"data/*/{lang}/*.parquet") for lang in languages),
+        {**_config("sentences", "data/*/*/*.parquet"), "default": True},
         _config("unlabelled", "unlabelled/*.parquet"),
-        _config("shapes", f"{polygons}/*.parquet"),
+        *(_config(f"labels_{r.split('-')[0]}", f"labels/{r}/decisions.parquet") for r in rounds),
+        _config("shapes", f"{POLYGONS_DIR}/*.parquet"),
     ]
 
 
@@ -247,6 +248,22 @@ def _folders(ctx: Context) -> tuple[str, ...]:
     return tuple(dict.fromkeys((*pca, *extras, *english)))
 
 
+def _has_gemma(ctx: Context) -> bool:
+    return "gemma" in ctx.by_source.columns
+
+
+def _configs(ctx: Context) -> list[dict[str, Any]]:
+    """The card's configs: the corpus' own tables, then the folders beyond them."""
+    rounds = (attach.CURRENT, attach.GEMMA) if _has_gemma(ctx) else (attach.CURRENT,)
+    return configs(rounds) + folder_configs(_folders(ctx))
+
+
+def _config_names(ctx: Context) -> str:
+    """The configs as the Files section lists them, e.g. ```sentences` (default), `unlabelled```."""
+    names = (f"`{c['config_name']}`" + (" (default)" if c.get("default") else "") for c in _configs(ctx))
+    return ", ".join(names)
+
+
 def _front_matter(ctx: Context) -> str:
     meta = {
         "license": list(LICENSES),
@@ -255,7 +272,7 @@ def _front_matter(ctx: Context) -> str:
         "task_categories": ["text-classification"],
         "tags": list(TAGS),
         "size_categories": [size_category(_total(ctx)["sentences"])],
-        "configs": configs(ctx.partitions, POLYGONS_DIR) + folder_configs(_folders(ctx)),
+        "configs": _configs(ctx),
     }
     # JSON is valid YAML: no YAML dependency, no quoting surprises.
     return "\n".join(f"{key}: {json.dumps(value)}" for key, value in meta.items())
@@ -339,12 +356,12 @@ def _rendered_themes(ctx: Context) -> list[tuple[Themes, dict[str, str], bool]]:
 
 
 def theme_parts(ctx: Context) -> dict[str, str]:
-    """The PCAs' files, configs and method steps (empty strings without any)."""
+    """The PCAs' files and method steps (empty strings without any)."""
     return _shared_parts([filled for _, filled, new in _rendered_themes(ctx) if new])
 
 
 def _shared_parts(rendered: list[dict[str, str]]) -> dict[str, str]:
-    """Files, configs and method steps of the PCAs with vectors of their own, joined."""
+    """Files and method steps of the PCAs with vectors of their own, joined."""
     return {
         name: _THEME_JOINS.get(name, "").join(filled[name] for filled in rendered) for name in THEME_PARTS
     }
@@ -520,6 +537,7 @@ def render(ctx: Context) -> str:
         repo_id=ctx.repo_id,
         polygons_dir=POLYGONS_DIR,
         labels_dir=f"labels/{attach.CURRENT}",
+        config_names=_config_names(ctx),
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),
         polygons=fmt(ctx.polygons),
@@ -537,7 +555,7 @@ def render(ctx: Context) -> str:
                 "regions": ("Regions", fmt),
                 "landuse": ("Relevant (LFM2.5)", pct),
             }
-            | (GEMMA_SHARES if "gemma" in ctx.by_source.columns else {}),
+            | (GEMMA_SHARES if _has_gemma(ctx) else {}),
         ),
         continents=table(
             ctx.continents,

@@ -21,15 +21,19 @@ Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage 
 ```python
 from datasets import load_dataset
 
-ds = load_dataset("$repo_id", "$example_language", split="train")  # one language
-ds = load_dataset("$repo_id", "wikipedia", split="train")  # one source
-ds = load_dataset("$repo_id", split="train")  # everything
+ds = load_dataset("$repo_id", split="train")  # every labelled sentence
+# One language or one source: its folder of data/
+fra = load_dataset("$repo_id", data_files="data/*/$example_language/*.parquet", split="train")
+wiki = load_dataset("$repo_id", data_files="data/wikipedia/*/*.parquet", split="train")
+# One region
 afg = load_dataset(
-    "$repo_id", "wikipedia", split="train", filters=[("region", "==", "afghanistan")]
-)  # one region
-labels = load_dataset(
-    "$repo_id", data_files="$labels_dir/decisions.parquet", split="train"
-)  # LFM2.5's label of every sentence, joined on id
+    "$repo_id",
+    data_files="data/wikipedia/*/*.parquet",
+    split="train",
+    filters=[("region", "==", "afghanistan")],
+)
+# LFM2.5's label of every sentence, joined on id
+labels = load_dataset("$repo_id", "labels_lfm25", split="train")
 ```
 
 Join the relevant sentences to their polygon shapes with DuckDB, reading only what the query needs:
@@ -95,7 +99,7 @@ The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id
 
 ### Labels
 
-Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`:
+Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`, loaded by the round's config, `labels_` and its model (`labels_lfm25`):
 
 | Field | Type | Description |
 |---|---|---|
@@ -139,7 +143,7 @@ $polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$english_fi
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
 ```
 
-Configs: `all` (default), one per source, one per language, `unlabelled`, `shapes`$themes_configs$extras_configs$english_configs.
+Configs, one per kind of table: $config_names. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)).
 
 The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.$translation_files
 
@@ -185,6 +189,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |
 | v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
 | v2.6 | 2026-12-05 | The shapes config named `shapes`, as its folder | v2.0.0 |
 | v2.5 | 2026-12-03 | Principal components maps rebuilt on the text-keyed vectors | v1.0.0 |
