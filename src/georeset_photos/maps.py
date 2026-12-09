@@ -30,7 +30,7 @@ from matplotlib.figure import Figure
 from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.embed import DIM
-from georeset_photos.landscape import SOURCE_REPO, SUBSET_COLUMNS, SUBSET_FILE, unique_photos
+from georeset_photos.landscape import SUBSET_COLUMNS, SUBSET_FILE, SUBSET_REPO, unique_photos
 from georeset_photos.landscape_embeddings import OUT_PREFIX, float_rows
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
 
@@ -328,7 +328,7 @@ def subset_uploads(
 def main(*, source: str | None = None) -> None:  # pragma: no cover
     """Draw the maps of one source, or of each subset."""
     api, fs = hub.connect()
-    path = hub.download_file(SOURCE_REPO, SUBSET_FILE, work_root() / "landscape")
+    path = hub.download_file(SUBSET_REPO, SUBSET_FILE, work_root() / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
     if source == LANDSCAPE:
         uploads = landscape_uploads(api, fs, subset)

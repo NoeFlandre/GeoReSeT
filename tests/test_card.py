@@ -435,3 +435,8 @@ def test_template_names_the_explorer_folder():
     """The Space's sample is a folder of the dataset, so the card says what it is."""
     text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
     assert "`explorer/` the sample the" in text
+
+
+def test_template_points_at_the_inaturalist_copy():
+    text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
+    assert "tree/main/sources/inaturalist)" in text

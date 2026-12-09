@@ -1,8 +1,9 @@
 """The iNaturalist landscape subset: its photos join the manifest as the `inaturalist` source.
 
-The subset is read from NoeFlandre/inat-landscape-filtering, which is only read, never written: config
-contrast_ge_0_04, the source's landscape selection with each photo's 500 px image (url_medium). The source
-lists a photo twice when it belongs to two observations; the copy keeps the first row of each photo.
+The subset is the contrast_ge_0_04 selection of NoeFlandre/inat-landscape-filtering (UPSTREAM), with each
+photo's 500 px image (url_medium). It is read from the copy kept in this dataset under sources/inaturalist/,
+file for file as UPSTREAM had it at UPSTREAM_REVISION. The source lists a photo twice when it belongs to two
+observations; the manifest keeps the first row of each photo.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape
 Downloads the subset to PHOTOS_WORK/landscape/ and replaces the inaturalist rows of
@@ -24,8 +25,10 @@ from georeset_photos.schema import LANDSCAPE
 if TYPE_CHECKING:
     from pathlib import Path
 
-SOURCE_REPO = "NoeFlandre/inat-landscape-filtering"
-SUBSET_FILE = "data/contrast_ge_0_04/part-00000.parquet"
+UPSTREAM = "NoeFlandre/inat-landscape-filtering"
+UPSTREAM_REVISION = "74a16eef7d9d13a842a1178560224db085efe2ec"  # the revision sources/inaturalist/ copies
+SUBSET_REPO = hub.REPO
+SUBSET_FILE = "sources/inaturalist/data/contrast_ge_0_04/part-00000.parquet"
 SUBSET_COLUMNS = [
     "photo_id",
     "latitude",
@@ -36,6 +39,11 @@ SUBSET_COLUMNS = [
     "h3_cell",
     "cell_rank",
 ]
+
+
+def upstream_file(path: str) -> str:
+    """The file system path of `path` in UPSTREAM, at the pinned UPSTREAM_REVISION."""
+    return f"datasets/{UPSTREAM}@{UPSTREAM_REVISION}/{path}"
 
 
 def unique_photos(subset: pl.DataFrame) -> pl.DataFrame:
@@ -79,7 +87,7 @@ def write_atomic(frame: pl.DataFrame, path: Path) -> None:
 def main() -> None:  # pragma: no cover
     """Command line: download the landscape subset and write its manifest."""
     work = work_root()
-    path = hub.download_file(SOURCE_REPO, SUBSET_FILE, work / "landscape")
+    path = hub.download_file(SUBSET_REPO, SUBSET_FILE, work / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
     manifest_path = work / "manifest.parquet"
     manifest = replace_landscape_rows(pl.read_parquet(manifest_path), landscape_rows(subset))

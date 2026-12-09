@@ -1,4 +1,4 @@
-"""Copy the SigLIP2 embeddings of the landscape subset from NoeFlandre/inat-landscape-filtering.
+"""Copy the SigLIP2 embeddings of the landscape subset from NoeFlandre/inat-landscape-filtering (pinned).
 
 The source embeds each photo with the same model as embed (google/siglip2-base-patch16-224), stored
 as float16 and not scaled to unit length. The copy keeps one row per photo of the subset, as float32 scaled to
@@ -25,7 +25,7 @@ from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.embed import DIM, SCHEMA, normalise
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
-from georeset_photos.landscape import SOURCE_REPO, SUBSET_FILE
+from georeset_photos.landscape import SUBSET_FILE, UPSTREAM, UPSTREAM_REVISION, upstream_file
 from georeset_photos.schema import LANDSCAPE, part_name
 
 if TYPE_CHECKING:
@@ -157,12 +157,13 @@ def main() -> None:  # pragma: no cover
     api, fs = hub.connect()
     subset = pl.read_parquet(work_root() / "landscape" / SUBSET_FILE, columns=["photo_id"])
     files = sorted(
-        f for f in api.list_repo_files(SOURCE_REPO, repo_type="dataset") if f.startswith(SOURCE_PREFIX)
+        f
+        for f in api.list_repo_files(UPSTREAM, repo_type="dataset", revision=UPSTREAM_REVISION)
+        if f.startswith(SOURCE_PREFIX)
     )
 
     def open_file(path: str) -> IO[bytes]:
-        opened = fs.open(f"datasets/{SOURCE_REPO}/{path}", "rb")
-        opened = fs.open(f"datasets/{SOURCE_REPO}/{path}", "rb")
+        opened = fs.open(upstream_file(path), "rb")
         return cast("IO[bytes]", opened)  # pragma: no mutate (types only)
 
     subset_ids = set(subset["photo_id"].unique().to_list())

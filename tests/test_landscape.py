@@ -53,3 +53,18 @@ def test_write_atomic_replaces_the_file_and_leaves_no_temporary(tmp_path):
     landscape.write_atomic(pl.DataFrame({"a": [2, 3]}), path)
     assert pl.read_parquet(path)["a"].to_list() == [2, 3]
     assert not (tmp_path / "manifest.parquet.tmp").exists()
+
+
+def test_the_subset_is_read_from_the_copy_in_this_dataset():
+    from georeset_photos import hub  # noqa: PLC0415
+
+    assert landscape.SUBSET_REPO == hub.REPO
+    assert landscape.SUBSET_FILE == "sources/inaturalist/data/contrast_ge_0_04/part-00000.parquet"
+
+
+def test_the_upstream_is_pinned_to_the_revision_the_copy_was_made_from():
+    assert landscape.UPSTREAM == "NoeFlandre/inat-landscape-filtering"
+    assert len(landscape.UPSTREAM_REVISION) == 40
+    assert landscape.upstream_file("embeddings/x.parquet") == (
+        f"datasets/NoeFlandre/inat-landscape-filtering@{landscape.UPSTREAM_REVISION}/embeddings/x.parquet"
+    )

@@ -109,7 +109,8 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 *Table: one row per config, with what one of its rows is and what it holds.*
 
 `inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card,
-`meta/audits/` reports on the platforms, and `explorer/` the sample the
+`meta/audits/` reports on the platforms, `sources/inaturalist/` the upstream iNaturalist selection, and
+`explorer/` the sample the
 [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside).
 
 <details>
@@ -148,9 +149,10 @@ Every link of the index, by the outcome of its download:
 
 ### iNaturalist landscape subset
 
-`inaturalist` holds the landscape selection of
-[NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering):
-{landscape_photos} photos, of which {landscape_stored} are stored and {landscape_refused} were refused by the host
+`inaturalist` holds the landscape selection (`contrast_ge_0_04`) of
+[NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), copied
+unchanged into [`sources/inaturalist/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/sources/inaturalist)
+(README inside): {landscape_photos} photos, of which {landscape_stored} are stored and {landscape_refused} were refused by the host
 (HTTP 404). Every one of them, stored or not, has an embedding and a landscape score. The source lists some photos
 twice, once per observation: `embeddings` and `scores` keep one row per photo.
 
