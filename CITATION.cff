@@ -8,5 +8,5 @@ authors:
     given-names: Noé
 repository-code: "https://github.com/NoeFlandre/GeoReSeT-common"
 license: MIT
-version: "0.8.1"
+version: "0.9.0"
 keywords: [GeoReSeT, Hugging Face Hub, Grid'5000, code quality]
