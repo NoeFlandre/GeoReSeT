@@ -25,7 +25,7 @@ from georeset_corpus_assessment.prepare import (
 from georeset_corpus_assessment.worldcover import legend_table as worldcover_legend
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from huggingface_hub import CommitOperation
 
@@ -52,7 +52,7 @@ def read_source(
     names: list[str],
     columns: list[str],
     revision: str = settings.SOURCE_DATASET_REVISION,
-) -> pl.DataFrame:  # pragma: no cover
+) -> pl.DataFrame:
     """Read the given columns of source dataset files, then delete the downloads."""
     paths = [_hub_file(name, revision) for name in names]
     table = pl.read_parquet(paths, columns=columns)
@@ -61,7 +61,7 @@ def read_source(
     return table
 
 
-def kept_rows(name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:  # pragma: no cover
+def kept_rows(name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:
     """Return the wanted rows of one source file; only those are read into memory."""
     path = _hub_file(name, revision)
     rows = pl.scan_parquet(path).filter(pl.col(key).is_in(wanted.implode())).collect()
@@ -113,6 +113,20 @@ def commit_to_hub(
     Folder tables go up ``tagged`` with their inputs, from the folder's ``summary.json``:
     the one this commit uploads, else the one on the Hub.
     """
+    info = HfApi(token=hub_token()).create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=tagged_operations(commit_operations, summary_reader(commit_operations, parent)),
+        commit_message=message,
+        parent_commit=parent,
+    )
+    return info.oid
+
+
+def summary_reader(
+    commit_operations: Sequence[CommitOperation], parent: str | None
+) -> Callable[[str], dict[str, str]]:
+    """Return a reader of a folder's ``summary.json``: the commit's upload, else the file at ``parent``."""
     uploaded = {
         operation.path_in_repo: operation.path_or_fileobj
         for operation in commit_operations
@@ -126,11 +140,4 @@ def commit_to_hub(
         summary = json.loads(text)
         return cast("dict[str, str]", summary)  # pragma: no mutate (types only)
 
-    info = HfApi(token=hub_token()).create_commit(
-        settings.RESULTS_DATASET,
-        repo_type="dataset",
-        operations=tagged_operations(commit_operations, summary_of),
-        commit_message=message,
-        parent_commit=parent,
-    )
-    return info.oid
+    return summary_of
