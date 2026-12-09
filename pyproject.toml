@@ -61,6 +61,8 @@ label = [
     "cuda-tile>=1.6.0rc5",
     "flash-attn-4>=4.0.0b18",
 ]
+# Grid'5000 job environments only: SaT, the upstream sentence splitter (with torch from embed, GlotLID from translate).
+split = ["wtpsplit>=2.2"]
 # Grid'5000 CPU jobs only: the chat template, to tokenize the prompts before the GPU job.
 tokenize = ["transformers>=5.12.1", "jinja2>=3.1"]
 
@@ -69,6 +71,7 @@ tokenize = ["transformers>=5.12.1", "jinja2>=3.1"]
 conflicts = [
     [{ extra = "label" }, { extra = "translate" }],
     [{ extra = "label" }, { extra = "embed" }],
+    [{ extra = "label" }, { extra = "split" }],
 ]
 
 [tool.uv.sources]
@@ -175,7 +178,7 @@ ban-relative-imports = "all"
 # Grid'5000 jobs: progress goes to the job's output.
 "src/georeset/{translate/jobs,workqueue}.py" = ["T201"]
 # Optional extras (GPU libraries, FAISS) are imported where they are used, so the base install runs.
-"src/georeset/{embedding,explorer,label/engine,label/tokenizer,translate/models,translate/worker}.py" = ["PLC0415"]
+"src/georeset/{embedding,explorer,leftovers,label/engine,label/tokenizer,translate/models,translate/worker}.py" = ["PLC0415"]
 # Wrappers of untyped GPU libraries (transformers, CTranslate2, fastText): their objects are Any.
 "src/georeset/label/tokenizer.py" = ["ANN401"]
 "src/georeset/translate/models.py" = ["ANN401"]
@@ -255,7 +258,7 @@ type = "layers"
 layers = [
     "georeset.cli",
     "georeset.embedding | georeset.explorer | georeset.pca | georeset.repair_release | georeset.reshard",
-    "georeset.next_release | georeset.translation_drop",
+    "georeset.next_release | georeset.translation_drop | georeset.leftovers",
     "georeset.publish",
     "georeset.label | georeset.translate",
     "georeset.workqueue",

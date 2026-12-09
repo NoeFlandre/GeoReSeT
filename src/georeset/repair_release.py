@@ -2,8 +2,9 @@
 
 The staged results of the repair (``label.repair``) are merged into the release:
 
-* LFM2.5's failed rows leave ``unlabelled/`` for ``data/``, sorted into their region like the rest;
-  ``unlabelled/`` keeps the texts the splitter left whole, without ``status`` and ``failure_reason``.
+* LFM2.5's failed rows leave ``unlabelled/`` for ``data/``, sorted into their region like the rest, and so
+  do the rows made of the texts the splitter left whole (``georeset.leftovers``): ``unlabelled/`` is deleted.
+* Wikipedia and Wikivoyage rows lose the edit link they started with, and wait for a new translation.
 * Each round's ``decisions.parquet`` gets a row for every sentence of ``data/`` and an ``answer`` column:
   ``reasoned`` or ``direct`` (null when ``failed``).
 * Each round's ``raw/`` holds one output per text in the same columns (``RAW``): the published ones, LFM2.5's
@@ -21,11 +22,21 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset import contracts, hub
+from georeset import contracts, hub, leftovers
 from georeset.build.release import REPO
 from georeset.build.write import write_stream
 from georeset.label.parse import Answer, Decision, Failure
-from georeset.label.repair import DECIDED, GENERATIONS, KINDS, ROUNDS, STAGING, parquet_files, reread, staged
+from georeset.label.repair import (
+    DECIDED,
+    GENERATIONS,
+    KINDS,
+    LEFTOVERS,
+    ROUNDS,
+    STAGING,
+    parquet_files,
+    reread,
+    staged,
+)
 from georeset.label.text import sha256_text
 
 DECISIONS = ["id", "text_sha256", "decision", "failure", "answer"]
@@ -76,9 +87,20 @@ def moved_rows(unlabelled: pl.LazyFrame) -> pl.LazyFrame:
     return unlabelled.filter(pl.col("status") == str(Decision.FAILED)).drop(UNLABELLED_ONLY)
 
 
-def still_unsplit(unlabelled: pl.LazyFrame) -> pl.LazyFrame:
-    """What ``unlabelled/`` keeps: the texts the splitter left whole, in the columns of ``data/``."""
-    return unlabelled.filter(pl.col("status") == "unsplit").drop(UNLABELLED_ONLY)
+def joining(failed: pl.LazyFrame, new: pl.LazyFrame, edits: pl.LazyFrame) -> pl.LazyFrame:
+    """``id``, ``text``, ``failure_reason`` and ``source`` of every row a round needs a decision for anew.
+
+    LFM2.5's failed rows, the new rows and the edited rows kept: a round's old decision of an edited row was
+    for its old text.
+    """
+    none = pl.lit(None, pl.String).alias("failure_reason")
+    return pl.concat(
+        [
+            failed.select("id", "text", "failure_reason", "source"),
+            new.select("id", "text", none, "source"),
+            edits.filter("kept").select("id", "text", none, "source"),
+        ]
+    )
 
 
 def merged(folder: pl.LazyFrame, moved: pl.LazyFrame) -> pl.LazyFrame:
@@ -176,15 +198,18 @@ def assemble(staging: int, scratch: Path) -> str:  # pragma: no cover
     hub.snapshot(REPO, hub.Revision(f"refs/pr/{staging}"), scratch, [f"{STAGING}/*"])
     unlabelled = pl.scan_parquet(src / "unlabelled" / "*.parquet")
     failed = unlabelled.filter(pl.col("status") == str(Decision.FAILED))
-    moved_ids = keyed(failed.select("id", "text", "failure_reason")).collect()
+    new = pl.scan_parquet(scratch / LEFTOVERS / "rows.parquet")
+    edits = pl.scan_parquet(scratch / LEFTOVERS / "edits.parquet")
+    moved_ids = keyed(joining(failed, new, edits)).collect()
+    gone = edits.filter(~pl.col("kept")).select("id").collect()
     tokens, lfm_hours = _upstream(scratch)
-    adds = _round("lfm25", moved_ids, rev, published, scratch, tokens=tokens)
-    adds |= _round("gemma4", moved_ids, rev, published, scratch)
-    folders = _write_rows(unlabelled, published, src, out)
+    adds = _round("lfm25", moved_ids, rev, published, scratch, gone=gone, tokens=tokens)
+    adds |= _round("gemma4", moved_ids, rev, published, scratch, gone=gone)
+    folders = _write_rows(pl.concat([moved_rows(unlabelled), new]), edits, published, src, out)
     adds |= _labels_json(src, out, staging, {"lfm25": lfm_hours, "gemma4": None})
     for folder, written in folders.items():
         adds |= {f"{folder}/{path.name}": path for path in written}
-    rewrite = [*folders, *(f"labels/{rnd.name}/raw" for rnd in ROUNDS.values())]
+    rewrite = [*folders, "unlabelled", *(f"labels/{rnd.name}/raw" for rnd in ROUNDS.values())]
     pr = hub.open_pull_request(REPO, PR_TITLE)
     hub.commit_to_pr(REPO, pr, hub.operations(adds, deletes(published, rewrite, adds)), PR_TITLE)
     return f"https://huggingface.co/datasets/{REPO}/discussions/{pr}"
@@ -212,13 +237,19 @@ def _round(
     published: frozenset[str],
     scratch: Path,
     *,
+    gone: pl.DataFrame,
     tokens: pl.LazyFrame | None = None,
 ) -> dict[str, Path]:  # pragma: no cover
-    """One round's new files: its decisions, its ``raw/`` files rewritten plus the repair's, its agreement."""
+    """One round's new files: its decisions, its ``raw/`` files rewritten plus the repair's, its agreement.
+
+    The rows ``gone`` from ``data/`` lose their decision.
+    """
     rnd = ROUNDS[key]
     folder, out = f"labels/{rnd.name}", scratch / "out" / f"labels/{rnd.name}"
     (out / "raw").mkdir(parents=True, exist_ok=True)
-    old = pl.scan_parquet(scratch / "in" / folder / "decisions.parquet")
+    old = pl.scan_parquet(scratch / "in" / folder / "decisions.parquet").join(
+        gone.lazy(), on="id", how="anti"
+    )
     decisions(old, moved_ids.lazy(), staged(scratch, KINDS[key])).sink_parquet(out / "decisions.parquet")
     new = raw_rows(_results(scratch, KINDS[key])).collect()
     names = sorted(f for f in published if f.startswith(f"{folder}/raw/") and f.endswith(".parquet"))
@@ -250,16 +281,11 @@ def _write(frame: pl.DataFrame, path: Path) -> Path:  # pragma: no cover
 
 
 def _write_rows(
-    unlabelled: pl.LazyFrame, published: frozenset[str], src: Path, out: Path
+    moved: pl.LazyFrame, edits: pl.LazyFrame, published: frozenset[str], src: Path, out: Path
 ) -> dict[str, list[Path]]:  # pragma: no cover
-    """The rewritten ``data/`` folders and ``unlabelled/``, checked against their contracts."""
-    moved = keyed(moved_rows(unlabelled)).collect().drop("text_sha256")
-    whole = still_unsplit(unlabelled).collect()
-    folders = _write_data(moved, published, src, out) | {
-        "unlabelled": _write_table(whole, out / "unlabelled", _count(published, "unlabelled"))
-    }
+    """The rewritten ``data/`` folders, checked against their contracts."""
+    folders = _write_data(moved.collect(), edits, published, src, out)
     contracts.enforce(out / "data")
-    contracts.enforce(out / "unlabelled")
     return folders
 
 
@@ -308,15 +334,30 @@ def _write_table(frame: pl.DataFrame, folder: Path, shards: int) -> list[Path]:
     return write_stream([frame], frame.height, folder, max(1, math.ceil(frame.height / shards)))
 
 
+def _rewritten(moved: pl.DataFrame, published: frozenset[str]) -> dict[str, pl.DataFrame]:
+    """The ``data/`` folders to rewrite, by name, with the moved rows of each: every Wikipedia one too."""
+    by_folder = moved.group_by("source", "language")
+    groups = {f"data/{source}/{language}": rows for (source, language), rows in by_folder}
+    return {folder: groups.get(folder, moved.clear()) for folder in sorted(groups.keys() | _wiki(published))}
+
+
+def _wiki(published: frozenset[str]) -> set[str]:
+    """The Wikipedia and Wikivoyage folders of ``data/``."""
+    prefixes = tuple(f"data/{source}/" for source in leftovers.WIKI)
+    return {f.rpartition("/")[0] for f in published if f.startswith(prefixes)}
+
+
 def _write_data(
-    moved: pl.DataFrame, published: frozenset[str], src: Path, out: Path
+    moved: pl.DataFrame, edits: pl.LazyFrame, published: frozenset[str], src: Path, out: Path
 ) -> dict[str, list[Path]]:
-    """Each ``data/<source>/<language>/`` folder that gets moved rows, rewritten with them, as many files."""
+    """Each ``data/<source>/<language>/`` folder with moved rows or edits, rewritten with them, as many files.
+
+    Every Wikipedia and Wikivoyage folder may hold edits, so each is rewritten.
+    """
     written = {}
-    for (source, language), rows in moved.group_by("source", "language"):
-        folder = f"data/{source}/{language}"
+    for folder, rows in _rewritten(moved, published).items():
         local = sorted((src / folder).glob("*.parquet"))
-        old = pl.scan_parquet(local) if local else rows.clear().lazy()
+        old = leftovers.applied(pl.scan_parquet(local), edits) if local else rows.clear().lazy()
         frame = merged(old, rows.lazy()).collect()
         written[folder] = _write_table(frame, out / folder, _count(published, folder))
     return written

@@ -10,6 +10,7 @@ from georeset import (
     embedding,
     explorer,
     hub,
+    leftovers,
     next_release,
     pca,
     repair_release,
@@ -317,6 +318,27 @@ def repair_benchmark(
 ) -> None:
     """Score each mode on the benchmark's labels before any repair run (GPU job)."""
     typer.echo(json.dumps(repair.benchmark(modes, scratch, cut_only=cut_only), indent=2))
+
+
+@app.command("leftovers-plan")
+def leftovers_plan(
+    pr: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
+    scratch: Scratch = Path("/tmp/georeset-leftovers"),
+) -> None:
+    """Make v4.0's new rows, edits and texts to label from the release, and stage them (GPU job)."""
+    leftovers.plan(pr, scratch)
+
+
+@app.command("leftovers-shard")
+def leftovers_shard(
+    pr: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
+    index: Annotated[int, typer.Option(help="This shard.")],
+    count: Annotated[int, typer.Option(help="Shards in all.")],
+    round_: RepairRound,
+    scratch: Scratch = Path("/tmp/georeset-leftovers"),
+) -> None:
+    """Label one shard of the staged texts in one round on this node's GPU, and stage it (GPU job)."""
+    leftovers.shard(round_, index, count, pr, scratch)
 
 
 @app.command("repair-residual")

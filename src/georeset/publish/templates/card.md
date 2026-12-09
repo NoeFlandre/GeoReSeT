@@ -77,9 +77,9 @@ Per source: how many sentences, words, polygons, languages and regions, and the 
 
 $by_source
 
-*Table: counts and label shares per source; shares are of the source's sentences, except LFM2.5's no-answer share (see below).*
+*Table: counts and label shares per source; shares are of the source's sentences.*
 
-No answer: the share of sentences the model gave no usable yes/no for (see [Unlabelled sentences](#unlabelled-sentences)). LFM2.5's failures were moved to `unlabelled` (`failed`), so its share is over the rows plus those; Gemma's stay in the rows as `failed`.
+No answer: the share of sentences the model gave no usable yes/no for (`decision` = `failed`).
 
 `polygons` counts distinct polygons linked to the sentences; the `shapes` config holds all $polygons. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 
@@ -133,7 +133,7 @@ Each labelling round has its folder in `labels/` (see [Methodology](#methodology
 |---|---|---|
 | `id` | string | The sentence's `id` |
 | `text_sha256` | string | SHA-256 (hex) of the sentence's `text` |
-| `decision` | string | `yes`: the sentence describes land use, land cover or a geographic environment observable by remote sensing; `no`; or `failed`: no usable answer (Gemma only, since LFM2.5's are in `unlabelled`) |
+| `decision` | string | `yes`: the sentence describes land use, land cover or a geographic environment observable by remote sensing; `no`; or `failed`: no usable answer |
 | `failure` | string | Why the answer was not usable (`unclosed_think`); null otherwise |
 
 *Table: the fields of each round's `decisions.parquet`.*
@@ -153,26 +153,12 @@ Why two detectors: descriptions are a few words long, and Lingua was chosen for 
 The corpus covers **$languages**: every language the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter supports,
 with Chinese, Norwegian and Kurdish each split into its two languages (`cmn`/`yue`, `nob`/`nno`, `kmr`/`ckb`).
 The `language` label also names the script, so a few languages have two labels (`srp_Cyrl`/`srp_Latn`, romanised `ben_Latn`…): $labels labels in all.
-Text in other languages is not split or labelled and stays in `unlabelled`, as `unsplit`.
-
-### Unlabelled sentences
-
-The `unlabelled` config holds sentences without a usable label, kept to be labelled later. It has the same fields, with `status` and `failure_reason` after `text`:
-
-* `failed`: the model gave no usable yes/no answer (`failure_reason`, nearly always `truncated`).
-* `unsplit`: text the upstream splitter could not segment (unsupported language); `text` is a whole page, description or paragraph.
-
-`failed` and `unsplit` sentences per source:
-
-$unlabelled
-
-*Table: unlabelled sentences per source and status.*
+Text in other languages is handled by source: website pages are split by the same model, which needs no language code; descriptions are kept whole; each piece takes GlotLID's label, or its page's when GlotLID is unsure. Wikipedia and Wikivoyage paragraphs in other languages are left out.
 $pca_section$translation_section$extras_section$worldcover_section
 ## Files
 
 ```
 data/<source>/<language>/train-*.parquet   labelled sentences, sorted by region
-unlabelled/train-*.parquet                 sentences without a label (see above)
 labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
 labels/<round>/raw/train-*.parquet         the model's full outputs, by round
 $polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$worldcover_files$english_files
@@ -195,7 +181,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/$repo_id/tree/main/sources/description) ([code](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code));
    * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/$repo_id/tree/main/sources/wiki) ([code](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
-4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); text in languages it does not support is left whole (`unsplit`).
+4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); in languages it does not support, website pages are split all the same, descriptions are kept whole, and Wikipedia and Wikivoyage paragraphs are left out (see [Languages](#languages)).
 5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
@@ -204,13 +190,13 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
    | Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |
-   | No usable answer | 1,674,788, moved to `unlabelled` | 4,652,060 (4.8%), kept, mostly unclosed thinking |
+   | No usable answer | 1,674,788 at first, re-labelled in v4.0 | 4,652,060 (4.8%), kept, mostly unclosed thinking |
 
    *Table: the two labelling rounds side by side; shares are of the 96,675,303 labelled sentences.*
 
    On the 92,023,243 sentences both models labelled, they agree on 83.8%. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code)):
 $sources
-6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, and Wikipedia / Wikivoyage rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: $code_url
+6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, Wikipedia / Wikivoyage edit-link prefixes (`[ edit ]`) stripped, and rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: $code_url
 $method_steps
 ## Considerations for using the data
 

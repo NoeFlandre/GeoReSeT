@@ -26,7 +26,6 @@ def test_configs_give_one_config_per_kind_of_table():
     configs = card.configs(("lfm25-dspark-p2fb4856", "gemma4-e4b-p2fb4856"))
     assert [c["config_name"] for c in configs] == [
         "sentences",
-        "unlabelled",
         "labels_lfm25",
         "labels_gemma4",
         "shapes",
@@ -34,7 +33,6 @@ def test_configs_give_one_config_per_kind_of_table():
     assert configs[0]["default"] is True
     assert [c["data_files"][0]["path"] for c in configs] == [
         "data/*/*/*.parquet",
-        "unlabelled/*.parquet",
         "labels/lfm25-dspark-p2fb4856/decisions.parquet",
         "labels/gemma4-e4b-p2fb4856/decisions.parquet",
         "polygons/shapes/*.parquet",
@@ -81,13 +79,13 @@ def _context():
             "languages": [1, 1],
             "regions": [2, 2],
             "landuse": [0.4, 0.4],
+            "lfm_failed": [0.1, 0.1],
         }
     )
     return card.Context(
         repo_id="me/data",
         by_source=by_source,
         continents=pl.DataFrame({"continent": ["europe"], "sentences": [10], "polygons": [3]}),
-        unlabelled=pl.DataFrame({"source": ["wikipedia", "total"], "failed": [1, 1], "unsplit": [2, 2]}),
         partitions=[("wikipedia", "fra_Latn")],
         polygons=7,
         areas=pl.DataFrame({"p10": [10.0], "p25": [25.0], "p50": [500.0], "p75": [20_000.0], "p90": [3e6]}),
@@ -103,14 +101,14 @@ def test_render_is_a_valid_card():
     assert meta["language"] == ["fra"]
     assert meta["size_categories"] == ["n<1K"]
     names = [c["config_name"] for c in meta["configs"]]
-    assert names == ["sentences", "unlabelled", "labels_lfm25", "shapes"]
+    assert names == ["sentences", "labels_lfm25", "shapes"]
     assert "# GeoReSeT Corpus" in text
     assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |" in text
     assert "**total**" in text
     assert "`me/up` @ `abc1234`" in text
     assert 'load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")' in text
     assert 'load_dataset("me/data", "labels_lfm25", split="train")' in text
-    configs = "`sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`"
+    configs = "`sentences` (default), `labels_lfm25`, `shapes`"
     assert f"Configs, one per kind of table: {configs}." in text
     assert "$" not in text.replace("$ ", "")
 
@@ -165,7 +163,7 @@ def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
     by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
     text = card.render(replace(ctx, by_source=by_source))
     assert "| Relevant (LFM2.5) | Relevant (Gemma) | No answer (LFM2.5) | No answer (Gemma) |" in text
-    assert "| 40.0% | 45.0% | 9.1% | 5.0% |" in text
+    assert "| 40.0% | 45.0% | 10.0% | 5.0% |" in text
 
 
 def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
@@ -173,18 +171,18 @@ def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
     by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
     text = card.render(replace(ctx, by_source=by_source))
     names = [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]]
-    assert names[2:4] == ["labels_lfm25", "labels_gemma4"]
+    assert names[1:3] == ["labels_lfm25", "labels_gemma4"]
 
 
 def test_source_table_names_the_labelling_model_without_gemma():
     assert "| Relevant (LFM2.5) | No answer (LFM2.5) |\n" in card.render(_context())
 
 
-def test_source_table_counts_lfm25s_failures_moved_to_unlabelled():
-    """LFM2.5's failures left the rows for ``unlabelled``: its no-answer share is over the rows plus them."""
+def test_source_table_gives_lfm25s_no_answer_share_of_the_rows():
     text = card.render(_context())
-    assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |" in text
-    assert "LFM2.5's failures were moved to `unlabelled` (`failed`)" in text
+    assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 10.0% |" in text
+    assert "(`decision` = `failed`)" in text
+    assert "unlabelled" not in text.replace("unlabelled_reason", "")
 
 
 def test_card_introduces_and_captions_the_language_chart():

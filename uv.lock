@@ -2,18 +2,26 @@ version = 1
 revision = 3
 requires-python = ">=3.13"
 resolution-markers = [
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
 ]
 conflicts = [[
     { package = "georeset", extra = "label" },
@@ -21,6 +29,9 @@ conflicts = [[
 ], [
     { package = "georeset", extra = "embed" },
     { package = "georeset", extra = "label" },
+], [
+    { package = "georeset", extra = "label" },
+    { package = "georeset", extra = "split" },
 ]]
 
 [[package]]
@@ -219,7 +230,7 @@ version = "4.15.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a9/d2/f4d173e22df740bc37b1db102b386ba719b66e95b0f0d751f556b387e6d2/anyio-4.15.1.tar.gz", hash = "sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94", size = 276966, upload-time = "2026-09-05T10:42:39.44Z" }
 wheels = [
@@ -657,7 +668,7 @@ version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/83/5a/a55177dd22553a277388e8a1b3220e92de91bacb28356cdc73caa240121d/contourpy-1.4.0.tar.gz", hash = "sha256:20156f5a1ac4f8ce02656e39a61e82164a3d359796dc8026f75b062783d500e1", size = 13323726, upload-time = "2026-09-11T19:05:05.808Z" }
 wheels = [
@@ -1021,43 +1032,43 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", version = "13.0.96", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cuda-runtime", version = "13.0.96", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", version = "12.0.0.61", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cufft", version = "12.0.0.61", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 cufile = [
     { name = "nvidia-cufile", version = "1.15.1.6", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", version = "13.0.85", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cuda-cupti", version = "13.0.85", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 curand = [
-    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-    { name = "nvidia-cusolver", version = "12.0.4.66", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-    { name = "nvidia-cusparse", version = "12.6.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cusolver", version = "12.0.4.66", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-cusparse", version = "12.6.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", version = "12.6.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cusparse", version = "12.6.3.3", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", version = "13.0.85", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "nvidia-nvtx", version = "13.0.85", source = { registry = "https://pypi.org/simple" }, marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
 ]
 
 [[package]]
@@ -1065,8 +1076,8 @@ name = "cuda-toolkit"
 version = "13.2.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3d/62/854e4a141f5e87e5425513bad2a742a6260acfe06ef148001b5362148f31/cuda_toolkit-13.2.2-py2.py3-none-any.whl", hash = "sha256:d12edc1aad1356236a2ee10c0d794b1aff5d3e79bfeca54867c3bb8e5afd87b0", size = 2607, upload-time = "2026-07-16T10:13:01.07Z" },
@@ -1177,7 +1188,7 @@ name = "decord2"
 version = "3.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" } },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/14/7e/75aebfe0658686e64b7f02311a494b978a9619ccba94843b50a39f8d2cc4/decord2-3.4.0-cp313-cp313-macosx_14_0_arm64.whl", hash = "sha256:d26ec0f3c90b37ddc16dc75da3d5b35d9e81867698ccd3f09ee8cebd2d473292", size = 16829805, upload-time = "2026-05-30T13:23:54.394Z" },
@@ -1200,10 +1211,10 @@ version = "0.25.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "packaging" },
     { name = "requirements-parser" },
-    { name = "tomli", marker = "python_full_version < '3.15' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "tomli", marker = "python_full_version < '3.15' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b8/b2/50ccc99362ae7757342978b7ecb3b98e47fade721fd617d74db1948ec3a1/deptry-0.25.1.tar.gz", hash = "sha256:45c8cd982c85cd4faae573ddff6920de7eec735336db6973f26a765ae7950f7d", size = 509748, upload-time = "2026-03-18T23:22:18.139Z" }
 wheels = [
@@ -1243,6 +1254,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/fc/f8/98eea607f65de6527
 wheels = [
     { url = "https://files.pythonhosted.org/packages/12/b3/231ffd4ab1fc9d679809f356cebee130ac7daa00d6d6f3206dd4fd137e9e/distro-1.9.0-py3-none-any.whl", hash = "sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2", size = 20277, upload-time = "2023-12-24T09:54:30.421Z" },
 ]
+
+[[package]]
+name = "docopt"
+version = "0.6.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a2/55/8f8cab2afd404cf578136ef2cc5dfb50baa1761b68c9da1fb1e4eed343c9/docopt-0.6.2.tar.gz", hash = "sha256:49b3a825280bd66b3aa83585ef59c4a8c82f2c8a522dbe754a8bc8d08c85c491", size = 25901, upload-time = "2014-06-16T11:18:57.406Z" }
 
 [[package]]
 name = "docstring-parser"
@@ -1286,7 +1303,7 @@ version = "1.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "packaging" },
 ]
 wheels = [
@@ -1544,12 +1561,12 @@ dependencies = [
     { name = "georeset-common" },
     { name = "h3" },
     { name = "huggingface-hub", version = "1.33.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "langcodes" },
     { name = "language-data" },
     { name = "matplotlib" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "polars" },
     { name = "pyarrow" },
     { name = "pystac-core" },
@@ -1570,10 +1587,13 @@ label = [
     { name = "flash-attn-4" },
     { name = "sglang" },
 ]
+split = [
+    { name = "wtpsplit" },
+]
 tokenize = [
     { name = "jinja2" },
     { name = "transformers", version = "5.12.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "transformers", version = "5.23.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "transformers", version = "5.23.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 tracking = [
     { name = "georeset-common", extra = ["tracking"] },
@@ -1638,8 +1658,9 @@ requires-dist = [
     { name = "transformers", marker = "extra == 'tokenize'", specifier = ">=5.12.1" },
     { name = "transformers", marker = "extra == 'translate'", specifier = ">=5.20" },
     { name = "typer", specifier = ">=0.27.3" },
+    { name = "wtpsplit", marker = "extra == 'split'", specifier = ">=2.2" },
 ]
-provides-extras = ["tracking", "translate", "embed", "explorer", "label", "tokenize"]
+provides-extras = ["tracking", "translate", "embed", "explorer", "label", "split", "tokenize"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1671,7 +1692,7 @@ source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.9.0#0c36a
 [package.optional-dependencies]
 tools = [
     { name = "huggingface-hub", version = "1.33.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "polars" },
     { name = "radon" },
 ]
@@ -1925,8 +1946,8 @@ name = "httpcore2"
 version = "2.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11", marker = "sys_platform != 'emscripten' or extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "h11" },
+    { name = "truststore" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c0/61/afa9d6b7452f9eca73f73d45324eb0bb52f098fd5e6049bf6b8263be9b4e/httpcore2-2.16.0.tar.gz", hash = "sha256:c72cd0413563b17e1cd8354677dff887466f8ec2551679759e93126534428643", size = 69886, upload-time = "2026-10-21T07:09:45.31Z" }
 wheels = [
@@ -2026,11 +2047,11 @@ name = "httpx2"
 version = "2.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/43/73/5ca2cedf5e4e50423d1c258877865a6b62793633b561c58499f8aeb33b7e/httpx2-2.16.0.tar.gz", hash = "sha256:0d54c98128e8f2ff7fbbde0fca8c359e5f032edeaaaac443cdb7f31f685bcd7f", size = 103116, upload-time = "2026-10-21T07:09:46.348Z" }
 wheels = [
@@ -2064,7 +2085,7 @@ dependencies = [
     { name = "click", marker = "extra == 'extra-8-georeset-label'" },
     { name = "filelock", marker = "extra == 'extra-8-georeset-label'" },
     { name = "fsspec", marker = "extra == 'extra-8-georeset-label'" },
-    { name = "hf-xet", marker = "(platform_machine == 'AMD64' and extra == 'extra-8-georeset-label') or (platform_machine == 'aarch64' and extra == 'extra-8-georeset-label') or (platform_machine == 'amd64' and extra == 'extra-8-georeset-label') or (platform_machine == 'arm64' and extra == 'extra-8-georeset-label') or (platform_machine == 'x86_64' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "hf-xet", marker = "(platform_machine == 'AMD64' and extra == 'extra-8-georeset-label') or (platform_machine == 'aarch64' and extra == 'extra-8-georeset-label') or (platform_machine == 'amd64' and extra == 'extra-8-georeset-label') or (platform_machine == 'arm64' and extra == 'extra-8-georeset-label') or (platform_machine == 'x86_64' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "httpx", marker = "extra == 'extra-8-georeset-label'" },
     { name = "packaging", marker = "extra == 'extra-8-georeset-label'" },
     { name = "pyyaml", marker = "extra == 'extra-8-georeset-label'" },
@@ -2081,19 +2102,23 @@ name = "huggingface-hub"
 version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "click", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "filelock", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "fsspec", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "hf-xet", marker = "(platform_machine == 'AMD64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'AMD64' and extra != 'extra-8-georeset-label') or (platform_machine == 'ARM64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'ARM64' and extra != 'extra-8-georeset-label') or (platform_machine == 'aarch64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'aarch64' and extra != 'extra-8-georeset-label') or (platform_machine == 'amd64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'amd64' and extra != 'extra-8-georeset-label') or (platform_machine == 'arm64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'arm64' and extra != 'extra-8-georeset-label') or (platform_machine == 'x86_64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'x86_64' and extra != 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "httpx2", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "packaging", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "pyyaml", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "tqdm", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "typing-extensions", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "click" },
+    { name = "filelock" },
+    { name = "fsspec" },
+    { name = "hf-xet", marker = "(platform_machine == 'AMD64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'AMD64' and extra != 'extra-8-georeset-label') or (platform_machine == 'ARM64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'ARM64' and extra != 'extra-8-georeset-label') or (platform_machine == 'aarch64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'aarch64' and extra != 'extra-8-georeset-label') or (platform_machine == 'amd64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'amd64' and extra != 'extra-8-georeset-label') or (platform_machine == 'arm64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'arm64' and extra != 'extra-8-georeset-label') or (platform_machine == 'x86_64' and extra == 'extra-8-georeset-embed') or (platform_machine == 'x86_64' and extra != 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "httpx2" },
+    { name = "packaging" },
+    { name = "pyyaml" },
+    { name = "tqdm" },
+    { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b5/3b/2fcef1eabe52aec90fc8cd253cc154da1d02a446d7bbcdec59b4a51d4be7/huggingface_hub-2.4.0.tar.gz", hash = "sha256:13a6158b9e3393d9d3f248ce99074d50c2a0a1449fb9d8e2f710751e2084c188", size = 1066194, upload-time = "2026-10-29T15:30:12.321Z" }
 wheels = [
@@ -2113,8 +2138,8 @@ dependencies = [
     { name = "tabulate" },
     { name = "torch", version = "2.13.0", source = { registry = "https://pypi.org/simple" } },
     { name = "tqdm" },
-    { name = "triton", version = "3.7.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "triton", version = "3.9.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "triton", version = "3.7.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "triton", version = "3.9.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/93/b9/53797fff4b1b31b4567453a365646d724469b1bb0d76c07f8746617d0cb6/humming_kernels-0.1.12.tar.gz", hash = "sha256:c96c37c95f74379067d2d2d0c5154d12ee9a8cfa29a7c3370a7f3e34f207ca72", size = 259323, upload-time = "2026-07-31T14:28:23.124Z" }
 wheels = [
@@ -2126,10 +2151,10 @@ wheels = [
 cu13 = [
     { name = "nvidia-cuda-cccl" },
     { name = "nvidia-cuda-nvcc" },
-    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "nvidia-cuda-nvrtc", version = "13.2.86", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "nvidia-cuda-runtime", version = "13.0.96", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "nvidia-cuda-runtime", version = "13.2.86", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-nvrtc", version = "13.2.86", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-runtime", version = "13.0.96", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-runtime", version = "13.2.86", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 
 [[package]]
@@ -2633,8 +2658,8 @@ name = "libcst"
 version = "1.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyyaml", marker = "python_full_version >= '3.14' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "pyyaml-ft", marker = "python_full_version < '3.14' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "pyyaml", marker = "python_full_version >= '3.14' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "pyyaml-ft", marker = "python_full_version < '3.14' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/02/c0/098e5c91ff1537f00c85a6438b6cb1863d17144680cc91f47c87f104a200/libcst-1.9.0.tar.gz", hash = "sha256:087b58a9afe076bb08e2d726478e1f16cb928d67ffa9092817e033c335de522a", size = 914739, upload-time = "2026-07-29T21:28:43.153Z" }
 wheels = [
@@ -3024,7 +3049,7 @@ dependencies = [
     { name = "fonttools" },
     { name = "kiwisolver" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "packaging" },
     { name = "pillow" },
     { name = "pyparsing" },
@@ -3144,7 +3169,7 @@ version = "1.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "ghp-import" },
     { name = "jinja2" },
     { name = "markdown" },
@@ -3326,6 +3351,18 @@ sdist = { url = "https://files.pythonhosted.org/packages/3e/2f/f7b97b416bdad6875
 wheels = [
     { url = "https://files.pythonhosted.org/packages/22/c9/78b770e7321bd3e0a683682d0ab4043df5e299d3957c7b47d88f6b58e41e/modelscope_hub-0.7.2-py3-none-any.whl", hash = "sha256:546166bb89b48386de3b34d2c323d0a762aa53aaa0d1522ece00fb0f003c87c3", size = 311693, upload-time = "2026-11-24T09:11:59.079Z" },
 ]
+
+[[package]]
+name = "mosestokenizer"
+version = "1.2.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "docopt" },
+    { name = "openfile" },
+    { name = "toolwrapper" },
+    { name = "uctools" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8d/84/4f3c1b5b8d796a07e3816cd41f7b1491e2291db4ade5f17b850116fd80e5/mosestokenizer-1.2.1.tar.gz", hash = "sha256:438b3e35a221f7930c408e97e3f38af6d0cec74b991eb9edb00a44e3510e836d", size = 37120, upload-time = "2021-10-22T14:15:07.205Z" }
 
 [[package]]
 name = "mpmath"
@@ -3717,8 +3754,12 @@ name = "numpy"
 version = "2.5.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/95/b0/c7453d0b6e2073c3264468b106ee1563750cecc910965e67357e3698c83e/numpy-2.5.4.tar.gz", hash = "sha256:9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a", size = 20866315, upload-time = "2026-10-10T20:05:31.422Z" }
 wheels = [
@@ -3787,7 +3828,7 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "nvidia-cuda-nvrtc", version = "13.0.88", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/a1/0bd24ee8c8d03adac032fd2909426a00c88f8c57961b1277ded97f91119f/nvidia_cublas-13.1.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:b7a210458267ac818974c53038fbec2e969d5c99f305ab15c72522fa9f001dd5", size = 542848918, upload-time = "2026-04-08T18:46:22.985Z" },
@@ -3800,8 +3841,8 @@ name = "nvidia-cublas"
 version = "13.4.1.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "nvidia-cuda-nvrtc", version = "13.2.86", source = { registry = "https://pypi.org/simple" } },
@@ -3865,8 +3906,8 @@ name = "nvidia-cuda-cupti"
 version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e1/ab/52414925ea803a5f86b994ae97d951e5943ed27a6f1da4a5c4ac09e308af/nvidia_cuda_cupti-13.2.86-py3-none-manylinux_2_25_aarch64.whl", hash = "sha256:d9a5c133f73fcb9013f3ada0da6fb54d4117618d81f3f5a0419417ea6ee829d4", size = 11760263, upload-time = "2026-07-16T09:35:34.643Z" },
@@ -3880,8 +3921,8 @@ version = "13.5.37"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "nvidia-cuda-crt" },
-    { name = "nvidia-cuda-runtime", version = "13.0.96", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "nvidia-cuda-runtime", version = "13.2.86", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-runtime", version = "13.0.96", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-runtime", version = "13.2.86", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "nvidia-nvvm" },
 ]
 wheels = [
@@ -3907,7 +3948,11 @@ name = "nvidia-cuda-nvrtc"
 version = "13.0.88"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
@@ -3921,16 +3966,12 @@ name = "nvidia-cuda-nvrtc"
 version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/39/c58835ec8392a91b8d7bad83760eafc3085f64788b722ec2b44a27b3ca3e/nvidia_cuda_nvrtc-13.2.86-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:8111c5130e967b78222ea2124145f8efe9ce201b752b2579a2513100a53be1c5", size = 47018468, upload-time = "2026-07-16T09:40:35.085Z" },
@@ -3953,7 +3994,11 @@ name = "nvidia-cuda-runtime"
 version = "13.0.96"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
@@ -3967,16 +4012,12 @@ name = "nvidia-cuda-runtime"
 version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/89/d4/fa981071e3d9f29158ca16c69ee617831cd6df4dd47024149c16eec717f8/nvidia_cuda_runtime-13.2.86-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:37844957894bfdecf90243568d21a2cb251b66106915b71459a23c8e6ef2da69", size = 2341433, upload-time = "2026-07-16T09:33:00.116Z" },
@@ -4006,7 +4047,7 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/56/c5/83384d846b2fd17c44bd499b36c75a45ed4f095fbbb2252294e89cea5c5c/nvidia_cudnn_cu13-9.20.0.48-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:e31454ae00094b0c55319d9d15b6fa2fc50a9e1c0f5c8c80fb75258234e731e1", size = 444574296, upload-time = "2026-03-09T19:28:27.751Z" },
@@ -4019,8 +4060,8 @@ name = "nvidia-cudnn-cu13"
 version = "9.26.0.51"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "nvidia-cublas", version = "13.4.1.3", source = { registry = "https://pypi.org/simple" } },
@@ -4060,7 +4101,7 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8b/ae/f417a75c0259e85c1d2f83ca4e960289a5f814ed0cea74d18c353d3e989d/nvidia_cufft-12.0.0.61-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2708c852ef8cd89d1d2068bdbece0aa188813a0c934db3779b9b1faa8442e5f5", size = 214053554, upload-time = "2025-09-04T08:31:38.196Z" },
@@ -4073,8 +4114,8 @@ name = "nvidia-cufft"
 version = "12.2.0.57"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "nvidia-nvjitlink" },
@@ -4103,8 +4144,8 @@ name = "nvidia-cufile"
 version = "1.17.1.22"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fe/fd/4b4157512a131a51e1514d40d0199b1c5b7b10c6856db274ff22e5fe15be/nvidia_cufile-1.17.1.22-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:bec33d7f1f12691dce330275246587569c2ed90b1ce43b0f94b3e1ce9268744b", size = 1226736, upload-time = "2026-04-13T09:52:40.142Z" },
@@ -4130,9 +4171,9 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
-    { name = "nvidia-cusparse", version = "12.6.3.3", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
-    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "nvidia-cublas", version = "13.1.1.3", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin'" },
+    { name = "nvidia-cusparse", version = "12.6.3.3", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin'" },
+    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c8/c3/b30c9e935fc01e3da443ec0116ed1b2a009bb867f5324d3f2d7e533e776b/nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:02c2457eaa9e39de20f880f4bd8820e6a1cfb9f9a34f820eb12a155aa5bc92d2", size = 223467760, upload-time = "2025-09-04T08:33:04.222Z" },
@@ -4145,8 +4186,8 @@ name = "nvidia-cusolver"
 version = "12.2.0.11"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "nvidia-cublas", version = "13.4.1.3", source = { registry = "https://pypi.org/simple" } },
@@ -4168,7 +4209,7 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "nvidia-nvjitlink", marker = "sys_platform != 'darwin'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f8/94/5c26f33738ae35276672f12615a64bd008ed5be6d1ebcb23579285d960a9/nvidia_cusparse-12.6.3.3-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:80bcc4662f23f1054ee334a15c72b8940402975e0eab63178fc7e670aa59472c", size = 162155568, upload-time = "2025-09-04T08:33:42.864Z" },
@@ -4181,8 +4222,8 @@ name = "nvidia-cusparse"
 version = "12.7.10.12"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "nvidia-nvjitlink" },
@@ -4333,8 +4374,8 @@ name = "nvidia-nccl-cu13"
 version = "2.30.7"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/21/a73174c6157101bdf1ffc22b517f76ff0082613989dd9bc8f43e8034caac/nvidia_nccl_cu13-2.30.7-py3-none-manylinux_2_18_aarch64.whl", hash = "sha256:ca786ffa5a647c75d4d1f5cc72a6c4f537947e2ba8823d7c8aaf768e7a7b9f77", size = 215983881, upload-time = "2026-06-09T03:23:15.633Z" },
@@ -4357,7 +4398,11 @@ name = "nvidia-nvshmem-cu13"
 version = "3.4.5"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
@@ -4370,19 +4415,15 @@ name = "nvidia-nvshmem-cu13"
 version = "3.7.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
 ]
 dependencies = [
-    { name = "nvidia-cuda-cccl", marker = "sys_platform == 'darwin' or sys_platform == 'emscripten' or sys_platform == 'win32' or extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-cuda-cccl", marker = "sys_platform == 'darwin' or extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/11/1767ef120299972822a43aceffbc81ac813aad2089d817e36e4e12aa4c9c/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:0e748308b9e0a8a8d81859353f3e6c98fbe85a85f652a915a2ba60149a0bd124", size = 135174619, upload-time = "2026-07-17T19:24:15.404Z" },
@@ -4408,8 +4449,8 @@ name = "nvidia-nvtx"
 version = "13.2.86"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/49/ee/16bde09927e7ffacd50b117cd7d1dc764d145f03249fc41fdf6dfba3301f/nvidia_nvtx-13.2.86-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:968ce72baee2a01791c7d3254000eac81f24677b0b91c62d21b449a1f309c245", size = 153463, upload-time = "2026-07-16T09:41:23.242Z" },
@@ -4438,8 +4479,8 @@ dependencies = [
     { name = "cuda-python" },
     { name = "cython" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" } },
-    { name = "nvidia-nvshmem-cu13", version = "3.4.5", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'darwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "nvidia-nvshmem-cu13", version = "3.7.2", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (sys_platform == 'emscripten' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-nvshmem-cu13", version = "3.4.5", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "nvidia-nvshmem-cu13", version = "3.7.2", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/74/e3c88766e0c58938016fcde88ed5b64c32f2abf14dbbd89c3917b50bb93d/nvshmem4py_cu13-0.4.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_34_aarch64.whl", hash = "sha256:e517d3ed7adb156d441819878bf07067febfc955401252698df039d60f7f79fa", size = 5030545, upload-time = "2026-10-15T15:42:13.692Z" },
@@ -4489,6 +4530,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/a8/bd/aa9e6e5cf140716dbcae17402fac2a81a9ebb3f934059ac0eec61cb447fc/openai_harmony-0.0.4-cp38-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:15e6d53a66502491a3675a536df30e271f976e6c5efe68250a65191efcb85c4f", size = 3221129, upload-time = "2025-08-09T01:43:23.146Z" },
     { url = "https://files.pythonhosted.org/packages/5a/22/2c7e1728689c7fa98a259ca2d14e718ea7af964516a617a9784f0d35d88a/openai_harmony-0.0.4-cp38-abi3-win32.whl", hash = "sha256:b9ee9e9ab6a237cebbe16563c787a6e83f3fcc034075c3d321dab94448426282", size = 2077125, upload-time = "2025-08-09T01:43:28.91Z" },
     { url = "https://files.pythonhosted.org/packages/e7/93/3a08a06ff3bde7f4c264f86d437e6a5c49792a6e362383b3a669f39c9690/openai_harmony-0.0.4-cp38-abi3-win_amd64.whl", hash = "sha256:746f751de5033b3dbcfcd4a726a4c56ce452c593ad3d54472d8597ce8d8b6d44", size = 2444821, upload-time = "2025-08-09T01:43:26.846Z" },
+]
+
+[[package]]
+name = "openfile"
+version = "0.0.7"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/16/46/6c8b936e55ace50a6d9ea722dd4b11a4996d58cff41690636a0d6f6f6718/openfile-0.0.7.tar.gz", hash = "sha256:ea4e8f19112049f578ec161b12f70c1113144988c0a488ab173a138b50f37479", size = 2199, upload-time = "2018-09-26T13:16:48.207Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/93/e6/805db6867faacb488b44ba8e0829ef4de151dd0499f3c5da5f4ad11698a7/openfile-0.0.7-py3-none-any.whl", hash = "sha256:d21b69dba1306c9dd397a44fd8f4fa8a83812f1d935c409085e8a25c411d16ec", size = 2355, upload-time = "2018-09-26T13:17:13.226Z" },
 ]
 
 [[package]]
@@ -4602,7 +4652,8 @@ name = "pandas"
 version = "3.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" } },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "python-dateutil" },
     { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32'" },
 ]
@@ -4682,7 +4733,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "ptyprocess" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -4795,6 +4846,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/7f/05/304deee59a95865e1b5e9ec7b066069b49093b81b768f473d9d3b165c686/polars_runtime_32-2.0.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:55c26eef325b6840584d91aac232e9cf3ac19e1b904594b9b54131be1edeab4d", size = 54413293, upload-time = "2026-10-06T11:50:31.828Z" },
     { url = "https://files.pythonhosted.org/packages/61/59/8c9fd7199f7c4eb1b64e640306a946a2e4a46337b3bbb33b840972c7d84b/polars_runtime_32-2.0.0-cp310-abi3-win_amd64.whl", hash = "sha256:7da1caf3c7b4f397fb213c984013a0c755557619a2d511899a1ff74392484078", size = 54229989, upload-time = "2026-10-06T11:50:35.206Z" },
     { url = "https://files.pythonhosted.org/packages/e2/93/43608026f38aa6ed4d22da8597706a61682ee403caef0021ce8e6dc73227/polars_runtime_32-2.0.0-cp310-abi3-win_arm64.whl", hash = "sha256:c30ba698c8904048df4a9bc3d6c5033cc2d0a7cbb0e13f4fd2de5a1947b61994", size = 48730655, upload-time = "2026-10-06T11:50:38.756Z" },
+]
+
+[[package]]
+name = "prettytable"
+version = "3.19.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "wcwidth" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a5/40/61fccab02f0021d99251c4a34d989a72a1b76da658f84d87541af709773e/prettytable-3.19.0.tar.gz", hash = "sha256:0ecedd6d9a560b330503bef15791b77954fa46b7123203d91e463330b61959ba", size = 78157, upload-time = "2026-11-17T11:11:44.778Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b8/d0/2d400c99b00d83b6aa7a1e595f1ad48fc62e888d5848e9ecbc70622cf067/prettytable-3.19.0-py3-none-any.whl", hash = "sha256:66d0eaf75f21198e92ce09e59a12c140be76c78b8a89252e7e87ac8994f96383", size = 37554, upload-time = "2026-11-17T11:11:43.342Z" },
 ]
 
 [[package]]
@@ -5348,7 +5411,7 @@ version = "4.1.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "astroid" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "dill" },
     { name = "isort" },
     { name = "mccabe" },
@@ -5408,7 +5471,7 @@ name = "pytest"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -5935,7 +5998,7 @@ version = "1.18.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7e/74/66de6258867beb2ef08f35f9f2ac017a52cacd5081714d239ff1a442d458/scipy-1.18.1.tar.gz", hash = "sha256:52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307", size = 30781235, upload-time = "2026-08-21T23:28:50.599Z" }
 wheels = [
@@ -6250,7 +6313,7 @@ version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f3/ab/924b6e202f796d270a3041a230151f7908db5ea48c74effe6f8023e9bd05/shapely-2.2.0.tar.gz", hash = "sha256:e8865e553d874a1ec4a032057ea81fca9def37b188cd8fb550af3b3480b3f88c", size = 380326, upload-time = "2026-10-07T09:18:01.001Z" }
 wheels = [
@@ -6317,6 +6380,22 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/94/e7/b2c673351809dca68a0e064b6af791aa332cf192da575fd474ed7d6f16a2/six-1.17.0.tar.gz", hash = "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81", size = 34031, upload-time = "2024-12-04T17:35:28.174Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl", hash = "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274", size = 11050, upload-time = "2024-12-04T17:35:26.475Z" },
+]
+
+[[package]]
+name = "skops"
+version = "0.16.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "packaging" },
+    { name = "prettytable" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/52/4b/7fef0af1efcb06c0986762645fb414ad850314a891434a2bbaea12a962ea/skops-0.16.0.tar.gz", hash = "sha256:58ddb63fed9f2a8545baa1a91c45c26d44cf65c83e2fd217541c41e411cf1d74", size = 673544, upload-time = "2026-09-24T06:29:46.96Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/44/a3/08ae9ea7f7c16e20a447d9289dce40f06f52607ed9a39f554a8426d96ba3/skops-0.16.0-py3-none-any.whl", hash = "sha256:5b2eb1bc49392c74a38db04481e2d110f97d9a72d6ae38fbd698aa7a865a9070", size = 148650, upload-time = "2026-09-24T06:29:45.491Z" },
 ]
 
 [[package]]
@@ -6587,11 +6666,15 @@ name = "tokenizers"
 version = "0.23.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz", hash = "sha256:cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438", size = 385286, upload-time = "2026-10-09T10:16:55.759Z" }
 wheels = [
@@ -6712,6 +6795,12 @@ wheels = [
 ]
 
 [[package]]
+name = "toolwrapper"
+version = "2.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/7b/34bf8fb69426d8a18bcc61081e9d126f4fcd41c3c832072bef39af1602cd/toolwrapper-2.1.0.tar.gz", hash = "sha256:128088c93cb02fcaa6701c488e62e027f45ca5597b5c9bcf28816ad70e830bf7", size = 3202, upload-time = "2020-05-13T04:18:05.65Z" }
+
+[[package]]
 name = "torch"
 version = "2.13.0"
 source = { registry = "https://pypi.org/simple" }
@@ -6727,7 +6816,7 @@ resolution-markers = [
 ]
 dependencies = [
     { name = "cuda-bindings", marker = "python_full_version < '3.15' and sys_platform == 'linux'" },
-    { name = "cuda-toolkit", version = "13.0.3.0", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "cuda-toolkit", version = "13.0.3.0", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "filelock" },
     { name = "fsspec" },
     { name = "jinja2" },
@@ -6761,12 +6850,16 @@ name = "torch"
 version = "2.15.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "cuda-bindings", marker = "python_full_version < '3.15' and sys_platform == 'linux'" },
-    { name = "cuda-toolkit", version = "13.2.2", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-8-georeset-embed') or (sys_platform == 'linux' and extra != 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "cuda-toolkit", version = "13.2.2", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-8-georeset-embed') or (sys_platform == 'linux' and extra != 'extra-8-georeset-label') or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "filelock" },
     { name = "fsspec" },
     { name = "jinja2" },
@@ -6902,7 +6995,7 @@ name = "tqdm"
 version = "4.70.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
 wheels = [
@@ -6917,9 +7010,9 @@ dependencies = [
     { name = "brotli" },
     { name = "httpx2" },
     { name = "huggingface-hub", version = "1.33.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "orjson" },
     { name = "pillow" },
     { name = "python-multipart" },
@@ -6974,19 +7067,23 @@ name = "transformers"
 version = "5.23.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14'",
-    "python_full_version < '3.14'",
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "packaging", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "pyyaml", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "regex", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "safetensors", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "tqdm", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
-    { name = "typer", marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "packaging" },
+    { name = "pyyaml" },
+    { name = "regex" },
+    { name = "safetensors" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" } },
+    { name = "tqdm" },
+    { name = "typer" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7e/d3/1ff04cfc1ddbc6853af16973b17cd437426b4303599bc3e84af11fe55057/transformers-5.23.0.tar.gz", hash = "sha256:19d647a4d5d903a7c644ca5cde2d86efc3dde7d8c687ae7988806ff2205efa71", size = 10614788, upload-time = "2026-11-13T14:10:39.947Z" }
 wheels = [
@@ -6998,7 +7095,11 @@ name = "triton"
 version = "3.7.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'win32'",
+    "python_full_version < '3.14' and sys_platform == 'emscripten'",
     "python_full_version < '3.14' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 wheels = [
@@ -7015,16 +7116,12 @@ name = "triton"
 version = "3.9.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'win32' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version >= '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
-    "python_full_version < '3.14' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra != 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label' and extra != 'extra-8-georeset-split' and extra != 'extra-8-georeset-translate'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
+    "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra != 'extra-8-georeset-label' and extra != 'extra-8-georeset-translate'",
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c2/7f/79490a3e16cbda1817f00ad6d05694020f1decb1e063f96e83d1cfd2558d/triton-3.9.0-cp312-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5542f4328472fd827dbb1ec43873364c2894682cc3f5d1c74a643762900e243e", size = 263270508, upload-time = "2026-10-27T18:39:01.187Z" },
@@ -7075,7 +7172,7 @@ version = "0.27.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "rich" },
     { name = "shellingham" },
 ]
@@ -7130,6 +7227,12 @@ wheels = [
 ]
 
 [[package]]
+name = "uctools"
+version = "1.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/04/cb/70ed842d9a43460eedaa11f7503b4ab6537b43b63f0d854d59d8e150fac1/uctools-1.3.0.tar.gz", hash = "sha256:6bc0d947215af420534c0f62dcc0272f0b6066ed5545eec88e9a3c2313f6b826", size = 4638, upload-time = "2020-07-14T11:26:59.758Z" }
+
+[[package]]
 name = "urllib3"
 version = "2.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -7156,7 +7259,7 @@ standard = [
     { name = "httptools" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
-    { name = "uvloop", marker = "(platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'cygwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'cygwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+    { name = "uvloop", marker = "(platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'cygwin' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'cygwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (sys_platform == 'cygwin' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate') or (sys_platform == 'win32' and extra == 'extra-8-georeset-embed' and extra == 'extra-8-georeset-label') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (sys_platform == 'win32' and extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "watchfiles" },
     { name = "websockets" },
 ]
@@ -7420,6 +7523,25 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/1a/e4/f0f252c65f9bf7c4042b1f707ef338d49f799da582234e1d3e6e2cfca291/win32_setctime-1.2.1.tar.gz", hash = "sha256:077b35471bf1ff1d71e165c919ddc0cecf51b8e1802f5d820d33a96e2f6717dd", size = 4983, upload-time = "2026-10-25T18:21:32.318Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/bd/df/5593480bc1e932eeae28e4fa182ab68174edd0d77409ced3b6491d02d1d5/win32_setctime-1.2.1-py3-none-any.whl", hash = "sha256:a9edc685b35414bec69392c866ed82456ad125ac4a6a4b703ec1d8b462d4f477", size = 4215, upload-time = "2026-10-25T18:21:30.939Z" },
+]
+
+[[package]]
+name = "wtpsplit"
+version = "2.2.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "mosestokenizer" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+    { name = "skops" },
+    { name = "tqdm" },
+    { name = "transformers", version = "5.23.0", source = { registry = "https://pypi.org/simple" } },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d3/c3/3af53f28d7e30b28a864fee531c3e954c250dab46871a2fbabb807756cca/wtpsplit-2.2.3.tar.gz", hash = "sha256:3341975eeb6cc988dd44fbb222f4230ca1a8bec6b9f65446986e641e4ee949b0", size = 140802, upload-time = "2026-11-30T03:59:52.568Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f4/71/f1d3195e7dd1990dc66718379c36412c7cea8739351f9cbc80bd5a349846/wtpsplit-2.2.3-py3-none-any.whl", hash = "sha256:86afff38f775b595045442b54290f899f27bead544dc08676c0f6f54e0cc0917", size = 155450, upload-time = "2026-11-30T03:59:51.439Z" },
 ]
 
 [[package]]

@@ -83,14 +83,13 @@ POLYGONS_DIR = "polygons/shapes"
 
 
 def configs(rounds: tuple[str, ...]) -> list[dict[str, Any]]:
-    """One config per kind of table: ``sentences`` (default), ``unlabelled``, one per round, ``shapes``.
+    """One config per kind of table: ``sentences`` (default), one per round, ``shapes``.
 
     A round's config is ``labels_`` and its model's slug (``lfm25-dspark-p2fb4856`` is ``labels_lfm25``).
     Languages and sources are columns of ``sentences``, and folders of ``data/``, not configs.
     """
     return [
         {**_config("sentences", "data/*/*/*.parquet"), "default": True},
-        _config("unlabelled", "unlabelled/*.parquet"),
         *(_config(f"labels_{r.split('-')[0]}", f"labels/{r}/decisions.parquet") for r in rounds),
         _config("shapes", f"{POLYGONS_DIR}/*.parquet"),
     ]
@@ -216,7 +215,6 @@ class Context:
     repo_id: str
     by_source: pl.DataFrame
     continents: pl.DataFrame
-    unlabelled: pl.DataFrame
     partitions: list[tuple[str, str]]
     polygons: int
     areas: pl.DataFrame
@@ -277,20 +275,9 @@ def _has_gemma(ctx: Context) -> bool:
 
 
 def _shares(ctx: Context) -> dict[str, Column]:
-    shares = LFM_SHARES | (GEMMA_SHARES if _has_gemma(ctx) else {})
-    return {name: shares[name] for name in _SHARE_ORDER if name in shares}
-
-
-def _by_source(ctx: Context) -> pl.DataFrame:
-    """``by_source`` with ``lfm_failed``: LFM2.5's failures (in ``unlabelled``) over the rows plus them."""
-    failed = ctx.unlabelled.select("source", "failed")
-    return (
-        ctx.by_source.join(failed, on="source", how="left")
-        .with_columns(
-            lfm_failed=pl.col("failed").fill_null(0) / (pl.col("sentences") + pl.col("failed").fill_null(0))
-        )
-        .drop("failed")
-    )
+    """The share columns ``by_source`` has, in table order."""
+    shares = LFM_SHARES | GEMMA_SHARES
+    return {name: shares[name] for name in _SHARE_ORDER if name in ctx.by_source.columns}
 
 
 def _configs(ctx: Context) -> list[dict[str, Any]]:
@@ -300,7 +287,7 @@ def _configs(ctx: Context) -> list[dict[str, Any]]:
 
 
 def _config_names(ctx: Context) -> str:
-    """The configs as the Files section lists them, e.g. ```sentences` (default), `unlabelled```."""
+    """The configs as the Files section lists them, e.g. ```sentences` (default), `labels_lfm25```."""
     names = (f"`{c['config_name']}`" + (" (default)" if c.get("default") else "") for c in _configs(ctx))
     return ", ".join(names)
 
@@ -629,7 +616,7 @@ def _render(ctx: Context) -> str:
         top_languages=TOP_LANGUAGES,
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
         by_source=table(
-            _bold_total(_by_source(ctx), "source"),
+            _bold_total(ctx.by_source, "source"),
             {
                 "source": ("Source", str),
                 "sentences": ("Sentences", fmt),
@@ -657,10 +644,6 @@ def _render(ctx: Context) -> str:
                 "p75": ("75%", area),
                 "p90": ("90%", area),
             },
-        ),
-        unlabelled=table(
-            _bold_total(ctx.unlabelled, "source"),
-            {"source": ("Source", str), "failed": ("`failed`", fmt), "unsplit": ("`unsplit`", fmt)},
         ),
         sources="\n".join(f"   * {pinned(repo, rev)}" for repo, rev in ctx.sources.items()),
         code_url=ctx.code_url,

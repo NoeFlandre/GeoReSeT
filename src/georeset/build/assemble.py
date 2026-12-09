@@ -77,7 +77,8 @@ def canonical_docs(presence: pl.LazyFrame, priority: pl.LazyFrame) -> pl.LazyFra
     return joined.group_by("doc_key").agg(pl.col("stem").sort_by("priority").first())
 
 
-def _hash(keys: pl.Series) -> pl.Series:
+def hashed(keys: pl.Series) -> pl.Series:
+    """The 128-bit hex BLAKE2b of each key: the ids of the rows."""
     return pl.Series([hashlib.blake2b(k.encode(), digest_size=16).hexdigest() for k in keys])
 
 
@@ -85,7 +86,7 @@ def row_id() -> pl.Expr:
     """Stable 128-bit hex id of (source, document, position)."""
     parts = pl.col("source"), pl.col("doc_key"), pl.col("position")
     key = pl.concat_str(*parts, separator="\x1f")  # pragma: no mutate (\x1F is the same character)
-    return key.map_batches(_hash, return_dtype=pl.String).alias("id")  # pragma: no mutate (lazy schema)
+    return key.map_batches(hashed, return_dtype=pl.String).alias("id")  # pragma: no mutate (lazy schema)
 
 
 def to_rows(sentences: pl.DataFrame, meta: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:

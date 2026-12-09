@@ -89,14 +89,23 @@ georeset repair-open                                   # the staging pull reques
 MODES="gemma4 gemma4-thinking" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
 MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
 ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
+PR=<n> bash scripts/g5k/leftovers_plan_job.sh                      # GPU job: the rows, edits and texts v4.0 adds
+ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
 PR=<n> ROUNDS=gemma4 bash scripts/g5k/repair_residual_job.sh       # GPU job, after the shards: what none decided
 PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging
 ```
 
+v4.0 also adds what v3.0 left out (`georeset.leftovers`). `leftovers-plan` makes rows of the texts the splitter
+left whole: each `osm_description` tag is one sentence, each readable website page is split with SaT, and Wikipedia
+and Wikivoyage paragraphs are left out (their places nearly all have sentences from another edition). It strips the
+edit link (`[ edit ]`, `[ edit | edit source ]`) that starts some Wikipedia and Wikivoyage sentences. It stages the
+new rows, the edits and the distinct texts to label under `repair/leftovers/`, and `leftovers-shard --round` labels
+its share of those texts in one round (`repair/<round>-leftovers/`).
+
 `repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
 the sentences of `data/` whose stored output still fails). `repair-assemble`
-(`georeset.repair_release`) then moves LFM2.5's failed rows from `unlabelled/` into `data/`, so `unlabelled/` keeps only
-the texts the splitter left whole, gives each round's `decisions.parquet` a row per sentence and an `answer` column
+(`georeset.repair_release`) then moves LFM2.5's failed rows and the new rows into `data/`, applies the edits,
+deletes `unlabelled/`, gives each round's `decisions.parquet` a row per sentence and an `answer` column
 (`reasoned` or `direct`), rewrites each round's `raw/` with one output per text in the same columns
 (LFM2.5's `generated_tokens` from its upstream generations), parses every output again for `agreement.json`, records each
 round's GPU-hours in `rounds.json` (first to last output of each job, summed; null where unknown), and opens the

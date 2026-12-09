@@ -60,8 +60,7 @@ def translation_context(out: Path, work: Path) -> card.Translation | None:
     summary = work / "translation.json"
     if not summary.is_file():
         return None
-    folders = (out / "data" / "*" / "*" / "*.parquet", out / "unlabelled" / "*.parquet")
-    rows = pl.concat([pl.scan_parquet(f).select(TRANSLATION_COLUMNS) for f in folders])
+    rows = pl.scan_parquet(out / "data" / "*" / "*" / "*.parquet").select(TRANSLATION_COLUMNS)
     meta = json.loads(summary.read_text())
     languages, sentences = stats.redetected_languages(rows)
     return card.Translation(
@@ -120,12 +119,10 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         stats.top_languages(data, card.TOP_LANGUAGES), layout.out / "assets" / "languages.png"
     )
     polygons = pl.scan_parquet(layout.out / "polygons" / "shapes" / "*.parquet")
-    unlabelled = pl.scan_parquet(layout.out / "unlabelled" / "*.parquet")
     context = card.Context(
         repo_id=repo_id,
         by_source=stats.by_source(data),
         continents=stats.by_continent(data),
-        unlabelled=stats.unlabelled(unlabelled),
         partitions=partitions(layout.out),
         polygons=polygons.select(pl.len()).collect().item(),
         areas=stats.polygon_areas(polygons),
@@ -138,7 +135,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         worldcover=worldcover_context(layout.out),
     )
     shutil.copyfile(str(HERO), layout.out / "assets" / "pipeline.png")
-    stac.write(pl.concat([data.select("lat", "lon"), unlabelled.select("lat", "lon")]), layout.out, repo_id)
+    stac.write(data.select("lat", "lon"), layout.out, repo_id)
     readme = layout.out / "README.md"
     readme.write_text(card.render(context))
     return readme
