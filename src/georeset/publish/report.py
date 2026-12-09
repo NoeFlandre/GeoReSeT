@@ -52,7 +52,7 @@ def theme_context(work: Path, assets: Path) -> tuple[card.Themes, ...]:
     )
 
 
-TRANSLATION_COLUMNS = ["translation", "translation_language", "translation_flags"]
+TRANSLATION_COLUMNS = ["source", "language", "translation", "translation_language", "translation_flags"]
 
 
 def translation_context(out: Path, work: Path) -> card.Translation | None:
@@ -63,11 +63,14 @@ def translation_context(out: Path, work: Path) -> card.Translation | None:
     folders = (out / "data" / "*" / "*" / "*.parquet", out / "unlabelled" / "*.parquet")
     rows = pl.concat([pl.scan_parquet(f).select(TRANSLATION_COLUMNS) for f in folders])
     meta = json.loads(summary.read_text())
+    languages, sentences = stats.redetected_languages(rows)
     return card.Translation(
         kinds=stats.translation_kinds(rows),
         flags=stats.translation_flags(rows),
         distinct=meta["distinct"],
         languages=stats.translation_languages(rows),
+        redetected=languages,
+        redetected_sentences=sentences,
         model=meta["model"],
         revision=meta["revision"],
         threshold=meta["threshold"],

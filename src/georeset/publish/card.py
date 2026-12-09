@@ -29,6 +29,10 @@ ENGLISH_PARTS = ("files", "method")
 THEMES_TEMPLATE = files("georeset.publish").joinpath("templates/themes.md")
 THEME_PARTS = ("files", "method")
 _PART = re.compile(r"^<!-- (\w+) -->\n", re.MULTILINE)
+_BLOCKS = re.compile(r"\n[ \t]*\n")
+_CAPTION = ("*Figure:", "*Table:")
+# What cannot introduce a table or figure: a heading, HTML, another table, figure or caption.
+_NOT_INTRO = ("#", "<", "|", "![", *_CAPTION)
 
 
 def fmt(n: int) -> str:
@@ -173,6 +177,10 @@ class Translation:
     flags: pl.DataFrame  # flag, sentences, share (of the translated sentences)
     distinct: int  # texts sent to the model
     languages: int  # NLLB source languages
+    redetected: (
+        int  # of those, only in website sentences GlotLID v4 read as another language than their page's
+    )
+    redetected_sentences: int  # the sentences translated from those
     model: str
     revision: str
     threshold: float
@@ -406,6 +414,8 @@ def _translation_values(ctx: Context, translation: Translation) -> dict[str, str
         "original": fmt(_kind(translation, "original")),
         "distinct": fmt(translation.distinct),
         "languages": fmt(translation.languages),
+        "redetected": fmt(translation.redetected),
+        "redetected_sentences": fmt(translation.redetected_sentences),
         "threshold": f"{translation.threshold:g}",
         "model_url": f"https://huggingface.co/{translation.model}",
         "model_tree": f"https://huggingface.co/{translation.model}/tree/{translation.revision}",
@@ -479,7 +489,7 @@ def _pca_table(theme: Themes) -> str:
 
 
 def _pca_block(theme: Themes) -> str:
-    """One corpus' colour map, its table, and each axis' own map."""
+    """One corpus' colour map, its table, and each axis' own map, each with its legend."""
     suffix, what = theme.corpus.suffix, theme.corpus.what
     axes = [
         f"![Axis {i} ({_COLOURS[i - 1]})](assets/map_pc{i}{suffix}.png)"
@@ -489,12 +499,28 @@ def _pca_block(theme: Themes) -> str:
         [
             f"![Colour map of the {what}: red, green, blue = axes 1, 2, 3](assets/map_pca{suffix}.png)",
             "",
+            (
+                "*Figure: each H3 cell's colour mixes its scores on axes 1 (red), 2 (green) and 3 (blue); "
+                "cells of a similar colour have similar text.*"
+            ),
+            "",
+            "How much of the differences between places each axis captures:",
+            "",
             _pca_table(theme),
+            "",
+            "*Table: the share of variance of each axis.*",
             "",
             "<details>",
             "<summary>Each axis on its own</summary>",
             "",
+            "Each cell's score on one axis, from negative to positive:",
+            "",
             *axes,
+            "",
+            (
+                f"*Figure: each cell's score on axes 1 to {len(axes)}, top to bottom, on a diverging colour "
+                "scale centred on 0 and clipped at both ends.*"
+            ),
             "",
             "</details>",
         ]
@@ -511,6 +537,7 @@ def pca_parts(ctx: Context) -> dict[str, str]:
         "model": landuse.model,
         "model_url": f"https://huggingface.co/{landuse.model}",
         "texts": fmt(landuse.texts),
+        "selection": landuse.corpus.selection,
         "pool_texts": fmt(pool.texts),
         "hexagons": fmt(landuse.hexagons),
         "pool_hexagons": fmt(pool.hexagons),
@@ -546,7 +573,41 @@ def _method_steps(parts: dict[str, str]) -> str:
     return "\n".join(parts.get(name, "") for name in METHOD_PARTS if parts.get(name, ""))
 
 
+def _lacks_legend(before: str, block: str, after: str) -> bool:
+    """Whether ``block`` is a table or figure without an intro ``before`` it or a caption ``after`` it."""
+    exhibit = block.startswith(("|", "!["))
+    return exhibit and (before.startswith(_NOT_INTRO) or not after.startswith(_CAPTION))
+
+
+def _body(text: str) -> str:
+    """``text`` without its YAML front matter."""
+    return text.partition("\n---\n")[2] if text.startswith("---\n") else text
+
+
+def missing_legends(text: str) -> list[str]:
+    """The first line of each table or figure of ``text`` without an intro before it or a caption after it.
+
+    A legend is the paragraph just before (not a heading, HTML or another exhibit) and an italic
+    ``*Figure: …*`` or ``*Table: …*`` caption just after. Figures on adjacent lines share one legend.
+    """
+    blocks = [block.strip() for block in _BLOCKS.split(_body(text)) if block.strip()]
+    edges = ["#", *blocks, ""]  # nothing before the first block introduces it
+    return [
+        block.splitlines()[0]
+        for before, block, after in zip(edges[:-2], blocks, edges[2:], strict=True)
+        if _lacks_legend(before, block, after)
+    ]
+
+
 def render(ctx: Context) -> str:
+    """The dataset card, rendered from its template; every table and figure must carry a legend."""
+    text = _render(ctx)
+    if missing := missing_legends(text):
+        raise ValueError(f"tables or figures without an intro sentence and a caption: {missing}")
+    return text
+
+
+def _render(ctx: Context) -> str:
     """The dataset card, rendered from its template."""
     total = _total(ctx)
     template = Template(TEMPLATE.read_text())
@@ -566,6 +627,7 @@ def render(ctx: Context) -> str:
         polygons=fmt(ctx.polygons),
         **_language_counts(languages),
         regions=fmt(total["regions"]),
+        cell_area=geo.cell_area_km2(),
         top_languages=TOP_LANGUAGES,
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
         by_source=table(
