@@ -37,6 +37,17 @@ def test_language_bars_writes_png(tmp_path):
     assert path.read_bytes()[:4] == b"\x89PNG"
 
 
+def test_language_bars_say_what_they_count(tmp_path, monkeypatch):
+    saved = []
+    monkeypatch.setattr(figures, "_save", lambda fig, path: saved.append(fig) or path)
+    top = pl.DataFrame({"language": ["srp_Cyrl", "srp_Latn"], "sentences": [10, 5]})
+    figures.language_bars(top, tmp_path / "languages.png")
+    ax = saved[0].axes[0]
+    assert ax.get_title(loc="left") == "Sentences per language label (language + script), top 2"
+    assert ax.get_xlabel() == "sentences"
+    assert ax.xaxis.get_visible()
+
+
 def test_long_captions_are_wrapped_to_the_map_width():
     text = figures._wrapped("word " * 60 + "\nshort")
     lines = text.split("\n")
