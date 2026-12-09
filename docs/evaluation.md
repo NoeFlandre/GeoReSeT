@@ -157,6 +157,25 @@ GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca -l gpu=1,
   "bash <code>/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm"
 ```
 
+**Results** (December 2026, all eight pools; numbers on the
+[card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment#noise-filters)).
+On level-1 macro F1, against matched controls, after Holm:
+
+- Most raw changes are explained by the size and mix of the drop: the effect is far
+  smaller than the change, and the LLM label already removes most flagged text (the
+  cheap flags hit far fewer sentences in the `yes` pools).
+- `short` helps in every `no` pool scored by the LLM (+0.3 to +0.6 points) and in the
+  nearest neighbours' answers on two of them; never significant in `yes` pools.
+- `coarse_place` helps the LLM on the EUNIS `yes` pools (+0.3) but hurts the nearest
+  neighbours' answers on the EUNIS `no` pools (−1.3 to −1.4).
+- `disagreement` hurts in three `no` pools (−0.6 to −1.6 for the LLM): sentences the two
+  rounds disagree on are easier than their stratum, not noise.
+- `repeated` helps once (WorldCover `no` Gemma, +0.6). `marketing` hurts slightly in the
+  WorldCover `no` pools. `boilerplate`, `listing`, `reference` and `indoor_terms` show no
+  effect worth a tenth of a point.
+- Searching the neighbours again changes none of this: with 10 control draws per arm, no
+  rerun effect on level-1 macro F1 is significant.
+
 ## Land-use comparison
 
 The same run on the two pools of the default round, and on the yes pool of the
