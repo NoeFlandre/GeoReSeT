@@ -27,6 +27,7 @@ from georeset_corpus_assessment.cli.files import knn_pool, read_shapes
 from georeset_corpus_assessment.cli.hub_io import commit_to_hub, hub_token, kept_rows, source_files
 from georeset_corpus_assessment.cli.options import Root, Snapshot
 from georeset_corpus_assessment.comparison import Variant
+from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.geometry import load_land
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.publish import (
@@ -43,11 +44,7 @@ from georeset_corpus_assessment.root_card import (
     hub_variant,
 )
 from georeset_corpus_assessment.scoring import Summary
-from georeset_corpus_assessment.translated_card import (
-    configs,
-    splice,
-    translation_section,
-)
+from georeset_corpus_assessment.translated_card import splice, translation_section
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -180,7 +177,7 @@ def _translated_card(
     runs = [variant_of(root) for root in roots]
     english_runs = _published_runs(english, snapshot)
     section = translation_section([*runs, *english_runs], _languages_of(roots))
-    if not any(_splice_card(section, runs) for _ in range(CARD_ATTEMPTS)):
+    if not any(_splice_card(section) for _ in range(CARD_ATTEMPTS)):
         message = "the card kept moving; nothing was committed"
         raise RuntimeError(message)
 
@@ -214,13 +211,13 @@ def _published_runs(folders: list[str], snapshot: Path) -> list[Variant]:  # pra
     return [hub_variant(snapshot / folder, folder) for folder in folders]
 
 
-def _splice_card(section: str, runs: list[Variant]) -> bool:  # pragma: no cover
+def _splice_card(section: str) -> bool:  # pragma: no cover
     """Commit the spliced card on the current head; False when the card moved."""
     api = HfApi(token=hub_token())
     head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
     paths = set(api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head))
     readme = hub.download(settings.RESULTS_DATASET, "README.md", revision=head)
-    card = splice(readme.read_text(encoding="utf-8"), section, configs(runs, paths))
+    card = splice(readme.read_text(encoding="utf-8"), section, listing(paths))
     try:
         api.create_commit(
             settings.RESULTS_DATASET,

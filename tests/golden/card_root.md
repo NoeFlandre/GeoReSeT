@@ -14,87 +14,63 @@ tags:
 - openstreetmap
 - llm-evaluation
 configs:
-- config_name: eunis-sentences-yes-lfm-predictions
-  data_files: eunis/sentences/yes/lfm/predictions.parquet
+- config_name: predictions
+  data_files:
+  - eunis/photos/lfm/predictions.parquet
+  - eunis/sentences/no/gemma/predictions.parquet
+  - eunis/sentences/no/lfm/predictions.parquet
+  - eunis/sentences/yes/gemma/predictions.parquet
+  - eunis/sentences/yes/lfm/predictions.parquet
+  - worldcover/sentences/yes/lfm/predictions.parquet
   default: true
-- config_name: eunis-sentences-yes-lfm-metrics
-  data_files: eunis/sentences/yes/lfm/metrics.parquet
-- config_name: eunis-sentences-yes-lfm-knn-predictions
-  data_files: eunis/sentences/yes/lfm/knn/predictions.parquet
-- config_name: eunis-sentences-yes-lfm-knn-neighbours
-  data_files: eunis/sentences/yes/lfm/knn/neighbours.parquet
-- config_name: eunis-sentences-yes-lfm-knn-metrics
-  data_files: eunis/sentences/yes/lfm/knn/metrics.parquet
-- config_name: eunis-sentences-yes-lfm-knn-regions
-  data_files: eunis/sentences/yes/lfm/knn/regions.parquet
-- config_name: eunis-sentences-yes-lfm-places-predictions
-  data_files: eunis/sentences/yes/lfm/knn_places/predictions.parquet
-- config_name: eunis-sentences-yes-lfm-places-metrics
-  data_files: eunis/sentences/yes/lfm/knn_places/metrics.parquet
-- config_name: eunis-sentences-no-lfm-predictions
-  data_files: eunis/sentences/no/lfm/predictions.parquet
-- config_name: eunis-sentences-no-lfm-metrics
-  data_files: eunis/sentences/no/lfm/metrics.parquet
-- config_name: eunis-sentences-no-lfm-knn-predictions
-  data_files: eunis/sentences/no/lfm/knn/predictions.parquet
-- config_name: eunis-sentences-no-lfm-knn-neighbours
-  data_files: eunis/sentences/no/lfm/knn/neighbours.parquet
-- config_name: eunis-sentences-no-lfm-knn-metrics
-  data_files: eunis/sentences/no/lfm/knn/metrics.parquet
-- config_name: eunis-sentences-no-lfm-knn-regions
-  data_files: eunis/sentences/no/lfm/knn/regions.parquet
-- config_name: eunis-sentences-no-lfm-places-predictions
-  data_files: eunis/sentences/no/lfm/knn_places/predictions.parquet
-- config_name: eunis-sentences-no-lfm-places-metrics
-  data_files: eunis/sentences/no/lfm/knn_places/metrics.parquet
-- config_name: eunis-sentences-yes-gemma-predictions
-  data_files: eunis/sentences/yes/gemma/predictions.parquet
-- config_name: eunis-sentences-yes-gemma-metrics
-  data_files: eunis/sentences/yes/gemma/metrics.parquet
-- config_name: eunis-sentences-yes-gemma-knn-predictions
-  data_files: eunis/sentences/yes/gemma/knn/predictions.parquet
-- config_name: eunis-sentences-yes-gemma-knn-neighbours
-  data_files: eunis/sentences/yes/gemma/knn/neighbours.parquet
-- config_name: eunis-sentences-yes-gemma-knn-metrics
-  data_files: eunis/sentences/yes/gemma/knn/metrics.parquet
-- config_name: eunis-sentences-yes-gemma-knn-regions
-  data_files: eunis/sentences/yes/gemma/knn/regions.parquet
-- config_name: eunis-sentences-yes-gemma-places-predictions
-  data_files: eunis/sentences/yes/gemma/knn_places/predictions.parquet
-- config_name: eunis-sentences-yes-gemma-places-metrics
-  data_files: eunis/sentences/yes/gemma/knn_places/metrics.parquet
-- config_name: eunis-sentences-no-gemma-predictions
-  data_files: eunis/sentences/no/gemma/predictions.parquet
-- config_name: eunis-sentences-no-gemma-metrics
-  data_files: eunis/sentences/no/gemma/metrics.parquet
-- config_name: eunis-sentences-no-gemma-knn-predictions
-  data_files: eunis/sentences/no/gemma/knn/predictions.parquet
-- config_name: eunis-sentences-no-gemma-knn-neighbours
-  data_files: eunis/sentences/no/gemma/knn/neighbours.parquet
-- config_name: eunis-sentences-no-gemma-knn-metrics
-  data_files: eunis/sentences/no/gemma/knn/metrics.parquet
-- config_name: eunis-sentences-no-gemma-knn-regions
-  data_files: eunis/sentences/no/gemma/knn/regions.parquet
-- config_name: eunis-sentences-no-gemma-places-predictions
-  data_files: eunis/sentences/no/gemma/knn_places/predictions.parquet
-- config_name: eunis-sentences-no-gemma-places-metrics
-  data_files: eunis/sentences/no/gemma/knn_places/metrics.parquet
-- config_name: worldcover-sentences-yes-lfm-predictions
-  data_files: worldcover/sentences/yes/lfm/predictions.parquet
-- config_name: worldcover-sentences-yes-lfm-metrics
-  data_files: worldcover/sentences/yes/lfm/metrics.parquet
-- config_name: eunis-photos-lfm-predictions
-  data_files: eunis/photos/lfm/predictions.parquet
-- config_name: eunis-photos-lfm-metrics
-  data_files: eunis/photos/lfm/metrics.parquet
-- config_name: eunis-photos-lfm-knn-predictions
-  data_files: eunis/photos/lfm/knn/predictions.parquet
-- config_name: eunis-photos-lfm-knn-neighbours
-  data_files: eunis/photos/lfm/knn/neighbours.parquet
-- config_name: eunis-photos-lfm-knn-metrics
-  data_files: eunis/photos/lfm/knn/metrics.parquet
-- config_name: eunis-photos-lfm-knn-regions
-  data_files: eunis/photos/lfm/knn/regions.parquet
+- config_name: metrics
+  data_files:
+  - eunis/photos/lfm/metrics.parquet
+  - eunis/sentences/no/gemma/metrics.parquet
+  - eunis/sentences/no/lfm/metrics.parquet
+  - eunis/sentences/yes/gemma/metrics.parquet
+  - eunis/sentences/yes/lfm/metrics.parquet
+  - worldcover/sentences/yes/lfm/metrics.parquet
+- config_name: knn-predictions
+  data_files:
+  - eunis/photos/lfm/knn/predictions.parquet
+  - eunis/sentences/no/gemma/knn/predictions.parquet
+  - eunis/sentences/no/lfm/knn/predictions.parquet
+  - eunis/sentences/yes/gemma/knn/predictions.parquet
+  - eunis/sentences/yes/lfm/knn/predictions.parquet
+- config_name: knn-neighbours
+  data_files:
+  - eunis/photos/lfm/knn/neighbours.parquet
+  - eunis/sentences/no/gemma/knn/neighbours.parquet
+  - eunis/sentences/no/lfm/knn/neighbours.parquet
+  - eunis/sentences/yes/gemma/knn/neighbours.parquet
+  - eunis/sentences/yes/lfm/knn/neighbours.parquet
+- config_name: knn-metrics
+  data_files:
+  - eunis/photos/lfm/knn/metrics.parquet
+  - eunis/sentences/no/gemma/knn/metrics.parquet
+  - eunis/sentences/no/lfm/knn/metrics.parquet
+  - eunis/sentences/yes/gemma/knn/metrics.parquet
+  - eunis/sentences/yes/lfm/knn/metrics.parquet
+- config_name: knn-regions
+  data_files:
+  - eunis/photos/lfm/knn/regions.parquet
+  - eunis/sentences/no/gemma/knn/regions.parquet
+  - eunis/sentences/no/lfm/knn/regions.parquet
+  - eunis/sentences/yes/gemma/knn/regions.parquet
+  - eunis/sentences/yes/lfm/knn/regions.parquet
+- config_name: places-predictions
+  data_files:
+  - eunis/sentences/no/gemma/knn_places/predictions.parquet
+  - eunis/sentences/no/lfm/knn_places/predictions.parquet
+  - eunis/sentences/yes/gemma/knn_places/predictions.parquet
+  - eunis/sentences/yes/lfm/knn_places/predictions.parquet
+- config_name: places-metrics
+  data_files:
+  - eunis/sentences/no/gemma/knn_places/metrics.parquet
+  - eunis/sentences/no/lfm/knn_places/metrics.parquet
+  - eunis/sentences/yes/gemma/knn_places/metrics.parquet
+  - eunis/sentences/yes/lfm/knn_places/metrics.parquet
 ---
 
 # GeoReSeT Corpus Assessment
@@ -124,10 +100,11 @@ F1 at level 1 (0 to 1, higher is better) of the best pool of each eval, with 95%
 ```python
 from datasets import load_dataset
 
-answers = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "eunis-sentences-yes-lfm-predictions", split="train")
+answers = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "predictions", split="train")
+eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "lfm25-dspark-p2fb4856"))
 ```
 
-One folder per run, each with its own card. Every file is a config named after its folder and file, slashes as hyphens: `<folder>-predictions`, `<folder>-metrics`, `<folder>-knn-predictions` and so on. To read many files, download the repository once with `snapshot_download` and read them locally.
+One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn-predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `llm` and `llm_revision`. To read many files, download the repository once with `snapshot_download` and read them locally.
 
 ## How it works
 
@@ -298,6 +275,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
 | v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
 | v1.0 | 2026-12-02 | Publish the land-use pools, the labelling comparison and the comparison card | none |
 

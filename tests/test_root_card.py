@@ -28,13 +28,20 @@ from georeset_corpus_assessment.root_card import (
 )
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from georeset_corpus_assessment.shared import SHARED_SCORES, shared_scores, write_shared
-from support import knn_results, make_results, place_results
+from support import configs_of, knn_results, make_results, place_results
 
 FOREIGN_SECTION = "## Translated sentences\n\nScores on translated text.\n\n"
 FOREIGN_CONFIG = (
-    "- config_name: worldcover-sentences-translated-lfm-metrics\n"
-    "  data_files: worldcover/sentences/translated/lfm/metrics.parquet\n"
+    "- config_name: filters-eunis-rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
 )
+
+
+FILES = [
+    "extra/scores.parquet",
+    "eunis/sentences/yes/lfm/predictions.parquet",
+    "worldcover/sentences/translated/lfm/metrics.parquet",
+    "eunis/sentences/yes/lfm/filters/rerun.parquet",
+]
 
 
 def write_folder(folder: Path, legend: Legend, *, places: bool) -> None:
@@ -94,7 +101,7 @@ def live_card(tmp_path: Path, legend: Legend) -> tuple[str, list[Variant]]:
     """Return a published card with a section and a config written by another run."""
     write_folder(tmp_path / "pool", legend, places=True)
     pools = [hub_variant(tmp_path / "pool")]
-    card = render_comparison(pools, ["old pending run"], [FOREIGN_SECTION])
+    card = render_comparison(pools, ["old pending run"], [FOREIGN_SECTION], FILES)
     card = card.replace("configs:\n", f"configs:\n{FOREIGN_CONFIG}", 1)
     return card.replace("## Results", "## Results\n\nStale scores.\n", 1), pools
 
@@ -126,9 +133,12 @@ def test_refresh_keeps_configs_written_by_other_runs(tmp_path: Path, legend: Leg
 
     card = refresh_card(live, pools, [], FILES)
 
-    front = card.split("\n---\n", 1)[0]
-    assert front.count(FOREIGN_CONFIG) == 1
-    assert front.count("config_name: ") == live.split("\n---\n", 1)[0].count("config_name: ")
+    assert card.split("\n---\n", 1)[0].count(FOREIGN_CONFIG) == 1
+    assert configs_of(card) == {
+        "predictions": ["eunis/sentences/yes/lfm/predictions.parquet"],
+        "metrics": ["worldcover/sentences/translated/lfm/metrics.parquet"],
+        "filters-eunis-rerun": [],
+    }
 
 
 def test_refresh_of_its_own_card_changes_nothing(tmp_path: Path, legend: Legend) -> None:
@@ -154,18 +164,15 @@ def test_a_hub_folder_reads_back_its_breakdown(tmp_path: Path, legend: Legend) -
     assert f"*/{GOLD_LABELS}" in SMALL_FILES
 
 
-FILES = [
-    "extra/scores.parquet",
-    "eunis/sentences/yes/lfm/predictions.parquet",
-    "worldcover/sentences/translated/lfm/metrics.parquet",
-]
-
-
-def test_refresh_drops_a_carried_over_config_whose_files_are_gone(tmp_path: Path, legend: Legend) -> None:
+def test_refresh_drops_carried_over_configs_whose_files_are_gone_or_now_listed(
+    tmp_path: Path, legend: Legend
+) -> None:
     live, pools = live_card(tmp_path, legend)
     live = live.replace(
         "configs:\n",
-        "configs:\n- config_name: landuse-yes-lfm-metrics\n  data_files: landuse-yes-lfm/metrics.parquet\n",
+        "configs:\n- config_name: landuse-yes-lfm-metrics\n  data_files: landuse-yes-lfm/metrics.parquet\n"
+        "- config_name: eunis-sentences-yes-lfm-predictions\n"
+        "  data_files: eunis/sentences/yes/lfm/predictions.parquet\n",
         1,
     )
 
@@ -173,6 +180,7 @@ def test_refresh_drops_a_carried_over_config_whose_files_are_gone(tmp_path: Path
 
     front = card.split("\n---\n", 1)[0]
     assert "landuse-yes-lfm-metrics" not in front
+    assert "eunis-sentences-yes-lfm-predictions" not in front
     assert FOREIGN_CONFIG in front
 
 

@@ -55,9 +55,12 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
    folder has `predictions.parquet` (one row per sentence), `metrics.parquet`,
    `summary.json`, the maps, the experiments that ran and the card.
    `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
-   adds the root README, the side-by-side comparison and its dataset configs (named
-   `<folder>-<experiment>`), in the same commit, removes files of earlier layouts,
-   and tags the commit when `--tag` is given.
+   adds the root README, the side-by-side comparison and its dataset configs (one per
+   kind of table, such as `predictions` or `knn-metrics`, listing that file of every
+   folder), in the same commit, removes files of earlier layouts, and tags the commit
+   when `--tag` is given. Every folder table goes up with its inputs as its first
+   columns (`configs.TAGS`: eval, texts, source dataset and revision, labelling round
+   or captioner, language model and revision), read from the folder's `summary.json`.
    `georeset-assess refresh-card [--pending "<run still to come>" ...]` rebuilds the
    root card from the pools already on the Hub, reading only their small files
    (summaries, metrics, nearest-neighbour scores, per-source and gold tables), and

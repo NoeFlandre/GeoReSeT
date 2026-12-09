@@ -23,8 +23,7 @@ from georeset_corpus_assessment.comparison.by_source import (
     source_table,
 )
 from georeset_corpus_assessment.comparison.folders import (
-    CONFIG_FILES,
-    configs_for,
+    folder_files,
     folders_table,
     maps_section,
     source_revision_of,
@@ -60,7 +59,6 @@ from georeset_corpus_assessment.comparison.splicing import (
 )
 
 __all__ = [
-    "CONFIG_FILES",
     "FLAT",
     "FOLLOWED_CLASSES",
     "GOLD_MIX",
@@ -71,10 +69,10 @@ __all__ = [
     "Variant",
     "best_k",
     "breakdown_section",
-    "configs_for",
     "eval_changes",
     "folded",
     "folded_section",
+    "folder_files",
     "folders_table",
     "gold_table",
     "headline_table",

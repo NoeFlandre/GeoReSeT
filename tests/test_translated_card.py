@@ -5,10 +5,10 @@ import pytest
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.comparison import Variant, splice_section
+from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from georeset_corpus_assessment.translated_card import (
-    configs,
     splice,
     translation_section,
 )
@@ -83,22 +83,6 @@ def test_language_table_marks_a_language_one_run_lacks(legend: Legend) -> None:
     assert "| `deu_Latn` | 0.500 / 0.200 (1,200 sentences) |" in text
 
 
-def test_configs_name_each_file_after_its_folder(runs: list[Variant]) -> None:
-    paths = {"eunis/sentences/translated/gemma/languages.parquet"}
-    text = configs(runs, paths)
-    assert (
-        "- config_name: eunis-sentences-translated-gemma-predictions\n"
-        "  data_files: eunis/sentences/translated/gemma/predictions.parquet\n"
-    ) in text
-    assert (
-        "- config_name: eunis-sentences-translated-gemma-languages\n"
-        "  data_files: eunis/sentences/translated/gemma/languages.parquet\n"
-    ) in text
-    assert "translated-gemma-languages-knn" not in text
-    assert "matched-gemma-languages" not in text
-    assert "sentences/yes" not in text
-
-
 CARD = """---
 license: other
 configs:
@@ -108,7 +92,7 @@ configs:
 - config_name: eunis-sentences-yes-lfm-predictions
   data_files: eunis/sentences/yes/lfm/predictions.parquet
 - config_name: eunis-sentences-translated-gemma-predictions
-  data_files: eunis/sentences/translated/gemma/old.parquet
+  data_files: eunis/sentences/translated/gemma/predictions.parquet
 tags:
 - x
 ---
@@ -125,16 +109,14 @@ Maps.
 """
 
 
-def test_splice_adds_the_section_and_configs_and_is_idempotent() -> None:
-    lines = (
-        "- config_name: eunis-sentences-translated-gemma-predictions\n"
-        "  data_files: eunis/sentences/translated/gemma/predictions.parquet\n"
-    )
+def test_splice_adds_the_section_and_configs_drops_retired_ones_and_is_idempotent() -> None:
+    lines = listing(["eunis/sentences/translated/gemma/predictions.parquet"])
     section = "## Translated sentences\n\nNew.\n\n"
     once = splice(CARD, section, lines)
-    assert "old.parquet" not in once
-    kept = "eunis/sentences/yes/lfm/predictions.parquet\n"
-    assert f"{kept}- config_name: eunis-sentences-translated" in once
+    assert "eunis-sentences-translated-gemma-predictions" not in once
+    assert "eunis-sentences-yes-lfm-predictions" not in once  # a retired one-file config
+    kept = "  data_files: a/predictions.parquet\n  default: true\n"
+    assert f"{kept}- config_name: translated-predictions\n" in once
     assert "tags:\n- x\n---\n" in once
     assert "Scores.\n\n## Translated sentences\n\nNew.\n\n## Limitations\n" in once
     assert splice(once, section, lines) == once

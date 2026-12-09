@@ -15,20 +15,19 @@ import polars as pl
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import LANGUAGES, markdown_table, scored
 from georeset_corpus_assessment.comparison import (
-    configs_for,
     results_table,
     splice_section,
 )
+from georeset_corpus_assessment.configs import retired
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
 
     from georeset_corpus_assessment.comparison import Variant
 
 HEADING = "## Translated sentences"
 TASKS = (("eunis", "EUNIS habitats"), ("worldcover", "WorldCover land cover"))
 # The per-language files a translated run adds: the model's, and the neighbours'.
-LANGUAGE_FILES = (("languages", LANGUAGES), ("languages-knn", f"knn/{LANGUAGES}"))
 
 
 def translation_section(runs: Sequence[Variant], languages: Mapping[str, pl.DataFrame]) -> str:
@@ -133,38 +132,18 @@ def _cell(scores: pl.DataFrame, language: str) -> str:
     return f"{scored(first, 'micro_f1')} / {scored(first, 'macro_f1')} ({first['sentences']:,} sentences)"
 
 
-def configs(runs: Sequence[Variant], paths: Collection[str]) -> str:
-    """Return the configs of the translated and matched runs.
-
-    ``paths`` are the dataset's files, so the per-language configs are given only
-    where the file exists. Names are the folder path with hyphens, then the file.
-    """
-    lines = []
-    for run in runs:
-        if run.sentences == "original":
-            continue
-        folder = run.prefix.rstrip("/")
-        lines.append(configs_for(run))
-        lines += [
-            f"- config_name: {folder.replace('/', '-')}-{name}\n  data_files: {folder}/{path}\n"
-            for name, path in LANGUAGE_FILES
-            if f"{folder}/{path}" in paths
-        ]
-    return "".join(lines)
-
-
 def splice(readme: str, section: str, config_lines: str) -> str:
     """Return the live card with the section before its maps and the configs added.
 
     The configs go at the end of the card's config list, replacing earlier configs
-    of the same names, so a second splice changes nothing.
+    of the same names and the retired one-file configs, so a second splice changes nothing.
     """
     names = {_name(entry) for entry in _entries(config_lines)}
     end = readme.index("\n---\n", 4) + len("\n---\n")
     front, body = readme[:end], readme[end:]
     start = front.index(CONFIGS) + len(CONFIGS)
     entries = _entries(front[start:])
-    kept = "".join(entry for entry in entries if _name(entry) not in names)
+    kept = "".join(entry for entry in entries if _name(entry) not in names and not retired(entry))
     rest = front[start + len("".join(entries)) :]
     return front[:start] + kept + config_lines + rest + splice_section(body, section)
 

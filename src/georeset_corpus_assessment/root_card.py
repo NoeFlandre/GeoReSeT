@@ -36,6 +36,7 @@ from georeset_corpus_assessment.comparison import (
     render_comparison,
     source_revision_of,
 )
+from georeset_corpus_assessment.configs import retired
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_GOLD,
@@ -223,11 +224,13 @@ def refresh_card(live: str, pools: list[Variant], pending: Sequence[str], files:
     """Return the root card re-rendered from ``pools``, keeping what others added.
 
     Sections this package does not write are carried over from the ``live`` card. So are
-    dataset configs it does not list, unless their data files are gone from the repo.
+    dataset configs it does not list, unless their data files are gone from the repo or
+    ``listing`` now holds them.
     """
     owned = _names(_SECTION, render_comparison(pools, ["-"])) | set(RETIRED)
-    card = render_comparison(pools, pending, _others(_SECTION, live, owned))
-    kept = [block for block in _others(_CONFIG, live, _names(_CONFIG, card)) if not _stale(block, files)]
+    card = render_comparison(pools, pending, _others(_SECTION, live, owned), files)
+    others = _others(_CONFIG, live, _names(_CONFIG, card))
+    kept = [block for block in others if not _stale(block, files) and not retired(block)]
     return card.replace(_CONFIGS, _CONFIGS + "".join(kept), 1)
 
 

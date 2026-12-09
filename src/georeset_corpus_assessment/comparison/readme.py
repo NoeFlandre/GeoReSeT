@@ -13,8 +13,7 @@ from georeset_corpus_assessment.card import (
 )
 from georeset_corpus_assessment.comparison.by_source import breakdown_section
 from georeset_corpus_assessment.comparison.folders import (
-    config_name,
-    configs_for,
+    folder_files,
     folders_table,
     maps_section,
 )
@@ -23,6 +22,7 @@ from georeset_corpus_assessment.comparison.labellers import relevance_section, s
 from georeset_corpus_assessment.comparison.landscape_sections import landscape_section
 from georeset_corpus_assessment.comparison.results import results_section
 from georeset_corpus_assessment.comparison.splicing import folded, folded_section, pending_section
+from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
 from georeset_corpus_assessment.knn import KS, SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
 from georeset_corpus_assessment.metrics import RESAMPLES
@@ -32,12 +32,17 @@ from georeset_corpus_assessment.publish import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
 
     from georeset_corpus_assessment.comparison.pools import Variant
 
 
-def render_comparison(pools: list[Variant], pending: Sequence[str] = (), extras: Sequence[str] = ()) -> str:
+def render_comparison(
+    pools: list[Variant],
+    pending: Sequence[str] = (),
+    extras: Sequence[str] = (),
+    files: Collection[str] | None = None,
+) -> str:
     """Return the root README: the question, the headline results, how to use it.
 
     The card is short on purpose: the purpose, one table of the best pool of each
@@ -45,8 +50,10 @@ def render_comparison(pools: list[Variant], pending: Sequence[str] = (), extras:
     folded under "More results". ``pending`` lists the runs not published yet, one
     line each; none hides the section. ``extras`` are whole ``## `` sections
     written by other runs, such as the text quality audit: each is kept, folded.
+    The configs list the folder tables among ``files``, the dataset's files, or by
+    default those of ``pools``.
     """
-    configs = "".join(configs_for(pool) for pool in pools)
+    configs = listing(_pool_files(pools) if files is None else files)
     texts = sum(pool.summary.sentences for pool in pools)
     added = "".join(f"\n{folded_section(section)}\n" for section in extras)
     body = f"""
@@ -71,10 +78,11 @@ F1 at level 1 (0 to 1, higher is better) of the best pool of each eval, with 95%
 ```python
 from datasets import load_dataset
 
-answers = load_dataset("{settings.RESULTS_DATASET}", "{config_name(pools[0])}-predictions", split="train")
+answers = load_dataset("{settings.RESULTS_DATASET}", "predictions", split="train")
+eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "{settings.DEFAULT_ROUND}"))
 ```
 
-One folder per run, each with its own card. Every file is a config named after its folder and file, slashes as hyphens: `<folder>-predictions`, `<folder>-metrics`, `<folder>-knn-predictions` and so on. To read many files, download the repository once with `snapshot_download` and read them locally.
+One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn-predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `llm` and `llm_revision`. To read many files, download the repository once with `snapshot_download` and read them locally.
 
 ## How it works
 
@@ -106,6 +114,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
 | v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
 | v1.0 | 2026-12-02 | Publish the land-use pools, the labelling comparison and the comparison card | none |
 
@@ -122,6 +131,10 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 ```
 """
     return front_matter(configs) + body
+
+
+def _pool_files(pools: list[Variant]) -> list[str]:
+    return [path for pool in pools for path in folder_files(pool)]
 
 
 def _texts_line() -> str:

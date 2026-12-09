@@ -192,3 +192,13 @@ def photo_pool(legend: Legend, task: str, scores: list[float], captioner: str = 
             legend,
         ),
     )
+
+
+def configs_of(card: str) -> dict[str, list[str]]:
+    """Return each dataset config of a card's front matter with its data files."""
+    front = card.split("\n---\n", 1)[0]
+    configs: dict[str, list[str]] = {}
+    for block in front.split("- config_name: ")[1:]:
+        name, *lines = block.splitlines()
+        configs[name] = [line.removeprefix("  - ") for line in lines if line.startswith("  - ")]
+    return configs

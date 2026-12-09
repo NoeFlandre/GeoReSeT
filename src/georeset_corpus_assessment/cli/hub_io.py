@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import urllib.request
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import polars as pl
 from georeset_common import retry
@@ -16,6 +17,7 @@ from huggingface_hub import (
 )
 
 from georeset_corpus_assessment import hub, settings
+from georeset_corpus_assessment.configs import tagged_operations
 from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.prepare import (
     legend_table_from_csv,
@@ -106,11 +108,28 @@ def hub_token() -> str:
 def commit_to_hub(
     commit_operations: Sequence[CommitOperation], message: str, parent: str | None = None
 ) -> str:  # pragma: no cover
-    """Make one Hub commit and return its id, refused if ``parent`` is not the head."""
+    """Make one Hub commit and return its id, refused if ``parent`` is not the head.
+
+    Folder tables go up ``tagged`` with their inputs, from the folder's ``summary.json``:
+    the one this commit uploads, else the one on the Hub.
+    """
+    uploaded = {
+        operation.path_in_repo: operation.path_or_fileobj
+        for operation in commit_operations
+        if isinstance(operation, CommitOperationAdd)
+    }
+
+    def summary_of(folder: str) -> dict[str, str]:
+        path = f"{folder}/summary.json"
+        local = uploaded.get(path) or hub.download(settings.RESULTS_DATASET, path, revision=parent)
+        text = local.decode() if isinstance(local, bytes) else Path(str(local)).read_text(encoding="utf-8")
+        summary = json.loads(text)
+        return cast("dict[str, str]", summary)  # pragma: no mutate (types only)
+
     info = HfApi(token=hub_token()).create_commit(
         settings.RESULTS_DATASET,
         repo_type="dataset",
-        operations=commit_operations,
+        operations=tagged_operations(commit_operations, summary_of),
         commit_message=message,
         parent_commit=parent,
     )
