@@ -410,3 +410,27 @@ def test_a_release_that_breaks_its_contracts_is_never_pushed(tmp_path, monkeypat
     with pytest.raises(contracts.ContractError, match="unlabelled: lat: 1 null"):
         push(_broken(_out(tmp_path)))
     assert api.calls == []
+
+
+def test_open_pull_request_returns_its_number(monkeypatch):
+    class Api:
+        def create_pull_request(self, repo, title, repo_type):
+            return SimpleNamespace(num=12, args=(repo, title, repo_type))
+
+    monkeypatch.setattr(hub, "HfApi", Api)
+    assert hub.open_pull_request("me/d", "staging") == 12
+
+
+def test_add_to_pr_commits_each_file_at_its_path(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(hub, "commit_to_pr", lambda *a: seen.append(a))
+    (tmp_path / "x.parquet").write_bytes(b"x")
+    hub.add_to_pr("me/d", 7, {"repair/x.parquet": tmp_path / "x.parquet"}, "message")
+    ((repo, pr, (op,), message),) = seen
+    assert (repo, pr, op.path_in_repo, op.path_or_fileobj, message) == (
+        "me/d",
+        7,
+        "repair/x.parquet",
+        str(tmp_path / "x.parquet"),
+        "message",
+    )

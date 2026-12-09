@@ -189,3 +189,15 @@ def test_reshard_command_calls_its_job(monkeypatch):
     )
     assert result.output == "train-00000-of-00002.parquet\n"
     assert calls == [(cli.REPO, "embeddings", Path("w"), 250_000_000)]
+
+
+def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
+    monkeypatch.setattr(cli.repair, "shard", lambda *a: calls.append(("shard", *a)))
+    monkeypatch.setattr(cli.repair, "benchmark", lambda scratch: {"items": 2})
+    assert runner.invoke(cli.app, ["repair-open"]).output == "9\n"
+    args = ["repair-shard", "--pr", "9", "--index", "1", "--count", "4", "--scratch", str(tmp_path)]
+    assert runner.invoke(cli.app, args).exit_code == 0
+    assert calls == [("open", cli.REPO), ("shard", 1, 4, 9, tmp_path)]
+    assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output

@@ -20,3 +20,35 @@ def test_engine_is_the_benchmark_engine_with_the_speed_settings_added():
 
 def test_sampling_is_greedy_with_the_benchmark_budget():
     assert config.SAMPLING == {"temperature": 0.0, "max_new_tokens": 4096}
+
+
+def test_gemma_is_pinned_to_the_revision_of_its_round():
+    kwargs = config.gemma_engine_kwargs()
+    assert kwargs["model_path"] == "google/gemma-4-E4B-it"
+    assert kwargs["revision"] == "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+    assert kwargs["random_seed"] == 0
+    assert kwargs["max_running_requests"] == config.MAX_RUNNING_REQUESTS
+
+
+def test_gemma_samples_with_thinking_as_its_round_did_and_keeps_its_markers():
+    assert config.GEMMA_SAMPLING == {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 64,
+        "max_new_tokens": 4096,
+        "skip_special_tokens": False,
+    }
+    assert config.GEMMA_TEMPLATE == {"enable_thinking": True}
+
+
+def test_a_forced_answer_is_greedy_and_short():
+    assert config.FORCED_SAMPLING == {"temperature": 0.0, "max_new_tokens": 8}
+
+
+def test_lfm_asks_again_with_its_model_card_sampling():
+    assert config.LFM_RETRY_SAMPLING == {
+        "temperature": 0.1,
+        "top_k": 50,
+        "repetition_penalty": 1.1,
+        "max_new_tokens": 4096,
+    }

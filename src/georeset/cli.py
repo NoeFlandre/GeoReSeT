@@ -10,7 +10,7 @@ from georeset import embedding, explorer, hub, next_release, pca, reshard, trans
 from georeset.bucket import Bucket
 from georeset.build import pipeline, stage
 from georeset.build.release import REPO
-from georeset.label import attach
+from georeset.label import attach, repair
 from georeset.label import jobs as labelling
 from georeset.publish import report
 from georeset.sources import description, website, wiki
@@ -277,6 +277,29 @@ def label_report(bucket: LabelBucket, scratch: Scratch = Path("/tmp/georeset-lab
 def label_remove(bucket: LabelBucket) -> None:
     """Delete the labelling check's bucket."""
     labelling.remove(Bucket(bucket))
+
+
+@app.command("repair-open")
+def repair_open() -> None:
+    """Open the pull request the repair shards stage their results in, and print its number."""
+    typer.echo(hub.open_pull_request(REPO, "Label repair: staging, not to be merged"))
+
+
+@app.command("repair-shard")
+def repair_shard(
+    pr: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
+    index: Annotated[int, typer.Option(help="This shard.")],
+    count: Annotated[int, typer.Option(help="Shards in all.")],
+    scratch: Scratch = Path("/tmp/georeset-repair"),
+) -> None:
+    """Plan one shard, run both rounds on this node's GPU, stage the results (GPU job)."""
+    repair.shard(index, count, pr, scratch)
+
+
+@app.command("repair-benchmark")
+def repair_benchmark(scratch: Scratch = Path("/tmp/georeset-repair-benchmark")) -> None:
+    """Force the benchmark's cut LFM2.5 answers and score them against its labels (GPU job)."""
+    typer.echo(json.dumps(repair.benchmark(scratch), indent=2))
 
 
 @app.command("explorer-build")

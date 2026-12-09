@@ -74,6 +74,20 @@ in git history at the tag `archive/round1-migration`.
 
 A release never removes a round already on the Hub: `labels/` is added to, and the registry keeps every round.
 
+### Repairing failed labels
+
+`georeset.label.repair` gives every sentence of a release a decision from both rounds
+([ADR 0004](adr/0004-repair-failed-labels.md)). Each GPU job is one shard: it reads `unlabelled/` of the release,
+its share of Gemma's `raw/` files (read again) and of the LFM2.5 generation files (the reasoning of the cut
+answers), runs both rounds on its GPU, and commits its three result files to a staging pull request of the
+dataset (`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
+
+```bash
+georeset repair-open                                   # the staging pull request's number
+bash scripts/g5k/repair_benchmark_job.sh               # GPU job: forced answers scored on the benchmark first
+PR=<n> COUNT=64 bash scripts/g5k/repair_submit.sh 0 15 # on each site's frontend, its slice of the shards
+```
+
 ## What places talk about
 
 Two PCA maps on the card: the relevant sentences (multilingual, `embeddings`) and the relevant sentences in

@@ -1,15 +1,14 @@
 """Verdicts from thinking-mode generations.
 
 The LFM2.5 chat template ends the generation prompt with ``<think>``, so a finished generation reads
-``<reasoning></think><answer>``. Only the answer region after the last ``</think>`` is parsed; the
-reasoning restates the rubric and mentions both labels.
+``<reasoning></think><answer>``. Gemma opens its own thinking with ``<|channel>`` and closes it with
+``<channel|>``, or skips it and answers at once. Only the answer region after the last close marker is
+parsed; the reasoning restates the rubric and mentions both labels.
 """
 
 import re
 from dataclasses import dataclass
 from enum import StrEnum
-
-THINK_CLOSE = "</think>"  # LFM2.5 ends its reasoning with this
 
 _LABEL = re.compile(r"\b(yes|no)\b", re.IGNORECASE)
 _EXACT = re.compile(r"^\W*(yes|no)\W*$", re.IGNORECASE)
@@ -20,6 +19,18 @@ _FOREIGN = re.compile(
     r"^\W*(oui|non|ja|nein|nee|sí|si|não|nao|sim|да|нет|是|否|はい|いいえ|evet|hayır|tak|nie)\W*$",  # noqa: RUF001
     re.IGNORECASE,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class Markers:
+    """How a model's output opens and closes its thinking; ``open`` is None when the template opens it."""
+
+    open: str | None
+    close: str
+
+
+LFM = Markers(open=None, close="</think>")
+GEMMA = Markers(open="<|channel>", close="<channel|>")
 
 
 class Decision(StrEnum):
@@ -36,6 +47,14 @@ class ParseMode(StrEnum):
     EXACT = "exact"
     LEADING = "leading"
     LAST = "last"
+
+
+class Answer(StrEnum):
+    """How the model reached its label: after thinking, without thinking, or forced after the budget."""
+
+    REASONED = "reasoned"
+    DIRECT = "direct"
+    FORCED = "forced"
 
 
 class Failure(StrEnum):
@@ -57,6 +76,7 @@ class Verdict:
     decision: Decision
     mode: ParseMode | None = None
     failure: Failure | None = None
+    answer: Answer | None = None
 
 
 def _failed(reason: Failure) -> Verdict:
@@ -77,15 +97,34 @@ def _is_input_too_long(raw: str) -> bool:
     return max_new_tokens is None and requested_tokens >= context_limit
 
 
-def parse_generation(raw: str, *, truncated: bool) -> Verdict:
+def parse_generation(raw: str, *, truncated: bool, markers: Markers = LFM) -> Verdict:
     """Recover ``yes``/``no`` from a thinking-mode generation, or say why not."""
+    cut = _cut(raw, truncated=truncated)
+    if cut is not None:
+        return cut
+    if markers.close in raw:
+        return _marked(parse_answer(raw.rsplit(markers.close, 1)[1].strip()), Answer.REASONED)
+    if markers.open is None or raw.lstrip().startswith(markers.open):
+        return _failed(Failure.UNCLOSED_THINK)
+    return _marked(parse_answer(raw.strip()), Answer.DIRECT)
+
+
+def _cut(raw: str, *, truncated: bool) -> Verdict | None:
+    """The failure of a generation that stopped before its answer: too long a prompt, or no tokens left."""
     if _is_input_too_long(raw):
         return _failed(Failure.INPUT_TOO_LONG)
-    if truncated:
-        return _failed(Failure.TRUNCATED)
-    if THINK_CLOSE not in raw:
-        return _failed(Failure.UNCLOSED_THINK)
-    return parse_answer(raw.rsplit(THINK_CLOSE, 1)[1].strip())
+    return _failed(Failure.TRUNCATED) if truncated else None
+
+
+def parse_forced(answer: str) -> Verdict:
+    """Parse the answer the model gave once its reasoning was closed for it at the token budget."""
+    return _marked(parse_answer(answer.strip()), Answer.FORCED)
+
+
+def _marked(verdict: Verdict, answer: Answer) -> Verdict:
+    if verdict.decision is Decision.FAILED:
+        return verdict
+    return Verdict(verdict.decision, verdict.mode, answer=answer)
 
 
 def parse_answer(answer: str) -> Verdict:
