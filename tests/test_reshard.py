@@ -101,8 +101,11 @@ def test_run_reshards_a_folder_of_the_pinned_revision_in_one_commit(tmp_path, mo
         return dest
 
     monkeypatch.setattr(reshard.hub, "snapshot", snapshot)
+    said = []
+    monkeypatch.setattr(reshard, "say", lambda *parts: said.append(parts))
     names = reshard.run("me/data", "embeddings", tmp_path, target_bytes=10**9, api=cast("HfApi", api))
     assert names == ["train-00000-of-00001.parquet"]
+    assert said == [("committed embeddings of me/data: 2 files into 1",)]
     (commit,) = api.commits
     assert commit["repo_id"] == "me/data"
     assert commit["repo_type"] == "dataset"

@@ -124,7 +124,7 @@ def test_plan_unit_paths_and_report(bucket, tmp_path, monkeypatch):
     monkeypatch.setattr(plan, "rows", lambda path: seen["rows"].append(path) or rows(path))
     monkeypatch.setattr(plan, "write", lambda u, p, s: seen["write"].append(s) or write(u, p, s))
     printed = []
-    monkeypatch.setattr(jobs, "print", lambda *a, **k: printed.append((a, k)), raising=False)
+    monkeypatch.setattr(jobs, "say", lambda *a: printed.append(a))
     jobs.plan_unit("fra_Latn", Revision("sha"), bucket, tmp_path, _identify)
     folder = tmp_path / "fra_Latn"
     assert seen == {
@@ -132,7 +132,7 @@ def test_plan_unit_paths_and_report(bucket, tmp_path, monkeypatch):
         "rows": [folder / "in/data/wikipedia/fra_Latn/train-0.parquet"],
         "write": [folder / "out"],
     }
-    assert printed == [(("planned fra_Latn",), {"flush": True})]
+    assert printed == [("planned fra_Latn",)]
 
 
 def test_assemble_unit_reads_what_it_downloaded(bucket, tmp_path, monkeypatch):
@@ -269,7 +269,7 @@ def test_assemble_all_assembles_each_unit_then_writes_the_summary(bucket, tmp_pa
     )
     monkeypatch.setattr(jobs, "assemble_unit", lambda *args: calls.append(("unit", *args)) or 2)
     monkeypatch.setattr(jobs, "summary", lambda *args: calls.append(("summary", *args)) or {"distinct": 1})
-    monkeypatch.setattr(jobs, "print", lambda *a, **k: printed.append((a, k)), raising=False)
+    monkeypatch.setattr(jobs, "say", lambda *a: printed.append(a))
     jobs.assemble_all(out, work, scratch)
     assert calls == [
         ("fetch", jobs.REPO, "sha", out, work),
@@ -279,8 +279,8 @@ def test_assemble_all_assembles_each_unit_then_writes_the_summary(bucket, tmp_pa
         ("summary", bucket, scratch, "sha"),
     ]
     assert printed == [
-        (("fra_Latn: 2 shards",), {"flush": True}),
-        (("unlabelled: 2 shards",), {"flush": True}),
+        ("fra_Latn: 2 shards",),
+        ("unlabelled: 2 shards",),
     ]
     assert (work / "translation.json").read_text() == '{\n  "distinct": 1\n}'
     assert [p.name for p in work.iterdir()] == ["translation.json"]

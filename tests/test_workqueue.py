@@ -132,7 +132,7 @@ def test_process_claims_with_an_empty_file_keeps_two_scratch_files_and_reports(b
 
     _bucket_with(bucket, {"fra/00000": [(b"k", "fra_Latn", "salut"), (b"j", "fra_Latn", "oui")]})
     printed = []
-    monkeypatch.setattr(workqueue, "print", lambda *a, **k: printed.append((a, k)), raising=False)
+    monkeypatch.setattr(workqueue, "say", lambda *a: printed.append(a))
     recording = RecordingBucket(bucket)
     run = workqueue.Worker(recording, _upper, tmp_path, 0, budget_s=1e6, clock=Clock(1.0))
     run.process("fra/00000", 1000)
@@ -140,7 +140,7 @@ def test_process_claims_with_an_empty_file_keeps_two_scratch_files_and_reports(b
     assert sorted(p.name for p in tmp_path.iterdir()) == ["result.parquet", "work.parquet"]
     meta = pq.ParquetFile(tmp_path / "result.parquet").metadata
     assert meta.row_group(0).column(0).compression == "ZSTD"
-    assert printed == [(("fra/00000: 2 texts in 1 s",), {"flush": True})]
+    assert printed == [("fra/00000: 2 texts in 1 s",)]
 
 
 def test_results_paths_map_back_to_their_work_shard_only_once(bucket, tmp_path):

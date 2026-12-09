@@ -14,6 +14,7 @@ from pathlib import Path
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 from georeset_common.tracking import Log, untracked
 
 from georeset.bucket import Bucket
@@ -116,5 +117,5 @@ class Worker:
         self.bucket.put([(result, f"results/{shard}.parquet")])
         self.bucket.delete([f"work/{shard}.parquet", claim])
         seconds = self.clock() - started
-        print(f"{shard}: {table.num_rows} texts in {seconds:.0f} s", flush=True)
+        say(f"{shard}: {table.num_rows} texts in {seconds:.0f} s")
         self.log({"texts": table.num_rows, "shard_seconds": seconds})

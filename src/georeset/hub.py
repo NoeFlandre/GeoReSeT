@@ -16,6 +16,7 @@ from typing import NewType, Protocol
 import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common import retry
+from georeset_common.log import say
 from huggingface_hub import CommitOperation, HfApi, SpaceHardware, hf_hub_download, snapshot_download
 from huggingface_hub.errors import EntryNotFoundError
 
@@ -91,7 +92,8 @@ def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> Non
     A unit replaces what the Hub holds under its name, except ``labels``: each labelling round is kept, so
     publishing a release never removes a round that is already there.
     """
-    for unit in upload_units(folder):
+    units = upload_units(folder)
+    for done, unit in enumerate(units, start=1):
         api.upload_folder(
             repo_id=repo_id,
             repo_type="dataset",
@@ -101,6 +103,7 @@ def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> Non
             commit_message=f"Upload {unit}",
             revision=revision,
         )
+        say(f"committed {unit} to {repo_id} ({done}/{len(units)})")
     api.upload_file(
         repo_id=repo_id,
         repo_type="dataset",
@@ -109,6 +112,7 @@ def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> Non
         commit_message="Update dataset card",
         revision=revision,
     )
+    say(f"committed the card to {repo_id}")
 
 
 BYTECODE = ["**/__pycache__/**", "*.pyc"]  # left by a Space's tests, never uploaded
@@ -289,6 +293,7 @@ def commit_to_pr(repo: str, pr: int, operations: Sequence[CommitOperation], mess
         first_s=60,
         again=_commit_again,
     )
+    say(f"committed {message!r} to {repo} pull request {pr}")
 
 
 def _commit_again(error: BaseException) -> bool:

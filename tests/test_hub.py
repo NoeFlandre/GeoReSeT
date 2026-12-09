@@ -372,9 +372,12 @@ def test_commit_to_pr_waits_out_a_rate_limit_and_a_racing_commit(monkeypatch):
     monkeypatch.setattr(hub.retry.time, "sleep", slept.append)
     api, seen = _api_failing(_RefusedError(429), _RefusedError(412), _RefusedError(409))
     monkeypatch.setattr(hub, "HfApi", api)
+    said = []
+    monkeypatch.setattr(hub, "say", lambda *parts: said.append(parts))
     hub.commit_to_pr("me/d", 7, [OP], "message")
     assert seen == [("me/d", [OP], "dataset", "refs/pr/7", "message")]
     assert slept == [60, 120, 240]
+    assert said == [("committed 'message' to me/d pull request 7",)]
 
 
 def test_commit_to_pr_raises_a_refusal_at_once(monkeypatch):

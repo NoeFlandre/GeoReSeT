@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from georeset_common.log import say
 from georeset_common.tracking import tracked
 
 from georeset import hub, workqueue
@@ -45,7 +46,7 @@ def plan_unit(unit: str, rev: hub.Revision, bucket: Bucket, scratch: Path, ident
     bucket.put(files)
     bucket.put([summary])
     shutil.rmtree(folder)
-    print(f"planned {unit}", flush=True)
+    say(f"planned {unit}")
 
 
 _IDENTIFY: Callable[[list[str]], tuple[list[str], list[float]]] | None = None
@@ -137,7 +138,7 @@ def assemble_all(out: Path, work: Path, scratch: Path) -> None:  # pragma: no co
         raise RuntimeError("work shards are left: translation is not finished")
     release.fetch_corpus(REPO, rev, out, work)
     for unit in plan.units(hub.list_files(REPO, rev)):
-        print(f"{unit}: {assemble_unit(unit, out, bucket, scratch)} shards", flush=True)
+        say(f"{unit}: {assemble_unit(unit, out, bucket, scratch)} shards")
     (work / "translation.json").write_text(json.dumps(summary(bucket, scratch, rev), indent=2))
 
 
