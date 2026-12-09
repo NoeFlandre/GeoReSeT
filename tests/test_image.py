@@ -20,8 +20,8 @@ def test_the_dependencies_install_from_the_exported_lock_not_from_pyproject() ->
     dockerfile = stages((ROOT / "Dockerfile").read_text())
 
     assert "uv export --frozen" in dockerfile["lock"]
-    assert "COPY --from=lock /requirements.txt" in dockerfile["deps"]
-    assert "-r /requirements.txt" in dockerfile["deps"]
+    assert "COPY --from=lock /pylock.toml" in dockerfile["deps"]
+    assert "-r /pylock.toml" in dockerfile["deps"]
     assert "pyproject.toml" not in dockerfile["deps"]
     assert "uv.lock" not in dockerfile["deps"]
 

@@ -23,13 +23,14 @@ COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH
 
-# The locked dependencies of the flavour's extras, as a requirements file. This stage runs again whenever
-# pyproject.toml changes (a lint setting, the version), but its output changes only with the dependencies.
+# The locked dependencies of the flavour's extras, as a pylock.toml (which keeps each package's index). This stage
+# runs again whenever pyproject.toml changes (a lint setting, the version), but its output changes only with
+# the dependencies.
 FROM base AS lock
 ARG EXTRAS="--extra translate --extra embed --extra split --extra tokenize --extra explorer --extra tracking"
 RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv export --frozen --no-dev --no-emit-project --no-header $EXTRAS -o /requirements.txt
+    uv export --frozen --no-dev --no-emit-project --no-header $EXTRAS -o /pylock.toml
 
 # The dependencies installed from that file, a layer that BuildKit keys on its content: it is rebuilt only
 # when a dependency changes. Git fetches git sources; a compiler and Rust (with OpenSSL, found by
@@ -39,10 +40,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl git libssl-dev pkg-config \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
-COPY --from=lock /requirements.txt /requirements.txt
+COPY --from=lock /pylock.toml /pylock.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv venv /opt/venv \
-    && PATH="/root/.cargo/bin:$PATH" uv pip install --python /opt/venv --no-deps -r /requirements.txt
+    && PATH="/root/.cargo/bin:$PATH" uv pip install --python /opt/venv -r /pylock.toml
 
 # The package itself, as a wheel: a small layer of its own on each commit.
 FROM base AS wheel
