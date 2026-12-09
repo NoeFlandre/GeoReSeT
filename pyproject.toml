@@ -54,7 +54,7 @@ build-backend = "uv_build"
 module-name = "xx_to_en"
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
 
 # The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
 [tool.georeset-common.files]
