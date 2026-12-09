@@ -52,7 +52,7 @@ def theme_context(work: Path, assets: Path) -> tuple[card.Themes, ...]:
     )
 
 
-TRANSLATION_COLUMNS = ["translation", "translation_language", "translation_flags"]
+TRANSLATION_COLUMNS = ["source", "language", "translation", "translation_language", "translation_flags"]
 
 
 def translation_context(out: Path, work: Path) -> card.Translation | None:
@@ -63,11 +63,14 @@ def translation_context(out: Path, work: Path) -> card.Translation | None:
     folders = (out / "data" / "*" / "*" / "*.parquet", out / "unlabelled" / "*.parquet")
     rows = pl.concat([pl.scan_parquet(f).select(TRANSLATION_COLUMNS) for f in folders])
     meta = json.loads(summary.read_text())
+    languages, sentences = stats.redetected_languages(rows)
     return card.Translation(
         kinds=stats.translation_kinds(rows),
         flags=stats.translation_flags(rows),
         distinct=meta["distinct"],
         languages=stats.translation_languages(rows),
+        redetected=languages,
+        redetected_sentences=sentences,
         model=meta["model"],
         revision=meta["revision"],
         threshold=meta["threshold"],
@@ -85,6 +88,15 @@ def extras_context(out: Path) -> card.Extras | None:
         return None
     shares = pl.scan_parquet(folder / "*.parquet")
     return card.Extras(labelled=_rows(shares.filter(pl.col("max_eunis_share_code").is_not_null())))
+
+
+def worldcover_context(out: Path) -> card.WorldCover | None:
+    """Counts of the polygons' WorldCover labels (``polygons/worldcover``), if the release has them."""
+    folder = out / card.WORLDCOVER_DIR
+    if not folder.is_dir():
+        return None
+    labels = pl.scan_parquet(folder / "*.parquet")
+    return card.WorldCover(labelled=_rows(labels.filter(pl.col("max_worldcover_share_code").is_not_null())))
 
 
 def english_context(out: Path) -> card.English | None:
@@ -123,6 +135,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         translation=translation_context(layout.out, layout.work),
         extras=extras_context(layout.out),
         english=english_context(layout.out),
+        worldcover=worldcover_context(layout.out),
     )
     shutil.copyfile(str(HERO), layout.out / "assets" / "pipeline.png")
     stac.write(pl.concat([data.select("lat", "lon"), unlabelled.select("lat", "lon")]), layout.out, repo_id)

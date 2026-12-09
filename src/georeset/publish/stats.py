@@ -205,6 +205,23 @@ def translation_flags(rows: pl.LazyFrame) -> pl.DataFrame:
     return shares.sort("sentences", "flag", descending=[True, False])
 
 
+def redetected_languages(rows: pl.LazyFrame) -> tuple[int, int]:
+    """Source languages only in ``website`` rows translated from a language not their own, and those rows.
+
+    GlotLID v4 reads each website sentence again (see the card's Source language); these languages come
+    from that alone, never from a row's own ``language``.
+    """
+    translated = rows.filter(pl.col("translation_language").is_not_null()).select(
+        source=iso_language(pl.col("translation_language")),
+        own=(pl.col("source") != "website")
+        | (iso_language(pl.col("translation_language")) == iso_language(pl.col("language"))),
+    )
+    by_language = translated.group_by("source").agg(pl.col("own").any(), rows=pl.len())
+    found = _collect(by_language.filter(~pl.col("own")).select(pl.len(), pl.col("rows").sum()))
+    languages, sentences = found.row(0)
+    return int(languages), int(sentences or 0)
+
+
 def translation_languages(rows: pl.LazyFrame) -> int:
     """How many distinct languages (not language-script codes) were translated to English."""
     languages = iso_language(pl.col("translation_language")).drop_nulls().n_unique()

@@ -358,6 +358,8 @@ def _translation():
         flags=pl.DataFrame({"flag": ["truncated"], "sentences": [1], "share": [1 / 7]}),
         distinct=6,
         languages=2,
+        redetected=1,
+        redetected_sentences=3,
         model="facebook/nllb-200-3.3B",
         revision="1a07f7d195896b2114afcb79b7b57ab512e7b43e",
         threshold=0.9,
@@ -365,6 +367,15 @@ def _translation():
 
 
 TRANSLATED_SNAPSHOT = Path(__file__).parents[1] / "data" / "card_translated_snapshot.md"
+
+
+def test_translation_says_where_its_extra_source_languages_come_from():
+    text = card.render(replace(_context(), translation=_translation()))
+    assert (
+        "6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` "
+        "sentences that GlotLID v4 read as another language than their page's (see Source language below)"
+        in text
+    )
 
 
 def test_translated_card_matches_snapshot():
@@ -383,7 +394,7 @@ def test_translated_card_states_what_was_translated():
         "English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English"
         in text
     )
-    assert "(6 distinct texts from 2 source languages, each translated once)" in text
+    assert "(6 distinct texts from 2 source languages, each translated once; " in text
     assert "| `nllb` | 7 |" in text
     assert "| truncated | 1 | 14.3% |" in text
     assert "probability ≥ 0.9" in text
@@ -507,6 +518,14 @@ def _plain_with_pca():
     return replace(_context(), themes=(_themes(), _pool()))
 
 
+def test_pca_embed_step_says_which_texts_it_counts():
+    text = card.render(_plain_with_pca())
+    assert (
+        "(multilingual maps: the 1,234 distinct sentences; a text repeated across rows is embedded once)"
+        in text
+    )
+
+
 def test_pca_section_has_both_maps_and_a_method():
     text = card.render(_plain_with_pca())
     assert text.count("## Principal components") == 1
@@ -587,3 +606,94 @@ def test_card_closes_with_considerations_licence_changelog_and_citation():
     ends = ["## Considerations for using the data", "## License", "## Changelog", "## Citation"]
     assert [text.index(section) for section in ends] == sorted(text.index(s) for s in ends)
     assert "| v2.6 | 2026-12-05 |" in text
+
+
+def _with_worldcover(**more):
+    return replace(_context(), worldcover=card.WorldCover(labelled=5), **more)
+
+
+def test_card_with_worldcover_lists_and_describes_its_labels():
+    text = card.render(_with_worldcover(extras=_extras()))
+    configs = [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]]
+    assert configs.index("eunis") + 1 == configs.index("worldcover")
+    assert "5 of the 7 polygons have one." in text
+    assert "\npolygons/worldcover/train-*.parquet " in text
+    assert text.index("## EUNIS labels") < text.index("## WorldCover labels") < text.index("## Files")
+    assert "cc-by-4.0" in DatasetCard(text).data.to_dict()["license"]
+    assert "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)" in text
+
+
+def test_card_without_worldcover_has_none_of_its_text():
+    text = _without_changelog(card.render(_with_extras()))
+    assert "worldcover" not in text.lower()
+    assert "cc-by-4.0" not in DatasetCard(text).data.to_dict()["license"]
+    assert card.worldcover_parts(_context()) == dict.fromkeys(card.WORLDCOVER_PARTS, "")
+
+
+def test_worldcover_template_has_every_part():
+    assert tuple(card.parts(card.WORLDCOVER_TEMPLATE.read_text())) == card.WORLDCOVER_PARTS
+
+
+def _full():
+    """Every optional part at once: Gemma, translations, both maps' labels, English vectors, both PCAs."""
+    ctx = _context()
+    by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
+    return replace(
+        ctx,
+        by_source=by_source,
+        translation=_translation(),
+        extras=_extras(),
+        worldcover=card.WorldCover(labelled=5),
+        english=_english(),
+        themes=(_themes(), _pool()),
+    )
+
+
+def test_missing_legends_names_tables_and_figures_without_intro_or_caption():
+    text = """---
+front: matter
+---
+
+## Section
+
+![No intro](a.png)
+
+*Figure: a caption.*
+
+An intro sentence:
+
+| a |
+|---|
+| 1 |
+
+*Table: a caption.*
+
+No caption after this table:
+
+| b |
+|---|
+| 2 |
+
+Fine:
+
+![Fine](b.png)
+![Fine too](c.png)
+
+   *Figure: one caption for both.*
+"""
+    assert card.missing_legends(text) == ["![No intro](a.png)", "| b |"]
+
+
+def test_every_table_and_figure_of_the_card_has_a_legend():
+    for ctx in (_context(), _full()):
+        assert card.missing_legends(card.render(ctx)) == []
+
+
+def test_render_refuses_a_table_or_figure_without_a_legend(tmp_path, monkeypatch):
+    template = tmp_path / "card.md"
+    template.write_text(
+        card.TEMPLATE.read_text().replace("*Figure: sentences per language label", "Sentences")
+    )
+    monkeypatch.setattr(card, "TEMPLATE", template)
+    with pytest.raises(ValueError, match=r"languages\.png"):
+        card.render(_context())

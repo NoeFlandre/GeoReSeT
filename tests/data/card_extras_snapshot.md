@@ -10,7 +10,11 @@ configs: [{"config_name": "sentences", "data_files": [{"split": "train", "path":
 
 # GeoReSeT Corpus
 
+How the corpus is made, from OpenStreetMap polygons to labelled sentences on the Hub:
+
 ![How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / Wikivoyage articles; their text is split into sentences in 1 languages; LFM2.5 and Gemma label each sentence for land-use relevance, NLLB translates it to English and Harrier embeds it; the corpus is published on the Hub, each sentence tied to its polygon](assets/pipeline.png)
+
+*Figure: the pipeline, step by step; [Methodology](#methodology) gives the details of each step.*
 
 **10 sentences in 1 languages, tied to 7 OpenStreetMap polygons in 2 regions, each labelled for land-use / land-cover relevance by two LLMs.** English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English (see [English translations](#english-translations)).
 
@@ -21,6 +25,8 @@ Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage 
 **The full dataset**, all sentences:
 
 ![The full dataset per H3 cell](assets/map.png)
+
+*Figure: sentences per [H3](https://h3geo.org) cell (about 1,770 km² each), on a log colour scale; Equal Earth projection.*
 
 ## Quick start
 
@@ -66,21 +72,27 @@ english = load_dataset("me/data", split="train").select_columns(["id", "text_en"
 **Sentences per source**: `website`, `osm_description`, then `wikipedia` and `wikivoyage` together:
 
 ![Website sentences per H3 cell](assets/map_website.png)
-
 ![OSM description sentences per H3 cell](assets/map_description.png)
-
 ![Wikipedia and Wikivoyage sentences per H3 cell](assets/map_wikimedia.png)
+
+*Figure: sentences per H3 cell, top to bottom `website`, `osm_description`, then `wikipedia` and `wikivoyage`, each drawn over all sentences in grey; log colour scale.*
 
 **Sentences LFM2.5 labelled relevant** (`decision` is `yes`):
 
 ![Sentences labelled relevant per H3 cell](assets/map_landuse.png)
 
+*Figure: sentences LFM2.5 labelled relevant per H3 cell, drawn over all sentences in grey; log colour scale.*
+
 </details>
+
+Per source: how many sentences, words, polygons, languages and regions, and the share of sentences each model labelled relevant or left without an answer:
 
 | Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) | No answer (LFM2.5) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
 | **total** | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
+
+*Table: counts and label shares per source; shares are of the source's sentences, except LFM2.5's no-answer share (see below).*
 
 No answer: the share of sentences the model gave no usable yes/no for (see [Unlabelled sentences](#unlabelled-sentences)). LFM2.5's failures were moved to `unlabelled` (`failed`), so its share is over the rows plus those; Gemma's stay in the rows as `failed`.
 
@@ -106,7 +118,11 @@ Polygon areas, over all 7 polygons:
 |---:|---:|---:|---:|---:|
 | 10 m² | 25 m² | 500 m² | 2.0 ha | 3.0 km² |
 
+*Table: percentiles of polygon area, in m², hectares (ha) or km², over all 7 polygons of `shapes`.*
+
 ### Fields
+
+Each row of `sentences` has these fields:
 
 | Field | Type | Description |
 |---|---|---|
@@ -128,6 +144,8 @@ Polygon areas, over all 7 polygons:
 | `translation_language` | string | NLLB source code the sentence was translated from (`fra_Latn`, `zho_Hant`); null unless `translation = nllb` |
 | `translation_flags` | list[string] | Failed checks on the translation (empty when none): `empty`, `repetition_loop`, `length_ratio_outlier`, `untranslated_copy`, `wrong_language`, `truncated`, `input_truncated` |
 
+*Table: the fields of `sentences`, with their types.*
+
 The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id`, `name`, `osm_tag`, `region`, `continent`, `lat`, `lon`, `area_m2` and `geometry` (WKB, [GeoParquet](https://geoparquet.org) 1.1, WGS 84).
 
 ### Labels
@@ -140,6 +158,8 @@ Each labelling round has its folder in `labels/` (see [Methodology](#methodology
 | `text_sha256` | string | SHA-256 (hex) of the sentence's `text` |
 | `decision` | string | `yes`: the sentence describes land use, land cover or a geographic environment observable by remote sensing; `no`; or `failed`: no usable answer (Gemma only, since LFM2.5's are in `unlabelled`) |
 | `failure` | string | Why the answer was not usable (`unclosed_think`); null otherwise |
+
+*Table: the fields of each round's `decisions.parquet`.*
 
 `raw/` holds each model's full output, with its reasoning, keyed by `text_sha256`.
 
@@ -165,19 +185,25 @@ The `unlabelled` config holds sentences without a usable label, kept to be label
 * `failed`: the model gave no usable yes/no answer (`failure_reason`, nearly always `truncated`).
 * `unsplit`: text the upstream splitter could not segment (unsupported language); `text` is a whole page, description or paragraph.
 
+`failed` and `unsplit` sentences per source:
+
 | Source | `failed` | `unsplit` |
 |---|---:|---:|
 | wikipedia | 1 | 2 |
 | **total** | 1 | 2 |
 
+*Table: unlabelled sentences per source and status.*
+
 ## English translations
 
-7 sentences were translated into English with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) (6 distinct texts from 2 source languages, each translated once); the others are English already or were left out:
+7 sentences were translated into English with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) (6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` sentences that GlotLID v4 read as another language than their page's (see Source language below)); the others are English already or were left out:
 
 | `translation` | Sentences |
 |---:|---:|
 | `nllb` | 7 |
 | `original` | 3 |
+
+*Table: sentences by `translation`, where their `text_en` comes from.*
 
 The model was chosen on [`llms-xx-to-en-translation`](https://huggingface.co/datasets/NoeFlandre/llms-xx-to-en-translation), a benchmark of 17 open models on the corpus' languages into English, where NLLB-200 3.3B reaches chrF++ 66.4 and COMET-22 0.889; the settings below are the benchmark's.
 
@@ -188,6 +214,8 @@ The model was chosen on [`llms-xx-to-en-translation`](https://huggingface.co/dat
 | Check | Sentences | Share of translated |
 |---|---:|---:|
 | truncated | 1 | 14.3% |
+
+*Table: translated sentences that failed each check, and their share of the translated sentences.*
 
 ## EUNIS labels
 
@@ -201,7 +229,7 @@ unlabelled/train-*.parquet                 sentences without a label (see above)
 labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
 labels/<round>/raw/train-*.parquet         the model's full outputs, by round
 polygons/shapes/train-*.parquet             polygon shapes (GeoParquet)
-polygons/eunis/train-*.parquet     one row per polygon, with its EUNIS label and class shares (see [EUNIS labels](#eunis-labels))
+polygons/eunis/train-*.parquet             one row per polygon, with its EUNIS label and class shares (see [EUNIS labels](#eunis-labels))
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
 ```
 
@@ -230,6 +258,8 @@ Every row of `data/` and `unlabelled/` has the four translation columns (see [En
    | Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |
    | No usable answer | 1,674,788, moved to `unlabelled` | 4,652,060 (4.8%), kept, mostly unclosed thinking |
 
+   *Table: the two labelling rounds side by side; shares are of the 96,675,303 labelled sentences.*
+
    On the 92,023,243 sentences both models labelled, they agree on 83.8%. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse)):
    * [`me/up` @ `abc1234`](https://huggingface.co/datasets/me/up/tree/abc1234def)
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, and Wikipedia / Wikivoyage rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
@@ -251,10 +281,12 @@ Every row of `data/` and `unlabelled/` has the four translation columns (see [En
 
 ## Changelog
 
-Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases) when it was written.
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases) when it was written:
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.3 | 2026-12-09 | WorldCover labels of every polygon, `polygons/worldcover` (config `worldcover`), in the layout of the EUNIS ones; the EUNIS line of Files aligned | v2.0.0 |
+| v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts; where the translations' extra source languages come from | v2.0.0 |
 | v3.1 | 2026-12-09 | Both models' no-answer shares side by side; the language chart titled, captioned and counted by label; the continent table introduced; languages counted by ISO code, not script; why GlotLID and Lingua | v2.0.0 |
 | v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |
 | v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
@@ -272,6 +304,8 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 | v1.2 | 2026-11-16 | Sentence embeddings and polygon EUNIS label shares | v1.0.0 |
 | v1.1 | 2026-11-16 | English translations (NLLB-200 3.3B) | v1.0.0 |
 | v1.0 | 2026-10-24 | First release | none |
+
+*Table: one row per Hub tag, newest first.*
 
 ## Citation
 

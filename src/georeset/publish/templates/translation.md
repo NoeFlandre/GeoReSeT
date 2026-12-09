@@ -18,9 +18,11 @@ english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en
 
 ## English translations
 
-$translated sentences were translated into English with [`facebook/nllb-200-3.3B`]($model_url) ($distinct distinct texts from $languages source languages, each translated once); the others are English already or were left out:
+$translated sentences were translated into English with [`facebook/nllb-200-3.3B`]($model_url) ($distinct distinct texts from $languages source languages, each translated once; $redetected of them only in $redetected_sentences `website` sentences that GlotLID v4 read as another language than their page's (see Source language below)); the others are English already or were left out:
 
 $kinds
+
+*Table: sentences by `translation`, where their `text_en` comes from.*
 
 The model was chosen on [`llms-xx-to-en-translation`](https://huggingface.co/datasets/NoeFlandre/llms-xx-to-en-translation), a benchmark of 17 open models on the corpus' languages into English, where NLLB-200 3.3B reaches chrF++ 66.4 and COMET-22 0.889; the settings below are the benchmark's.
 
@@ -29,6 +31,8 @@ The model was chosen on [`llms-xx-to-en-translation`](https://huggingface.co/dat
 * **Checks.** `translation_flags` lists the benchmark's failure checks (empty output, repeated n-grams, output length outside 0.33–3× the source's in words, a copy of the source, an output GlotLID v4 does not label English), plus `truncated` (the output budget was reached) and `input_truncated` (source over 1,022 tokens, cut):
 
 $flags
+
+*Table: translated sentences that failed each check, and their share of the translated sentences.*
 
 <!-- files -->
 

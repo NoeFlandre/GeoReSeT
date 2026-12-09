@@ -61,7 +61,8 @@ labels/<round>/embeddings_en/              the English translations' vectors, on
 
 Everything that depends on a round's relevant sentences lives in that round's folder, so a second round adds a
 folder without touching the first. The label-free folders stay at the top: `data/`, `unlabelled/`, `polygons/` (shapes in
-`polygons/shapes/`, EUNIS shares in `polygons/eunis/`), `assets/`.
+`polygons/shapes/`, EUNIS shares in `polygons/eunis/`, WorldCover shares in `polygons/worldcover/` from
+GeoReSeT-Corpus-Assessment's `label-corpus-worldcover`), `assets/`.
 
 A row's label is its `decision` in a round, joined on `id`. The build works in 16 buckets (the first hex digit of
 `text_sha256`) and publishes decisions as one file and generations in four shards.
