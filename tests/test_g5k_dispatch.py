@@ -378,7 +378,7 @@ def test_ssh_grid_runs_each_operation_on_the_site_frontend(tmp_path):
     assert calls[-1][0][0] == "rsync"
     ssh.push_code("rennes", tmp_path)
     assert calls[-2][0][-1] == "rennes.grid5000.fr:georeset/"
-    assert calls[-1][0][-1] == "mkdir -p georeset-work/logs"
+    assert calls[-1][0][-1] == "mkdir -p georeset-logs/GeoReSeT-geotagged-photos"
 
 
 def test_ssh_grid_turns_a_failed_command_into_a_grid_error():

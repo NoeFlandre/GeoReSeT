@@ -13,7 +13,7 @@ CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="$HOME/georeset-work"  # the site layout: georeset_photos/g5k/dispatch.py
 FAILS="$WORK/dispatch-failures"
 BASE="/tmp/georeset-dispatch-$JOB"
-mkdir -p "$WORK/logs" "$BASE/bin"
+mkdir -p "$HOME/georeset-logs/GeoReSeT-geotagged-photos" "$BASE/bin"
 trap 'rm -rf "$BASE"' EXIT
 frontend() { ssh -o BatchMode=yes -o ConnectTimeout=30 "$SITE.grid5000.fr" "$@"; }
 
@@ -39,7 +39,7 @@ case "$STATUS" in
         rm -f "$FAILS"
         [ -n "$NEXT" ] && frontend oardel "$NEXT"
         # Every caption is on the Hub: rebuild the dataset card with the final counts.
-        frontend "oarsub -q abaca -n gcard -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-work/logs/%jobid%.out -E georeset-work/logs/%jobid%.err 'bash georeset/scripts/g5k/cpu_job.sh card'"
+        frontend "oarsub -q abaca -n gcard -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out -E georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err 'bash georeset/scripts/g5k/cpu_job.sh card'"
         ;;
     4) rm -f "$FAILS"; [ -n "$NEXT" ] && frontend oardel "$NEXT" ;;
     3) rm -f "$FAILS" ;;

@@ -75,8 +75,8 @@ def test_default_submission_on_an_exotic_cluster_asks_for_exotic():
 
 def test_logs_go_to_the_work_folder():
     argv = oar.worker_command(GRES, "abaca", timedelta(hours=1), "cmd")
-    assert argv[argv.index("-O") + 1] == "georeset-work/logs/%jobid%.out"
-    assert argv[argv.index("-E") + 1] == "georeset-work/logs/%jobid%.err"
+    assert argv[argv.index("-O") + 1] == "georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out"
+    assert argv[argv.index("-E") + 1] == "georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err"
 
 
 def test_prepare_submission_is_one_cpu_node():

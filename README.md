@@ -178,7 +178,7 @@ changes a caption or fails a job.
 Stop everything: `oardel` the `gdisp` jobs on Nancy, then the `gcap-*` and `gprep` jobs on each site
 (`oarstat -u`). Shards claimed by a stopped worker go back to the queue at the next start.
 
-Logs: `georeset-work/logs/<job id>.{out,err}` on each site.
+Logs: `~/georeset-logs/GeoReSeT-geotagged-photos/<job id>.{out,err}` on each site, the folder every GeoReSeT repository logs under; the home cleanup deletes those older than 30 days with `python -m georeset_common.log prune`.
 
 ### Other heavy steps
 
@@ -189,8 +189,8 @@ on every merge to main, tagged with the commit: the job pulls the image of the c
 branch before merging, run the Image workflow on it ("Run workflow") and check it out on the frontend. Embeddings of new shards run this way, one job per part of a source, on Abaca:
 
 ```bash
-oarsub -q abaca -p gpu_count=0 -l core=8,walltime=4:00 -O georeset-work/logs/%jobid%.out \
-    -E georeset-work/logs/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh embed --source mapillary --part 0/8 --budget-minutes 200"
+oarsub -q abaca -p gpu_count=0 -l core=8,walltime=4:00 -O georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out \
+    -E georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh embed --source mapillary --part 0/8 --budget-minutes 200"
 ```
 
 `scripts/g5k/when_done.sh "JOB IDS" COMMAND` waits until the given jobs have ended, then runs COMMAND, for example
@@ -199,8 +199,8 @@ oarsub -q abaca -p gpu_count=0 -l core=8,walltime=4:00 -O georeset-work/logs/%jo
 Any other command runs the same way, for example `card`:
 
 ```bash
-oarsub -q abaca -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-work/logs/%jobid%.out \
-    -E georeset-work/logs/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh card"
+oarsub -q abaca -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out \
+    -E georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh card"
 ```
 
 For example `landscape-score`, `landscape-mosaic preview --out <preview folder>`, `landscape-mosaic publish`,
@@ -217,8 +217,8 @@ photos whatever the platform filter. Each comes with a WebP thumbnail, both capt
 it reads every image shard once) and sends it, with the code of `space/`, to the Space:
 
 ```bash
-oarsub -q abaca -p gpu_count=0 -l host=1,walltime=4:00 -O georeset-work/logs/%jobid%.out \
-    -E georeset-work/logs/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh explorer all --revision <commit> --workers 16"
+oarsub -q abaca -p gpu_count=0 -l host=1,walltime=4:00 -O georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out \
+    -E georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh explorer all --revision <commit> --workers 16"
 ```
 
 `explorer publish --code-only --revision <commit>` updates the code alone. Only openly licensed photos are kept, each

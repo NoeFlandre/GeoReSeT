@@ -3,8 +3,8 @@
 # built for this checkout's commit (image.sh), in the checkout (dataset/ and space/ are read from there). Downloads
 # stay in the node's /tmp and are deleted at the end. Submit it from a frontend, for example in the Abaca queue,
 # which has no daytime quota:
-#   oarsub -q abaca -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-work/logs/%jobid%.out \
-#       -E georeset-work/logs/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh card"
+#   oarsub -q abaca -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out \
+#       -E georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err "bash georeset/scripts/g5k/cpu_job.sh card"
 # The repository it runs is the git checkout this script sits in (georeset/ or any other clone).
 # Commands run this way: card, verify, landscape-score, landscape-mosaic preview|publish, mapillary-fetch,
 # maps, origin, reshard, shape (python -m georeset_photos lists them all).

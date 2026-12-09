@@ -1,7 +1,8 @@
 """OAR, the batch scheduler of Grid'5000: the jobs of this user, and the submissions of this project.
 
 Job names carry the role of a job: gcap-<cluster> (a caption worker on <cluster>), gprep (prepares the caption
-environment of a site), gdisp (the dispatcher). Logs go to ~/georeset-work/logs/<job id>.{out,err}.
+environment of a site), gdisp (the dispatcher). Logs go to
+~/georeset-logs/GeoReSeT-geotagged-photos/<job id>.{out,err}.
 """
 
 from __future__ import annotations
@@ -19,7 +20,9 @@ from georeset_photos.g5k.policy import Pool, queue_kind
 WORKER = "gcap"
 PREPARE = "gprep"
 DISPATCHER = "gdisp"
-LOGS = "georeset-work/logs"
+LOGS = (
+    "georeset-logs/GeoReSeT-geotagged-photos"  # every GeoReSeT repository logs under ~/georeset-logs/<repo>
+)
 WAITING_STATES = frozenset({"Waiting", "toLaunch", "Hold", "toAckReservation"})
 ROLES = {PREPARE: "prepare", DISPATCHER: "dispatcher"}
 PREPARE_WALLTIME = timedelta(hours=1)

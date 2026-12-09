@@ -3,7 +3,7 @@
 #   bash georeset/scripts/g5k/start.sh
 set -euo pipefail
 cd "$HOME"
-mkdir -p georeset-work/logs
+mkdir -p georeset-logs/GeoReSeT-geotagged-photos
 if oarstat -u -J | python3 -c 'import json, sys; sys.exit(not any(j["name"] == "gdisp" for j in json.load(sys.stdin).values()))' 2>/dev/null; then
     echo "a dispatcher is already running or waiting:" && oarstat -u | grep gdisp
     exit 0

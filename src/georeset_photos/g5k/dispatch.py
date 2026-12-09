@@ -142,7 +142,7 @@ class SshGrid:
         """Copy the code at `source` to the site."""
         excludes = [f"--exclude={name}" for name in (".git", ".venv", "__pycache__", "*.pyc")]
         self._rsync("--delete", *excludes, f"{source}/", f"{site}.grid5000.fr:georeset/")
-        self._ssh(site, ["mkdir", "-p", f"{ROOT}/logs"])
+        self._ssh(site, ["mkdir", "-p", oar.LOGS])
 
 
 @dataclass
