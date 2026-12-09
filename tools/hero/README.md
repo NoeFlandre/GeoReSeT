@@ -14,5 +14,8 @@ npm test        # the drawing is deterministic and names every step
 npm run build   # re-render the PNG (needs Playwright's Chromium)
 ```
 
+The language and region counts under the icons are read from the headline of the
+[published card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), so the build needs network access;
+rebuild after a card refresh that changes them.
 The PNG is drawn at twice the canvas size for sharp screens and cut to 64 colours.
 Change the drawing in `SCENE`; commit the new PNG with it.

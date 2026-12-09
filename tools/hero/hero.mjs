@@ -1,11 +1,13 @@
 // The hero image of the dataset card: the whole pipeline in hand-drawn icons (rough.js).
 //
 // OpenStreetMap polygons link to websites, `description` tags and Wikipedia /
-// Wikivoyage articles; their text is split into sentences in 85 languages, two LLMs
+// Wikivoyage articles; their text is split into sentences in many languages, two LLMs
 // label each sentence for land-use relevance, NLLB translates it to English and
 // Harrier embeds it, and the corpus lands on the Hub, each sentence tied to its polygon.
-// `heroSvg()` returns a self-contained SVG (the font is embedded); run this file to
-// render it to PNG, the format the Hugging Face card shows:
+// The language and region counts are the published card's, read from its headline, so
+// the drawing and the card never disagree. `heroSvg(counts)` returns a self-contained SVG
+// (the font is embedded); run this file to render it to PNG, the format the Hugging Face
+// card shows:
 //
 //   npm ci && npm run build
 //
@@ -17,6 +19,9 @@ import { pathToFileURL } from "node:url";
 
 import rough from "roughjs/bundled/rough.esm.js";
 
+/** The published card, whose headline gives the counts the drawing shows. */
+export const CARD_URL =
+  "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/raw/main/README.md";
 export const WIDTH = 1460;
 export const HEIGHT = 420;
 const PALETTE = 64;
@@ -203,88 +208,102 @@ const hubIcon = (x, y) => [
   ),
 ];
 
-const SCENE = [
-  // The places, and the three kinds of text linked to them.
-  ...polygonIcon(25, 140),
-  title(90, 320, "OSM polygons"),
-  caption(90, 348, "386 regions"),
-  line([
-    [170, 210],
-    [205, 210],
-  ]),
-  dot(205, 210),
-  arrow([
-    [205, 210],
-    [225, 100],
-    [255, 75],
-  ]),
-  arrow([
-    [205, 210],
-    [255, 210],
-  ]),
-  arrow([
-    [205, 210],
-    [225, 320],
-    [255, 345],
-  ]),
-  ...websiteIcon(270, 35),
-  title(450, 68, "websites"),
-  caption(450, 96, "fetched pages"),
-  ...tagIcon(270, 172),
-  title(450, 206, "descriptions"),
-  caption(450, 234, "OSM tags"),
-  ...bookIcon(270, 302),
-  title(450, 346, "Wikipedia"),
-  caption(450, 374, "and Wikivoyage"),
-  // Every text is split into sentences, in its language.
-  arrow([
-    [540, 75],
-    [600, 120],
-    [640, 175],
-  ]),
-  arrow([
-    [550, 215],
-    [640, 215],
-  ]),
-  arrow([
-    [540, 355],
-    [600, 310],
-    [640, 255],
-  ]),
-  ...sentencesIcon(660, 150),
-  title(708, 310, "sentences"),
-  caption(708, 338, "85 languages"),
-  // Two LLMs label each sentence; NLLB translates it and Harrier embeds it.
-  arrow([
-    [775, 210],
-    [835, 210],
-  ]),
-  ...bubbleIcon(850, 150),
-  title(925, 310, "LFM2.5 · Gemma"),
-  caption(925, 338, "land use? yes · no"),
-  arrow([
-    [1010, 210],
-    [1070, 210],
-  ]),
-  ...vectorIcon(1065, 160),
-  title(1130, 310, "NLLB · Harrier"),
-  caption(1130, 338, "English · embeddings"),
-  arrow([
-    [1210, 210],
-    [1260, 210],
-  ]),
-  ...hubIcon(1275, 140),
-  title(1350, 330, "on the Hub"),
-  caption(1350, 358, "tied to its polygon"),
-];
+/** The scene, with the card's ``languages`` and ``regions`` counts in its captions. */
+function scene({ languages, regions }) {
+  return [
+    // The places, and the three kinds of text linked to them.
+    ...polygonIcon(25, 140),
+    title(90, 320, "OSM polygons"),
+    caption(90, 348, `${regions} regions`),
+    line([
+      [170, 210],
+      [205, 210],
+    ]),
+    dot(205, 210),
+    arrow([
+      [205, 210],
+      [225, 100],
+      [255, 75],
+    ]),
+    arrow([
+      [205, 210],
+      [255, 210],
+    ]),
+    arrow([
+      [205, 210],
+      [225, 320],
+      [255, 345],
+    ]),
+    ...websiteIcon(270, 35),
+    title(450, 68, "websites"),
+    caption(450, 96, "fetched pages"),
+    ...tagIcon(270, 172),
+    title(450, 206, "descriptions"),
+    caption(450, 234, "OSM tags"),
+    ...bookIcon(270, 302),
+    title(450, 346, "Wikipedia"),
+    caption(450, 374, "and Wikivoyage"),
+    // Every text is split into sentences, in its language.
+    arrow([
+      [540, 75],
+      [600, 120],
+      [640, 175],
+    ]),
+    arrow([
+      [550, 215],
+      [640, 215],
+    ]),
+    arrow([
+      [540, 355],
+      [600, 310],
+      [640, 255],
+    ]),
+    ...sentencesIcon(660, 150),
+    title(708, 310, "sentences"),
+    caption(708, 338, `${languages} languages`),
+    // Two LLMs label each sentence; NLLB translates it and Harrier embeds it.
+    arrow([
+      [775, 210],
+      [835, 210],
+    ]),
+    ...bubbleIcon(850, 150),
+    title(925, 310, "LFM2.5 · Gemma"),
+    caption(925, 338, "land use? yes · no"),
+    arrow([
+      [1010, 210],
+      [1070, 210],
+    ]),
+    ...vectorIcon(1065, 160),
+    title(1130, 310, "NLLB · Harrier"),
+    caption(1130, 338, "English · embeddings"),
+    arrow([
+      [1210, 210],
+      [1260, 210],
+    ]),
+    ...hubIcon(1275, 140),
+    title(1350, 330, "on the Hub"),
+    caption(1350, 358, "tied to its polygon"),
+  ];
+}
 
-/** Every label of the drawing, in drawing order. */
-export const LABELS = SCENE.filter((item) => item.kind === "text").map(
-  (item) => item.value,
-);
+/** The ``languages`` and ``regions`` counts of a card's ``markdown``, from its bold headline. */
+export function cardCounts(markdown) {
+  const headline = markdown.match(
+    /^\*\*[\d,]+ sentences in ([\d,]+) languages\b.* in ([\d,]+) regions\b/m,
+  );
+  if (!headline) throw new Error("the card has no headline with its counts");
+  return { languages: headline[1], regions: headline[2] };
+}
 
-/** Return the drawing as an SVG document; ``seed`` fixes the hand-drawn strokes. */
-export function heroSvg(seed = 7) {
+/** Every label of the drawing with ``counts``, in drawing order. */
+export function labels(counts) {
+  return scene(counts)
+    .filter((item) => item.kind === "text")
+    .map((item) => item.value);
+}
+
+/** Return the drawing with ``counts`` as an SVG document; ``seed`` fixes the hand-drawn strokes. */
+export function heroSvg(counts, seed = 7) {
   const generator = rough.generator({
     options: {
       seed,
@@ -293,7 +312,9 @@ export function heroSvg(seed = 7) {
       strokeWidth: STYLE.strokeWidth,
     },
   });
-  const body = SCENE.map((item) => draw(generator, item)).join("\n");
+  const body = scene(counts)
+    .map((item) => draw(generator, item))
+    .join("\n");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">
 <style>${fontFace()}text{font-family:"${STYLE.font}",cursive;text-anchor:middle}</style>
 <rect width="${WIDTH}" height="${HEIGHT}" fill="${STYLE.background}"/>
@@ -402,9 +423,9 @@ function fontFace() {
   return `@font-face{font-family:"${STYLE.font}";src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 }
 
-/** Render the drawing to ``output``: a PNG at twice the size, for sharp screens,
+/** Render the drawing with ``counts`` to ``output``: a PNG at twice the size, for sharp screens,
  * cut to 64 colours, which keeps the look at a fraction of the bytes. */
-async function render(output) {
+async function render(output, counts) {
   const { chromium } = await import("playwright");
   const { default: UPNG } = await import("upng-js");
   const browser = await chromium.launch();
@@ -412,7 +433,7 @@ async function render(output) {
     viewport: { width: WIDTH, height: HEIGHT },
     deviceScaleFactor: 2,
   });
-  await page.setContent(`<body style="margin:0">${heroSvg()}</body>`);
+  await page.setContent(`<body style="margin:0">${heroSvg(counts)}</body>`);
   await page.evaluate(() => document.fonts.ready);
   const image = UPNG.decode(await page.locator("svg").screenshot());
   await browser.close();
@@ -424,5 +445,10 @@ async function render(output) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await render(process.argv[2] ?? "pipeline.png");
+  const card = await fetch(CARD_URL);
+  if (!card.ok) throw new Error(`${CARD_URL}: HTTP ${card.status}`);
+  await render(
+    process.argv[2] ?? "pipeline.png",
+    cardCounts(await card.text()),
+  );
 }

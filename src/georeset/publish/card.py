@@ -28,12 +28,6 @@ ENGLISH_TEMPLATE = files("georeset.publish").joinpath("templates/english.md")
 ENGLISH_PARTS = ("files", "configs", "method")
 THEMES_TEMPLATE = files("georeset.publish").joinpath("templates/themes.md")
 THEME_PARTS = ("files", "configs", "method")
-HERO_ALT = (  # the drawing is tools/hero
-    "How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / "
-    "Wikivoyage articles; their text is split into sentences in 85 languages; LFM2.5 and Gemma label each "
-    "sentence for land-use relevance, NLLB translates it to English and Harrier embeds it; the corpus is "
-    "published on the Hub, each sentence tied to its polygon"
-)
 _PART = re.compile(r"^<!-- (\w+) -->\n", re.MULTILINE)
 
 
@@ -119,12 +113,14 @@ def size_category(n: int) -> str:
     return next((label for bound, label in _SIZES if n < bound), "1B<n<10B")
 
 
-def _language_count(languages: list[str]) -> str:
-    """How many languages ``languages`` hold, with their language-script codes when these are more."""
-    isos = iso_codes(languages)
-    codes = [lang for lang in languages if lang != UNDETERMINED]
-    extra = f" ({fmt(len(codes))} language-script codes)" if len(codes) > len(isos) else ""
-    return f"{fmt(len(isos))} languages{extra}"
+def hero_alt(languages: int) -> str:
+    """The alt text of the hero image (drawn by tools/hero), with the corpus' ``languages`` count."""
+    return (
+        "How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / "
+        f"Wikivoyage articles; their text is split into sentences in {fmt(languages)} languages; LFM2.5 and "
+        "Gemma label each sentence for land-use relevance, NLLB translates it to English and Harrier "
+        "embeds it; the corpus is published on the Hub, each sentence tied to its polygon"
+    )
 
 
 def iso_codes(languages: list[str]) -> list[str]:
@@ -509,19 +505,21 @@ def render(ctx: Context) -> str:
     total = _total(ctx)
     template = Template(TEMPLATE.read_text())
     languages = sorted({lang for _, lang in ctx.partitions})
+    isos = iso_codes(languages)
     optional = _optional_parts(ctx)
     return template.substitute(
         optional | {"method_steps": _method_steps(optional)},
         front_matter=_front_matter(ctx),
         title=TITLE,
-        hero_alt=HERO_ALT,
+        hero_alt=hero_alt(len(isos)),
         repo_id=ctx.repo_id,
         polygons_dir=POLYGONS_DIR,
         labels_dir=f"labels/{attach.CURRENT}",
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),
         polygons=fmt(ctx.polygons),
-        languages=_language_count(languages),
+        languages=f"{fmt(len(isos))} languages",
+        labels=fmt(len([lang for lang in languages if lang != UNDETERMINED])),
         regions=fmt(total["regions"]),
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
         by_source=table(
