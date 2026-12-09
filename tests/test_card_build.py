@@ -1,6 +1,8 @@
 from pathlib import Path
+from typing import Any, ClassVar
 
 import pytest
+from georeset_common.skeleton import missing_legends
 
 from xx_to_en import card_build
 from xx_to_en.cli import Project
@@ -63,12 +65,28 @@ def test_summarize_of_nothing_is_empty(project):
     assert card_build.summarize(project, {}) == ([], {}, 0)
 
 
-def test_score_rows_groups_records_by_model(monkeypatch):
-    monkeypatch.setattr(card_build, "hf_hub_download", lambda repo_id, filename, repo_type: filename)
-    monkeypatch.setattr(card_build, "read_table", lambda path: [{"file": str(path)}])
-    rows = card_build.score_rows({"scores/m1/a.parquet", "scores/m1/b.parquet", "results/m1/c.parquet"})
-    assert list(rows) == ["m1"]
-    assert len(rows["m1"]) == 2
+def test_score_rows_downloads_the_scores_once_and_groups_them_by_model(tmp_path, monkeypatch):
+    for path in ("scores/m1/a/x.parquet", "scores/m1/b/y.parquet", "scores/m2/a/z.parquet"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).touch()
+    calls = []
+
+    def snapshot_download(**kwargs):
+        calls.append(kwargs)
+        return str(tmp_path)
+
+    monkeypatch.setattr(card_build, "snapshot_download", snapshot_download)
+    read = []
+
+    def read_table(path, columns):
+        read.append(columns)
+        return [{"file": path.name}]
+
+    monkeypatch.setattr(card_build, "read_table", read_table)
+    rows = card_build.score_rows()
+    assert calls == [{"repo_id": card_build.REPO, "repo_type": "dataset", "allow_patterns": "scores/**"}]
+    assert rows == {"m1": [{"file": "x.parquet"}, {"file": "y.parquet"}], "m2": [{"file": "z.parquet"}]}
+    assert set(read) == {card_build.SCORE_COLUMNS}  # only what the card counts, never the texts
 
 
 def test_mean_of_nothing_is_none():
@@ -76,25 +94,61 @@ def test_mean_of_nothing_is_none():
     assert card_build.mean([1.0, 3.0]) == 2.0
 
 
-def test_run_writes_the_card_and_uploads_it_unless_told_not_to(tmp_path, monkeypatch):
+class FakeApi:
+    """Records each commit: its operations and message."""
+
+    commits: ClassVar[list[dict[str, Any]]] = []
+
+    def create_commit(self, **kwargs):
+        self.commits.append(kwargs)
+
+
+@pytest.fixture
+def card_root(tmp_path, monkeypatch):
+    """A repository root of the real configs, with two models scored on one language."""
     monkeypatch.setattr(card_build, "ROOT", tmp_path)
     (tmp_path / "configs").symlink_to(ROOT / "configs")
     (tmp_path / "data").symlink_to(ROOT / "data")
-    monkeypatch.setattr(card_build, "repo_files", lambda repo: set())
-    monkeypatch.setattr(card_build, "score_rows", lambda files: {})
-    uploads = []
-
-    class FakeApi:
-        def upload_file(self, **kwargs):
-            uploads.append(kwargs)
-
+    record = {"corpus_lang": "fra_Latn", "chrf_pp": 70.0, "comet22": 0.9, "metricx24": 2.0}
+    monkeypatch.setattr(
+        card_build, "score_rows", lambda: {"gemma-4-31b-it": [record], "nllb-200-3.3b": [record]}
+    )
+    FakeApi.commits = []
     monkeypatch.setattr(card_build, "HfApi", FakeApi)
+    return tmp_path
+
+
+def test_run_writes_the_card_and_uploads_it_in_one_commit_unless_told_not_to(card_root):
     card_build.run(no_upload=True)
-    card = tmp_path / "docs" / "dataset_card.md"
-    assert "## Known gaps" not in card.read_text(encoding="utf-8")
-    assert uploads == []
+    card = (card_root / "docs" / "dataset_card.md").read_text(encoding="utf-8")
+    assert missing_legends(card) == []  # every table and figure introduced and captioned, plots included
+    assert FakeApi.commits == []
     card_build.run(no_upload=False)
-    assert uploads[0]["path_in_repo"] == "README.md"
+    (commit,) = FakeApi.commits
+    assert [op.path_in_repo for op in commit["operations"]][-1] == "README.md"
+    assert len(commit["operations"]) > 1  # the plots ride in the same commit
+    assert commit["repo_id"] == card_build.REPO
+
+
+def test_run_refuses_a_card_that_leaves_the_frozen_structure(card_root, monkeypatch, tmp_path_factory):
+    snapshot = tmp_path_factory.mktemp("skeleton") / "card.skeleton"
+    snapshot.write_text("# llms-xx-to-en-translation\n## Roadmap\n", encoding="utf-8")
+    monkeypatch.setattr(card_build, "SKELETON", snapshot)
+    with pytest.raises(card_build.CardStructureError, match=r"\+## Results"):
+        card_build.run(no_upload=False)
+    assert FakeApi.commits == []
+
+
+def test_run_refuses_a_card_with_a_table_or_figure_left_without_a_legend(card_root, monkeypatch):
+    render = card_build.render
+    monkeypatch.setattr(
+        card_build,
+        "render",
+        lambda *a, **k: render(*a, **k).replace("*Table: the card's changes, by date.*", ""),
+    )
+    with pytest.raises(card_build.CardStructureError, match=r"no legend: \| Date \| Change \|"):
+        card_build.run(no_upload=False)
+    assert FakeApi.commits == []
 
 
 def test_split_note_names_only_enabled_models_with_split_shards(project):

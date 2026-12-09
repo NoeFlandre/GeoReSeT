@@ -35,6 +35,7 @@ def results_table(rows: Sequence[ModelScore]) -> str:
         f"| {fmt(row.metricx24, 2)} | {100 * row.failure_rate:.1f}% | {row.segments:,} |"
         for row in sorted(rows, key=lambda r: -r.overall_chrf_pp)
     )
+    lines += ["", "*Table: scores per model, highest volume-weighted chrF++ first.*"]
     return "\n".join(lines)
 
 
@@ -45,13 +46,34 @@ def winners_table(winners: Mapping[str, tuple[str, float]]) -> str:
     lines = [
         "<details><summary>Best model per language</summary>",
         "",
+        "For each language, the model with the highest chrF++ and its score.",
+        "",
         "| Language | Model | chrF++ |",
         "|---|---|---:|",
     ]
     for language, (model, score) in sorted(winners.items()):
         lines.append(f"| {language} | {model} | {score:.1f} |")
-    lines += ["", "</details>"]
+    lines += ["", "*Table: the model with the highest chrF++ in each language.*", "", "</details>"]
     return "\n".join(lines)
+
+
+# The card's history, newest first: one row per change a reader would notice (a new section or score).
+CHANGELOG = (
+    (
+        "2026-12-09",
+        (
+            "Considerations, License, Changelog and Citation sections; every table and figure introduced "
+            "and captioned"
+        ),
+    ),
+    ("2026-12-09", "Every benchmark's licence declared in the card's metadata"),
+    ("2026-11-13", "First translations and scores"),
+)
+
+
+def changelog_table() -> str:
+    rows = "\n".join(f"| {date} | {change} |" for date, change in CHANGELOG)
+    return f"| Date | Change |\n|---|---|\n{rows}"
 
 
 TRADE_OFF_NOTE = (
@@ -87,6 +109,10 @@ Open translation models, evaluated on GeoReSeT corpus languages translated into 
 
 ## Results
 
+Each row is one model, scored on every benchmark segment it translated. ↑ marks a metric where higher
+is better, ↓ one where lower is better; Failures is the share of segments with any failure flag
+(see [Method](#method)).
+
 {results}
 
 {split}{winners}
@@ -111,4 +137,45 @@ Each row has `source`, `reference` (benchmark ground truth), `hypothesis` (gener
 provenance columns such as `model_revision`, `decoding`, `seed`, `gpu` and `code_commit`. Source and
 reference text are included so each shard stands alone; benchmark licences apply to them (FLORES+
 CC-BY-SA-4.0, Tatoeba CC-BY 2.0 FR, NTREX and WMT per their dataset cards).
+
+## Considerations for using the data
+
+* **Benchmarks, not the corpus.** Scores come from public test sets, whose text is cleaner and more general
+  than the GeoReSeT corpus; a model's rank on the corpus itself may differ.
+* **Contamination.** FLORES+, NTREX, WMT and Tatoeba are public, and some models may have seen them
+  in training, which would raise their scores.
+* **Automatic metrics.** chrF++, COMET-22 and MetricX-24 approximate human judgement; small gaps
+  between models are within their noise. No translation was rated by a person.
+* **Uneven languages.** Benchmarks cover the corpus languages unevenly, so a language's mean may rest on few
+  segments.
+
+## License
+
+* Source and reference text keep their benchmark's licence: FLORES+
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Tatoeba
+  [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/), NTREX and WMT as their dataset cards
+  state.
+* Hypotheses are machine output of the models named in each row, produced for research; each model's licence
+  applies to its use.
+* To have content removed, open a discussion on this repository.
+
+## Changelog
+
+Each row is a change a reader of this card would notice, newest first.
+
+{changelog_table()}
+
+*Table: the card's changes, by date.*
+
+## Citation
+
+```bibtex
+@misc{{flandre2026llmsxxtoen,
+  author       = {{Flandre, No{{\\'e}}}},
+  title        = {{llms-xx-to-en-translation}},
+  year         = {{2026}},
+  publisher    = {{Hugging Face}},
+  howpublished = {{\\url{{https://huggingface.co/datasets/NoeFlandre/llms-xx-to-en-translation}}}}
+}}
+```
 """

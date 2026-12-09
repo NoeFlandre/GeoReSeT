@@ -12,4 +12,12 @@ Fixes # <!-- the issue, or delete this line -->
 
 - [ ] A failing test came first, then the fix.
 - [ ] `make check` passes.
-- [ ] Docs and README are updated where the behaviour changed.
+- [ ] Docs, README and dataset card are updated where the behaviour changed.
+
+## Dataset card
+
+<!-- Delete this section if the card does not change. -->
+
+- Rendered before and after: <!-- a diff of the two README.md renders, or a link to one -->
+- Changelog row: <!-- the row added to CHANGELOG in src/xx_to_en/card.py -->
+- Structure: <!-- unchanged, or why src/xx_to_en/card.skeleton changes; only generated numbers change freely -->

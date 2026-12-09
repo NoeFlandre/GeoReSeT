@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +17,10 @@ def write_table(path: Path, records: Iterable[Mapping[str, Any]]) -> None:
     pq.write_table(pa.Table.from_pylist(rows), path, compression="zstd")
 
 
-def read_table(path: Path) -> list[dict[str, Any]]:
-    """Read a Parquet file back into records."""
+def read_table(path: Path, columns: Sequence[str] | None = None) -> list[dict[str, Any]]:
+    """Read a Parquet file back into records: every column, or only ``columns``."""
     import pyarrow.parquet as pq
 
-    return pq.read_table(path).to_pylist()
+    if pq.read_metadata(path).num_rows == 0:  # an empty shard may hold no schema to select from
+        return []
+    return pq.read_table(path, columns=None if columns is None else list(columns)).to_pylist()

@@ -53,7 +53,8 @@ jobs:
       - name: The wheel installs and imports
         run: |
           uv venv /tmp/wheel
-          uv pip install --python /tmp/wheel dist/*.whl
+          uv export --locked --no-dev --no-emit-project --no-hashes -o /tmp/runtime.txt  # georeset-common from git
+          uv pip install --python /tmp/wheel -r /tmp/runtime.txt dist/*.whl
           /tmp/wheel/bin/xx2en --help
 
   check:

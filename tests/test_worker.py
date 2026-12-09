@@ -98,6 +98,19 @@ def test_hypothesis_file_round_trip(tmp_path: Path):
     rows = hypothesis_rows([Translation(_segment(), "Hello.", 2, True)])
     write_table(path, rows)
     assert read_table(path) == rows
+    assert read_table(path, columns=("hypothesis",)) == [{"hypothesis": "Hello."}]
+
+
+def test_an_empty_shard_without_columns_reads_as_no_rows(tmp_path: Path):
+    """A shard of zero rows may have been written with no schema at all; it has nothing to select."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from xx_to_en.tables import read_table
+
+    path = tmp_path / "empty.parquet"
+    pq.write_table(pa.table({}), path)
+    assert read_table(path, columns=("hypothesis",)) == []
 
 
 def test_score_rows_with_missing_metrics_survive_parquet(tmp_path: Path):

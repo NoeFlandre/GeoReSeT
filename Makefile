@@ -1,4 +1,4 @@
-.PHONY: sync format check lint shared spelling workflows deps dead-code duplicates type test crap mutate docs
+.PHONY: sync format check lint shared spelling workflows deps dead-code duplicates type test crap mutate card docs
 
 sync:
 	uv sync
@@ -49,6 +49,12 @@ mutate:
 	uv run mutmut results
 	uv run mutmut export-cicd-stats
 	uv run python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
+
+# The dataset card's promises about the Hub files (configs, documented columns) and its frozen structure
+# (src/xx_to_en/card.skeleton); the Card workflow runs it every night.
+DATASET := NoeFlandre/llms-xx-to-en-translation
+card:
+	uv run python -m georeset_common.card_check $(DATASET) --skeleton src/xx_to_en/card.skeleton
 
 docs:
 	uv run mkdocs build --strict

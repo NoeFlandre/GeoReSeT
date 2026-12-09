@@ -1410,8 +1410,8 @@ wheels = [
 
 [[package]]
 name = "georeset-common"
-version = "0.4.1"
-source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.4.1#afca48d13bf45254f315db0cdc1e312adcfbf4f3" }
+version = "0.8.0"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0#b20f4ad44f361b20623299af4b196c573b916efe" }
 
 [package.optional-dependencies]
 tools = [
@@ -2150,6 +2150,7 @@ name = "llms-xx-to-en-translation"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "georeset-common" },
     { name = "numpy" },
     { name = "pyarrow" },
     { name = "pydantic" },
@@ -2188,6 +2189,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "datasets", marker = "extra == 'gpu'", specifier = ">=3.0" },
+    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
     { name = "huggingface-hub", marker = "extra == 'gpu'", specifier = ">=0.34" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pyarrow", specifier = ">=16" },
@@ -2202,7 +2204,7 @@ provides-extras = ["gpu"]
 [package.metadata.requires-dev]
 dev = [
     { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.4.1" },
+    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
     { name = "huggingface-hub", specifier = ">=2.4.0" },
     { name = "hypothesis", specifier = ">=6.170.15" },
     { name = "mkdocs", specifier = ">=1.6,<2" },

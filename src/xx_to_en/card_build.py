@@ -10,27 +10,31 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from huggingface_hub import HfApi, hf_hub_download
+from georeset_common.skeleton import changes, missing_legends
+from huggingface_hub import CommitOperationAdd, HfApi, snapshot_download
 
 from xx_to_en.card import ModelScore, render, results_table, winners_table
 from xx_to_en.cli import Project
 from xx_to_en.languages import corpus_languages
 from xx_to_en.plots import Point, tradeoff_svg, wins_svg
 from xx_to_en.report import per_language_winner, volume_weighted_mean
-from xx_to_en.results_store import repo_files
 from xx_to_en.tables import read_table
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "NoeFlandre/llms-xx-to-en-translation"
+# The card's frozen structure: its headings and table columns. A new section, heading or column rewrites this
+# file in the same pull request, with the reason (`python -m georeset_common.skeleton write README.md ...`).
+SKELETON = Path(__file__).with_name("card.skeleton")
 FAILURE_FLAGS = ("empty", "repetition_loop", "length_ratio_outlier", "untranslated_copy", "wrong_language")
+SCORE_COLUMNS = ("corpus_lang", "chrf_pp", "comet22", "metricx24", *FAILURE_FLAGS)
 
 
-def score_rows(files: set[str]) -> dict[str, list[dict]]:
+def score_rows() -> dict[str, list[dict]]:
+    """Every score record, by model: the ``scores/`` folder is downloaded once, then read locally."""
+    root = Path(snapshot_download(repo_id=REPO, repo_type="dataset", allow_patterns="scores/**"))
     rows: dict[str, list[dict]] = defaultdict(list)
-    for path in sorted(f for f in files if f.startswith("scores/")):
-        model = path.split("/")[1]
-        local = hf_hub_download(repo_id=REPO, filename=path, repo_type="dataset")
-        rows[model].extend(read_table(Path(local)))
+    for path in sorted((root / "scores").rglob("*.parquet")):
+        rows[path.relative_to(root / "scores").parts[0]].extend(read_table(path, SCORE_COLUMNS))
     return rows
 
 
@@ -122,7 +126,11 @@ def trade_off_plots(summaries: list[ModelScore], project: Project) -> tuple[str,
             continue
         path = f"plots/{slug}.svg"
         files[path] = svg
-        lines.append(f"![{title} against parameters]({PLOTS_BASE}/{path})")
+        lines.append(
+            f"{title} of each model against its total parameter count.\n\n"
+            f"![{title} against parameters]({PLOTS_BASE}/{path})\n\n"
+            f"*Figure: {title} against parameters; the red line is the Pareto frontier.*"
+        )
     return "\n\n".join(lines), files
 
 
@@ -136,7 +144,12 @@ def wins_plot(
     if not svg:
         return "", {}
     path = "plots/best_per_language.svg"
-    return f"![Languages where each model is best]({PLOTS_BASE}/{path})", {path: svg}
+    markdown = (
+        "Each bar counts the languages where a model has the highest chrF++ of all scored models.\n\n"
+        f"![Languages where each model is best]({PLOTS_BASE}/{path})\n\n"
+        "*Figure: how many languages each model is best in, by chrF++.*"
+    )
+    return markdown, {path: svg}
 
 
 def _trade_off_points(summaries: list[ModelScore], project: Project, field: str) -> list[Point]:
@@ -147,10 +160,20 @@ def _trade_off_points(summaries: list[ModelScore], project: Project, field: str)
     ]
 
 
+class CardStructureError(RuntimeError):
+    """The rendered card leaves the frozen skeleton, or holds a table or figure without intro and caption."""
+
+
+def _check_structure(card: str) -> None:
+    """Raise unless ``card`` keeps the frozen skeleton and every table and figure has its legend."""
+    unlegended = [f"no legend: {line}" for line in missing_legends(card)]
+    if found := changes(card, SKELETON.read_text(encoding="utf-8")) + unlegended:
+        raise CardStructureError("\n".join(found))
+
+
 def run(no_upload: bool) -> None:
     project = Project(ROOT / "configs", ROOT / "data" / "benchmark_inventory.json")
-    files = repo_files(REPO)
-    summaries, winners, common_count = summarize(project, score_rows(files))
+    summaries, winners, common_count = summarize(project, score_rows())
     updated = datetime.now().strftime("%Y-%m-%d %H:%M CET")
     trade_offs, plot_files = trade_off_plots(summaries, project)
     wins_md, wins_files = wins_plot(summaries, winners)
@@ -162,11 +185,12 @@ def run(no_upload: bool) -> None:
         trade_offs=trade_offs,
         split_note=split_note(project),
     )
+    _check_structure(card)
     out = ROOT / "docs" / "dataset_card.md"
     _write_local(out, card, plot_files)
     print(f"wrote {out.relative_to(ROOT)}; scored models: {len(summaries)}; plots: {len(plot_files)}")
     if not no_upload:
-        _upload(out, card, plot_files, updated)
+        _upload(out, plot_files, updated)
         print("uploaded README.md")
 
 
@@ -188,20 +212,16 @@ def _write_local(out: Path, card: str, plot_files: dict[str, str]) -> None:
         local.write_text(svg, encoding="utf-8")
 
 
-def _upload(out: Path, card: str, plot_files: dict[str, str], updated: str) -> None:
-    api = HfApi()
-    for path, svg in plot_files.items():
-        api.upload_file(
-            path_or_fileobj=svg.encode("utf-8"),
-            path_in_repo=path,
-            repo_id=REPO,
-            repo_type="dataset",
-            commit_message=f"Plot {path} ({updated})",
-        )
-    api.upload_file(
-        path_or_fileobj=str(out),
-        path_in_repo="README.md",
+def _upload(out: Path, plot_files: dict[str, str], updated: str) -> None:
+    """The card and its plots in one commit."""
+    operations = [
+        CommitOperationAdd(path_in_repo=path, path_or_fileobj=svg.encode("utf-8"))
+        for path, svg in plot_files.items()
+    ]
+    operations.append(CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=str(out)))
+    HfApi().create_commit(
         repo_id=REPO,
         repo_type="dataset",
+        operations=operations,
         commit_message=f"Update dataset card ({updated})",
     )
