@@ -83,3 +83,75 @@ def test_image_commit_is_the_last_commit_that_touched_the_paths(monorepo: dict[s
     assert run("image_commit", monorepo["root"], "packages/corpus").stdout == f"{monorepo['package']}\n"
     both = run("image_commit", monorepo["root"], "packages/corpus", "packages/common")
     assert both.stdout == f"{monorepo['common']}\n"
+
+
+FAKE_APPTAINER = """#!/usr/bin/env bash
+# Records each call with its cache folder; `pull` writes the SIF and notes whether a layer was cached.
+echo "$APPTAINER_CACHEDIR $*" >> "$CALLS"
+if [ "$1 $2" = "--quiet pull" ]; then
+  if [ -e "$APPTAINER_CACHEDIR/layer" ]; then echo cached >> "$CALLS"; fi
+  mkdir -p "$APPTAINER_CACHEDIR" && touch "$APPTAINER_CACHEDIR/layer"
+  [ -z "$FAIL" ] && echo sif > "$3"
+  [ -z "$FAIL" ]
+fi
+"""
+
+
+def pull(tmp_path: Path, digest: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """``image_pull`` alone, with a fake ``apptainer`` that records its calls in ``calls``."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    (bin_dir / "apptainer").write_text(FAKE_APPTAINER)
+    (bin_dir / "apptainer").chmod(0o755)
+    functions = " ".join(
+        f'<(sed -n "/^{name}() {{/,/^}}/p" {IMAGE_SH})' for name in ("hub_token", "image_pull")
+    )
+    script = f'for f in {functions}; do source $f; done; image_pull "$@"'
+    image = f"cr.hf.co/o/r@sha256:{digest}"
+    path = f"{bin_dir}:/usr/bin:/bin"
+    return subprocess.run(
+        ["bash", "-c", script, "bash", image],
+        env={
+            "PATH": path,
+            "HF_TOKEN": "hf",
+            "IMAGE_CACHE": str(tmp_path / "images"),
+            "CALLS": str(tmp_path / "calls"),
+            **env,
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_a_pull_reuses_the_layers_an_earlier_pull_on_the_node_downloaded(tmp_path: Path) -> None:
+    assert pull(tmp_path, "aaa").returncode == 0
+    assert pull(tmp_path, "bbb").returncode == 0
+
+    calls = (tmp_path / "calls").read_text().splitlines()
+    pulls = [line for line in calls if " pull " in line]
+    assert len(pulls) == 2
+    assert all(line.startswith(f"{tmp_path / 'images' / 'cache'} ") for line in pulls)
+    assert calls.count("cached") == 1
+
+
+def test_layers_no_pull_used_for_a_day_are_cleaned_from_the_shared_cache(tmp_path: Path) -> None:
+    pull(tmp_path, "aaa")
+
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert f"{tmp_path / 'images' / 'cache'} cache clean --force --days 1" in calls
+
+
+def test_an_image_already_pulled_is_not_pulled_again(tmp_path: Path) -> None:
+    first, second = pull(tmp_path, "aaa"), pull(tmp_path, "aaa")
+
+    assert first.stdout == second.stdout == f"{tmp_path / 'images' / 'aaa.sif'}\n"
+    assert sum(" pull " in line for line in (tmp_path / "calls").read_text().splitlines()) == 1
+
+
+def test_a_failed_pull_leaves_no_image_and_fails(tmp_path: Path) -> None:
+    result = pull(tmp_path, "aaa", FAIL="1")
+
+    assert result.returncode == 1
+    assert "could not pull" in result.stderr
+    assert not list((tmp_path / "images").glob("aaa.sif*"))
