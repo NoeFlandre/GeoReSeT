@@ -229,9 +229,10 @@ stac/collection.json                       the corpus's area and dates, as a STA
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
 sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged (README inside)
+explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
-Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/` and `sources/` are folders, not configs: read their files directly (each folder's README lists them).
+Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/`, `sources/` and `explorer/` are folders, not configs: read their files directly (each folder's README lists them).
 
 The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.
 
@@ -239,7 +240,7 @@ Every row of `data/` and `unlabelled/` has the four translation columns (see [En
 
 ## Methodology
 
-1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/).
+1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/). The extracts are kept on the Hub as [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33) (revision `9424ac4`): each file's SHA-256 matches the input recorded in `sources/description/manifests/`.
 2. **Text.** Three kinds of text attached to a polygon:
    * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
    * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));

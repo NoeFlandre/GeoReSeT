@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     import faiss
 
 from georeset import hub
-from georeset.build.release import EXPLORER_SPACE
+from georeset.build.release import EXPLORER_SPACE, REPO
 from georeset.hub import Revision
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
@@ -429,19 +429,13 @@ def build(
 
 
 SPACE = EXPLORER_SPACE
-DATA_REPO = "NoeFlandre/GeoReSeT-Corpus-Explorer-data"
+DATA_REPO = REPO
+DATA_FOLDER = "explorer"  # the explorer's data is this folder of the corpus dataset
 APP = ("README.md", "app.py", "requirements.txt", "explorer/**")  # what the Space runs, from ``space/``
-DATA_CARD = """---
-license: other
-pretty_name: GeoReSeT Corpus Explorer data
-tags: [geospatial, openstreetmap, land-use, multilingual]
----
-
-# GeoReSeT Corpus Explorer data
+DATA_CARD = """# Corpus Explorer data
 
 What the [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space
-reads, built from [GeoReSeT Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) at revision
-`{revision}`:
+reads, built from this dataset at revision `{revision}`:
 
 * `cells.parquet`: each H3 cell of resolution {resolution} with relevant sentences, counted in total and per
   source.
@@ -462,7 +456,7 @@ def publish_app(app: Path, space: str = SPACE) -> str:
 
 
 def publish_data(data: Path, repo: str = DATA_REPO) -> str:
-    """Upload the explorer's ``data`` (``explorer-build``) to the dataset ``repo``, with its card.
+    """Upload the explorer's ``data`` (``explorer-build``) to ``DATA_FOLDER`` of ``repo``, with a README.
 
     Data that breaks its contracts (``contracts.enforce``) raises before anything is sent.
     """
@@ -473,6 +467,8 @@ def publish_data(data: Path, repo: str = DATA_REPO) -> str:
         sentences=manifest["sentences"],
     )
     (data / "README.md").write_text(card)
-    message = f"Data from the corpus at {manifest['revision'][:7]}"
+    message = f"{DATA_FOLDER}/: Space data from the corpus at {manifest['revision'][:7]}"
     # An older build's files that this one does not have go.
-    return hub.publish_snapshot(data, repo, message, replaces=["*.parquet", "*.npy", "*.faiss"])
+    return hub.publish_snapshot(
+        data, repo, message, replaces=["*.parquet", "*.npy", "*.faiss"], path_in_repo=DATA_FOLDER
+    )
