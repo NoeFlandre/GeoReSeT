@@ -18,7 +18,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "georeset-common>=0.8.0,<1",  # the frozen card structure and legends (georeset_common.skeleton)
+    "georeset-common>=0.8.1,<1",  # the frozen card structure and legends (georeset_common.skeleton)
     "h3>=4.5.0",
     "huggingface-hub>=1.32.0",
     "httpx>=0.28.1",
@@ -52,7 +52,7 @@ sentence-splitting-gpu = [
 ]
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
 
 # The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
 [tool.georeset-common.files]
@@ -76,7 +76,7 @@ packages = ["src/osm_polygon_wikidata_only"]
 dev = [
     "datasets>=5.1.0",
     "deptry>=0.25.1",
-    "georeset-common[tools]>=0.8.0,<1",
+    "georeset-common[tools]>=0.8.1,<1",
     "hypothesis>=6.168.0,<7",
     "mkdocs>=1.6,<2",
     "mkdocs-material>=9.7.7,<10",

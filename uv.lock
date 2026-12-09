@@ -775,8 +775,8 @@ http = [
 
 [[package]]
 name = "georeset-common"
-version = "0.8.0"
-source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0#b20f4ad44f361b20623299af4b196c573b916efe" }
+version = "0.8.1"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.1#a256261b253f91b8c005ca09e92d08f9e1877710" }
 
 [package.optional-dependencies]
 tools = [
@@ -2155,7 +2155,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
+    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.1" },
     { name = "h3", specifier = ">=4.5.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "huggingface-hub", specifier = ">=1.32.0" },
@@ -2177,7 +2177,7 @@ provides-extras = ["sentence-splitting", "sentence-splitting-gpu"]
 dev = [
     { name = "datasets", specifier = ">=5.1.0" },
     { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
+    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.1" },
     { name = "hypothesis", specifier = ">=6.168.0,<7" },
     { name = "mkdocs", specifier = ">=1.6,<2" },
     { name = "mkdocs-material", specifier = ">=9.7.7,<10" },
