@@ -507,6 +507,14 @@ def _plain_with_pca():
     return replace(_context(), themes=(_themes(), _pool()))
 
 
+def test_pca_embed_step_says_which_texts_it_counts():
+    text = card.render(_plain_with_pca())
+    assert (
+        "(multilingual maps: the 1,234 distinct sentences; a text repeated across rows is embedded once)"
+        in text
+    )
+
+
 def test_pca_section_has_both_maps_and_a_method():
     text = card.render(_plain_with_pca())
     assert text.count("## Principal components") == 1
@@ -587,3 +595,67 @@ def test_card_closes_with_considerations_licence_changelog_and_citation():
     ends = ["## Considerations for using the data", "## License", "## Changelog", "## Citation"]
     assert [text.index(section) for section in ends] == sorted(text.index(s) for s in ends)
     assert "| v2.6 | 2026-12-05 |" in text
+
+
+def _full():
+    """Every optional part at once: Gemma, translations, EUNIS labels, English vectors and both PCAs."""
+    ctx = _context()
+    by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
+    return replace(
+        ctx,
+        by_source=by_source,
+        translation=_translation(),
+        extras=_extras(),
+        english=_english(),
+        themes=(_themes(), _pool()),
+    )
+
+
+def test_missing_legends_names_tables_and_figures_without_intro_or_caption():
+    text = """---
+front: matter
+---
+
+## Section
+
+![No intro](a.png)
+
+*Figure: a caption.*
+
+An intro sentence:
+
+| a |
+|---|
+| 1 |
+
+*Table: a caption.*
+
+No caption after this table:
+
+| b |
+|---|
+| 2 |
+
+Fine:
+
+![Fine](b.png)
+![Fine too](c.png)
+
+   *Figure: one caption for both.*
+"""
+    assert card.missing_legends(text) == ["![No intro](a.png)", "| b |"]
+
+
+def test_every_table_and_figure_of_the_card_has_a_legend():
+    for ctx in (_context(), _full()):
+        assert card.missing_legends(card.render(ctx)) == []
+
+
+def test_render_refuses_a_table_or_figure_without_a_legend(tmp_path, monkeypatch):
+    template = tmp_path / "card.md"
+    template.write_text(
+        card.TEMPLATE.read_text().replace("*Figure: sentences per language label", "Sentences")
+    )
+    monkeypatch.setattr(card, "TEMPLATE", template)
+    with pytest.raises(ValueError, match=r"languages\.png"):
+        card.render(_context())

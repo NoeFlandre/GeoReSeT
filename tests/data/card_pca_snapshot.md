@@ -10,7 +10,11 @@ configs: [{"config_name": "sentences", "data_files": [{"split": "train", "path":
 
 # GeoReSeT Corpus
 
+How the corpus is made, from OpenStreetMap polygons to labelled sentences on the Hub:
+
 ![How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / Wikivoyage articles; their text is split into sentences in 1 languages; LFM2.5 and Gemma label each sentence for land-use relevance, NLLB translates it to English and Harrier embeds it; the corpus is published on the Hub, each sentence tied to its polygon](assets/pipeline.png)
+
+*Figure: the pipeline, step by step; [Methodology](#methodology) gives the details of each step.*
 
 **10 sentences in 1 languages, tied to 7 OpenStreetMap polygons in 2 regions, each labelled for land-use / land-cover relevance by two LLMs.**
 
@@ -21,6 +25,8 @@ Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage 
 **The full dataset**, all sentences:
 
 ![The full dataset per H3 cell](assets/map.png)
+
+*Figure: sentences per [H3](https://h3geo.org) cell (about 1,770 km² each), on a log colour scale; Equal Earth projection.*
 
 ## Quick start
 
@@ -60,21 +66,27 @@ WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 **Sentences per source**: `website`, `osm_description`, then `wikipedia` and `wikivoyage` together:
 
 ![Website sentences per H3 cell](assets/map_website.png)
-
 ![OSM description sentences per H3 cell](assets/map_description.png)
-
 ![Wikipedia and Wikivoyage sentences per H3 cell](assets/map_wikimedia.png)
+
+*Figure: sentences per H3 cell, top to bottom `website`, `osm_description`, then `wikipedia` and `wikivoyage`, each drawn over all sentences in grey; log colour scale.*
 
 **Sentences LFM2.5 labelled relevant** (`decision` is `yes`):
 
 ![Sentences labelled relevant per H3 cell](assets/map_landuse.png)
 
+*Figure: sentences LFM2.5 labelled relevant per H3 cell, drawn over all sentences in grey; log colour scale.*
+
 </details>
+
+Per source: how many sentences, words, polygons, languages and regions, and the share of sentences each model labelled relevant or left without an answer:
 
 | Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFM2.5) | No answer (LFM2.5) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
 | **total** | 10 | 50 | 3 | 1 | 2 | 40.0% | 9.1% |
+
+*Table: counts and label shares per source; shares are of the source's sentences, except LFM2.5's no-answer share (see below).*
 
 No answer: the share of sentences the model gave no usable yes/no for (see [Unlabelled sentences](#unlabelled-sentences)). LFM2.5's failures were moved to `unlabelled` (`failed`), so its share is over the rows plus those; Gemma's stay in the rows as `failed`.
 
@@ -100,7 +112,11 @@ Polygon areas, over all 7 polygons:
 |---:|---:|---:|---:|---:|
 | 10 m² | 25 m² | 500 m² | 2.0 ha | 3.0 km² |
 
+*Table: percentiles of polygon area, in m², hectares (ha) or km², over all 7 polygons of `shapes`.*
+
 ### Fields
+
+Each row of `sentences` has these fields:
 
 | Field | Type | Description |
 |---|---|---|
@@ -118,6 +134,8 @@ Polygon areas, over all 7 polygons:
 | `url` | string | Website, OSM object, or Wikipedia / Wikivoyage revision permalink |
 | `license` | string | License of the text: `ODbL-1.0`, `CC-BY-SA-4.0` or `other` |
 
+*Table: the fields of `sentences`, with their types.*
+
 The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id`, `name`, `osm_tag`, `region`, `continent`, `lat`, `lon`, `area_m2` and `geometry` (WKB, [GeoParquet](https://geoparquet.org) 1.1, WGS 84).
 
 ### Labels
@@ -130,6 +148,8 @@ Each labelling round has its folder in `labels/` (see [Methodology](#methodology
 | `text_sha256` | string | SHA-256 (hex) of the sentence's `text` |
 | `decision` | string | `yes`: the sentence describes land use, land cover or a geographic environment observable by remote sensing; `no`; or `failed`: no usable answer (Gemma only, since LFM2.5's are in `unlabelled`) |
 | `failure` | string | Why the answer was not usable (`unclosed_think`); null otherwise |
+
+*Table: the fields of each round's `decisions.parquet`.*
 
 `raw/` holds each model's full output, with its reasoning, keyed by `text_sha256`.
 
@@ -155,17 +175,22 @@ The `unlabelled` config holds sentences without a usable label, kept to be label
 * `failed`: the model gave no usable yes/no answer (`failure_reason`, nearly always `truncated`).
 * `unsplit`: text the upstream splitter could not segment (unsupported language); `text` is a whole page, description or paragraph.
 
+`failed` and `unsplit` sentences per source:
+
 | Source | `failed` | `unsplit` |
 |---|---:|---:|
 | wikipedia | 1 | 2 |
 | **total** | 1 | 2 |
+
+*Table: unlabelled sentences per source and status.*
+
 ## Principal components
 
 Each sentence is turned into a list of 1,024 numbers, its embedding, so that sentences about similar things get similar lists. The maps show, place by place, which kinds of text are common, along three main directions, shown as red, green and blue.
 
 ### How it is computed
 
-1. **Embed.** Each sentence becomes an embedding with [`org/model`](https://huggingface.co/org/model) (multilingual maps: 1,234 sentences).
+1. **Embed.** Each sentence becomes an embedding with [`org/model`](https://huggingface.co/org/model) (multilingual maps: the 1,234 distinct sentences; a text repeated across rows is embedded once).
 2. **Average per place.** Sentences are grouped by [H3](https://h3geo.org) cell, about 1,770 km² each. Each cell takes the average of its sentences' embeddings, so every place counts once, however much is written there. Places with fewer than 50 sentences are left out.
 3. **Find the directions.** [Principal component analysis (PCA)](https://en.wikipedia.org/wiki/Principal_component_analysis) finds the three directions along which these place averages differ the most. Each direction is an axis, and each place gets a score on each axis.
 4. **Colour.** A place's scores on axes 1, 2 and 3 become its red, green and blue, scaled between each axis' 2nd and 98th percentile. Places with similar colours talk about similar things.
@@ -178,18 +203,28 @@ Each place's sentences, in their original languages (56 places).
 
 ![Colour map of the relevant sentences: red, green, blue = axes 1, 2, 3](assets/map_pca.png)
 
+*Figure: each H3 cell's colour mixes its scores on axes 1 (red), 2 (green) and 3 (blue); cells of a similar colour have similar text.*
+
+How much of the differences between places each axis captures:
+
 | Axis | Variance |
 |---|---:|
 | 1 (red) | 40.0% |
 | 2 (green) | 20.0% |
 | 3 (blue) | 10.0% |
 
+*Table: the share of variance of each axis.*
+
 <details>
 <summary>Each axis on its own</summary>
+
+Each cell's score on one axis, from negative to positive:
 
 ![Axis 1 (red)](assets/map_pc1.png)
 ![Axis 2 (green)](assets/map_pc2.png)
 ![Axis 3 (blue)](assets/map_pc3.png)
+
+*Figure: each cell's score on axes 1 to 3, top to bottom, on a diverging colour scale centred on 0 and clipped at both ends.*
 
 </details>
 
@@ -199,18 +234,28 @@ The relevant sentences written in English, plus the [English translations](#engl
 
 ![Colour map of the pool: red, green, blue = axes 1, 2, 3](assets/map_pca_english_pool.png)
 
+*Figure: each H3 cell's colour mixes its scores on axes 1 (red), 2 (green) and 3 (blue); cells of a similar colour have similar text.*
+
+How much of the differences between places each axis captures:
+
 | Axis | Variance |
 |---|---:|
 | 1 (red) | 40.0% |
 | 2 (green) | 20.0% |
 | 3 (blue) | 10.0% |
 
+*Table: the share of variance of each axis.*
+
 <details>
 <summary>Each axis on its own</summary>
+
+Each cell's score on one axis, from negative to positive:
 
 ![Axis 1 (red)](assets/map_pc1_english_pool.png)
 ![Axis 2 (green)](assets/map_pc2_english_pool.png)
 ![Axis 3 (blue)](assets/map_pc3_english_pool.png)
+
+*Figure: each cell's score on axes 1 to 3, top to bottom, on a diverging colour scale centred on 0 and clipped at both ends.*
 
 </details>
 
@@ -250,6 +295,8 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    | Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |
    | No usable answer | 1,674,788, moved to `unlabelled` | 4,652,060 (4.8%), kept, mostly unclosed thinking |
 
+   *Table: the two labelling rounds side by side; shares are of the 96,675,303 labelled sentences.*
+
    On the 92,023,243 sentences both models labelled, they agree on 83.8%. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse)):
    * [`me/up` @ `abc1234`](https://huggingface.co/datasets/me/up/tree/abc1234def)
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, and Wikipedia / Wikivoyage rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
@@ -269,10 +316,11 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
 ## Changelog
 
-Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases) when it was written.
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases) when it was written:
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts | v2.0.0 |
 | v3.1 | 2026-12-09 | Both models' no-answer shares side by side; the language chart titled, captioned and counted by label; the continent table introduced; languages counted by ISO code, not script; why GlotLID and Lingua | v2.0.0 |
 | v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |
 | v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
@@ -290,6 +338,8 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 | v1.2 | 2026-11-16 | Sentence embeddings and polygon EUNIS label shares | v1.0.0 |
 | v1.1 | 2026-11-16 | English translations (NLLB-200 3.3B) | v1.0.0 |
 | v1.0 | 2026-10-24 | First release | none |
+
+*Table: one row per Hub tag, newest first.*
 
 ## Citation
 
