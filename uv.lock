@@ -1618,8 +1618,8 @@ requires-dist = [
     { name = "faiss-cpu", marker = "extra == 'explorer'", specifier = ">=1.12" },
     { name = "fasttext-turbo", marker = "extra == 'translate'", specifier = "==0.1.1" },
     { name = "flash-attn-4", marker = "extra == 'label'", specifier = ">=4.0.0b18" },
-    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0" },
-    { name = "georeset-common", extras = ["tracking"], marker = "extra == 'tracking'", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0" },
+    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
+    { name = "georeset-common", extras = ["tracking"], marker = "extra == 'tracking'", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
     { name = "h3", specifier = ">=4.5.0" },
     { name = "huggingface-hub", specifier = ">=1.5.0" },
     { name = "jinja2", marker = "extra == 'tokenize'", specifier = ">=3.1" },
@@ -1648,7 +1648,7 @@ provides-extras = ["tracking", "translate", "embed", "explorer", "label", "token
 dev = [
     { name = "deptry", specifier = ">=0.25.1" },
     { name = "faiss-cpu", specifier = ">=1.12" },
-    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0" },
+    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0" },
     { name = "hypothesis", specifier = ">=6.170.9" },
     { name = "import-linter", specifier = ">=2.17" },
     { name = "jsonschema", specifier = ">=4.26.0" },
@@ -1669,8 +1669,8 @@ dev = [
 
 [[package]]
 name = "georeset-common"
-version = "0.5.0"
-source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0#a2f3766908a81c1cf5020c4365ed57ad510f09b3" }
+version = "0.8.0"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.8.0#b20f4ad44f361b20623299af4b196c573b916efe" }
 
 [package.optional-dependencies]
 tools = [

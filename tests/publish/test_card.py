@@ -4,6 +4,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
 
 from georeset.build.release import EXPLORER_SPACE
@@ -649,44 +650,21 @@ def _full():
     )
 
 
-def test_missing_legends_names_tables_and_figures_without_intro_or_caption():
-    text = """---
-front: matter
----
-
-## Section
-
-![No intro](a.png)
-
-*Figure: a caption.*
-
-An intro sentence:
-
-| a |
-|---|
-| 1 |
-
-*Table: a caption.*
-
-No caption after this table:
-
-| b |
-|---|
-| 2 |
-
-Fine:
-
-![Fine](b.png)
-![Fine too](c.png)
-
-   *Figure: one caption for both.*
-"""
-    assert card.missing_legends(text) == ["![No intro](a.png)", "| b |"]
-
-
 def test_every_table_and_figure_of_the_card_has_a_legend():
     for ctx in (_context(), _full()):
-        assert card.missing_legends(card.render(ctx)) == []
+        assert missing_legends(card.render(ctx)) == []
+
+
+SKELETON = Path(card.__file__).parent / "templates" / "card.skeleton"
+
+
+def test_the_full_card_has_the_frozen_structure():
+    """The full card's headings and table columns, frozen: only generated numbers change between releases.
+
+    A section, heading or column added, renamed or dropped rewrites the skeleton in the same pull request,
+    with the reason (``python -m georeset_common.skeleton write README.md SKELETON``).
+    """
+    assert changes(card.render(_full()), SKELETON.read_text()) == []
 
 
 def test_render_refuses_a_table_or_figure_without_a_legend(tmp_path, monkeypatch):
