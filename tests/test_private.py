@@ -183,3 +183,28 @@ def test_check_finds_the_closed_photos_missing_from_private_and_their_images_lef
         "unexpected": 0,
         "public_closed_images": 0,
     }
+
+
+def test_paths_are_the_data_shards_of_the_closed_photos_across_every_index_part(tmp_path):
+    parts = {
+        f"index/part-{number:05d}.parquet": pa.table(
+            {
+                "platform": ["flickr", "wikimedia"],
+                "photo_id": [f"{number}a", f"{number}b"],
+                "license": [ARR, "CC0"] if number % 2 else ["CC0", ARR],
+                "status": ["ok", "ok"],
+                "shard": [f"flickr/shard-{number:05d}.parquet", f"wikimedia/shard-{number:05d}.parquet"],
+            }
+        )
+        for number in range(private.READ_BATCH + 1)
+    }
+    public, _ = _hubs(tmp_path, parts)
+
+    paths = private._paths(public, public)
+
+    assert paths == sorted(
+        f"data/flickr/shard-{number:05d}.parquet"
+        if number % 2
+        else f"data/wikimedia/shard-{number:05d}.parquet"
+        for number in range(private.READ_BATCH + 1)
+    )

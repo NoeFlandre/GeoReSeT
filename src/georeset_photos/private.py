@@ -145,7 +145,7 @@ def _compare(fs: HubFs, closed_hub: HubFs, path: str) -> dict[str, int]:
     }
 
 
-def _closed_index(api: HubApi, fs: HubFs) -> pl.DataFrame:  # pragma: no cover
+def _closed_index(api: HubApi, fs: HubFs) -> pl.DataFrame:
     """The closed stored photos of the whole index, read a batch of parts at a time."""
     paths = hub.list_files(api, INDEX_PREFIX)
     columns = [*KEY, "license", "status", "shard"]
@@ -157,7 +157,7 @@ def _closed_index(api: HubApi, fs: HubFs) -> pl.DataFrame:  # pragma: no cover
     return pl.concat(found)
 
 
-def _paths(api: HubApi, fs: HubFs) -> list[str]:  # pragma: no cover
+def _paths(api: HubApi, fs: HubFs) -> list[str]:
     """The data shards of the closed photos: data/ is the only folder that holds images."""
     index = _closed_index(api, fs)
     say({"closed_photos": index.height, "by_platform": dict(index["platform"].value_counts().iter_rows())})

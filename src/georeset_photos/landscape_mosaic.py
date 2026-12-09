@@ -275,7 +275,7 @@ def _title(source: str, detail: str) -> str:
     return f"{source}: landscape score {VERSION}, {detail}"
 
 
-def preview(api: HubApi, fs: HubFs, out: Path) -> list[Path]:  # pragma: no cover
+def preview(api: HubApi, fs: HubFs, out: Path) -> list[Path]:
     """One preview per source, in rows at fixed quantiles of its scores. Nothing is uploaded."""
     out.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -327,13 +327,13 @@ def _mosaic(api: HubApi, fs: HubFs, work: Path, source: str, thresholds: Sequenc
     return local, repo_path
 
 
-def preview_main(*, out: Path) -> None:  # pragma: no cover
+def preview_main(*, out: Path) -> None:
     """Write the quantile rows of the mosaic to the folder `out`."""
     api, fs = hub.connect()
     preview(api, fs, out)
 
 
-def publish_main(*, source: str | None = None) -> None:  # pragma: no cover
+def publish_main(*, source: str | None = None) -> None:
     """Draw the mosaics of the thresholds, of one source or all, and upload them to the dataset."""
     api, fs = hub.connect()
     sources = [source] if source else None

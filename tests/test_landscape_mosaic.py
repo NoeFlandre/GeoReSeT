@@ -204,10 +204,8 @@ def test_sampled_rows_show_images_of_the_sampled_photos(hub_root, write_table, t
     assert drawn[1][1] == []
 
 
-def test_publish_writes_one_mosaic_per_source_with_its_repo_path(
-    hub_root, write_table, tmp_path, monkeypatch
-):
-    monkeypatch.setattr(mosaic, "PUBLISHED", ("flickr",))
+def _flickr_hub(hub_root, write_table, tmp_path) -> FakeHub:
+    """A Hub with two scored flickr photos, their index part and their data shard."""
     scores = pl.DataFrame(
         {"platform": ["flickr"] * 2, "photo_id": ["1", "2"], "score_landscape": [0.05, 0.5]}
     )
@@ -223,12 +221,43 @@ def test_publish_writes_one_mosaic_per_source_with_its_repo_path(
             tmp_path / "d.parquet", data_shard([("flickr", "1", _jpeg()), ("flickr", "2", _jpeg())])
         ),
     }
-    hub = FakeHub(hub_root, files)
+    return FakeHub(hub_root, files)
+
+
+def test_publish_writes_one_mosaic_per_source_with_its_repo_path(
+    hub_root, write_table, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(mosaic, "PUBLISHED", ("flickr",))
+    hub = _flickr_hub(hub_root, write_table, tmp_path)
     written = mosaic.publish(hub, hub, tmp_path / "out", {"flickr": (0.1, 0.2, 0.3)})
     assert [repo for _, repo in written] == ["assets/scores_landscape_flickr.jpg"]
     local, _ = written[0]
     with Image.open(local) as image:
         assert image.format == "JPEG"
+
+
+def test_publish_main_commits_the_mosaic_of_one_source(hub_root, write_table, tmp_path, monkeypatch):
+    hub = _flickr_hub(hub_root, write_table, tmp_path)
+    monkeypatch.setattr(mosaic.hub, "connect", lambda: (hub, hub))
+    monkeypatch.setattr(mosaic, "load_thresholds", lambda: {"flickr": (0.1, 0.2, 0.3)})
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
+
+    mosaic.publish_main(source="flickr")
+
+    assert hub.uploads == [
+        ("assets/scores_landscape_flickr.jpg", "Add the landscape score mosaics of flickr")
+    ]
+
+
+def test_preview_main_writes_the_previews_into_its_folder(hub_root, write_table, tmp_path, monkeypatch):
+    monkeypatch.setattr(mosaic, "PUBLISHED", ("flickr",))
+    hub = _flickr_hub(hub_root, write_table, tmp_path)
+    monkeypatch.setattr(mosaic.hub, "connect", lambda: (hub, hub))
+
+    mosaic.preview_main(out=tmp_path / "previews")
+
+    assert [path.name for path in (tmp_path / "previews").iterdir()] == ["preview_flickr.jpg"]
+    assert hub.uploads == []
 
 
 def test_publish_refuses_a_source_without_thresholds(hub_root, monkeypatch, tmp_path):

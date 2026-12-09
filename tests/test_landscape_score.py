@@ -319,3 +319,52 @@ def test_calibrate_fits_on_a_sample_of_the_embedding_shards(hub_root, write_tabl
     assert photos == 1
     assert counts.shape == (len(landscape_score.NEGATIVES),)
     assert counts.sum() == 1
+
+
+def _connect(hub_root, write_table, tmp_path, monkeypatch) -> None:
+    """Route `main` to a Hub with one embedding shard and one score shard of flickr."""
+    embeddings = write_table(
+        tmp_path / "e.parquet", _embedding_table([("flickr", "1", E1), ("flickr", "2", E2)])
+    )
+    scores = write_table(
+        tmp_path / "s.parquet",
+        {
+            "platform": ["flickr"] * 101,
+            "photo_id": [str(i) for i in range(101)],
+            "score_landscape": np.linspace(0, 1, 101),
+        },
+    )
+    hub = FakeHub(
+        hub_root,
+        {"embeddings/flickr/shard-00000.parquet": embeddings, "scores/flickr/shard-00000.parquet": scores},
+    )
+    monkeypatch.setattr(landscape_score.hub, "connect", lambda: (hub, hub))
+    monkeypatch.setattr(landscape_score, "SCORED_SOURCES", ("flickr",))
+    monkeypatch.setattr(landscape_score, "load_prompts", _prompts)
+    monkeypatch.setattr(landscape_score, "THRESHOLDS_PATH", tmp_path / "thresholds.json")
+    monkeypatch.setattr(landscape_score, "CALIBRATION_PATH", tmp_path / "calibration.json")
+    monkeypatch.setenv("PHOTOS_WORK", str(tmp_path / "work"))
+
+
+def test_main_writes_the_thresholds_of_every_scored_source(hub_root, write_table, tmp_path, monkeypatch):
+    _connect(hub_root, write_table, tmp_path, monkeypatch)
+    (tmp_path / "thresholds.json").write_text("{}", encoding="utf-8")
+
+    landscape_score.main(thresholds=True)
+
+    written = json.loads((tmp_path / "thresholds.json").read_text(encoding="utf-8"))
+    assert written["thresholds"]["flickr"] == pytest.approx([0.25, 0.5, 0.75, 0.9, 0.95, 0.99])
+
+
+def test_main_calibrates_then_scores_with_the_calibration(
+    hub_root, write_table, tmp_path, monkeypatch, capsys
+):
+    _connect(hub_root, write_table, tmp_path, monkeypatch)
+    landscape_score.main(calibrate=True)
+    calibration = landscape_score.load_calibration(tmp_path / "calibration.json")
+    assert json.loads(capsys.readouterr().out.split(" ", 1)[1])["photos"] == 2
+    monkeypatch.setattr(landscape_score, "load_calibration", lambda: calibration)
+
+    landscape_score.main(source="flickr")
+
+    assert "flickr: 1 shards scored" in capsys.readouterr().out

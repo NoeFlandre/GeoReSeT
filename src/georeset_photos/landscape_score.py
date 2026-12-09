@@ -334,12 +334,12 @@ def score_values(api: HubApi, fs: HubFs, source: str) -> np.ndarray:
     return np.concatenate([t.column(SCORE).to_numpy() for t in tables]) if tables else np.array([])
 
 
-def _write_thresholds_cli(api: HubApi, fs: HubFs) -> None:  # pragma: no cover
+def _write_thresholds_cli(api: HubApi, fs: HubFs) -> None:
     scores = {source: score_values(api, fs, source) for source in SCORED_SOURCES}
     say(write_thresholds(THRESHOLDS_PATH, scores))
 
 
-def _calibrate_cli(api: HubApi, fs: HubFs, prompts: Prompts) -> None:  # pragma: no cover
+def _calibrate_cli(api: HubApi, fs: HubFs, prompts: Prompts) -> None:
     calibration, sample, photos, counts = calibrate(api, fs, prompts)
     write_calibration(CALIBRATION_PATH, calibration, shards=sample, photos=photos)
     say(json.dumps({"photos": photos, "strongest_negative": counts.tolist()}))
@@ -351,7 +351,7 @@ def main(
     thresholds: bool = False,
     calibrate: bool = False,
     part: tuple[int, int] = (0, 1),
-) -> None:  # pragma: no cover
+) -> None:
     """Score the photos of one source or all, or write the score thresholds, or fit the calibration."""
     api, fs = hub.connect()
     if thresholds:
