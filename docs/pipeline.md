@@ -115,15 +115,17 @@ languages NLLB lacks are `unsupported`, unsplit texts `unsplit`. Each distinct t
 by `sha256(code, text)[:16]`; the assembly routes rows again with the same code and the recorded overrides.
 
 ```bash
-# on a Grid'5000 frontend, once; every job is a CPU or GPU job in the abaca queue
-oarsub -n georeset-convert -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=1:30 \
+# on a Grid'5000 frontend, once; every job is a CPU or GPU job in the abaca queue, logging to
+# ~/georeset-logs/GeoReSeT-Corpus/<job id>.{out,err} (the home cleanup prunes logs older than 30 days)
+mkdir -p ~/georeset-logs/GeoReSeT-Corpus && cd ~
+oarsub -n georeset-convert -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=1:30 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
   "bash <repo>/scripts/g5k/convert_model.sh"
-oarsub -n georeset-plan -p "gpu_count=0" -l nodes=1,walltime=6:00 "bash <repo>/scripts/g5k/plan_job.sh"
+oarsub -n georeset-plan -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/plan_job.sh"
 # GPU jobs on every site until no work shard is left (dispatcher from the g5k-dispatch repo)
-oarsub -n dispatch -p "gpu_count=0" -l nodes=1,walltime=1:00 \
+oarsub -n dispatch -p "gpu_count=0" -l nodes=1,walltime=1:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
   "bash <g5k-dispatch>/scripts/dispatch_job.sh <repo>/configs/translate.yaml"
 # then
-oarsub -n georeset-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=4:00 "bash <repo>/scripts/g5k/assemble_job.sh"
+oarsub -n georeset-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/assemble_job.sh"
 georeset translate-finalize --pr <number>   # after reviewing the pull request the assembly opened
 ```
 
@@ -144,6 +146,6 @@ still line up, and the row count is checked before anything is sent. It streams 
 larger than memory is fine; the node needs about twice the folder's size free in `/tmp`.
 
 ```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -n georeset-reshard \
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-reshard \
   "FOLDER=embeddings bash <repo>/scripts/g5k/reshard_job.sh"
 ```
