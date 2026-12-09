@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 import time
 from http import HTTPStatus
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypeVar, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -41,7 +41,10 @@ def _wait_s(error: BaseException, first_s: float, attempt: int) -> float:
     return min(MAX_WAIT_S, float(after) if after else first_s * 2**attempt)
 
 
-def retry[T](
+T = TypeVar("T")  # what the retried call returns
+
+
+def retry(
     call: Callable[[], T],
     *,
     attempts: int = 6,

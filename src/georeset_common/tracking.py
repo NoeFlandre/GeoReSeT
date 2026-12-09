@@ -24,14 +24,14 @@ from __future__ import annotations
 import os
 import sys
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, TypeAlias, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping
 
 SPACE_VARIABLE = "GEORESET_TRACKIO"
 
-type Log = Callable[[Mapping[str, float]], None]
+Log: TypeAlias = "Callable[[Mapping[str, float]], None]"
 
 
 class Backend(Protocol):  # pragma: no mutate block (signatures only)

@@ -77,6 +77,19 @@ def test_a_star_stays_within_one_folder() -> None:
     assert unmatched(configs, FILES) == ["config one: no file matches data/*.parquet"]
 
 
+def test_a_double_star_matches_any_depth_and_question_marks_one_character() -> None:
+    files = ["top.csv", "x/y/z.parquet", "v1/a.json"]
+    configs = [
+        {"config_name": "deep", "data_files": "**/*.parquet"},
+        {"config_name": "root", "data_files": "**/top.csv"},
+        {"config_name": "anything", "data_files": "x/**"},
+        {"config_name": "version", "data_files": "v?/a.json"},
+        {"config_name": "dot", "data_files": "v1.a.json"},
+    ]
+
+    assert unmatched(configs, files) == ["config dot: no file matches v1.a.json"]
+
+
 def test_named_columns_come_from_field_and_column_tables_only() -> None:
     assert named_columns(CARD) == ["id", "lat", "lon", "decision"]
 

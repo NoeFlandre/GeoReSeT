@@ -8,6 +8,7 @@ The code and tooling that the GeoReSeT repositories share, written once:
 [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus),
 [GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment) and
 [GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
+It supports Python 3.11 and later.
 
 | Module | What it does | Dependencies |
 |---|---|---|
@@ -18,7 +19,8 @@ The code and tooling that the GeoReSeT repositories share, written once:
 | `georeset_common.tracking` | Log a long job's progress to Trackio when `GEORESET_TRACKIO` names a Space; a no-op otherwise, and never fails the job | `[tracking]` extra |
 | `georeset_common.crap` | Fail when a function's CRAP score reaches a threshold, except the functions frozen when a repository adopted the gate | `[tools]` extra |
 | `georeset_common.mutation` | Fail when the mutation score falls below a floor that only goes up | `[tools]` extra |
-| `georeset_common.card_check` | Check that a dataset card on the Hub, its code snippets included, matches the dataset's files | `[tools]` extra |
+| `georeset_common.card_check` | Check that a dataset card on the Hub, its code snippets included, matches the dataset's files and, with `--skeleton`, its frozen structure | `[tools]` extra |
+| `georeset_common.skeleton` | Lock a dataset card's structure (headings, table columns) in a snapshot, and check that every table and figure has an intro and a `*Table:*`/`*Figure:*` caption | stdlib |
 
 ## Use
 
@@ -32,7 +34,7 @@ dependencies = ["georeset-common"]
 dev = ["georeset-common[tools]"]
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.7.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
 
 [tool.georeset-common.files]
 "scripts/g5k/image.sh" = "image.sh"

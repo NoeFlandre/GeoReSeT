@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from georeset_common import skeleton as module
-from georeset_common.skeleton import changes, skeleton
+from georeset_common.skeleton import changes, missing_legends, skeleton
 
 CARD = """---
 license: cc-by-4.0
@@ -89,3 +89,65 @@ def test_write_then_check_a_snapshot(tmp_path: Path, capsys):
     card.write_text(CARD.replace("## Fields", "## Columns"), encoding="utf-8")
     assert module.main(["check", str(card), str(snapshot)]) == 1
     assert "+## Columns" in capsys.readouterr().out
+
+
+LEGENDS = """---
+front: matter
+---
+
+## Section
+
+![No intro](a.png)
+
+*Figure: a caption.*
+
+An intro sentence:
+
+| a |
+|---|
+| 1 |
+
+*Table: a caption, in rows.*
+
+No caption after this table:
+
+| b |
+|---|
+| 2 |
+
+Fine:
+
+![Fine](b.png)
+![Fine too](c.png)
+
+   *Figure: one caption for both.*
+
+```text
+| not | a table |
+```
+"""
+
+
+def test_missing_legends_names_each_table_and_figure_without_an_intro_and_a_caption():
+    assert missing_legends(LEGENDS) == ["![No intro](a.png)", "| b |"]
+
+
+def test_a_table_first_in_the_card_has_no_intro():
+    assert missing_legends("| a |\n|---|\n\n*Table: a caption.*\n") == ["| a |"]
+
+
+def test_legends_lists_what_lacks_one(tmp_path: Path, capsys):
+    card = tmp_path / "README.md"
+    card.write_text(LEGENDS, encoding="utf-8")
+    assert module.main(["legends", str(card)]) == 1
+    assert "| b |" in capsys.readouterr().out
+
+    card.write_text(
+        CARD.replace("| Field", "The fields:\n\n| Field")
+        .replace("| the row |\n", "| the row |\n\n*Table: the fields.*\n")
+        .replace("| Source", "Rows per source:\n\n| Source")
+        .replace("| 3 |\n", "| 3 |\n\n*Table: rows.*\n"),
+        encoding="utf-8",
+    )
+    assert module.main(["legends", str(card)]) == 0
+    assert "every table and figure" in capsys.readouterr().out

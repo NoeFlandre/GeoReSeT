@@ -23,7 +23,7 @@ import re
 import sys
 import time
 from collections.abc import Callable
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 import polars as pl
@@ -61,10 +61,9 @@ def patterns(config: dict[str, Any]) -> list[str]:
 
 def unmatched(configs: list[dict[str, Any]], files: list[str]) -> list[str]:
     """The patterns of ``configs`` that no file of ``files`` matches (``*`` stays within a folder)."""
-    paths = [PurePosixPath(file) for file in files]
     pairs = _named_patterns(configs)
     return [
-        f"config {name}: no file matches {pattern}" for name, pattern in pairs if not _matched(pattern, paths)
+        f"config {name}: no file matches {pattern}" for name, pattern in pairs if not _matched(pattern, files)
     ]
 
 
@@ -72,8 +71,15 @@ def _named_patterns(configs: list[dict[str, Any]]) -> list[tuple[str, str]]:
     return [(config["config_name"], pattern) for config in configs for pattern in patterns(config)]
 
 
-def _matched(pattern: str, paths: list[PurePosixPath]) -> bool:
-    return any(path.full_match(pattern) for path in paths)
+# A glob's wildcards as regular expressions: ``**`` spans folders (``**/`` also none), ``*`` and ``?`` do not.
+_WILDCARDS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+_WILDCARD = re.compile(r"(\*\*/|\*\*|\*|\?)")
+
+
+def _matched(pattern: str, paths: list[str]) -> bool:
+    """Whether a path matches the glob ``pattern`` as a whole."""
+    glob = re.compile("".join(_WILDCARDS.get(part, re.escape(part)) for part in _WILDCARD.split(pattern)))
+    return any(glob.fullmatch(path) for path in paths)
 
 
 def named_columns(card: str) -> list[str]:
@@ -165,11 +171,10 @@ def _literal(node: ast.expr) -> object:
 
 
 def _unread(read: list[str], files: list[str]) -> list[str]:
-    paths = [PurePosixPath(file) for file in files]
     return [
         f"a snippet reads {pattern}, which no file matches"
         for pattern in read
-        if not _matched(pattern, paths)
+        if not _matched(pattern, files)
     ]
 
 

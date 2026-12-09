@@ -15,7 +15,7 @@ import time
 from collections import Counter, deque
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
@@ -524,7 +524,10 @@ def _retry_after(error: Exception) -> float | None:
     return float(value) if value else None
 
 
-def _attempt[T](
+T = TypeVar("T")  # what the retried call returns
+
+
+def _attempt(
     call: Callable[[], T],
     attempt: int,
     attempts: int,
@@ -540,7 +543,7 @@ def _attempt[T](
         return _attempt(call, attempt + 1, attempts, sleep)
 
 
-def with_backoff[T](
+def with_backoff(
     call: Callable[[], T],
     attempts: int = 6,
     sleep: Callable[[float], None] = time.sleep,
