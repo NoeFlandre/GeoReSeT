@@ -63,12 +63,12 @@ def snapshot(repo: str, rev: Revision, dest: Path, patterns: list[str]) -> Path:
 
 
 EXTRA_UNITS = (
-    "labels", "unlabelled", "polygons", "embeddings", "embeddings_en", "assets",
+    "labels", "unlabelled", "polygons", "embeddings", "embeddings_en", "assets", "stac",
 )  # fmt: skip
 
 
 def upload_units(folder: Path) -> list[str]:
-    """Commit units: each data source, then labels, unlabelled, polygons, vectors, assets; README last."""
+    """Commit units: each data source, labels, unlabelled, polygons, vectors, assets, STAC; README last."""
     dirs = [*sorted(folder.glob("data/*")), *(folder / unit for unit in EXTRA_UNITS)]
     return [str(d.relative_to(folder)) for d in dirs if d.is_dir()]
 

@@ -75,6 +75,12 @@ def test_upload_units_add_the_vector_folders_before_assets(tmp_path):
     assert hub.upload_units(out)[-4:] == ["polygons", "embeddings", "embeddings_en", "assets"]
 
 
+def test_upload_units_publish_the_stac_collection_with_the_assets(tmp_path):
+    out = _out(tmp_path)
+    (out / "stac").mkdir()
+    assert hub.upload_units(out)[-2:] == ["assets", "stac"]
+
+
 def test_upload_units_skip_missing_folders(tmp_path):
     (tmp_path / "data" / "website").mkdir(parents=True)
     assert hub.upload_units(tmp_path) == ["data/website"]

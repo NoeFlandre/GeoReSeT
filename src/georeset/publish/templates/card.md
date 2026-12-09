@@ -135,9 +135,12 @@ unlabelled/train-*.parquet                 sentences without a label (see above)
 labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
 labels/<round>/raw/train-*.parquet         the model's full outputs, by round
 $polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$english_files
+stac/collection.json                       the corpus's area and dates, as a STAC Collection
 ```
 
-Configs: `all` (default), one per source, one per language, `unlabelled`, `shapes`$themes_configs$extras_configs$english_configs.$translation_files
+Configs: `all` (default), one per source, one per language, `unlabelled`, `shapes`$themes_configs$extras_configs$english_configs.
+
+The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.$translation_files
 
 ## Methodology
 
@@ -181,6 +184,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
 | v2.6 | 2026-12-05 | The shapes config named `shapes`, as its folder | v2.0.0 |
 | v2.5 | 2026-12-03 | Principal components maps rebuilt on the text-keyed vectors | v1.0.0 |
 | v2.4 | 2026-12-03 | Vectors for the relevant sentences that had none | v1.0.0 |

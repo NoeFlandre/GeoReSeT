@@ -9,7 +9,7 @@ georeset/
   normalize/    languages, regions, OSM helpers (pure)
   sources/      one adapter per upstream repo + shared base
   build/        stage, assemble, pipeline, write; release (fetch a published release)
-  publish/      stats, geo (map maths), figures (matplotlib), card rendering, report
+  publish/      stats, geo (map maths), figures (matplotlib), card rendering, stac, report
 ```
 
 ```
@@ -17,7 +17,7 @@ upstream repos ──stage──▶ work/stage/<source>/<region>/{polygons,links
                ──meta───▶ work/meta/polygons.parquet, work/meta/docs/<region>.parquet
                ──rows───▶ work/rows/data/<source>/<language>/*.parquet, work/rows/unlabelled/
                ──shards─▶ out/data/<source>/<language>/train-*.parquet, out/unlabelled/, out/polygons/
-               ──card───▶ out/README.md, out/assets/
+               ──card───▶ out/README.md, out/assets/, out/stac/collection.json
 ```
 
 ## Stage
