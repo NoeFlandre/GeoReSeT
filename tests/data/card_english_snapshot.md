@@ -5,7 +5,7 @@ language: ["fra"]
 task_categories: ["text-classification"]
 tags: ["openstreetmap", "land-use", "land-cover", "geospatial", "multilingual"]
 size_categories: ["n<1K"]
-configs: [{"config_name": "all", "data_files": [{"split": "train", "path": "data/*/*/*.parquet"}], "default": true}, {"config_name": "wikipedia", "data_files": [{"split": "train", "path": "data/wikipedia/*/*.parquet"}]}, {"config_name": "fra_Latn", "data_files": [{"split": "train", "path": "data/*/fra_Latn/*.parquet"}]}, {"config_name": "unlabelled", "data_files": [{"split": "train", "path": "unlabelled/*.parquet"}]}, {"config_name": "shapes", "data_files": [{"split": "train", "path": "polygons/shapes/*.parquet"}]}, {"config_name": "embeddings", "data_files": [{"split": "train", "path": "embeddings/*.parquet"}]}, {"config_name": "eunis", "data_files": [{"split": "train", "path": "polygons/eunis/*.parquet"}]}, {"config_name": "embeddings_en", "data_files": [{"split": "train", "path": "embeddings_en/*.parquet"}]}]
+configs: [{"config_name": "sentences", "data_files": [{"split": "train", "path": "data/*/*/*.parquet"}], "default": true}, {"config_name": "unlabelled", "data_files": [{"split": "train", "path": "unlabelled/*.parquet"}]}, {"config_name": "labels_lfm25", "data_files": [{"split": "train", "path": "labels/lfm25-dspark-p2fb4856/decisions.parquet"}]}, {"config_name": "shapes", "data_files": [{"split": "train", "path": "polygons/shapes/*.parquet"}]}, {"config_name": "embeddings", "data_files": [{"split": "train", "path": "embeddings/*.parquet"}]}, {"config_name": "eunis", "data_files": [{"split": "train", "path": "polygons/eunis/*.parquet"}]}, {"config_name": "embeddings_en", "data_files": [{"split": "train", "path": "embeddings_en/*.parquet"}]}]
 ---
 
 # GeoReSeT Corpus
@@ -27,15 +27,19 @@ Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage 
 ```python
 from datasets import load_dataset
 
-ds = load_dataset("me/data", "fra_Latn", split="train")  # one language
-ds = load_dataset("me/data", "wikipedia", split="train")  # one source
-ds = load_dataset("me/data", split="train")  # everything
+ds = load_dataset("me/data", split="train")  # every labelled sentence
+# One language or one source: its folder of data/
+fra = load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")
+wiki = load_dataset("me/data", data_files="data/wikipedia/*/*.parquet", split="train")
+# One region
 afg = load_dataset(
-    "me/data", "wikipedia", split="train", filters=[("region", "==", "afghanistan")]
-)  # one region
-labels = load_dataset(
-    "me/data", data_files="labels/lfm25-dspark-p2fb4856/decisions.parquet", split="train"
-)  # LFM2.5's label of every sentence, joined on id
+    "me/data",
+    data_files="data/wikipedia/*/*.parquet",
+    split="train",
+    filters=[("region", "==", "afghanistan")],
+)
+# LFM2.5's label of every sentence, joined on id
+labels = load_dataset("me/data", "labels_lfm25", split="train")
 ```
 
 Join the relevant sentences to their polygon shapes with DuckDB, reading only what the query needs:
@@ -118,7 +122,7 @@ The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id
 
 ### Labels
 
-Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`:
+Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`, loaded by the round's config, `labels_` and its model (`labels_lfm25`):
 
 | Field | Type | Description |
 |---|---|---|
@@ -189,7 +193,7 @@ embeddings_en/train-*.parquet              English translations of the relevant 
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
 ```
 
-Configs: `all` (default), one per source, one per language, `unlabelled`, `shapes`, `eunis`, `embeddings_en`.
+Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`, `embeddings`, `eunis`, `embeddings_en`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)).
 
 The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.
 
@@ -241,6 +245,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |
 | v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
 | v2.6 | 2026-12-05 | The shapes config named `shapes`, as its folder | v2.0.0 |
 | v2.5 | 2026-12-03 | Principal components maps rebuilt on the text-keyed vectors | v1.0.0 |

@@ -21,20 +21,23 @@ def test_table():
     assert out == "| Source | Rows |\n|---|---:|\n| x | 1,000 |\n| y | 2 |"
 
 
-def test_configs_cover_sources_languages_and_extras():
-    partitions = [("wikipedia", "fra_Latn"), ("website", "fra_Latn"), ("website", "eng_Latn")]
-    configs = card.configs(partitions)
-    names = [c["config_name"] for c in configs]
-    assert names == ["all", "website", "wikipedia", "eng_Latn", "fra_Latn", "unlabelled", "shapes"]
+def test_configs_give_one_config_per_kind_of_table():
+    configs = card.configs(("lfm25-dspark-p2fb4856", "gemma4-e4b-p2fb4856"))
+    assert [c["config_name"] for c in configs] == [
+        "sentences",
+        "unlabelled",
+        "labels_lfm25",
+        "labels_gemma4",
+        "shapes",
+    ]
     assert configs[0]["default"] is True
-    assert configs[0]["data_files"] == [{"split": "train", "path": "data/*/*/*.parquet"}]
-    assert configs[1]["data_files"][0]["path"] == "data/website/*/*.parquet"
-    assert configs[4]["data_files"][0]["path"] == "data/*/fra_Latn/*.parquet"
-    assert configs[-1]["data_files"][0]["path"] == "polygons/*.parquet"
-    assert (
-        card.configs(partitions, "polygons/shapes")[-1]["data_files"][0]["path"]
-        == "polygons/shapes/*.parquet"
-    )
+    assert [c["data_files"][0]["path"] for c in configs] == [
+        "data/*/*/*.parquet",
+        "unlabelled/*.parquet",
+        "labels/lfm25-dspark-p2fb4856/decisions.parquet",
+        "labels/gemma4-e4b-p2fb4856/decisions.parquet",
+        "polygons/shapes/*.parquet",
+    ]
 
 
 def test_folder_configs():
@@ -98,12 +101,16 @@ def test_render_is_a_valid_card():
     assert meta["license"] == ["odbl", "cc-by-sa-4.0", "other"]
     assert meta["language"] == ["fra"]
     assert meta["size_categories"] == ["n<1K"]
-    assert [c["config_name"] for c in meta["configs"]][:2] == ["all", "wikipedia"]
+    names = [c["config_name"] for c in meta["configs"]]
+    assert names == ["sentences", "unlabelled", "labels_lfm25", "shapes"]
     assert "# GeoReSeT Corpus" in text
     assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |" in text
     assert "**total**" in text
     assert "`me/up` @ `abc1234`" in text
-    assert 'load_dataset("me/data", "fra_Latn", split="train")' in text
+    assert 'load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")' in text
+    assert 'load_dataset("me/data", "labels_lfm25", split="train")' in text
+    configs = "`sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`"
+    assert f"Configs, one per kind of table: {configs}." in text
     assert "$" not in text.replace("$ ", "")
 
 
@@ -160,6 +167,14 @@ def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
     assert "| 40.0% | 45.0% | 5.0% |" in text
 
 
+def test_card_gives_the_gemma_round_a_labels_config_when_by_source_has_it():
+    ctx = _context()
+    by_source = ctx.by_source.with_columns(gemma=pl.lit(0.45), gemma_failed=pl.lit(0.05))
+    text = card.render(replace(ctx, by_source=by_source))
+    names = [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]]
+    assert names[2:4] == ["labels_lfm25", "labels_gemma4"]
+
+
 def test_source_table_names_the_labelling_model_without_gemma():
     assert "| Relevant (LFM2.5) |\n" in card.render(_context())
 
@@ -177,7 +192,7 @@ def test_card_reads_the_labels_from_the_current_rounds_decisions():
     decisions = "hf://datasets/me/data/labels/lfm25-dspark-p2fb4856/decisions.parquet"
     assert f"JOIN '{decisions}' l USING (id)" in text
     assert "l.decision = 'yes'" in text
-    assert 'data_files="labels/lfm25-dspark-p2fb4856/decisions.parquet"' in text
+    assert '"path": "labels/lfm25-dspark-p2fb4856/decisions.parquet"' in text
 
 
 def test_card_describes_the_columns_of_the_decisions():
@@ -205,7 +220,7 @@ def test_example_language_prefers_french_else_first():
     def example(partitions):
         ctx = _context()
         text = card.render(replace(ctx, partitions=partitions))
-        return text.split('load_dataset("me/data", "')[1].split('"')[0]
+        return text.split('load_dataset("me/data", data_files="data/*/')[1].split("/")[0]
 
     assert example([("s", "deu_Latn"), ("s", "fra_Latn")]) == "fra_Latn"
     assert example([("s", "eng_Latn"), ("s", "deu_Latn")]) == "deu_Latn"
