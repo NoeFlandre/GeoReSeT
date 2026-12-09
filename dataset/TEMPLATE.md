@@ -265,8 +265,42 @@ two random photos of the same platform.
 | wildlife_insights | 696 | 0.860 | 0.872 | 0.762 | 0.754 |
 | mapillary | 3,401,146 | 0.847 | 0.853 | 0.752 | 0.760 |
 
-The ten least similar pairs are all charts or text graphics: Gemma calls them non-photographs, while LFM describes
-a landscape.
+The ten most similar pairs describe plain scenes (snow, a cemetery, a station); the ten least similar are all charts
+or text graphics, which Gemma calls non-photographs while LFM describes a landscape. Opening of each caption:
+
+<details>
+<summary>The ten most and ten least similar pairs</summary>
+
+| pair | platform | photo | similarity | Gemma | LFM |
+|---|---|---|---:|---|---|
+| most | inaturalist | `386689142` | 0.982 | This is a real-world photograph depicting a scene dominated by broadleaved trees in the foreground center … | This is a real-world photograph capturing a scene dominated by broadleaved trees with dense green foliage … |
+| most | flickr | `47948827713` | 0.981 | This is a real-world photograph capturing a tranquil wetland scene where water is the predominant foreground … | The scene captures a real-world photograph of a tranquil wetland environment, where the dominant cover in the … |
+| most | flickr | `52599883225` | 0.981 | The scene is a piece of real-world photography showing a wintry railway environment, where the ground cover … | The scene depicts real-world photography. The dominant cover in the foreground and center is snow/ice … |
+| most | flickr | `53384455071` | 0.980 | This is a real-world photograph capturing a lush, tropical coastal scene where the dominant ground cover in … | This is a real-world photograph capturing a tropical coastal environment where the scene depicts a lush green … |
+| most | flickr | `52228964291` | 0.979 | This is real-world photography depicting a cemetery landscape under a clear, bright sky. The dominant ground … | This is a real-world photograph depicting a cemetery scene under a clear blue sky, with the dominant cover in … |
+| most | inaturalist | `731507505` | 0.979 | This appears to be a photograph of a natural scene dominated by a dense mass of broadleaved trees occupying … | The scene captures a real-world outdoor setting featuring a photograph taken during daylight hours under a … |
+| most | flickr | `49045704922` | 0.979 | This is a real-world photograph depicting a cemetery scene dominated by fallen brown leaves covering the … | This is a real-world photograph capturing a cemetery scene during autumn, where the ground-level view is … |
+| most | wikimedia | `e1c268944b2964e0` | 0.978 | This is real-world photography capturing a railway station environment with a substantial presence of built … | The scene depicts real-world photography, with the dominant cover in the foreground and center being a built … |
+| most | mapillary | `4082615958472500` | 0.978 | The scene is real-world photography depicting a built surface environment where the foreground is dominated … | The scene depicts real-world photography. The dominant cover in the foreground/center is a built surface … |
+| most | flickr | `52619748457` | 0.978 | This is a real-world photograph capturing a winter scene dominated by snow and ice covering the ground in the … | The scene depicts real-world photography. The dominant cover in the foreground and center is snow/ice … |
+| least | flickr | `54039455462` | 0.414 | This is a graph displaying meteorological data over time, showing temperature and relative humidity … | The scene depicts a real-world photograph capturing a ground-level view of a cultivated agricultural field … |
+| least | flickr | `48745948047` | 0.437 | The image medium is a close-up indoor sign or object displaying camera settings, not a photograph of a … | The scene depicts a real-world photograph, with the dominant cover being a dense forest of broadleaved trees … |
+| least | flickr | `18195160742` | 0.439 | The image is a text graphic displaying an error message against a blue background, indicating that a computer … | The scene depicts a real-world photograph capturing a ground-level view of a landscape dominated by a uniform … |
+| least | flickr | `52197663144` | 0.442 | This is a text graphic featuring a customer review presented on a white background. The primary content is … | The scene depicts a real-world photograph capturing a ground-level view of a cultivated agricultural field … |
+| least | flickr | `55167277079` | 0.446 | This image depicts a technical data visualization, not a real-world photograph of a landscape. The display … | The scene depicts a real-world photograph capturing a ground-level view of a landscape dominated by … |
+| least | inaturalist | `221379669` | 0.448 | The scene is a digital display of instrument readings and a navigational overlay, not a photograph of a … | The scene depicts a real-world outdoor photograph taken during daylight hours, capturing a ground-level view … |
+| least | flickr | `52011862912` | 0.449 | This is a text graphic presenting information about cosmetic dental procedures. The graphic is primarily … | The scene depicts a real-world photograph of a tropical wetland environment, with dense green vegetation … |
+| least | inaturalist | `530646527` | 0.451 | This image is a visual representation of an audio spectrum analyzer displaying sound intensity and frequency … | The scene depicts a real-world photograph taken from a ground-level perspective, capturing a landscape … |
+| least | flickr | `19875997813` | 0.456 | This image is a text graphic presenting religious commentary. The visible content consists of lines of Arabic … | The scene depicts a real-world photograph, with the dominant cover being a cultivated agricultural field … |
+| least | flickr | `15668639274` | 0.458 | A map depicting navigational charts is presented, showing a detailed area centered on an airport approach … | The scene depicts a real-world photograph of a coastal landscape featuring a sandy beach adjacent to a body … |
+
+</details>
+
+Gemma does not call the image a photograph in the opening of 74,618 captions; LFM calls 97% of those images a
+photograph. Low similarity finds them precisely but rarely: below 0.6 (2,178 photos) about half are such images,
+yet they hold only 1.5% of the 74,618. `not_photo` (above) marks 17,989 photos, since its phrase list misses
+openings such as "a text graphic" or "a close-up indoor sign". The opening counts as calling it a photograph when its
+first 160 characters contain "photo"; a check of 15 captions, not a labelled sample.
 
 ![Mean caption similarity per H3 cell (resolution 4, cells with at least 10 photos)](assets/caption_similarity_map.png)
 

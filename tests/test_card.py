@@ -171,6 +171,14 @@ def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
     }
 
 
+def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    rows = [line for line in template.splitlines() if line.startswith(("| most |", "| least |"))]
+    assert [row.split(" | ")[0] for row in rows] == ["| most"] * 10 + ["| least"] * 10
+    assert all(row.count(" | ") == 5 for row in rows)  # a pipe inside a caption would add a column
+    assert "74,618" in template  # captions in which Gemma does not call the image a photograph
+
+
 def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_root):
     assert _main(tmp_path, monkeypatch, hub_root, no_upload=True).uploads == []
 
