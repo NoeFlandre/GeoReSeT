@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, replace
 from importlib.resources import files
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import polars as pl
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
@@ -141,7 +141,8 @@ def _card(
 def answers_revision(rows: pl.DataFrame) -> str:
     """Return the one source revision the answers were read at, or nothing."""
     revisions = rows["dataset_revision"].unique() if "dataset_revision" in rows else []
-    return revisions[0] if len(revisions) == 1 else ""
+    revision = revisions[0] if len(revisions) == 1 else ""
+    return cast("str", revision)  # pragma: no mutate (types only)
 
 
 def by_language(rows: pl.DataFrame, legend: Legend) -> pl.DataFrame | None:
@@ -231,7 +232,7 @@ def redraw_operations(
     ``summary.json`` and ``knn/regions.parquet``. The places map needs the
     folder's polygons, given in ``shapes`` by folder path.
     """
-    uploads = []
+    uploads: list[CommitOperationAdd] = []
     for summary in sorted(snapshot.glob(f"**/{SUMMARY}")):
         folder = summary.parent
         regions = folder / "knn" / "regions.parquet"

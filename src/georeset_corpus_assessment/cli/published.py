@@ -137,7 +137,7 @@ def _write_landscapes(
     snapshot: Path, scores: pl.DataFrame, legends: dict[str, Legend]
 ) -> list[Path]:  # pragma: no cover
     """Score each photo pool per landscape-score bin and write its tables into it."""
-    written = []
+    written: list[Path] = []
     for name in PHOTO_POOLS:
         folder = snapshot / name
         model, knn_answers = read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS)

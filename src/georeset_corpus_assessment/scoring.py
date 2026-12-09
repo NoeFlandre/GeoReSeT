@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import polars as pl
 
@@ -45,7 +45,8 @@ def label_sets(column: pl.Series) -> list[frozenset[str]]:
 
 
 def _mean_length(column: pl.Series) -> float:
-    return sum(column.list.len().to_list()) / column.len()
+    mean = sum(column.list.len().to_list()) / column.len()
+    return cast("float", mean)  # pragma: no mutate (types only)
 
 
 def most_frequent_gold(results: pl.DataFrame) -> tuple[str, float]:
@@ -133,7 +134,8 @@ def top_languages(rows: pl.DataFrame, count: int = TOP_LANGUAGES) -> list[str]:
     """Return the ``count`` most common values of ``language``, ties by name."""
     counts = rows.group_by("language").len()
     ranked = counts.sort(["len", "language"], descending=[True, False])
-    return ranked.head(count)["language"].to_list()
+    languages = ranked.head(count)["language"].to_list()
+    return cast("list[str]", languages)  # pragma: no mutate (types only)
 
 
 def language_scores(rows: pl.DataFrame, legend: Legend, languages: list[str], baseline: str) -> pl.DataFrame:

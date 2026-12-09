@@ -6,6 +6,7 @@ import os
 import time
 import urllib.request
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
 from georeset_common import retry
@@ -20,6 +21,11 @@ from georeset_corpus_assessment.prepare import (
     legend_table_from_csv,
 )
 from georeset_corpus_assessment.worldcover import legend_table as worldcover_legend
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from huggingface_hub import CommitOperation
 
 
 def source_files(
@@ -98,7 +104,7 @@ def hub_token() -> str:
 
 
 def commit_to_hub(
-    commit_operations: list, message: str, parent: str | None = None
+    commit_operations: Sequence[CommitOperation], message: str, parent: str | None = None
 ) -> str:  # pragma: no cover
     """Make one Hub commit and return its id, refused if ``parent`` is not the head."""
     info = HfApi(token=hub_token()).create_commit(

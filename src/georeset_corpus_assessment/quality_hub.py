@@ -8,7 +8,7 @@ Jobs run them through ``scripts/g5k/quality.sh``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import polars as pl
 from huggingface_hub import (
@@ -96,7 +96,8 @@ class _FastTextPairs:  # pragma: no cover
 
     def predict_pairs(self, text: str) -> list[tuple[float, str]]:
         """Return every language's (probability, label), all labels at once."""
-        return self._binding.predict(text, -1, 0.0, "strict")
+        pairs = self._binding.predict(text, -1, 0.0, "strict")
+        return cast("list[tuple[float, str]]", pairs)  # pragma: no mutate (types only)
 
 
 def _language_identifier() -> LanguageIdentifier:  # pragma: no cover

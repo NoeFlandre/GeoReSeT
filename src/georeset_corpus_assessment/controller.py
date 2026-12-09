@@ -311,7 +311,9 @@ def rate_per_hour(memory: Memory, now: datetime) -> float:
     if len(window) < 2:  # noqa: PLR2004
         return 0.0
     (start, first), (end, last) = window[0], window[-1]
-    hours = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds() / 3600
+    began: datetime = datetime.fromisoformat(start)
+    ended: datetime = datetime.fromisoformat(end)
+    hours = (ended - began).total_seconds() / 3600
     return (last - first) / hours if hours > 0 else 0.0
 
 

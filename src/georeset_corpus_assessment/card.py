@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import polars as pl
 
@@ -224,7 +224,8 @@ def takeaway(metrics: pl.DataFrame, summary: Summary, unit: str = "sentence") ->
 
 
 def _wins(rows: pl.DataFrame, column: str) -> list[int]:
-    return rows.filter(rows[column] > rows[f"baseline_{column}"])["level"].to_list()
+    wins = rows.filter(rows[column] > rows[f"baseline_{column}"])["level"].to_list()
+    return cast("list[int]", wins)  # pragma: no mutate (types only)
 
 
 def _levels(levels: list[int]) -> str:

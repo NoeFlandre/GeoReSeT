@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import h3
 import numpy as np
@@ -286,7 +286,9 @@ def _write_gap(folder: Path, table: pl.DataFrame) -> Path:
     return folder / GAP
 
 
-def _write(folder: Path, predictions: pl.DataFrame, metrics: pl.DataFrame, summary: dict) -> list[Path]:
+def _write(
+    folder: Path, predictions: pl.DataFrame, metrics: pl.DataFrame, summary: dict[str, Any]
+) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
     predictions.write_parquet(folder / PREDICTIONS)
     metrics.write_parquet(folder / METRICS_FILE)

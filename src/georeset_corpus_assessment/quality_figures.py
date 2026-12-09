@@ -6,7 +6,7 @@ row per source, platform or language, so every label can be read.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 import polars as pl
 from matplotlib.figure import Figure
@@ -49,7 +49,7 @@ def _by_median(groups: pl.DataFrame) -> pl.DataFrame:
     return groups.sort("median", descending=True)
 
 
-def _by_group(groups: pl.DataFrame) -> dict[str, dict]:
+def _by_group(groups: pl.DataFrame) -> dict[str, dict[str, Any]]:
     return {row["group"]: row for row in groups.iter_rows(named=True)}
 
 
@@ -85,7 +85,7 @@ def _dots(axes: Axes, labels: Sequence[str], series: Sequence[_Series], xlabel: 
 
 def _single(frame: pl.DataFrame, name: str, colour: str) -> tuple[list[str], _Series]:
     labels = frame["group"].to_list()
-    return labels, _Series(
+    return cast("list[str]", labels), _Series(  # pragma: no mutate (types only)
         name,
         colour,
         frame["median"].to_list(),
@@ -156,7 +156,7 @@ def _captions_figure(summary: pl.DataFrame, metric: str, phrase: str, width: flo
         width=width,
     )
 
-    def series(name: str, colour: str, rows: dict[str, dict]) -> _Series:
+    def series(name: str, colour: str, rows: dict[str, dict[str, Any]]) -> _Series:
         picked = [rows[p] for p in platforms]
         return _Series(
             name,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, cast
 
 import typer
 
@@ -26,7 +26,8 @@ def _one_of(choices: tuple[str, ...]) -> Callable[[str], str]:
 
 def choice(choices: tuple[str, ...], *flags: str, help_text: str | None = None) -> typer.models.OptionInfo:
     """Return an option that accepts only ``choices``, listed as its metavar."""
-    return typer.Option(*flags, parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+    option = typer.Option(*flags, parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+    return cast("typer.models.OptionInfo", option)  # pragma: no mutate (types only)
 
 
 ROUNDS = tuple(settings.LABELLING_ROUNDS)

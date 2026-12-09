@@ -11,6 +11,7 @@ import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 BAR_WIDTH = 40
 
@@ -29,7 +30,7 @@ def eta_text(updated: str, hours: float | None) -> str:
     return f"{finish:%a %H:%M} (in {hours:.1f} h)"
 
 
-def render(status: dict) -> str:
+def render(status: dict[str, Any]) -> str:
     """Return the dashboard text for one status dict."""
     done, total = status["done"], status["total"]
     lines = [
@@ -56,14 +57,14 @@ def render(status: dict) -> str:
     return "\n".join(lines)
 
 
-def _gpu_line(sites: dict) -> str:
+def _gpu_line(sites: dict[str, Any]) -> str:
     running = sum(row["running"] for row in sites.values())
     waiting = sum(row["waiting"] for row in sites.values())
     return f"GPUs running {running}, waiting {waiting}"
 
 
-def _notes(status: dict) -> list[str]:
-    notes = []
+def _notes(status: dict[str, Any]) -> list[str]:
+    notes: list[str] = []
     if status["blocked"]:
         notes.append("blocked: " + ", ".join(status["blocked"]))
     if status["unreachable"]:

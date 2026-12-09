@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import polars as pl
 
@@ -290,7 +290,8 @@ def tenth_change(tables: Landscape) -> float:
         pl.col("level") == 1,
         pl.col("method") == "model",
     ).sort("bin")
-    return tenths["micro_f1"][-1] - tenths["micro_f1"][0]
+    change = tenths["micro_f1"][-1] - tenths["micro_f1"][0]
+    return cast("float", change)  # pragma: no mutate (types only)
 
 
 def frequent_classes(tables: Landscape, count: int) -> list[str]:
@@ -301,7 +302,8 @@ def frequent_classes(tables: Landscape, count: int) -> list[str]:
         .agg(pl.col("photos").sum())
         .sort(["photos", "identifier"], descending=[True, False])
     )
-    return totals["identifier"].head(count).to_list()
+    frequent = totals["identifier"].head(count).to_list()
+    return cast("list[str]", frequent)  # pragma: no mutate (types only)
 
 
 def third_change(tables: Landscape, identifier: str) -> float | None:
@@ -311,14 +313,16 @@ def third_change(tables: Landscape, identifier: str) -> float | None:
     top = BINNINGS["tercile"]
     if 1 not in ends or top not in ends:
         return None
-    return ends[top] - ends[1]
+    change = ends[top] - ends[1]
+    return cast("float", change)  # pragma: no mutate (types only)
 
 
 def class_name(tables: Landscape, identifier: str) -> str:
     """Return a class's name, up to its first colon or comma, or its identifier."""
     names = tables.classes.filter(pl.col("identifier") == identifier)
     name = names["name"][0] if names.height else None
-    return (name or identifier).split(":")[0].split(",")[0]
+    short = (name or identifier).split(":")[0].split(",")[0]
+    return cast("str", short)  # pragma: no mutate (types only)
 
 
 def shrinking_class(tables: Landscape) -> tuple[str, int, int]:
@@ -334,24 +338,27 @@ def shrinking_class(tables: Landscape) -> tuple[str, int, int]:
         .fill_null(0)
         .sort(pl.col(str(top)) - pl.col("1"), "identifier")
     )
-    identifier, bottom, highest = counts.row(0)
-    return identifier, bottom, highest
+    shrinking = counts.row(0)
+    return cast("tuple[str, int, int]", shrinking)  # pragma: no mutate (types only)
 
 
 def class_f1(tables: Landscape, identifier: str, third: int) -> float:
     """Return the model's F1 on a class in a third (1 is the bottom one)."""
     rows = _level_one(tables, "tercile").filter(pl.col("bin") == third, pl.col("identifier") == identifier)
-    return rows["f1"][0]
+    f1 = rows["f1"][0]
+    return cast("float", f1)  # pragma: no mutate (types only)
 
 
 def third_micro_f1(tables: Landscape, third: int) -> float:
     """Return the model's level-1 micro F1 over a whole third."""
-    return tables.scores.filter(
+    rows = tables.scores.filter(
         pl.col("binning") == "tercile",
         pl.col("bin") == third,
         pl.col("level") == 1,
         pl.col("method") == "model",
-    )["micro_f1"][0]
+    )
+    micro_f1 = rows["micro_f1"][0]
+    return cast("float", micro_f1)  # pragma: no mutate (types only)
 
 
 def _level_one(tables: Landscape, binning: str) -> pl.DataFrame:

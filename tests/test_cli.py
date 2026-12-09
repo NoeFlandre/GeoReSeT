@@ -9,6 +9,7 @@ here; an intended change regenerates them with
 import json
 from pathlib import Path
 from types import FunctionType
+from typing import Any
 
 import polars as pl
 import pytest
@@ -26,7 +27,7 @@ from support import CONFIG, make_order
 from test_golden import check_golden
 
 
-def _describe(command: object) -> dict:
+def _describe(command: object) -> dict[str, Any]:
     """Return each option of a command, and each subcommand's, as plain data."""
     if isinstance(command, TyperGroup):
         return {
@@ -36,7 +37,7 @@ def _describe(command: object) -> dict:
     assert isinstance(command.callback, FunctionType)
     context = typer.Context(command)
     options = [param for param in command.params if isinstance(param, TyperOption)]
-    described: dict = {
+    described: dict[str, Any] = {
         option.name: {
             "flags": [*option.opts, *option.secondary_opts],
             "required": option.required,
@@ -78,7 +79,7 @@ def test_every_command_is_listed_in_help() -> None:
     assert all(name in listed for name in group.commands)
 
 
-def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict) -> Path:
+def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict[str, Any]) -> Path:
     """Return a run root whose answers are collected and ready to finalize."""
     root = tmp_path / "root"
     (root / "results").mkdir(parents=True)
@@ -122,7 +123,7 @@ def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict) -> Path:
     ],
 )
 def test_finalize_writes_the_card_the_root_card_reads(
-    tmp_path: Path, legend_table: pl.DataFrame, name: str, record: dict
+    tmp_path: Path, legend_table: pl.DataFrame, name: str, record: dict[str, Any]
 ) -> None:
     root = _root(tmp_path, legend_table, record)
     result = CliRunner().invoke(cli.app, ["finalize", "--root", str(root)])

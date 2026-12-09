@@ -1,12 +1,14 @@
 """Noise filters: one yes/no flag per sentence and filter, nothing dropped."""
 
+from typing import Any
+
 import polars as pl
 import pytest
 
 from georeset_corpus_assessment.filters import FILTERS, REPEATED_MIN, corpus_flags
 
 
-def rows(**columns: list) -> pl.DataFrame:
+def rows(**columns: list[Any]) -> pl.DataFrame:
     """Corpus rows for the given texts; the other columns default to plain values."""
     texts = columns.pop("text")
     defaults = {
@@ -22,7 +24,7 @@ def decisions(ids: list[str], decision: str) -> pl.DataFrame:
     return pl.DataFrame({"id": ids, "decision": [decision] * len(ids)})
 
 
-def flagged(text: str, **columns: list) -> set[str]:
+def flagged(text: str, **columns: list[Any]) -> set[str]:
     """The filters that flag one sentence, when both labelling rounds agree on it."""
     corpus = rows(text=[text], **columns)
     both = decisions(["s0"], "yes")

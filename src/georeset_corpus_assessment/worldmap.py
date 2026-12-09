@@ -17,7 +17,7 @@ import json
 from dataclasses import dataclass
 from importlib.resources import files
 from itertools import chain, pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import h3
 
@@ -59,7 +59,7 @@ def load_land() -> list[Ring]:
     return land_rings(json.loads(text))
 
 
-def land_rings(geojson: dict) -> list[Ring]:
+def land_rings(geojson: dict[str, Any]) -> list[Ring]:
     """Return the outer ring of every land polygon of a GeoJSON collection."""
     rings: list[Ring] = []
     for feature in geojson["features"]:
@@ -143,7 +143,9 @@ def outline(cell: Cell) -> Ring:
 def hexagons(rows: pl.DataFrame) -> tuple[list[Ring], list[int]]:
     """Return the outline and sentence count of every H3 cell."""
     counts = rows.group_by("cell").len().sort("cell")
-    return [outline(cell) for cell in counts["cell"].to_list()], counts["len"].to_list()
+    sizes = counts["len"].to_list()
+    outlines = [outline(cell) for cell in counts["cell"].to_list()]
+    return outlines, cast("list[int]", sizes)  # pragma: no mutate (types only)
 
 
 @dataclass(frozen=True)

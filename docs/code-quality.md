@@ -10,7 +10,7 @@ project requirements.
 | Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every GeoReSeT repository) | Zero violations |
 | Hub downloads | Ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `hub.py` |
 | Maximum function complexity | Ruff `mccabe` | Complexity ≤ 5 |
-| Static types | [ty](https://docs.astral.sh/ty/) | Zero diagnostics, warnings included |
+| Static types | [ty](https://docs.astral.sh/ty/) | Every rule an error, zero diagnostics |
 | Import boundaries | [import-linter](https://import-linter.readthedocs.io/) | No cycle; nothing imports the CLI; scores and cards make no Hub call; GPU libraries only in the GPU workers |
 | Dependencies | [deptry](https://deptry.com/) | Every import declared, every dependency used |
 | No dead code (YAGNI) | [Vulture](https://github.com/jendrikseipp/vulture) | Zero findings at 60% confidence, then zero on `src` alone (code only tests use) |

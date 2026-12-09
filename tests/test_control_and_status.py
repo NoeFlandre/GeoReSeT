@@ -1,6 +1,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from georeset_corpus_assessment.control import Setup, collected, cycle
 from georeset_corpus_assessment.controller import Memory
@@ -13,7 +14,7 @@ NOW = datetime(2026, 11, 17, 12, 0, tzinfo=UTC)
 class SiteRunner:
     """Answer snapshots per site, fail some calls, and record every command."""
 
-    def __init__(self, snapshots: dict[str, dict], *, refuse: bool = False) -> None:
+    def __init__(self, snapshots: dict[str, dict[str, Any]], *, refuse: bool = False) -> None:
         self.snapshots = snapshots
         self.refuse = refuse
         self.commands: list[list[str]] = []
@@ -45,7 +46,7 @@ def snap(
     queue: tuple[int, ...] | list[int] = (),
     claimed: dict[str, list[int]] | None = None,
     jobs: dict[str, dict[str, str]] | None = None,
-) -> dict:
+) -> dict[str, Any]:
     return {
         "queue": list(queue),
         "claimed": claimed or {},

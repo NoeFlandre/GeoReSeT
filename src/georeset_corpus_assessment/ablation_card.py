@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import polars as pl
 
@@ -130,11 +130,11 @@ def _significant(pools: Mapping[str, PoolFilters]) -> str:
     return f"{count}\n\n{_effects_table(shown)}" if shown else count
 
 
-def _all_effects(pools: Mapping[str, PoolFilters]) -> list[tuple[str, str, dict]]:
+def _all_effects(pools: Mapping[str, PoolFilters]) -> list[tuple[str, str, dict[str, Any]]]:
     return [effect for name in POOLS if name in pools for effect in _pool_effects(name, pools[name])]
 
 
-def _effects_table(effects: list[tuple[str, str, dict]]) -> str:
+def _effects_table(effects: list[tuple[str, str, dict[str, Any]]]) -> str:
     """Return the effects as a table, in the order of the filters."""
     order = list(FILTERS)
     rows = sorted(effects, key=lambda effect: order.index(effect[2]["filter"]))
@@ -146,7 +146,7 @@ def _effects_table(effects: list[tuple[str, str, dict]]) -> str:
     return "\n".join(lines)
 
 
-def _pool_effects(name: str, pool: PoolFilters) -> list[tuple[str, str, dict]]:
+def _pool_effects(name: str, pool: PoolFilters) -> list[tuple[str, str, dict[str, Any]]]:
     """Return a pool's level-1 macro F1 effects, each with the pool and the eval's label."""
     effects = []
     for file, method, label in _EFFECTS:
@@ -200,7 +200,7 @@ def _cell(table: pl.DataFrame | None, method: str, filter_name: str, column: str
     return _value(row, column)
 
 
-def _value(row: dict, column: str) -> str:
+def _value(row: dict[str, Any], column: str) -> str:
     """Return a value in points with its interval, bold if it is a significant effect."""
     value = f"{100 * row[column]:+.2f}"
     if column == "effect" and row["p_holm"] < SIGNIFICANCE:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 import polars as pl
 import typer
@@ -235,7 +235,7 @@ def _splice_card(section: str, runs: list[Variant]) -> bool:  # pragma: no cover
     return True
 
 
-def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict], T]) -> T | None:  # pragma: no cover
+def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict[str, Any]], T]) -> T | None:  # pragma: no cover
     if not (folder / "metrics.parquet").exists():
         return None
     summary = json.loads((folder / "summary.json").read_text())

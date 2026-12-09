@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import polars as pl
 import typer
@@ -134,7 +134,9 @@ def neighbour_sets(root: Path, legend: Legend, *, located: bool = False) -> Sets
     )
 
 
-def _write(folder: Path, tables: dict[str, pl.DataFrame], summary: dict) -> None:  # pragma: no cover
+def _write(
+    folder: Path, tables: dict[str, pl.DataFrame], summary: dict[str, Any]
+) -> None:  # pragma: no cover
     folder.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
         table.write_parquet(folder / f"{name}.parquet")

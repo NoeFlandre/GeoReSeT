@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import shlex
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from georeset_corpus_assessment.controller import SiteView, parse_jobs, worker_name
 
@@ -43,7 +43,7 @@ class Grid:
         """Run a shell command on a site frontend."""
         return self.run(["ssh", f"{site}.grid5000.fr", command])
 
-    def siteops(self, site: str, command: str, argument: str = "") -> dict:
+    def siteops(self, site: str, command: str, argument: str = "") -> dict[str, Any]:
         """Run one queue operation on a site and return its JSON answer."""
         line = (
             f"PYTHONPATH={self.root}/code/src python3 -m "

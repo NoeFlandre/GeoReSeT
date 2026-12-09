@@ -12,7 +12,7 @@ from georeset_corpus_assessment.breakdown import (
     breakdown,
     write_breakdown,
 )
-from georeset_corpus_assessment.comparison import render_comparison
+from georeset_corpus_assessment.comparison import Variant, render_comparison
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_GOLD,
     LANDSCAPE_SCORES,
@@ -90,7 +90,7 @@ def test_a_hub_folder_with_places_and_a_polygon_map(tmp_path: Path, legend: Lege
     assert pool.polygon_map
 
 
-def live_card(tmp_path: Path, legend: Legend) -> tuple[str, list]:
+def live_card(tmp_path: Path, legend: Legend) -> tuple[str, list[Variant]]:
     """Return a published card with a section and a config written by another run."""
     write_folder(tmp_path / "pool", legend, places=True)
     pools = [hub_variant(tmp_path / "pool")]

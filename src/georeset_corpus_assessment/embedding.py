@@ -8,7 +8,7 @@ first: the fresh vectors must match the stored ones.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import polars as pl
@@ -70,7 +70,7 @@ def as_rows(ids: Sequence[str], matrix: np.ndarray, like: pl.DataFrame) -> pl.Da
 
 def embed_missing(
     pool: pl.DataFrame, vectors: pl.DataFrame, encode: Encode, batch: int = BATCH
-) -> tuple[pl.DataFrame, dict]:
+) -> tuple[pl.DataFrame, dict[str, Any]]:
     """Return the vectors with every missing pool text added, and the run's record.
 
     Raises ``RuntimeError`` when the canary fails, before anything new is embedded.
@@ -86,7 +86,7 @@ def embed_missing(
     return (pl.concat(parts, how="vertical") if parts else vectors), record
 
 
-def run_canary(pool: pl.DataFrame, vectors: pl.DataFrame, encode: Encode) -> dict:
+def run_canary(pool: pl.DataFrame, vectors: pl.DataFrame, encode: Encode) -> dict[str, Any]:
     """Re-embed stored texts; return the record, or raise when they do not match."""
     canary = canary_rows(pool, vectors)
     found = np.array([], dtype=np.float32)
@@ -100,7 +100,7 @@ def run_canary(pool: pl.DataFrame, vectors: pl.DataFrame, encode: Encode) -> dic
     return record
 
 
-def _spread(found: np.ndarray) -> dict:
+def _spread(found: np.ndarray) -> dict[str, Any]:
     if not found.size:
         return {"canary_min_cosine": None, "canary_mean_cosine": None}
     return {

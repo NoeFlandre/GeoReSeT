@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 
@@ -28,7 +29,7 @@ def knn_pool(root: Path, columns: list[str] | None = None) -> pl.DataFrame:
     return pl.read_parquet(path if path.exists() else root / "order.parquet", columns=columns)
 
 
-def read_shapes(root: Path) -> list:  # pragma: no cover
+def read_shapes(root: Path) -> list[Any]:  # pragma: no cover
     """Return the polygons of the sample, when ``sample-shapes`` has kept them."""
     path = root / SHAPES_FILE
     if not path.exists():
