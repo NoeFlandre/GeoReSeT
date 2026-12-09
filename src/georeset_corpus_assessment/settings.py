@@ -35,6 +35,9 @@ PHOTO_DATASET = "NoeFlandre/GeoReSeT-geotagged-photos"
 # and index are the same as at 67fb36d and 4e691a2, the revisions the published results were first
 # computed at, which no longer exist. Photos are joined by platform and id, which do not change.
 PHOTO_DATASET_REVISION = Revision("f5e6790298c97426c132489d1e5489139421cbc9")
+PHOTO_DATASET_TAG = "v2.0"  # the photo dataset tag on PHOTO_DATASET_REVISION
+# The short revision the published photo results were computed at (gone, same captions).
+PHOTO_RESULTS_REVISION = "67fb36d"
 # The photos' landscape scores, read at the same revision.
 PHOTO_SCORES_REVISION = PHOTO_DATASET_REVISION
 

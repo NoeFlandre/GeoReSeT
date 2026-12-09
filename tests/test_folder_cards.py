@@ -146,6 +146,18 @@ def test_card_names_the_corpus_tag(legend: Legend) -> None:
     ) in text
 
 
+def test_card_names_the_photo_tag_and_the_revision_the_photo_results_were_computed_at(
+    legend: Legend,
+) -> None:
+    rows = make_results(legend)
+    yes = Variant("yes", score_prefixes(rows, legend, (1, 3)), summarize(rows), 10)
+    text = render_comparison([yes])
+    assert (
+        f"at tag `{settings.PHOTO_DATASET_TAG}` (revision `{settings.PHOTO_DATASET_REVISION[:7]}`), "
+        f"whose captions are those of `{settings.PHOTO_RESULTS_REVISION}`"
+    ) in text
+
+
 def write_photo_folder(folder: Path, legend: Legend) -> None:
     """Write a WorldCover photo folder as the Hub holds it, with a wrong card."""
     rows = make_results(legend)
