@@ -282,6 +282,12 @@ PYTHONPATH=<code>/src python3 -m georeset_corpus_assessment.status <root>/status
 
 `<code>` is the shared `code/` folder of the default root, and `<root>` is the folder of the run.
 
+Each controller cycle also logs the same progress (sentences done and per hour, ETA, workers running
+and waiting) to the shared Trackio Space
+[NoeFlandre/GeoReSeT-trackio](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-trackio), project
+`GeoReSeT-Corpus-Assessment`, one run per root. `GEORESET_TRACKIO=` (empty) turns it off. The GPU workers
+log nothing: they run offline, with `HF_HUB_OFFLINE=1`.
+
 The job scripts name no machine path: they run the code folder they sit in, and read
 the rest from the environment, with these defaults.
 

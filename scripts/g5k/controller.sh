@@ -37,6 +37,7 @@ echo "successor $SUCCESSOR"
 W="/tmp/gr-ctl-$OAR_JOB_ID"
 trap 'rm -rf "$W"' EXIT
 start_image
+export GEORESET_TRACKIO="${GEORESET_TRACKIO-NoeFlandre/GeoReSeT-trackio}"  # progress on Trackio; empty: none
 
 STARTED=$SECONDS
 status=0
