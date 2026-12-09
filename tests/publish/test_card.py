@@ -186,6 +186,22 @@ def test_source_table_counts_lfm25s_failures_moved_to_unlabelled():
     assert "LFM2.5's failures were moved to `unlabelled` (`failed`)" in text
 
 
+def test_card_introduces_and_captions_the_language_chart():
+    text = card.render(_context())
+    chart = text.index("](assets/languages.png)")
+    intro = text.rindex("\n\n", 0, chart)
+    assert "The 20 language labels with the most sentences" in text[text.rindex("\n\n", 0, intro) : intro]
+    assert text[chart:].startswith("](assets/languages.png)\n\n*Figure: sentences per language label")
+
+
+def test_card_introduces_and_captions_the_continent_table():
+    text = card.render(_context())
+    assert "Sentences per continent: a sentence counts toward the continent of its first polygon" in text
+    assert "| Continent | Sentences | Linked polygons |" in text
+    table = text.index("| Continent |")
+    assert text[table:].split("\n\n", 2)[1].startswith("*Table: sentences and the distinct polygons")
+
+
 def test_card_documents_no_label_column_on_the_rows():
     """From v2.0 the rows carry no label: the card never offers a ``landuse`` column to read."""
     text = card.render(_context())

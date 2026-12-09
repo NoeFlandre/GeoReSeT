@@ -225,6 +225,7 @@ def _total(ctx: Context) -> dict[str, Any]:
 
 
 TITLE = "GeoReSeT Corpus"
+TOP_LANGUAGES = 20  # bars of the language chart
 # The source table's label shares: relevant, then no answer; LFM2.5's, then Gemma's when the release has it.
 LFM_SHARES: dict[str, Column] = {
     "landuse": ("Relevant (LFM2.5)", pct),
@@ -565,6 +566,7 @@ def render(ctx: Context) -> str:
         polygons=fmt(ctx.polygons),
         **_language_counts(languages),
         regions=fmt(total["regions"]),
+        top_languages=TOP_LANGUAGES,
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
         by_source=table(
             _bold_total(_by_source(ctx), "source"),
@@ -580,7 +582,11 @@ def render(ctx: Context) -> str:
         ),
         continents=table(
             ctx.continents,
-            {"continent": ("Continent", str), "sentences": ("Sentences", fmt), "polygons": ("Polygons", fmt)},
+            {
+                "continent": ("Continent", str),
+                "sentences": ("Sentences", fmt),
+                "polygons": ("Linked polygons", fmt),
+            },
         ),
         areas=table(
             ctx.areas,

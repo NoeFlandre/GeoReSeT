@@ -71,9 +71,17 @@ No answer: the share of sentences the model gave no usable yes/no for (see [Unla
 
 `polygons` counts distinct polygons linked to the sentences; the `shapes` config holds all $polygons. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 
-![Sentences per language, top 20](assets/languages.png)
+The $top_languages language labels with the most sentences, all sources together. A label is a language and its script (`srp_Cyrl`, `srp_Latn`), so one language can have several; the headline's $languages count each language once (see [Languages](#languages)).
+
+![Sentences per language label (language + script), top $top_languages](assets/languages.png)
+
+*Figure: sentences per language label, the top $top_languages of $labels.*
+
+Sentences per continent: a sentence counts toward the continent of its first polygon's region (`continent`).
 
 $continents
+
+*Table: sentences and the distinct polygons they link to, per continent, most sentences first.*
 
 Polygon areas, over all $polygons polygons:
 
