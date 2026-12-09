@@ -11,14 +11,17 @@ from .fakes import FakeEngine, completion
 
 
 class Encoder:
-    """Stand-in tokenizer: each distinct rendered text (prompt + what follows it) becomes one token id."""
+    """Stand-in tokenizer: each rendered prompt is one token id, each word of what follows it one more."""
 
     def __init__(self):
         self.ids = {}
 
     def __call__(self, prompts, after=None):
         tails = after if after is not None else [""] * len(prompts)
-        return [[self.ids.setdefault(p + t, len(self.ids))] for p, t in zip(prompts, tails, strict=True)]
+        return [
+            [self.ids.setdefault(p + t, len(self.ids)), *[0] * len(t.split())]
+            for p, t in zip(prompts, tails, strict=True)
+        ]
 
     def key(self, text, tail=""):
         return tuple(self([prompt.render(prompt.text(), text)], [tail])[0])
@@ -103,7 +106,7 @@ def test_open_reasoning_is_closed_and_the_model_only_answers():
         "text_sha256": sha256_text("Forest."),
         "raw_output": "I weigh it</think>yes",
         "finish_reason": "stop",
-        "generated_tokens": 1,
+        "generated_tokens": 3 + 1,  # the reasoning (closed), then the answer
         "decision": "yes",
         "failure": None,
         "answer": "forced",
@@ -125,6 +128,7 @@ def test_a_text_is_labelled_and_forced_only_if_its_reasoning_runs_out():
     forest, lake = resolve(engine, [row("Forest."), row("Lake.")], rnd, encode)
     assert (forest["decision"], forest["answer"]) == ("no", "direct")
     assert (lake["decision"], lake["answer"], lake["raw_output"]) == ("yes", "forced", cut + "<channel|>yes")
+    assert lake["generated_tokens"] == 2 + 3  # two words of reasoning, three of answer
     assert engine.samplings == [None, None, config.FORCED_SAMPLING]
 
 
@@ -210,3 +214,40 @@ def test_the_benchmark_s_cut_answers_are_scored_against_their_labels():
         "balanced_accuracy": 0.5,
         "by_label": {"no": 0.0, "yes": 1.0},
     }
+
+
+def test_best_prefers_a_decided_verdict_then_the_latest_failure():
+    results = pl.LazyFrame(
+        {
+            "text_sha256": ["a", "a", "b", "b", "c"],
+            "decision": ["failed", "yes", "failed", "failed", "no"],
+            "failure": ["truncated", None, "truncated", "no_label", None],
+            "answer": [None, "forced", None, None, "direct"],
+        }
+    )
+    assert repair.best(results).collect().sort("text_sha256").rows() == [
+        ("a", "yes", None, "forced"),
+        ("b", "failed", "no_label", None),
+        ("c", "no", None, "direct"),
+    ]
+
+
+def test_undecided_texts_are_those_no_verdict_decides(tmp_path):
+    texts = pl.LazyFrame({"text_sha256": ["a", "b", "c", "c"], "text": ["A", "B", "C", "C"]})
+    verdicts = pl.LazyFrame({"text_sha256": ["a", "b"], "decision": ["yes", "failed"]})
+    assert repair.undecided(texts, verdicts).collect().sort("text_sha256").rows() == [("b", "B"), ("c", "C")]
+
+
+def test_staged_verdicts_are_read_kind_by_kind_and_reduced_to_the_best(tmp_path):
+    for kind, decision in (("gemma4-reread", "failed"), ("gemma4", "yes")):
+        folder = tmp_path / "repair" / kind
+        folder.mkdir(parents=True)
+        frame = {
+            "text_sha256": ["a"],
+            "decision": [decision],
+            "failure": [None],
+            "answer": ["direct"],
+            "x": [1],
+        }
+        pl.DataFrame(frame).write_parquet(folder / "shard-00000-of-00001.parquet")
+    assert repair.staged(tmp_path, repair.KINDS["gemma4"]).collect().rows() == [("a", "yes", None, "direct")]
