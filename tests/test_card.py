@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 import yaml
 from fakes import FakeHub
-from georeset_common.skeleton import changes, skeleton
+from georeset_common.skeleton import changes, missing_legends, skeleton
 from tables import card_index
 
 from georeset_photos import card
@@ -127,14 +127,14 @@ def test_write_card_reads_every_index_part(tmp_path):
     assert "5 2 5 40.0%" in target.read_text(encoding="utf-8")
 
 
-def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE):
+def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, template=TEMPLATE):
     """Run `card.main` on a fake Hub whose card folders hold one index part; returns the fake Hub.
 
-    The card's skeleton is frozen from the `frozen` template.
+    The card is rendered from `template`, and its skeleton frozen from the `frozen` one.
     """
     dataset = tmp_path / "dataset"
     (dataset / "assets").mkdir(parents=True)
-    (dataset / "TEMPLATE.md").write_text(TEMPLATE, encoding="utf-8")
+    (dataset / "TEMPLATE.md").write_text(template, encoding="utf-8")
     (dataset / card.SKELETON).write_text(
         skeleton(card.render(INDEX, frozen, date(2026, 1, 1))), encoding="utf-8"
     )
@@ -194,6 +194,17 @@ def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_roo
 def test_main_refuses_to_upload_a_card_whose_structure_changed(tmp_path, monkeypatch, hub_root):
     with pytest.raises(card.CardStructureError, match=r"\+\| platform \|"):
         _main(tmp_path, monkeypatch, hub_root, no_upload=False, frozen="{generated}\n")
+
+
+def test_main_refuses_to_upload_a_table_without_a_legend(tmp_path, monkeypatch, hub_root):
+    bare = f"{TEMPLATE}\n{{status_table}}\n"
+    with pytest.raises(card.CardStructureError, match=r"no legend: \| status \| photos \|"):
+        _main(tmp_path, monkeypatch, hub_root, no_upload=False, frozen=bare, template=bare)
+
+
+def test_every_table_and_figure_of_the_card_has_a_legend():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    assert missing_legends(card.render(INDEX, template, date(2026, 1, 1), shape=SHAPE)) == []
 
 
 def test_the_template_renders_the_frozen_structure_of_the_live_card():
@@ -341,7 +352,7 @@ def test_the_card_fills_the_lfm_caption_statistics_from_its_own_captions():
 
 def test_the_card_opens_with_the_pipeline_drawing_and_the_explorer_space():
     lines = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8").split("---\n", 2)[2].splitlines()
-    top = "\n".join(lines[:8])
+    top = "\n".join(lines[:12])
     assert "![" in top
     assert f"]({card.HERO})" in top
     assert "(https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer)" in top

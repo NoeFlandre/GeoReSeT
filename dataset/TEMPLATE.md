@@ -53,7 +53,11 @@ configs:
 ---
 # GeoReSeT geotagged photos
 
+How the dataset is made, from photo links to the tables published here:
+
 ![How the dataset is made: photo links from eight platforms are stored, deduplicated and capped per H3 cell; SigLIP2 embeds and scores each photo, Gemma 4 E4B and LFM3-VL-2B caption it, Harrier embeds the captions; every table is published here, joined on the photo.](assets/pipeline.png)
+
+*Figure: the pipeline, step by step; [How it was built](#how-it-was-built) gives the details of each step.*
 
 [**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): browse the photos on a map
 and compare their captions. [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
@@ -72,6 +76,8 @@ how well the captions recover the habitat and land cover under each photo. [**Co
 | photos with an image embedding | **{embedded}** |
 | 360° panoramas flagged | **{shape_flagged}** |
 
+*Table: the dataset in numbers, as counts of links, photos and words.*
+
 Statistics updated {generated}.
 
 ## Quick start
@@ -88,6 +94,8 @@ flat = flags.filter(lambda row: not row["is_360"])  # then join on platform and 
 
 ## What is inside
 
+Each config is one table, and every table joins on `platform` and `photo_id`:
+
 | config | one row per | content |
 |---|---|---|
 | `photos` (default), or one platform: `flickr`, `mapillary`, `wikimedia`, `inaturalist`, ... | photo | the image, coordinates, date, license and source link |
@@ -97,6 +105,8 @@ flat = flags.filter(lambda row: not row["is_360"])  # then join on platform and 
 | `scores` | photo | the landscape score, from 0 to 1 |
 | `flags` | photo | `is_360`, location artifacts and `caption_similarity` |
 | `index` | link | every link of the source table, stored or not, and why |
+
+*Table: one row per config, with what one of its rows is and what it holds.*
 
 `inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card and
 `meta/audits/` reports on the platforms.
@@ -115,7 +125,11 @@ column `part`). No file is larger than 50 MB.
 
 ## Photos
 
+The links and stored photos of each platform:
+
 {platform_table}
+
+*Table: one row per platform; links ('photos') and photos stored, as counts; the share of links stored; the median size of a stored image, in KB.*
 
 Images are kept as downloaded (iNaturalist: the medium size, about 500 px). Coordinates, dates and licenses are
 copied from the source table, not corrected: see the location flags below.
@@ -123,7 +137,11 @@ copied from the source table, not corrected: see the location flags below.
 <details>
 <summary>Why some links have no photo</summary>
 
+Every link of the index, by the outcome of its download:
+
 {status_table}
+
+*Table: one row per download status, with its number of links; `ok` is a stored photo.*
 
 </details>
 
@@ -156,6 +174,8 @@ revision, sampling settings, token counts and code commit that produced it.
 <details>
 <summary>Caption models and settings</summary>
 
+The two caption models and how they ran:
+
 | | Gemma | LFM |
 |---|---|---|
 | config | `captions_gemma-4-E4B-it` | `captions_LFM3-VL-2B` |
@@ -166,13 +186,19 @@ revision, sampling settings, token counts and code commit that produced it.
 | words per caption | {caption_words_mean} on average ({caption_words_range}) | {lfm_caption_words_mean} on average ({lfm_caption_words_range}) |
 | sentences per caption | {caption_sentences_mean} | {lfm_caption_sentences_mean} |
 
+*Table: one column per caption model; counts and means are over all of its captions.*
+
 Gemma, per platform:
 
 {caption_length_table}
 
+*Table: Gemma captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at the 4,096-token budget, as a count.*
+
 LFM, per platform:
 
 {lfm_caption_length_table}
+
+*Table: LFM captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at the 4,096-token budget, as a count.*
 
 Words are counted between spaces, sentences end with `.`, `!` or `?`. A caption that reached its 4,096-token
 budget has `finish_reason` `length`.
@@ -194,6 +220,8 @@ percentiles of each platform:
 
 {landscape_score_table}
 
+*Table: one row per platform; the scored photos as a count; its six thresholds (scores from 0 to 1, the percentiles above); the photos at or above each threshold, as counts.*
+
 Six random photos per score band, highest band on top, for
 [Flickr](assets/scores_landscape_flickr.jpg), [Mapillary](assets/scores_landscape_mapillary.jpg),
 [Wikimedia](assets/scores_landscape_wikimedia.jpg), [iNaturalist](assets/scores_landscape_inaturalist.jpg),
@@ -201,6 +229,8 @@ Six random photos per score band, highest band on top, for
 [iWildCam](assets/scores_landscape_iwildcam.jpg) and [Snapshot USA](assets/scores_landscape_snapshotusa.jpg).
 
 ![Landscape score, mapillary](assets/scores_landscape_mapillary.jpg)
+
+*Figure: six random Mapillary photos per landscape-score band, the highest band on top.*
 
 </details>
 
@@ -219,6 +249,8 @@ hand. One rule holds for every platform; a few unusual 2:1 pictures elsewhere (s
 
 {shape_table}
 
+*Table: one row per platform; the stored photos checked, the 2:1 candidates among them and the 360s flagged, as counts; the 360s' share of the photos checked.*
+
 ### Location artifacts
 
 Each check reads only `lat`, `lon`, `captured_at` and the Gemma caption, never the image.
@@ -233,7 +265,13 @@ Each check reads only `lat`, `lon`, `captured_at` and the Gemma caption, never t
 | `not_photo` | the caption says the image is a map, drawing, scan or other non-photograph |
 | `bad_timestamp` | `captured_at` missing, unreadable, in the future, or a camera default date |
 
+*Table: one row per location flag, with the rule that sets it.*
+
+How many photos each flag marks:
+
 {location_table}
+
+*Table: one row per flag; the photos it marks, as a count and as a share of the photos it could check.*
 
 iNaturalist dates have no time of day, so its photos get no track check. The two caption flags come from a list of
 phrases: expect some misses and some false hits.
@@ -249,7 +287,11 @@ These are measurements, reported without a recommendation.
 
 ### How alike are the two captions?
 
+How alike the two captions of a photo are, against those of two random photos:
+
 ![Histogram of the cosine between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform](assets/caption_similarity_histogram.png)
+
+*Figure: histogram of the cosine (−1 to 1) between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform.*
 
 Over 8,905,584 photos (v2.0), the two captions of a photo score 0.862 on average, against 0.726 for the captions of
 two random photos of the same platform.
@@ -265,11 +307,15 @@ two random photos of the same platform.
 | wildlife_insights | 696 | 0.860 | 0.872 | 0.762 | 0.754 |
 | mapillary | 3,401,146 | 0.847 | 0.853 | 0.752 | 0.760 |
 
+*Table: one row per platform; the photos with both captions, as a count; the cosine of a photo's two caption embeddings (mean, median, 5th percentile) and of random pairs of photos of the same platform (mean).*
+
 The ten most similar pairs describe plain scenes (snow, a cemetery, a station); the ten least similar are all charts
 or text graphics, which Gemma calls non-photographs while LFM describes a landscape. Opening of each caption:
 
 <details>
 <summary>The ten most and ten least similar pairs</summary>
+
+The ten pairs with the highest similarity, then the ten with the lowest:
 
 | pair | platform | photo | similarity | Gemma | LFM |
 |---|---|---|---:|---|---|
@@ -294,6 +340,8 @@ or text graphics, which Gemma calls non-photographs while LFM describes a landsc
 | least | flickr | `19875997813` | 0.456 | This image is a text graphic presenting religious commentary. The visible content consists of lines of Arabic … | The scene depicts a real-world photograph, with the dominant cover being a cultivated agricultural field … |
 | least | flickr | `15668639274` | 0.458 | A map depicting navigational charts is presented, showing a detailed area centered on an airport approach … | The scene depicts a real-world photograph of a coastal landscape featuring a sandy beach adjacent to a body … |
 
+*Table: one row per photo; the cosine of its two caption embeddings, then the opening of each caption.*
+
 </details>
 
 Gemma does not call the image a photograph in the opening of 74,618 captions; LFM calls 97% of those images a
@@ -302,7 +350,11 @@ yet they hold only 1.5% of the 74,618. `not_photo` (above) marks 17,989 photos, 
 openings such as "a text graphic" or "a close-up indoor sign". The opening counts as calling it a photograph when its
 first 160 characters contain "photo"; a check of 15 captions, not a labelled sample.
 
+Where on the map the two captions agree most:
+
 ![Mean caption similarity per H3 cell (resolution 4, cells with at least 10 photos)](assets/caption_similarity_map.png)
+
+*Figure: the mean cosine of the two caption embeddings per H3 cell (resolution 4), cells with at least 10 photos.*
 
 ### 360° and flat photos in the Assessment evaluations
 
@@ -322,6 +374,8 @@ rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap inte
 | WorldCover | LFM | LLM | +0.3 [−0.8, 1.3] | +0.5 [−0.7, 1.5] | |
 | WorldCover | Gemma | kNN | +0.9 [−4.7, 6.2] | +3.7 [−1.9, 9.0] | |
 | WorldCover | LFM | kNN | −0.1 [−5.0, 5.2] | +2.8 [−2.1, 8.1] | |
+
+*Table: one row per task, captioner and method; level-1 micro F1 gaps (360 − flat) in percentage points, with their 95% bootstrap intervals in brackets; blank where no H3 cell holds both kinds.*
 
 The LLM samples hold about 2,200 360s against 30,000 flat photos; the kNN test sets only 338 to 366 360s, hence
 their wider intervals.
@@ -344,6 +398,8 @@ photos per sample in brackets):
 | `not_photo` | −1.8 [−10.1, 5.3] (209) | −3.7 [−11.2, 3.1] (209) | −2.2 [−13.6, 6.4] (208) | −6.3 [−15.4, 1.2] (208) |
 | `bad_timestamp` | +0.2 [−10.5, 9.2] (112) | −1.9 [−10.8, 7.0] (112) | −1.8 [−11.8, 5.9] (226) | −1.2 [−11.5, 7.2] (226) |
 
+*Table: one row per flag and one column per eval and captioner; level-1 macro F1 of the flagged photos minus that of unflagged photos with the same gold classes, in points, with its 95% bootstrap interval in brackets, then the flagged photos per sample in parentheses.*
+
 ## Maps
 
 Four maps per platform, from its stored photos: photos per H3 cell (resolution 4), and the first three principal
@@ -352,6 +408,10 @@ drawn as red, green and blue. Cells with similar colours hold similar photos or 
 meaning. Cells with fewer than 100 photos are drawn fainter and count less in the components.
 
 ![Photos, PCA of their SigLIP2 embeddings, Mapillary](assets/photos_pca_mapillary.png)
+
+*Figure: Mapillary photos, the first three principal components of the mean SigLIP2 image embedding per H3 cell (resolution 4), drawn as red, green and blue.*
+
+Every map, per platform:
 
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 |---|---|---|---|---|
@@ -364,10 +424,14 @@ meaning. Cells with fewer than 100 photos are drawn fainter and count less in th
 | iWildCam | [map](assets/photos_counts_iwildcam.png) | [map](assets/photos_pca_iwildcam.png) | [map](assets/captions_gemma_pca_iwildcam.png) | [map](assets/captions_lfm_pca_iwildcam.png) |
 | Snapshot USA | [map](assets/photos_counts_snapshotusa.png) | [map](assets/photos_pca_snapshotusa.png) | [map](assets/captions_gemma_pca_snapshotusa.png) | [map](assets/captions_lfm_pca_snapshotusa.png) |
 
+*Table: one row per platform, a link to each of its four maps.*
+
 The [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) draws the same components
 for any region.
 
 ## Columns
+
+The columns of the configs:
 
 | column | meaning |
 |---|---|
@@ -389,6 +453,8 @@ for any region.
 | `sea_km`, `pile` | `flags`: distance to the coast in km (0 on land), photos of the platform on the same point |
 | `caption_similarity` | `flags`: cosine of the photo's two caption embeddings |
 
+*Table: one row per column or group of columns, with what it holds.*
+
 ## Licenses and limits
 
 Every photo keeps its own license, in `license`. Reuse a photo under its license and credit its author.
@@ -407,7 +473,11 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 <details>
 <summary>Most common licenses</summary>
 
+The licenses of the most stored photos:
+
 {license_table}
+
+*Table: one row per license, the most common first, with its number of stored photos; n/a where the source gives none.*
 
 </details>
 

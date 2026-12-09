@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
-from georeset_common.skeleton import changes
+from georeset_common.skeleton import changes, missing_legends
 
 from georeset_photos import attribution, hub, layout, location, packs
 from georeset_photos.config import work_root
@@ -450,19 +450,22 @@ def write_card(root: Path, card_dir: Path) -> Path:
 
 
 class CardStructureError(ValueError):
-    """A card whose structure differs from the frozen `SKELETON`."""
+    """A card that leaves the frozen `SKELETON`, or with a table or figure without a legend."""
 
 
 def main(*, no_upload: bool = False) -> None:
     """Write the dataset card and upload it, unless `no_upload`.
 
     Raises:
-        CardStructureError: before any upload, with the headings and table rows added (+) or dropped (-).
+        CardStructureError: before any upload, with the headings and table rows added (+) or dropped (-),
+            and the first line of each table or figure without an intro before it and a caption after it.
     """
     api, _ = hub.connect()
     root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.MAIN)
     card = write_card(root, CARD_DIR)
-    if found := changes(card.read_text(encoding="utf-8"), (CARD_DIR / SKELETON).read_text(encoding="utf-8")):
+    text = card.read_text(encoding="utf-8")
+    snapshot = (CARD_DIR / SKELETON).read_text(encoding="utf-8")
+    if found := changes(text, snapshot) + [f"no legend: {line}" for line in missing_legends(text)]:
         raise CardStructureError("\n".join(found))
     if not no_upload:
         adds = [(card, "README.md"), *((CARD_DIR / asset, asset) for asset in ASSETS)]
