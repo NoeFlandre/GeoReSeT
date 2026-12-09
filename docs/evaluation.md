@@ -190,7 +190,7 @@ to them.
 The LFM no pool was published without nearest-neighbour results, so the root
 README gives it the model experiment only and leaves experiments 2 and 3 out.
 
-Unparseable or truncated answers count as empty predictions, and the reason is
+Unparsable or truncated answers count as empty predictions, and the reason is
 recorded.
 
 ## Labelling rounds: the yes pool of each round
