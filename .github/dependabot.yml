@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directories: [/packages/assessment, /packages/common, /packages/corpus, /packages/photos]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directories: [/packages/assessment/tools/hero, /packages/corpus/tools/hero, /packages/photos/tools/hero]
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      hero:
+        patterns: ["*"]

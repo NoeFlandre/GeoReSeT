@@ -1,0 +1,40 @@
+# Publish one package's version (its pyproject.toml) as a release: run it from the Actions tab ("Run workflow")
+# on main and pick the package. It tags the commit <package>-vX.Y.Z and publishes a GitHub release with the
+# sdist, the wheel and notes generated from the merged pull requests.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: The package to release
+        type: choice
+        options: [assessment, common, corpus, photos]
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.11.32"
+      - run: uv build --out-dir dist
+      - name: Tag main and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          tag="$PACKAGE-v$(uv version --short)"
+          gh release create "$tag" dist/* --title "$tag" --target "$GITHUB_SHA" --generate-notes

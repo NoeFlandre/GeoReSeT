@@ -1,0 +1,38 @@
+# Every night, check that each dataset card on the Hub still matches its dataset's files: each config finds
+# files, each column a field table documents exists, and its headings and table columns match the frozen
+# skeleton (georeset_common.card_check). It reads one Parquet footer per table.
+name: Card
+
+on:
+  schedule:
+    - cron: "43 2 * * *"  # 02:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  card:
+    name: card (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [assessment, corpus, photos]
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.11.32"
+          enable-cache: true
+          cache-dependency-glob: packages/${{ matrix.package }}/uv.lock
+      - run: uv sync --locked
+      - run: make card
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}  # optional: a read token lifts the anonymous rate limit

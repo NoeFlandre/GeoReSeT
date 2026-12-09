@@ -1,4 +1,4 @@
-.PHONY: sync format check lint shared spelling workflows imports deps dead-code duplicates type test crap mutate card space docs hero run
+.PHONY: sync format check lint shared spelling imports deps dead-code duplicates type test crap mutate card space docs hero run
 
 sync:
 	uv sync
@@ -9,7 +9,7 @@ format:
 
 check: lint type test crap space docs  ## Everything CI runs
 
-lint: shared spelling workflows dead-code duplicates imports deps
+lint: shared spelling dead-code duplicates imports deps
 	uv run ruff format --check .
 	uv run ruff check .
 
@@ -18,9 +18,6 @@ shared:  ## The files shared with the other GeoReSeT repositories match the pinn
 
 spelling:  ## Typos in code, docs and comments
 	uv run typos
-
-workflows:  ## The GitHub Actions workflows: least privilege, no persisted credentials (zizmor)
-	uv run zizmor --offline --quiet .github/workflows
 
 imports:  ## Import boundaries: layers, no cycles (the contracts in pyproject.toml)
 	uv run lint-imports

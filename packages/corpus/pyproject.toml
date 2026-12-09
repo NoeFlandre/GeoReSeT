@@ -110,7 +110,6 @@ dev = [
     "import-linter>=2.17",
     "deptry>=0.25.1",
     "typos>=1.53.0",
-    "zizmor>=1.33.1",
     "jsonschema>=4.26.0",
 ]
 

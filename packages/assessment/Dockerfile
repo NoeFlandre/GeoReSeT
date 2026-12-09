@@ -3,7 +3,7 @@
 # cr.hf.co/noeflandre/georeset-corpus-assessment, tagged with the commit it was built from: the package with
 # the gpu (vLLM), labelling and quality extras. Model weights are not included: jobs download them at the
 # revisions pinned in settings.py.
-#   docker build -t georeset-corpus-assessment .
+#   docker build -t georeset-corpus-assessment -f packages/assessment/Dockerfile packages   # from the repository root
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
 
 FROM python:3.13-slim-trixie AS base
@@ -21,26 +21,28 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 # the dependencies.
 FROM base AS lock
 ARG EXTRAS="--extra gpu --extra labelling --extra quality --extra tracking"
-RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv export --frozen --no-dev --no-emit-project --no-header $EXTRAS -o /pylock.toml
+RUN --mount=type=bind,source=assessment/pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=assessment/uv.lock,target=uv.lock \
+    uv export --frozen --no-dev --no-emit-project --no-emit-local --no-header $EXTRAS -o /pylock.toml
 
 # The dependencies installed from that file, a layer that BuildKit keys on its content: it is rebuilt only
-# when a dependency changes. Git fetches GeoReSeT-common (a git source); a
+# when a dependency changes. A
 # compiler builds fasttext-wheel, which has no Python 3.13 wheel and whose sdist misses <cstdint> on recent GCC.
 FROM base AS deps
 ENV CXXFLAGS="-include cstdint"
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential git && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
 COPY --from=lock /pylock.toml /pylock.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv venv /opt/venv && uv pip install --python /opt/venv -r /pylock.toml
 
-# The package itself, as a wheel: a small layer of its own on each commit.
+# The package and packages/common, as wheels: a small layer of their own on each commit.
 FROM base AS wheel
 WORKDIR /src
-COPY pyproject.toml README.md LICENSE ./
-COPY src src
-RUN uv build --wheel --out-dir /dist
+COPY common/pyproject.toml common/README.md common/LICENSE common/
+COPY common/src common/src
+COPY assessment/pyproject.toml assessment/README.md assessment/LICENSE assessment/
+COPY assessment/src assessment/src
+RUN uv build --wheel --out-dir /dist common && uv build --wheel --out-dir /dist assessment
 
 FROM base
 COPY --from=deps /opt/venv /opt/venv
