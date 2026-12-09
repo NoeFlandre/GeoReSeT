@@ -98,7 +98,16 @@ One folder per run, each with its own card. Every file is a config named after i
 
 ## License
 
-Results and code are released for research; the code is MIT ([GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/{settings.SOURCE_DATASET}) and the [photo dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}).
+Results and code are released for research; the code is MIT ([GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/{settings.SOURCE_DATASET}) and the [photo dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}). To have a text removed, open a discussion on this repository.
+
+## Changelog
+
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment/releases) when it was written.
+
+| Hub tag | Date | Change | Latest code release |
+|---|---|---|---|
+| v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
+| v1.0 | 2026-12-02 | Publish the land-use pools, the labelling comparison and the comparison card | none |
 
 ## Citation
 

@@ -191,10 +191,12 @@ def test_sections_from_other_runs_are_kept_before_the_pending_list(
     assert text.index("## Text quality") < text.index("## Pending")
 
 
-def test_card_ends_with_limitations_licence_and_citation(legend: Legend) -> None:
+def test_card_ends_with_limitations_licence_changelog_and_citation(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    assert "## Limitations" in text
-    assert "## License" in text
+    ends = ["## Limitations", "## License", "## Changelog", "## Citation"]
+    assert [text.index(section) for section in ends] == sorted(text.index(s) for s in ends)
+    assert "open a discussion on this repository" in text
+    assert "| v1.1 | 2026-12-04 |" in text
     assert "@misc{flandre2026georesetassessment," in text
 
 
