@@ -18,6 +18,8 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Dependencies | deptry | every import declared, every dependency used |
 | Dead code | vulture | on src and tests; then on src alone, which finds code only tests use |
 | Duplicate code | pylint | 4 similar lines or more |
+| Spelling | typos | no typo in code, docs or comments; language codes and foreign words listed in `pyproject.toml` |
+| Workflows | zizmor | least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Tests | pytest | 100% branch coverage; any warning fails |
 | CRAP | `georeset_common.crap` | every function under 6 |
 | Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's `encoder.py` match the pinned [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common) |
