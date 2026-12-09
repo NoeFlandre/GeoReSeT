@@ -7,7 +7,7 @@ DOCKER_IMAGE := osm-polygon-website-tag:local
 
 .PHONY: sync format check lint lock shared spelling workflows shell dead-code duplicates deps type test crap \
 	audit build docs focused bench bench-save bench-compare mutate mutation-clean mutation-scope mutation-module \
-	mutation-gate card release-stats-dry-run release-stats release-verify docker-build docker-smoke
+	mutation-gate release-stats-dry-run release-stats release-verify docker-build docker-smoke
 
 sync:
 	uv sync --locked
@@ -109,10 +109,6 @@ mutation-gate:  ## Fail on any unverified mutant the baseline does not record (S
 	uv run mutmut results --all true > /tmp/osm-polygon-website-tag-mutmut-results.txt
 	uv run python scripts/quality/mutation_gate.py --results /tmp/osm-polygon-website-tag-mutmut-results.txt \
 		--baseline docs/quality/mutation-baseline.txt --strict-baseline $(SCOPES)
-
-card:  ## The Hub card's promises about its files, and its frozen structure; the Card workflow runs it nightly
-	uv run python -m georeset_common.card_check NoeFlandre/osm-polygon-website-tag \
-		--skeleton src/osm_polygon_website_tag/publishing/card.skeleton
 
 release-stats-dry-run:  ## Verify and recompute the card and statistics of RUN_DIR without uploading
 	uv run osm-polygon-website-tag release-stats --run-dir "$(RUN_DIR)" \
