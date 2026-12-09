@@ -8,7 +8,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Noé Flandre", email = "noe.flandre@inria.fr" }]
 dependencies = [
-    "georeset-common>=0.8.0,<1",  # the frozen card structure and legends (georeset_common.skeleton)
+    "georeset-common>=0.8.1,<1",  # the frozen card structure and legends (georeset_common.skeleton)
     "typer>=0.15",
     "pyarrow>=18",
     "huggingface-hub>=1.0",
@@ -42,7 +42,7 @@ luf = "landuse_filter.cli:app"
 [dependency-groups]
 dev = [
     "deptry>=0.25.1",
-    "georeset-common[tools]>=0.8.0,<1",
+    "georeset-common[tools]>=0.8.1,<1",
     "hypothesis>=6.120",
     "import-linter>=2.1",
     "mkdocs>=1.6,<2",
@@ -72,7 +72,7 @@ build-backend = "uv_build"
 module-name = "landuse_filter"
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
 
 # The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
 [tool.georeset-common.files]
