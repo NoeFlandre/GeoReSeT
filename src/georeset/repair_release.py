@@ -5,7 +5,7 @@ The staged results of the repair (``label.repair``) are merged into the release:
 * LFM2.5's failed rows leave ``unlabelled/`` for ``data/``, sorted into their region like the rest;
   ``unlabelled/`` keeps the texts the splitter left whole, without ``status`` and ``failure_reason``.
 * Each round's ``decisions.parquet`` gets a row for every sentence of ``data/`` and an ``answer`` column:
-  ``reasoned``, ``direct`` or ``forced`` (null when ``failed``).
+  ``reasoned`` or ``direct`` (null when ``failed``).
 * Each round's ``raw/`` holds one output per text in the same columns (``RAW``): the published ones, LFM2.5's
   with their ``generated_tokens`` from the upstream generations, and the repair's in one more file.
 * Each round's ``agreement.json`` says how its decisions agree with its raw outputs parsed again;
@@ -93,10 +93,7 @@ OUTPUT_KEY = pl.col("raw_output").hash()  # one output among a text's generation
 
 
 def raw_rows(results: pl.LazyFrame) -> pl.LazyFrame:
-    """The repair's outputs as ``raw/`` rows, one per text (its last); ``truncated`` when still cut off.
-
-    A forced output holds the whole generation (the reasoning, closed, then the answer), so it is not cut off.
-    """
+    """The repair's outputs as ``raw/`` rows, one per text (its last); ``truncated`` when cut off."""
     rows = results.unique("text_sha256", keep="last", maintain_order=True)
     return rows.with_columns(truncated=pl.col("failure").eq_missing(str(Failure.TRUNCATED))).select(RAW)
 
@@ -275,7 +272,7 @@ def _labels_json(
         rounds[rnd.name]["gpu_hours"] = hours[key]
         rounds[rnd.name]["repair"] = {
             "staging_pull_request": staging,
-            "forced_sampling": rnd.forced,
+            "template": rnd.template,
             "sampling": rnd.sampling,
         }
     labels = out / "labels"

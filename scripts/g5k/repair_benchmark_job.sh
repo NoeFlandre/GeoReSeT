@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GPU job: force the benchmark's cut LFM2.5 answers and print how they score (georeset repair-benchmark).
+# GPU job: label the benchmark's cut LFM2.5 items again, sampled, and print how they score (repair-benchmark).
 set -euo pipefail
 IMAGE_FLAVOUR=label
 source "$(dirname "$0")/env.sh"

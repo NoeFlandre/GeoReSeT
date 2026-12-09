@@ -18,8 +18,6 @@ LFM_RETRY_SAMPLING = {
     "repetition_penalty": 1.1,
     "max_new_tokens": MAX_NEW_TOKENS,
 }
-# Reasoning cut at MAX_NEW_TOKENS is closed for the model, which then has a few tokens to answer.
-FORCED_SAMPLING = {"temperature": 0.0, "max_new_tokens": 8}
 ENGINE = {
     "dtype": "bfloat16",
     "random_seed": 0,
@@ -44,15 +42,9 @@ def engine_kwargs() -> dict[str, object]:
 
 GEMMA_ID = "google/gemma-4-E4B-it"
 GEMMA_REVISION = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
-GEMMA_TEMPLATE = {"enable_thinking": True}
-# Special tokens are kept: they mark where the thinking ends.
-GEMMA_SAMPLING = {
-    "temperature": 1.0,
-    "top_p": 0.95,
-    "top_k": 64,
-    "max_new_tokens": MAX_NEW_TOKENS,
-    "skip_special_tokens": False,
-}
+# The mode the benchmark scored Gemma in, which the label repair uses: greedy, without thinking.
+GEMMA_DIRECT_TEMPLATE: dict[str, object] = {}
+GEMMA_DIRECT_SAMPLING = {"temperature": 0.0, "max_new_tokens": MAX_NEW_TOKENS, "skip_special_tokens": False}
 GEMMA_ENGINE = {"dtype": "bfloat16", "random_seed": 0}  # as its round ran
 
 

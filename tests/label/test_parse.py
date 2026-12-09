@@ -7,9 +7,7 @@ from georeset.label.parse import (
     Decision,
     Failure,
     ParseMode,
-    Verdict,
     parse_answer,
-    parse_forced,
     parse_generation,
 )
 
@@ -97,9 +95,3 @@ def test_gemma_failures(raw, failure):
 def test_lfm_answers_are_always_reasoned_since_its_template_opens_the_thinking():
     assert parse_generation("x</think>yes", truncated=False).answer is Answer.REASONED
     assert parse_generation("no", truncated=False, markers=LFM).failure is Failure.UNCLOSED_THINK
-
-
-def test_a_forced_answer_is_read_like_any_answer_and_marked_forced():
-    assert parse_forced("yes") == Verdict(Decision.YES, ParseMode.EXACT, answer=Answer.FORCED)
-    assert parse_forced("The answer is no").answer is Answer.FORCED
-    assert parse_forced("maybe") == Verdict(Decision.FAILED, failure=Failure.NO_LABEL)

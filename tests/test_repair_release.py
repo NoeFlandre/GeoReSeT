@@ -27,14 +27,14 @@ def test_decisions_keep_old_rows_replace_repaired_ones_and_add_the_moved_rows():
             "text_sha256": ["b", "c"],
             "decision": ["no", "yes"],
             "failure": [None, None],
-            "answer": ["direct", "forced"],
+            "answer": ["direct", "direct"],
         }
     )
     assert rr.decisions(old, moved, verdicts).collect().rows() == [
         ("1", "a", "yes", None, "reasoned"),
         ("2", "b", "no", None, "direct"),
         ("3", "b", "no", None, "direct"),
-        ("4", "c", "yes", None, "forced"),
+        ("4", "c", "yes", None, "direct"),
         ("5", "d", "failed", "truncated", None),
     ]
 
@@ -71,7 +71,7 @@ def test_raw_rows_are_the_last_output_of_each_text_cut_off_only_when_it_still_fa
             "generated_tokens": [1, 9, 4096],
             "decision": ["failed", "no", "failed"],
             "failure": ["no_label", None, "truncated"],
-            "answer": [None, "forced", None],
+            "answer": [None, "reasoned", None],
         }
     )
     assert rr.raw_rows(results).collect().rows() == [

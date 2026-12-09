@@ -78,25 +78,26 @@ A release never removes a round already on the Hub: `labels/` is added to, and t
 ### Repairing failed labels
 
 `georeset.label.repair` gives every sentence of a release a decision from both rounds
-([ADR 0004](adr/0004-repair-failed-labels.md)). Each GPU job is one shard: it reads `unlabelled/` of the release,
-its share of Gemma's `raw/` files (read again) and of the LFM2.5 generation files (the reasoning of the cut
-answers), runs both rounds on its GPU, and commits its three result files to a staging pull request of the
-dataset (`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
+([ADR 0004](adr/0004-repair-failed-labels.md)), each round in its benchmarked mode: Gemma greedy without
+thinking, LFM2.5 sampled as its model card says. Each GPU job is one shard of one round: it reads `unlabelled/`
+of the release, labels its share of LFM2.5's failed texts (for Gemma, also reads its share of Gemma's `raw/`
+files again) and commits its result files to a staging pull request of the dataset
+(`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
 
 ```bash
 georeset repair-open                                   # the staging pull request's number
-bash scripts/g5k/repair_benchmark_job.sh               # GPU job: forced answers scored on the benchmark first
-PR=<n> COUNT=64 bash scripts/g5k/repair_submit.sh 0 15 # on each site's frontend, its slice of the shards
-PR=<n> bash scripts/g5k/repair_residual_job.sh         # GPU job, once all shards are staged: what none decided
+bash scripts/g5k/repair_benchmark_job.sh               # GPU job: LFM2.5's sampled retry scored on the benchmark
+ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
+PR=<n> ROUNDS=gemma4 bash scripts/g5k/repair_residual_job.sh       # GPU job, after the shards: what none decided
 PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging
 ```
 
-`repair-residual` labels again, in both rounds, the texts that no staged verdict decides. `repair-assemble`
+`repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
+the sentences of `data/` whose stored output still fails). `repair-assemble`
 (`georeset.repair_release`) then moves LFM2.5's failed rows from `unlabelled/` into `data/`, so `unlabelled/` keeps only
 the texts the splitter left whole, gives each round's `decisions.parquet` a row per sentence and an `answer` column
-(`reasoned`, `direct` or `forced`), rewrites each round's `raw/` with one output per text in the same columns
-(LFM2.5's `generated_tokens` from its upstream generations; a forced output holds the whole generation, the
-cut reasoning closed and then the answer), parses every output again for `agreement.json`, records each
+(`reasoned` or `direct`), rewrites each round's `raw/` with one output per text in the same columns
+(LFM2.5's `generated_tokens` from its upstream generations), parses every output again for `agreement.json`, records each
 round's GPU-hours in `rounds.json` (first to last output of each job, summed; null where unknown), and opens the
 release's pull request on the Hub.
 

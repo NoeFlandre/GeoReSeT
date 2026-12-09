@@ -11,28 +11,24 @@ from .fakes import FakeEngine, completion
 
 
 class Encoder:
-    """Stand-in tokenizer: each rendered prompt is one token id, each word of what follows it one more."""
+    """Stand-in tokenizer: each distinct rendered prompt becomes one token id."""
 
     def __init__(self):
         self.ids = {}
 
-    def __call__(self, prompts, after=None):
-        tails = after if after is not None else [""] * len(prompts)
-        return [
-            [self.ids.setdefault(p + t, len(self.ids)), *[0] * len(t.split())]
-            for p, t in zip(prompts, tails, strict=True)
-        ]
+    def __call__(self, prompts):
+        return [[self.ids.setdefault(p, len(self.ids))] for p in prompts]
 
-    def key(self, text, tail=""):
-        return tuple(self([prompt.render(prompt.text(), text)], [tail])[0])
+    def key(self, text):
+        return tuple(self([prompt.render(prompt.text(), text)])[0])
 
 
 def truncated(text):
     return {"text": text, "meta_info": {"finish_reason": {"type": "length"}, "completion_tokens": 4096}}
 
 
-def row(text, reasoning=None):
-    return {"text_sha256": sha256_text(text), "text": text, "reasoning": reasoning}
+def row(text):
+    return {"text_sha256": sha256_text(text), "text": text}
 
 
 def resolve(engine, rows, rnd, encode):
@@ -70,22 +66,9 @@ def test_failed_texts_are_the_distinct_texts_lfm_could_not_label():
     ]
 
 
-def test_reasoning_is_the_first_cut_generation_of_each_wanted_text():
-    generations = pl.LazyFrame(
-        {
-            "text_sha256": ["a", "a", "b", "c"],
-            "raw_output": ["first", "second", "done", "other"],
-            "truncated": [True, True, False, True],
-        }
-    )
-    wanted = pl.LazyFrame({"text_sha256": ["a", "b"]})
-    assert repair.reasoning(generations, wanted).collect().rows() == [("a", "first")]
-
-
-def test_todo_carries_the_reasoning_of_the_texts_that_have_one():
-    texts = pl.LazyFrame({"text_sha256": ["a", "b"], "text": ["A.", "B."]})
-    open_reasoning = pl.LazyFrame({"text_sha256": ["b"], "reasoning": ["hm"]})
-    assert repair.todo(texts, open_reasoning).collect().rows() == [("a", "A.", None), ("b", "B.", "hm")]
+def test_todo_is_each_text_and_its_hash():
+    texts = pl.LazyFrame({"text": ["A."], "failure_reason": ["truncated"], "text_sha256": ["a"]})
+    assert repair.todo(texts).collect().rows() == [("a", "A.")]
     assert repair.todo(texts).collect().schema == repair.TODO
 
 
@@ -97,53 +80,41 @@ def test_shares_split_the_texts_by_hash_without_overlap():
     assert all(parts)
 
 
-def test_open_reasoning_is_closed_and_the_model_only_answers():
+def test_gemma_answers_directly_and_its_output_is_kept_whole():
     encode = Encoder()
-    rnd = repair.ROUNDS["lfm25"]
-    engine = FakeEngine({encode.key("Forest.", "I weigh it</think>"): completion("yes", tokens=1)})
-    (result,) = resolve(engine, [row("Forest.", "I weigh it")], rnd, encode)
+    engine = FakeEngine({encode.key("Forest."): completion("no", tokens=1)})
+    (result,) = resolve(engine, [row("Forest.")], repair.ROUNDS["gemma4"], encode)
     assert result == {
         "text_sha256": sha256_text("Forest."),
-        "raw_output": "I weigh it</think>yes",
+        "raw_output": "no",
         "finish_reason": "stop",
-        "generated_tokens": 3 + 1,  # the reasoning (closed), then the answer
-        "decision": "yes",
+        "generated_tokens": 1,
+        "decision": "no",
         "failure": None,
-        "answer": "forced",
+        "answer": "direct",
     }
-    assert engine.samplings == [config.FORCED_SAMPLING]
+    assert engine.samplings == [None]  # the round's own sampling, set on its engine
 
 
-def test_a_text_is_labelled_and_forced_only_if_its_reasoning_runs_out():
+def test_an_output_that_runs_out_of_tokens_stays_failed_and_is_not_forced():
     encode = Encoder()
-    rnd = repair.ROUNDS["gemma4"]
-    cut = "<|channel>thought\nlong"
-    engine = FakeEngine(
-        {
-            encode.key("Forest."): completion("no"),
-            encode.key("Lake."): truncated(cut),
-            encode.key("Lake.", cut + "<channel|>"): completion("yes"),
-        }
-    )
-    forest, lake = resolve(engine, [row("Forest."), row("Lake.")], rnd, encode)
-    assert (forest["decision"], forest["answer"]) == ("no", "direct")
-    assert (lake["decision"], lake["answer"], lake["raw_output"]) == ("yes", "forced", cut + "<channel|>yes")
-    assert lake["generated_tokens"] == 2 + 3  # two words of reasoning, three of answer
-    assert engine.samplings == [None, None, config.FORCED_SAMPLING]
+    engine = FakeEngine({encode.key("Lake."): truncated("<|channel>thought\nlong")})
+    (lake,) = resolve(engine, [row("Lake.")], repair.ROUNDS["gemma4"], encode)
+    assert (lake["decision"], lake["failure"], lake["answer"]) == ("failed", "truncated", None)
+    assert len(engine.calls) == 1
 
 
-def test_a_forced_answer_that_cannot_be_read_stays_failed():
+def test_a_prompt_too_long_fails_as_too_long():
     encode = Encoder()
-    engine = FakeEngine({encode.key("Forest.", "hm</think>"): completion("maybe")})
-    (result,) = resolve(engine, [row("Forest.", "hm")], repair.ROUNDS["lfm25"], encode)
-    assert (result["decision"], result["failure"], result["answer"]) == ("failed", "no_label", None)
-
-
-def test_a_reasoning_too_long_to_close_fails_as_too_long():
-    encode = Encoder()
-    engine = FakeEngine({encode.key("Forest.", "hm</think>"): ContextLengthExceededError(9, 8)})
-    (result,) = resolve(engine, [row("Forest.", "hm")], repair.ROUNDS["lfm25"], encode)
+    engine = FakeEngine({encode.key("Forest."): ContextLengthExceededError(9, 8)})
+    (result,) = resolve(engine, [row("Forest.")], repair.ROUNDS["lfm25"], encode)
     assert (result["decision"], result["failure"]) == ("failed", "input_too_long")
+
+
+def test_the_rounds_repair_in_their_benchmarked_modes():
+    gemma, lfm = repair.ROUNDS["gemma4"], repair.ROUNDS["lfm25"]
+    assert (gemma.template, gemma.sampling) == (config.GEMMA_DIRECT_TEMPLATE, config.GEMMA_DIRECT_SAMPLING)
+    assert lfm.sampling == config.LFM_RETRY_SAMPLING
 
 
 def test_rounds_are_the_published_folders():
@@ -178,34 +149,15 @@ def failed():
     )
 
 
-def test_open_reasoning_is_found_across_files_for_the_cut_texts_only():
-    files = [
-        pl.LazyFrame(
-            {"text_sha256": ["a", "c"], "raw_output": ["cut a", "cut c"], "truncated": [True, True]}
-        ),
-        pl.LazyFrame({"text_sha256": ["a"], "raw_output": ["again"], "truncated": [True]}),
-    ]
-    assert repair.failed_open(failed(), files).collect().rows() == [("a", "cut a")]
-    assert repair.failed_open(failed(), []).collect().height == 0
-
-
-def test_a_shard_forces_what_it_found_and_relabels_its_share_of_the_unreadable():
-    found = pl.LazyFrame({"text_sha256": ["a"], "reasoning": ["cut a"]})
-    rows = {k: repair.lfm_todo(failed(), found, k, 2).collect().sort("text_sha256").rows() for k in range(2)}
-    share = 0 if repair.share(pl.LazyFrame({"text_sha256": ["c"]}), 0, 2).collect().height else 1
-    assert rows[share] == [("a", "Forest.", "cut a"), ("c", "Field.", None)]
-    assert rows[1 - share] == [("a", "Forest.", "cut a")]
-
-
 def test_the_benchmark_s_cut_answers_are_scored_against_their_labels():
     items = pl.DataFrame({"item_id": ["i", "j", "k"], "language": ["fr"] * 3, "sentence": ["A", "B", "C"]})
     predictions = [
-        {"item_id": "i", "raw_output": "cut", "expected": "yes", "truncated": True},
-        {"item_id": "j", "raw_output": "cut", "expected": "no", "truncated": True},
-        {"item_id": "k", "raw_output": "done</think>no", "expected": "no", "truncated": False},
+        {"item_id": "i", "expected": "yes", "truncated": True},
+        {"item_id": "j", "expected": "no", "truncated": True},
+        {"item_id": "k", "expected": "no", "truncated": False},
     ]
     rows = repair.benchmark_todo(items, predictions)
-    assert rows.select(repair.TODO.names()).rows() == [("i", "A", "cut"), ("j", "B", "cut")]
+    assert rows.select(repair.TODO.names()).rows() == [("i", "A"), ("j", "B")]
     results = pl.DataFrame({"text_sha256": ["i", "j"], "decision": ["yes", "yes"]})
     assert repair.benchmark_report(rows, results) == {
         "items": 2,
@@ -222,11 +174,11 @@ def test_best_prefers_a_decided_verdict_then_the_latest_failure():
             "text_sha256": ["a", "a", "b", "b", "c"],
             "decision": ["failed", "yes", "failed", "failed", "no"],
             "failure": ["truncated", None, "truncated", "no_label", None],
-            "answer": [None, "forced", None, None, "direct"],
+            "answer": [None, "reasoned", None, None, "direct"],
         }
     )
     assert repair.best(results).collect().sort("text_sha256").rows() == [
-        ("a", "yes", None, "forced"),
+        ("a", "yes", None, "reasoned"),
         ("b", "failed", "no_label", None),
         ("c", "no", None, "direct"),
     ]
