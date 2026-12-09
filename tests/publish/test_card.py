@@ -97,7 +97,7 @@ def _context():
 def test_render_is_a_valid_card():
     text = card.render(_context())
     meta = DatasetCard(text).data.to_dict()
-    assert meta["license"] == ["odbl", "cc-by-sa-4.0", "other"]
+    assert meta["license"] == ["odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0"]
     assert meta["language"] == ["fra"]
     assert meta["size_categories"] == ["n<1K"]
     names = [c["config_name"] for c in meta["configs"]]
@@ -673,3 +673,25 @@ def test_render_refuses_a_table_or_figure_without_a_legend(tmp_path, monkeypatch
     monkeypatch.setattr(card, "TEMPLATE", template)
     with pytest.raises(ValueError, match=r"languages\.png"):
         card.render(_context())
+
+
+HUB = "https://huggingface.co/datasets/me/data/tree/main"
+
+
+def test_card_points_at_the_folded_in_sources_and_benchmarks():
+    text = card.render(replace(_context(), translation=_translation()))
+    for folder in ("sources/website", "sources/description", "sources/wiki", "benchmarks/relevance"):
+        assert f"[`{folder}/`]({HUB}/{folder})" in text
+    assert f"[`benchmarks/translation/`]({HUB}/benchmarks/translation)" in text
+    assert "datasets/NoeFlandre/osm-polygon-website-tag)" not in text
+    assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
+    assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
+    assert "\nsources/{website,description,wiki}/        the three upstream text datasets" in text
+    assert "`benchmarks/` and `sources/` are folders, not configs" in text
+
+
+def test_card_licence_covers_the_sources_and_benchmarks():
+    licence = card.render(_context()).split("## License\n", 1)[1].split("\n## ", 1)[0]
+    assert "Wikidata facts (`sources/wiki/`): [CC0 1.0]" in licence
+    assert "`benchmarks/relevance/` holds corpus sentences, under the terms above" in licence
+    assert "Tatoeba ([CC BY 2.0 FR]" in licence

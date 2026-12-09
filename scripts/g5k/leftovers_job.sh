@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# GPU job: one shard of the texts v4.0 adds, labelled by both rounds (georeset leftovers-shard). A shard already
+# GPU job: one shard of the texts v4.0 adds, labelled in one round (georeset leftovers-shard). A shard already
 # staged is skipped, so submitting a shard again is safe.
-# Usage: PR=<staging pull request> INDEX=<shard> COUNT=<shards> leftovers_job.sh
+# Usage: ROUND=<gemma4|lfm25> PR=<staging pull request> INDEX=<shard> COUNT=<shards> leftovers_job.sh
 set -euo pipefail
 IMAGE_FLAVOUR=label
 source "$(dirname "$0")/env.sh"
 export FLASHINFER_WORKSPACE_BASE="$WORK/flashinfer"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-georeset leftovers-shard --pr "${PR:?}" --index "${INDEX:?}" --count "${COUNT:?}" --scratch "$WORK/scratch"
+georeset leftovers-shard --round "${ROUND:?}" --pr "${PR:?}" --index "${INDEX:?}" --count "${COUNT:?}" --scratch "$WORK/scratch"

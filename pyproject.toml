@@ -42,9 +42,8 @@ Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 [project.optional-dependencies]
 # Trackio logging of the Grid'5000 workers (georeset_common.tracking), in both job images.
 tracking = ["georeset-common[tracking]"]
-# Grid'5000 job environments only: NLLB on CTranslate2, GlotLID, and the benchmark's checks.
+# Grid'5000 job environments only: NLLB on CTranslate2 and GlotLID.
 translate = [
-    "llms-xx-to-en-translation",  # the benchmark's failure checks and token budget (a git source, below)
     "ctranslate2>=4.6",
     "transformers>=5.20",
     "sentencepiece>=0.2",
@@ -77,9 +76,7 @@ conflicts = [
 
 [tool.uv.sources]
 # The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
-# The benchmark that chose the model: its generation budget and failure checks are reused as they are.
-llms-xx-to-en-translation = { git = "https://github.com/NoeFlandre/llms-xx-to-en-translation", rev = "d0458863b6d3ab8eb3950d4d7b6b917f68dba30b" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
 
 # The files shared with the other GeoReSeT repositories, written by `python -m georeset_common.sync`.
 [tool.georeset-common.files]
@@ -99,7 +96,6 @@ build-backend = "uv_build"
 dev = [
     "georeset-common[tools]",
     "faiss-cpu>=1.12",
-    "llms-xx-to-en-translation",  # the translation worker's tests
     "hypothesis>=6.170.9",
     "mkdocs>=1.6,<2",
     "mkdocs-material>=9.7.7",
@@ -311,7 +307,6 @@ allow_indirect_imports = true
 [tool.deptry.package_module_name_map]
 fasttext-turbo = "fasttext"
 pystac-core = "pystac"
-llms-xx-to-en-translation = "xx_to_en"
 
 [tool.deptry.per_rule_ignores]
 # Needed at run time by a library we call, never imported by our code: language-data (langcodes' names),

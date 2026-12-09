@@ -21,7 +21,7 @@ An audit of those rows found:
 ## Decision
 
 - Each description is one sentence; each readable website page is split with SaT (the upstream datasets' pinned
-  `sat-3l-sm`); both are labelled by both rounds and join `data/`.
+  `sat-3l-sm`); both are labelled in the repair's rounds and join `data/`.
 - Wikipedia and Wikivoyage paragraphs leave the release. Each row's `url` was a revision permalink to its text.
 - A new row's language is GlotLID's when it is at least 0.9 sure and `data/` already has that language, else its
   page's (the language of most of its sure characters), else `und_Zzzz`.

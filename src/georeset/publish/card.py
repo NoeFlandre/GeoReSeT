@@ -249,7 +249,7 @@ GEMMA_SHARES: dict[str, Column] = {
     "gemma_failed": ("No answer (Gemma)", pct),
 }
 _SHARE_ORDER = ("landuse", "gemma", "lfm_failed", "gemma_failed")
-LICENSES = ("odbl", "cc-by-sa-4.0", "other")
+LICENSES = ("odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0")  # cc0: Wikidata; cc-by-2.0: Tatoeba
 TAGS = ("openstreetmap", "land-use", "land-cover", "geospatial", "multilingual")
 EUNIS_DIR = "polygons/eunis"
 WORLDCOVER_DIR = "polygons/worldcover"

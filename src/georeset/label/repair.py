@@ -1,23 +1,26 @@
-"""Give every corpus sentence a decision from both rounds: re-read, force or relabel what failed.
+"""Give every corpus sentence a decision from both rounds: re-read or relabel what failed.
 
-Three kinds of failure are repaired, in place, in each round's folder (``labels/<round>/``):
+Each round is repaired in its benchmarked mode, in place, in its folder (``labels/<round>/``):
 
 * Gemma answers given without thinking were read as unclosed thinking: their stored outputs are re-read.
-* LFM2.5 reasoning that ran out of tokens is closed for the model, which then answers in a few tokens
-  (``answer = forced``).
-* Texts a round never labelled (Gemma on LFM2.5's failures) or whose finished answer could not be read are
-  labelled again; an output that again runs out of tokens is forced the same way.
+* Gemma labels every text it has no decision for (its own failures and LFM2.5's) without thinking, greedily:
+  the mode the benchmark scored.
+* LFM2.5's failures are labelled again, sampled, once the benchmark shows that this recovers them.
 
-``answer`` says how each decision was reached: ``reasoned``, ``direct`` or ``forced``.
+Reasoning cut at the token budget is not closed for the model: forced that way, LFM2.5's answers scored below
+chance on the benchmark's cut items (ADR 0004).
 
-shard      (GPU job) plan one shard from the Hub, run both rounds, stage its results in a pull request
-benchmark  (GPU job) force the benchmark's cut LFM2.5 answers and score them against its labels
+``answer`` says how each decision was reached: ``reasoned`` or ``direct``.
+
+shard      (GPU job) plan one round's shard from the Hub, run it, stage its results in a pull request
+residual   (GPU job) label again what no staged result decides
+benchmark  (GPU job) score a round's modes on the benchmark, before any run
 """
 
 import asyncio
 import json
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -32,19 +35,15 @@ from georeset.label.parse import (
     GEMMA,
     LFM,
     Decision,
-    Failure,
     Markers,
     Verdict,
-    parse_forced,
     parse_generation,
 )
-from georeset.label.records import INPUT_TOO_LONG, Generation
+from georeset.label.records import Generation
 from georeset.label.text import sha256_text
 from georeset.label.tokenizer import Encoder
 from georeset.label.worker import AsyncEngine, Item, label
 
-# A failed generation whose reasoning was left open: closed for the model, it can still answer.
-OPEN = frozenset({Failure.TRUNCATED, Failure.UNCLOSED_THINK})
 DECIDED = pl.col("decision").is_in([str(Decision.YES), str(Decision.NO)])
 # The kinds of results of the texts v4.0 adds to ``data/`` (``georeset.leftovers``), by round.
 LEFTOVER_KINDS = {"lfm25": "lfm25-leftovers", "gemma4": "gemma4-leftovers"}
@@ -53,7 +52,7 @@ KINDS = {
     "lfm25": ("lfm25", LEFTOVER_KINDS["lfm25"], "lfm25-residual"),
     "gemma4": ("gemma4-reread", "gemma4", LEFTOVER_KINDS["gemma4"], "gemma4-residual"),
 }
-TODO = pl.Schema({"text_sha256": pl.String, "text": pl.String, "reasoning": pl.String})
+TODO = pl.Schema({"text_sha256": pl.String, "text": pl.String})
 REREAD = pl.Schema(dict.fromkeys(("text_sha256", "decision", "failure", "answer"), pl.String))
 RESULT = pl.Schema(
     {
@@ -79,7 +78,6 @@ class Round:
     engine: Mapping[str, Any]
     sampling: Mapping[str, Any]  # of a text labelled from scratch
     markers: Markers
-    forced: Mapping[str, Any] = field(default_factory=lambda: config.FORCED_SAMPLING)
 
 
 ROUNDS = {
@@ -94,6 +92,19 @@ ROUNDS = {
         markers=LFM,
     ),
     "gemma4": Round(
+        name=attach.GEMMA,
+        model=config.GEMMA_ID,
+        revision=config.GEMMA_REVISION,
+        template=config.GEMMA_DIRECT_TEMPLATE,
+        engine=config.gemma_engine_kwargs(),
+        sampling=config.GEMMA_DIRECT_SAMPLING,
+        markers=GEMMA,
+    ),
+}
+# Every mode the benchmark can score: the repair's rounds, and Gemma as its round ran (thinking, sampled).
+MODES = {
+    **ROUNDS,
+    "gemma4-thinking": Round(
         name=attach.GEMMA,
         model=config.GEMMA_ID,
         revision=config.GEMMA_REVISION,
@@ -126,21 +137,9 @@ def failed_texts(unlabelled: pl.LazyFrame) -> pl.LazyFrame:
     return failed.select("text", "failure_reason", text_sha256=sha)
 
 
-def reasoning(generations: pl.LazyFrame, wanted: pl.LazyFrame) -> pl.LazyFrame:
-    """The open reasoning of each wanted text: its first generation that ran out of tokens."""
-    cut = generations.filter(pl.col("truncated")).select("text_sha256", reasoning="raw_output")
-    return cut.join(wanted.select("text_sha256"), on="text_sha256", how="semi").unique(
-        "text_sha256", keep="first"
-    )
-
-
-def todo(texts: pl.LazyFrame, open_reasoning: pl.LazyFrame | None = None) -> pl.LazyFrame:
-    """Rows of ``TODO``: each text, with its open reasoning when it has one (that text is only forced)."""
-    if open_reasoning is None:
-        return texts.select("text_sha256", "text", reasoning=pl.lit(None, pl.String))
-    return texts.join(open_reasoning, on="text_sha256", how="left", maintain_order="left").select(
-        TODO.names()
-    )
+def todo(texts: pl.LazyFrame) -> pl.LazyFrame:
+    """Rows of ``TODO``: each text and its hash."""
+    return texts.select(TODO.names())
 
 
 def share(frame: pl.LazyFrame, part: int, parts: int) -> pl.LazyFrame:
@@ -157,79 +156,17 @@ async def resolve(
     *,
     log: Log = untracked,
 ) -> pl.DataFrame:
-    """Rows of ``RESULT`` for rows of ``TODO``: label the texts, then force every reasoning left open."""
-    run = _Run(engine, rows, rnd, encode, log)
-    outputs = await run.fresh()
-    outputs.update(await run.close(outputs))
-    records = [_record(row, *outputs[i]) for i, row in enumerate(rows)]
+    """Rows of ``RESULT`` for rows of ``TODO``: each text labelled, read with the round's markers."""
+    template = prompt.text()
+    ids = encode([prompt.render(template, row["text"]) for row in rows])
+    items = [Item(row["text_sha256"], row["text"], ids_) for row, ids_ in zip(rows, ids, strict=True)]
+    generations = await label(engine, items, log=log)
+    records = [_record(row, g, _verdict(g, rnd.markers)) for row, g in zip(rows, generations, strict=True)]
     return pl.DataFrame(records, schema=RESULT, orient="row")
-
-
-Outputs = dict[int, tuple[Generation, Verdict]]  # row index -> its generation and verdict
-
-
-class _Run:
-    """One ``resolve``: the rows, their rendered prompts, and the round's engine and template."""
-
-    def __init__(
-        self, engine: AsyncEngine, rows: Sequence[Mapping[str, Any]], rnd: Round, encode: Encoder, log: Log
-    ) -> None:
-        self.engine, self.rows, self.rnd, self.encode, self.log = engine, rows, rnd, encode, log
-        template = prompt.text()
-        self.prompts = [prompt.render(template, row["text"]) for row in rows]
-
-    async def fresh(self) -> Outputs:
-        """The rows without a reasoning, labelled from their prompt."""
-        fresh = [i for i, row in enumerate(self.rows) if row["reasoning"] is None]
-        labelled = await self._label(fresh, self.encode([self.prompts[i] for i in fresh]))
-        return {i: (g, _verdict(g, self.rnd.markers)) for i, g in zip(fresh, labelled, strict=True)}
-
-    async def close(self, outputs: Outputs) -> Outputs:
-        """Each reasoning left open, closed for the model, and the answer it then gives.
-
-        The output is the whole generation: the reasoning, closed, then the answer, with the tokens of both.
-        """
-        close = self.rnd.markers.close
-        heads = {i: head + close for i, head in _left_open(self.rows, outputs).items()}
-        prompts = [self.prompts[i] for i in heads]
-        ids = self.encode(prompts, list(heads.values()))
-        reasoning = [len(full) - len(bare) for full, bare in zip(ids, self.encode(prompts), strict=True)]
-        forced = await self._label(list(heads), ids, self.rnd.forced)
-        return {
-            i: (
-                replace(g, raw_output=head + g.raw_output, generated_tokens=tokens + g.generated_tokens),
-                _forced(g, self.rnd.markers),
-            )
-            for (i, head), g, tokens in zip(heads.items(), forced, reasoning, strict=True)
-        }
-
-    async def _label(
-        self, indices: Sequence[int], ids: Sequence[list[int]], sampling: Mapping[str, Any] | None = None
-    ) -> list[Generation]:
-        rows = self.rows
-        items = [
-            Item(rows[i]["text_sha256"], rows[i]["text"], input_ids)
-            for i, input_ids in zip(indices, ids, strict=True)
-        ]
-        return await label(self.engine, items, sampling=sampling, log=self.log)
-
-
-def _left_open(rows: Sequence[Mapping[str, Any]], outputs: Outputs) -> dict[int, str]:
-    """The reasoning to close of each row: the one it came with, or the one its generation left open."""
-    given = {i: row["reasoning"] for i, row in enumerate(rows) if i not in outputs}
-    cut = {i: g.raw_output for i, (g, verdict) in outputs.items() if verdict.failure in OPEN}
-    return dict(sorted({**given, **cut}.items()))
 
 
 def _verdict(generation: Generation, markers: Markers) -> Verdict:
     return parse_generation(generation.raw_output, truncated=generation.truncated, markers=markers)
-
-
-def _forced(generation: Generation, markers: Markers) -> Verdict:
-    """The verdict of an answer given after the closed reasoning; a prompt that no longer fits fails."""
-    if generation.finish_reason == INPUT_TOO_LONG:
-        return _verdict(generation, markers)
-    return parse_forced(generation.raw_output)
 
 
 def _record(row: Mapping[str, Any], generation: Generation, verdict: Verdict) -> tuple[Any, ...]:
@@ -261,13 +198,14 @@ def work(
 RELEASE = "v3.0"  # the release whose failures are repaired
 STAGING = "repair"  # folder of the staging pull request: one file per shard and kind
 LEFTOVERS = f"{STAGING}/leftovers"  # the rows, edits and texts to label that v4.0 adds (georeset.leftovers)
-# The LFM2.5 generations, at the revisions the corpus card pins: the reasoning of its truncated answers.
+# The LFM2.5 generations, at the revisions the corpus card pins: the tokens of its outputs.
 GENERATIONS = {
     "NoeFlandre/osm-polygon-website-tag-landuse": "e6524c711ee0033c3cd5990e5fdbbe4b89992dfb",
     "NoeFlandre/osm-polygon-description-tag-landuse": "ce98b328f3c6543800a3d931877b51eb3f0cf768",
     "NoeFlandre/osm-polygon-wikidata-and-wikipedia-landuse": "49307aeb05b6dcc8a5d393f77f59a1e6d13a967a",
 }
 BENCHMARK = "NoeFlandre/benchmark-llms-landuse-relevance"
+BENCHMARK_REVISION = "abd1e83ef15299b898d756800f556919451b9fdf"  # the benchmark the runs were scored on
 BENCHMARK_RUN = "LiquidAI__LFM2.5-2.6B+DSpark-throughput-b16"
 
 
@@ -293,46 +231,30 @@ def mine[T](items: Sequence[T], index: int, count: int) -> list[T]:
     return list(items[index::count])
 
 
-def failed_open(failed: pl.LazyFrame, generations: Iterable[pl.LazyFrame]) -> pl.LazyFrame:
-    """The open reasoning, in ``generations``, of the texts LFM2.5's answer was cut short for."""
-    cut = failed.filter(pl.col("failure_reason") == str(Failure.TRUNCATED))
-    none = pl.LazyFrame(schema={"text_sha256": pl.String, "reasoning": pl.String})
-    found = [reasoning(frame, cut) for frame in generations]
-    return pl.concat([none, *found]).unique("text_sha256", keep="first")
+# What one shard of a round stages: its labels, and for Gemma its stored outputs read again.
+SHARD_KINDS = {"lfm25": ("lfm25",), "gemma4": ("gemma4", "gemma4-reread")}
 
 
-def lfm_todo(failed: pl.LazyFrame, open_reasoning: pl.LazyFrame, index: int, count: int) -> pl.LazyFrame:
-    """A shard's LFM2.5 rows: the cut answers whose reasoning it found, and its share of the unreadable."""
-    found = todo(failed.join(open_reasoning, on="text_sha256", how="semi"), open_reasoning)
-    unreadable = failed.filter(pl.col("failure_reason") != str(Failure.TRUNCATED))
-    return pl.concat([found, todo(share(unreadable, index, count))])
-
-
-def shard(index: int, count: int, pr: int, scratch: Path) -> None:  # pragma: no cover
-    """One GPU job: plan this shard from the Hub, run both rounds, stage the results in the pull request."""
-    names = {kind: staged_name(kind, index, count) for kind in ("lfm25", "gemma4", "gemma4-reread")}
+def shard(key: str, index: int, count: int, pr: int, scratch: Path) -> None:  # pragma: no cover
+    """One GPU job: label a shard of LFM2.5's failed texts in round ``key``, staged in the pull request."""
+    names = {kind: staged_name(kind, index, count) for kind in SHARD_KINDS[key]}
     if set(names.values()) <= hub.list_files(REPO, hub.Revision(f"refs/pr/{pr}")):
         return
     corpus = hub.revision_of(REPO, RELEASE)
     hub.snapshot(REPO, corpus, scratch / "corpus", ["unlabelled/*"])
-    failed = failed_texts(pl.scan_parquet(scratch / "corpus" / "unlabelled" / "*.parquet")).collect().lazy()
+    failed = failed_texts(pl.scan_parquet(scratch / "corpus" / "unlabelled" / "*.parquet"))
     out = scratch / "out"
-    out.mkdir(parents=True, exist_ok=True)
-    _reread_gemma(corpus, index, count, scratch, out / "reread.parquet")
-    open_reasoning = failed_open(failed, _generations(index, count, scratch, failed)).collect()
-    lfm_todo(failed, open_reasoning.lazy(), index, count).collect().write_parquet(scratch / "lfm25.parquet")
-    todo(share(failed, index, count)).collect().write_parquet(scratch / "gemma4.parquet")
-    with tracked(TRACKIO_PROJECT, f"repair {index}/{count}", {"pr": pr}) as log:
-        for key in ("lfm25", "gemma4"):
-            work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)
-    files = {names["lfm25"]: out / "lfm25.parquet", names["gemma4"]: out / "gemma4.parquet"}
-    hub.add_to_pr(
-        REPO, pr, {**files, names["gemma4-reread"]: out / "reread.parquet"}, f"Repair shard {index}"
-    )
+    todo(share(failed, index, count)).collect().write_parquet(scratch / "todo.parquet")
+    with tracked(TRACKIO_PROJECT, f"repair {key} {index}/{count}", {"pr": pr}) as log:
+        work_on_gpu(ROUNDS[key], scratch / "todo.parquet", out / f"{key}.parquet", log)
+    files = {names[key]: out / f"{key}.parquet"}
+    if "gemma4-reread" in names:
+        files[names["gemma4-reread"]] = _reread_gemma(corpus, index, count, scratch, out / "reread.parquet")
+    hub.add_to_pr(REPO, pr, files, f"Repair {key} shard {index}")
 
 
-def residual(pr: int, scratch: Path) -> None:  # pragma: no cover
-    """One GPU job, once every shard is staged: label again what no staged verdict decides, in both rounds."""
+def residual(pr: int, keys: Sequence[str], scratch: Path) -> None:  # pragma: no cover
+    """One GPU job, after the shards: label again what no staged verdict decides, in rounds ``keys``."""
     revision = hub.Revision(f"refs/pr/{pr}")
     hub.snapshot(REPO, revision, scratch / "staged", [f"{STAGING}/*"])
     corpus = hub.revision_of(REPO, RELEASE)
@@ -341,7 +263,7 @@ def residual(pr: int, scratch: Path) -> None:  # pragma: no cover
         "text_sha256", "text"
     )
     reread_failed = staged(scratch / "staged", ("gemma4-reread",)).filter(~DECIDED).select("text_sha256")
-    texts = pl.scan_parquet(scratch / "corpus" / "data" / "*" / "*" / "*.parquet").select("text")
+    texts = pl.scan_parquet(scratch / "corpus" / "data" / "*" / "*" / "*.parquet").select("text").unique()
     data_texts = texts.with_columns(
         text_sha256=pl.col("text").map_elements(sha256_text, return_dtype=pl.String)
     )
@@ -356,7 +278,9 @@ def residual(pr: int, scratch: Path) -> None:  # pragma: no cover
     out = scratch / "out"
     files = {}
     with tracked(TRACKIO_PROJECT, "repair residual", {"pr": pr}) as log:
-        for key, texts_of in (("lfm25", pl.concat([failed, added])), ("gemma4", gemma_texts)):
+        targets = {"lfm25": pl.concat([failed, added]), "gemma4": gemma_texts}
+        for key in keys:
+            texts_of = targets[key]
             verdicts = staged(scratch / "staged", KINDS[key])
             todo(undecided(texts_of, verdicts)).collect().write_parquet(scratch / f"{key}.parquet")
             work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)
@@ -374,37 +298,13 @@ def staged(folder: Path, kinds: Sequence[str]) -> pl.LazyFrame:
     return best(pl.concat([part.select("text_sha256", "decision", "failure", "answer") for part in parts]))
 
 
-def _generations(
-    index: int, count: int, scratch: Path, failed: pl.LazyFrame
-) -> list[pl.LazyFrame]:  # pragma: no cover
-    """This shard's generation files, each read for the failed texts' rows, then deleted."""
-    wanted = failed.select("text_sha256").collect()
-    return [
-        _generation_rows(repo, rev, name, scratch, wanted)
-        for repo, rev in GENERATIONS.items()
-        for name in mine(parquet_files(repo, rev, "generations/"), index, count)
-    ]
-
-
 def parquet_files(repo: str, rev: str, folder: str) -> list[str]:  # pragma: no cover
     """The Parquet files under ``folder`` of the dataset ``repo`` at ``rev``, sorted."""
     files = hub.list_files(repo, hub.Revision(rev))
     return sorted(f for f in files if f.startswith(folder) and f.endswith(".parquet"))
 
 
-def _generation_rows(
-    repo: str, rev: str, name: str, scratch: Path, wanted: pl.DataFrame
-) -> pl.LazyFrame:  # pragma: no cover
-    """The rows of one generation file for the ``wanted`` texts; the file is deleted once read."""
-    hub.PACER.wait()
-    path = hub.download(repo, name, rev, scratch / "generations")
-    columns = pl.scan_parquet(path).select("text_sha256", "raw_output", "truncated")
-    rows = columns.join(wanted.lazy(), on="text_sha256", how="semi").collect()
-    path.unlink()
-    return rows.lazy()
-
-
-def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path) -> None:  # pragma: no cover
+def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path) -> Path:  # pragma: no cover
     """Gemma's outputs in this shard's raw files, read again: those not answered after thinking."""
     files = parquet_files(REPO, corpus, f"labels/{ROUNDS['gemma4'].name}/raw/")
     parts = [pl.DataFrame(schema=REREAD)]
@@ -415,6 +315,7 @@ def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path)
         parts.append(reread(raw, GEMMA).filter(pl.col("answer").ne_missing("reasoned")))
         path.unlink()
     pl.concat(parts).write_parquet(out)
+    return out
 
 
 def work_on_gpu(rnd: Round, todo_path: Path, out: Path, log: Log = untracked) -> int:  # pragma: no cover
@@ -427,42 +328,49 @@ def work_on_gpu(rnd: Round, todo_path: Path, out: Path, log: Log = untracked) ->
         engine.shutdown()
 
 
-def benchmark_todo(items: pl.DataFrame, predictions: Iterable[Mapping[str, Any]]) -> pl.DataFrame:
-    """Rows of ``TODO`` (with ``expected``) for the benchmark answers that ran out of tokens."""
-    cut = [(p["item_id"], p["raw_output"], p["expected"]) for p in predictions if p["truncated"]]
-    frame = pl.DataFrame(
-        cut, schema={"item_id": pl.String, "reasoning": pl.String, "expected": pl.String}, orient="row"
+def benchmark_rows(items: pl.DataFrame, predictions: Iterable[Mapping[str, Any]]) -> pl.DataFrame:
+    """Every benchmark item as a row of ``TODO``, with its ``expected`` label and ``cut`` (LFM2.5 ran out)."""
+    cut = {p["item_id"] for p in predictions if p["truncated"]}
+    return items.select(
+        text_sha256="item_id", text="sentence", expected="label", cut=pl.col("item_id").is_in(list(cut))
     )
-    joined = frame.join(
-        items.select("item_id", "language", text="sentence"), on="item_id", maintain_order="left"
-    )
-    return joined.with_columns(text_sha256=pl.col("item_id"))
 
 
 def benchmark_report(rows: pl.DataFrame, results: pl.DataFrame) -> dict[str, Any]:
-    """How the forced answers compare with the benchmark's labels: count, accuracy, balanced accuracy."""
-    joined = rows.join(results.select("text_sha256", "decision"), on="text_sha256")
+    """How a round's answers compare with the benchmark's labels: on every item, and on LFM2.5's cut ones."""
+    joined = rows.join(results.select("text_sha256", "decision", "failure"), on="text_sha256")
+    return {"all": _scores(joined), "cut": _scores(joined.filter("cut"))}
+
+
+def _scores(joined: pl.DataFrame) -> dict[str, Any]:
+    """Count, unanswered and cut-off shares, accuracy, balanced accuracy (unanswered counts as wrong)."""
     right = pl.col("decision") == pl.col("expected")
-    recall = joined.group_by("expected").agg(right.mean()).filter(pl.col("expected").is_in(["yes", "no"]))
+    recall = joined.group_by("expected").agg(right.mean()).sort("expected")
     return {
         "items": joined.height,
-        "failed": joined.filter(pl.col("decision") == str(Decision.FAILED)).height,
+        "no_answer_rate": joined.select((pl.col("decision") == str(Decision.FAILED)).mean()).item(),
+        "truncated_rate": joined.select(pl.col("failure").eq_missing("truncated").mean()).item(),
         "accuracy": joined.select(right.mean()).item(),
         "balanced_accuracy": recall["decision"].mean(),
         "by_label": dict(recall.iter_rows()),
     }
 
 
-def benchmark(scratch: Path) -> dict[str, Any]:  # pragma: no cover
-    """Force the benchmark's cut LFM2.5 answers on this node's GPU; report how they score (GPU job)."""
-    files = hub.list_files(BENCHMARK, hub.revision(BENCHMARK))
+def benchmark(keys: Sequence[str], scratch: Path, *, cut_only: bool) -> dict[str, Any]:  # pragma: no cover
+    """Label the benchmark (or LFM2.5's cut items) in each mode of ``keys``; report the scores (GPU job)."""
+    files = hub.list_files(BENCHMARK, hub.Revision(BENCHMARK_REVISION))
     runs = sorted(f for f in files if f.endswith(f"/{BENCHMARK_RUN}.json"))
-    items = pl.read_csv(hub.download(BENCHMARK, "data/train.csv", dest=scratch))
+    items = pl.read_csv(hub.download(BENCHMARK, "data/train.csv", BENCHMARK_REVISION, scratch))
     predictions = []
     for name in runs:
         hub.PACER.wait()
-        predictions.extend(json.loads(hub.download(BENCHMARK, name, dest=scratch).read_text())["predictions"])
-    rows = benchmark_todo(items, predictions)
+        predictions.extend(
+            json.loads(hub.download(BENCHMARK, name, BENCHMARK_REVISION, scratch).read_text())["predictions"]
+        )
+    rows = benchmark_rows(items, predictions).filter(pl.col("cut") | (not cut_only))
     rows.select(TODO.names()).write_parquet(scratch / "todo.parquet")
-    work_on_gpu(ROUNDS["lfm25"], scratch / "todo.parquet", scratch / "results.parquet")
-    return benchmark_report(rows, pl.read_parquet(scratch / "results.parquet"))
+    reports = {}
+    for key in keys:
+        work_on_gpu(MODES[key], scratch / "todo.parquet", scratch / f"{key}.parquet")
+        reports[key] = benchmark_report(rows, pl.read_parquet(scratch / f"{key}.parquet"))
+    return reports

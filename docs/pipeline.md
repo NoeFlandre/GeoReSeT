@@ -78,18 +78,20 @@ A release never removes a round already on the Hub: `labels/` is added to, and t
 ### Repairing failed labels
 
 `georeset.label.repair` gives every sentence of a release a decision from both rounds
-([ADR 0004](adr/0004-repair-failed-labels.md)). Each GPU job is one shard: it reads `unlabelled/` of the release,
-its share of Gemma's `raw/` files (read again) and of the LFM2.5 generation files (the reasoning of the cut
-answers), runs both rounds on its GPU, and commits its three result files to a staging pull request of the
-dataset (`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
+([ADR 0004](adr/0004-repair-failed-labels.md)), each round in its benchmarked mode: Gemma greedy without
+thinking, LFM2.5 sampled as its model card says. Each GPU job is one shard of one round: it reads `unlabelled/`
+of the release, labels its share of LFM2.5's failed texts (for Gemma, also reads its share of Gemma's `raw/`
+files again) and commits its result files to a staging pull request of the dataset
+(`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
 
 ```bash
 georeset repair-open                                   # the staging pull request's number
-bash scripts/g5k/repair_benchmark_job.sh               # GPU job: forced answers scored on the benchmark first
-PR=<n> COUNT=64 bash scripts/g5k/repair_submit.sh 0 15 # on each site's frontend, its slice of the shards
-PR=<n> bash scripts/g5k/leftovers_plan_job.sh          # GPU job: the rows, edits and texts v4.0 adds (below)
-PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
-PR=<n> bash scripts/g5k/repair_residual_job.sh         # GPU job, once all shards are staged: what none decided
+MODES="gemma4 gemma4-thinking" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
+MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
+ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
+PR=<n> bash scripts/g5k/leftovers_plan_job.sh                      # GPU job: the rows, edits and texts v4.0 adds
+ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
+PR=<n> ROUNDS=gemma4 bash scripts/g5k/repair_residual_job.sh       # GPU job, after the shards: what none decided
 PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging
 ```
 
@@ -97,15 +99,15 @@ v4.0 also adds what v3.0 left out (`georeset.leftovers`). `leftovers-plan` makes
 left whole: each `osm_description` tag is one sentence, each readable website page is split with SaT, and Wikipedia
 and Wikivoyage paragraphs are left out (their places nearly all have sentences from another edition). It strips the
 edit link (`[ edit ]`, `[ edit | edit source ]`) that starts some Wikipedia and Wikivoyage sentences. It stages the
-new rows, the edits and the distinct texts to label under `repair/leftovers/`, and `leftovers-shard` labels its share
-of those texts with both rounds (`repair/<round>-leftovers/`).
+new rows, the edits and the distinct texts to label under `repair/leftovers/`, and `leftovers-shard --round` labels
+its share of those texts in one round (`repair/<round>-leftovers/`).
 
-`repair-residual` labels again, in both rounds, the texts that no staged verdict decides. `repair-assemble`
+`repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
+the sentences of `data/` whose stored output still fails). `repair-assemble`
 (`georeset.repair_release`) then moves LFM2.5's failed rows and the new rows into `data/`, applies the edits,
 deletes `unlabelled/`, gives each round's `decisions.parquet` a row per sentence and an `answer` column
-(`reasoned`, `direct` or `forced`), rewrites each round's `raw/` with one output per text in the same columns
-(LFM2.5's `generated_tokens` from its upstream generations; a forced output holds the whole generation, the
-cut reasoning closed and then the answer), parses every output again for `agreement.json`, records each
+(`reasoned` or `direct`), rewrites each round's `raw/` with one output per text in the same columns
+(LFM2.5's `generated_tokens` from its upstream generations), parses every output again for `agreement.json`, records each
 round's GPU-hours in `rounds.json` (first to last output of each job, summed; null where unknown), and opens the
 release's pull request on the Hub.
 
@@ -130,6 +132,7 @@ variance, with no axis names or axis reports.
 with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) and the settings of the benchmark
 that chose it ([`llms-xx-to-en-translation`](https://github.com/NoeFlandre/llms-xx-to-en-translation): greedy,
 float16, output budget 3× the source tokens in [32, 2048] capped at 1,020 decoder positions, its failure checks, GlotLID v4).
+The budget and the checks are kept in `translate/checks.py`, unchanged from the benchmark.
 Everything runs on Grid'5000; working files live in a private Hub bucket, deleted at the end.
 
 ```

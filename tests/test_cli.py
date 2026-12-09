@@ -1,5 +1,4 @@
-import subprocess
-import sys
+import json
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -175,12 +174,6 @@ def test_pca_commands_call_their_jobs(monkeypatch):
     ]
 
 
-def test_the_cli_loads_without_the_translation_benchmark():
-    """``llms-xx-to-en-translation`` is a git dependency of the ``translate`` extra only, for the GPU jobs."""
-    code = "import sys, georeset.cli; assert not any(m.startswith('xx_to_en') for m in sys.modules)"
-    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603  our own code, run in a fresh interpreter
-
-
 def test_reshard_command_calls_its_job(monkeypatch):
     calls = []
     monkeypatch.setattr(cli.reshard, "run", lambda *a: calls.append(a) or ["train-00000-of-00002.parquet"])
@@ -195,12 +188,29 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
     monkeypatch.setattr(cli.repair, "shard", lambda *a: calls.append(("shard", *a)))
-    monkeypatch.setattr(cli.repair, "benchmark", lambda scratch: {"items": 2})
+    monkeypatch.setattr(
+        cli.repair, "benchmark", lambda modes, scratch, cut_only: {"modes": modes, "cut": cut_only}
+    )
     assert runner.invoke(cli.app, ["repair-open"]).output == "9\n"
-    args = ["repair-shard", "--pr", "9", "--index", "1", "--count", "4", "--scratch", str(tmp_path)]
+    args = [
+        "repair-shard",
+        "--pr",
+        "9",
+        "--index",
+        "1",
+        "--count",
+        "4",
+        "--round",
+        "gemma4",
+        "--scratch",
+        str(tmp_path),
+    ]
     assert runner.invoke(cli.app, args).exit_code == 0
-    assert calls == [("open", cli.REPO), ("shard", 1, 4, 9, tmp_path)]
-    assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output
+    assert calls == [("open", cli.REPO), ("shard", "gemma4", 1, 4, 9, tmp_path)]
+    scored = runner.invoke(
+        cli.app, ["repair-benchmark", "--mode", "gemma4", "--mode", "gemma4-thinking", "--cut-only"]
+    )
+    assert json.loads(scored.output) == {"modes": ["gemma4", "gemma4-thinking"], "cut": True}
 
 
 def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
@@ -209,10 +219,21 @@ def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
     monkeypatch.setattr(
         cli.repair_release, "assemble", lambda *a: calls.append(("assemble", *a)) or "https://pr"
     )
-    assert runner.invoke(cli.app, ["repair-residual", "--pr", "9", "--scratch", str(tmp_path)]).exit_code == 0
+    residual = [
+        "repair-residual",
+        "--pr",
+        "9",
+        "--round",
+        "gemma4",
+        "--round",
+        "lfm25",
+        "--scratch",
+        str(tmp_path),
+    ]
+    assert runner.invoke(cli.app, residual).exit_code == 0
     assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
     assert assemble.output == "https://pr\n"
-    assert calls == [("residual", 9, tmp_path), ("assemble", 9, tmp_path)]
+    assert calls == [("residual", 9, ["gemma4", "lfm25"], tmp_path), ("assemble", 9, tmp_path)]
 
 
 def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
@@ -220,6 +241,6 @@ def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.leftovers, "plan", lambda *a: calls.append(("plan", *a)))
     monkeypatch.setattr(cli.leftovers, "shard", lambda *a: calls.append(("shard", *a)))
     assert runner.invoke(cli.app, ["leftovers-plan", "--pr", "9", "--scratch", str(tmp_path)]).exit_code == 0
-    args = ["leftovers-shard", "--pr", "9", "--index", "1", "--count", "4", "--scratch", str(tmp_path)]
-    assert runner.invoke(cli.app, args).exit_code == 0
-    assert calls == [("plan", 9, tmp_path), ("shard", 1, 4, 9, tmp_path)]
+    args = ["leftovers-shard", "--round", "gemma4", "--pr", "9", "--index", "1", "--count", "4"]
+    assert runner.invoke(cli.app, [*args, "--scratch", str(tmp_path)]).exit_code == 0
+    assert calls == [("plan", 9, tmp_path), ("shard", "gemma4", 1, 4, 9, tmp_path)]

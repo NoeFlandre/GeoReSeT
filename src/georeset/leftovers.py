@@ -16,11 +16,11 @@ The labels these texts came with were GlotLID's on whole messy pages or Lingua's
 Wikipedia and Wikivoyage sentences of ``data/`` can start with the section's edit link
 (``[ edit ]``, ``[ edit | edit source ]`` in each edition's words): ``edited`` gives them without it.
 
-The new rows and the new texts are labelled by both rounds like the label repair's (``label.repair``), staged
+The new rows and the new texts are labelled in the label repair's rounds (``label.repair``), staged
 in its pull request, and join ``data/`` with it (``repair_release``):
 
 plan   (GPU job) the new rows, the edits and the distinct texts to label, staged under ``repair.LEFTOVERS``
-shard  (GPU job) one shard of those texts labelled by both rounds, staged as the ``*-leftovers`` kinds
+shard  (GPU job) one shard of those texts labelled in one round, staged as the ``*-leftovers`` kinds
 """
 
 from collections.abc import Callable, Collection, Sequence
@@ -180,17 +180,16 @@ def _sat() -> Split:  # pragma: no cover (loads SaT, on the GPU when there is on
     return lambda pages: list(model.split(pages))
 
 
-def shard(index: int, count: int, pr: int, scratch: Path) -> None:  # pragma: no cover
-    """Label one shard of the staged texts with both rounds on this node's GPU and stage the results."""
-    names = {key: repair.staged_name(kind, index, count) for key, kind in repair.LEFTOVER_KINDS.items()}
+def shard(key: str, index: int, count: int, pr: int, scratch: Path) -> None:  # pragma: no cover
+    """Label one shard of the staged texts in round ``key`` on this node's GPU and stage the results."""
+    name = repair.staged_name(repair.LEFTOVER_KINDS[key], index, count)
     staging = hub.Revision(f"refs/pr/{pr}")
-    if set(names.values()) <= hub.list_files(REPO, staging):
+    if name in hub.list_files(REPO, staging):
         return
     hub.snapshot(REPO, staging, scratch, [f"{repair.LEFTOVERS}/texts.parquet"])
     mine = repair.share(pl.scan_parquet(scratch / repair.LEFTOVERS / "texts.parquet"), index, count)
     repair.todo(mine).collect().write_parquet(scratch / "todo.parquet")
-    out = scratch / "out"
-    with tracked(TRACKIO_PROJECT, f"leftovers {index}/{count}", {"pr": pr}) as log:
-        for key in names:
-            repair.work_on_gpu(repair.ROUNDS[key], scratch / "todo.parquet", out / f"{key}.parquet", log)
-    hub.add_to_pr(REPO, pr, {names[key]: out / f"{key}.parquet" for key in names}, f"Leftovers shard {index}")
+    out = scratch / "out" / f"{key}.parquet"
+    with tracked(TRACKIO_PROJECT, f"leftovers {key} {index}/{count}", {"pr": pr}) as log:
+        repair.work_on_gpu(repair.ROUNDS[key], scratch / "todo.parquet", out, log)
+    hub.add_to_pr(REPO, pr, {name: out}, f"Leftovers {key} shard {index}")
