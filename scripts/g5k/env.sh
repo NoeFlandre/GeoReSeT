@@ -7,7 +7,7 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="/tmp/georeset-${OAR_JOB_ID:-$$}"
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
-export HF_HOME="$WORK/hf" XDG_CACHE_HOME="$WORK/xdg"
+export HF_HOME="$WORK/hf" XDG_CACHE_HOME="$WORK/xdg" HF_XET_HIGH_PERFORMANCE=1  # faster Hub downloads (#155)
 IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus CODE="$SRC"
 source "$SRC/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"
