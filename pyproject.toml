@@ -26,7 +26,7 @@ dependencies = [
     "pyarrow>=25.0.0",
     "rich>=15.0.0",
     "tqdm>=4.70.0",
-    "trackio>=0.40.0,<1",
+    "trackio>=0.46.0,<1",
 ]
 
 [project.scripts]
@@ -361,3 +361,7 @@ pytest_add_cli_args = ["--no-cov", "-q"]
 ]
 "scripts/quality/bench_compare.py" = ["tests/quality/test_benchmark_gates.py"]
 "scripts/quality/slow_tests.py" = ["tests/quality/test_benchmark_gates.py"]
+
+[tool.ty.src]
+# preprocessing/ is its own uv project, checked with its own environment (`just preprocessing-check`).
+exclude = ["preprocessing"]
