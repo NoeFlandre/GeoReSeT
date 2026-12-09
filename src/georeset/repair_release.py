@@ -206,15 +206,15 @@ def assemble(staging: int, scratch: Path) -> str:  # pragma: no cover
     moved_ids = keyed(joining(failed, new, edits)).collect()
     gone = edits.filter(~pl.col("kept")).select("id").collect()
     tokens, lfm_hours = _upstream(scratch)
-    adds = _round("lfm25", moved_ids, gone, rev, published, scratch, tokens=tokens)
-    adds |= _round("gemma4", moved_ids, gone, rev, published, scratch)
+    adds = _round("lfm25", moved_ids, rev, published, scratch, gone=gone, tokens=tokens)
+    adds |= _round("gemma4", moved_ids, rev, published, scratch, gone=gone)
     folders = _write_rows(pl.concat([moved_rows(unlabelled), new]), edits, published, src, out)
     adds |= _labels_json(src, out, staging, {"lfm25": lfm_hours, "gemma4": None})
     for folder, written in folders.items():
         adds |= {f"{folder}/{path.name}": path for path in written}
-    rewrite = [*folders, *(f"labels/{rnd.name}/raw" for rnd in ROUNDS.values())]
+    rewrite = [*folders, "unlabelled", *(f"labels/{rnd.name}/raw" for rnd in ROUNDS.values())]
     pr = hub.open_pull_request(REPO, PR_TITLE)
-    hub.commit_to_pr(REPO, pr, hub.operations(adds, deletes(published, [*rewrite, "unlabelled"], adds)), PR_TITLE)
+    hub.commit_to_pr(REPO, pr, hub.operations(adds, deletes(published, rewrite, adds)), PR_TITLE)
     return f"https://huggingface.co/datasets/{REPO}/discussions/{pr}"
 
 
@@ -236,11 +236,11 @@ def _upstream(scratch: Path) -> tuple[pl.LazyFrame, float]:  # pragma: no cover
 def _round(
     key: str,
     moved_ids: pl.DataFrame,
-    gone: pl.DataFrame,
     rev: hub.Revision,
     published: frozenset[str],
     scratch: Path,
     *,
+    gone: pl.DataFrame,
     tokens: pl.LazyFrame | None = None,
 ) -> dict[str, Path]:  # pragma: no cover
     """One round's new files: its decisions, its ``raw/`` files rewritten plus the repair's, its agreement.
@@ -250,7 +250,9 @@ def _round(
     rnd = ROUNDS[key]
     folder, out = f"labels/{rnd.name}", scratch / "out" / f"labels/{rnd.name}"
     (out / "raw").mkdir(parents=True, exist_ok=True)
-    old = pl.scan_parquet(scratch / "in" / folder / "decisions.parquet").join(gone.lazy(), on="id", how="anti")
+    old = pl.scan_parquet(scratch / "in" / folder / "decisions.parquet").join(
+        gone.lazy(), on="id", how="anti"
+    )
     decisions(old, moved_ids.lazy(), staged(scratch, KINDS[key])).sink_parquet(out / "decisions.parquet")
     new = raw_rows(_results(scratch, KINDS[key])).collect()
     names = sorted(f for f in published if f.startswith(f"{folder}/raw/") and f.endswith(".parquet"))
