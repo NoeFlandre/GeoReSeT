@@ -60,7 +60,7 @@ FROM base AS runtime
 LABEL org.opencontainers.image.title="osm-polygon-description-tag" \
       org.opencontainers.image.description="Pipeline for the OSM polygons-with-descriptions dataset" \
       org.opencontainers.image.source="https://github.com/NoeFlandre/osm-polygon-description-tag" \
-      org.opencontainers.image.licenses="Apache-2.0"
+      org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app --create-home app

@@ -129,7 +129,7 @@ matching manifests. No counts are handwritten.
 Derived data is © OpenStreetMap contributors and available under the
 [Open Database License](https://opendatacommons.org/licenses/odbl/) (ODbL).
 Users and redistributors must comply with its attribution and share-alike
-requirements. Pipeline code is Apache-2.0.
+requirements. Pipeline code is MIT.
 
 ## Reproducibility
 

@@ -14,7 +14,7 @@ abstract: >-
 repository-code: https://github.com/NoeFlandre/osm-polygon-description-tag
 repository-artifact: https://huggingface.co/datasets/NoeFlandre/osm-polygon-description-tag
 url: https://github.com/NoeFlandre/osm-polygon-description-tag
-license: Apache-2.0
+license: MIT
 keywords:
   - openstreetmap
   - geoparquet

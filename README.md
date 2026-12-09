@@ -124,7 +124,7 @@ They never publish to Hugging Face.
 
 ## License
 
-The project code uses the Apache-2.0 license. The derived OpenStreetMap data is
+The project code uses the [MIT](LICENSE) license. The derived OpenStreetMap data is
 © OpenStreetMap contributors. The Open Database License (ODbL) applies to it.
 
 ## Citation

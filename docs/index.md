@@ -44,7 +44,7 @@ do not read the real PBF corpus. They do not publish to Hugging Face.
 
 ## License
 
-The project code uses the Apache-2.0 license. The derived OpenStreetMap data is
+The project code uses the MIT license. The derived OpenStreetMap data is
 © OpenStreetMap contributors. The
 [Open Database License](https://opendatacommons.org/licenses/odbl/) applies to
 it.

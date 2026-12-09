@@ -18,7 +18,8 @@ def test_public_uv_project_foundation_is_complete() -> None:
     project = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))["project"]
     assert project["name"] == "osm-polygon-description-tag"
     assert project["requires-python"] == ">=3.12"
-    assert project["license"] == "Apache-2.0"
+    assert project["license"] == "MIT"
+    assert project["license-files"] == ["LICENSE"]
     assert project["scripts"] == {
         "osm-polygon-description-tag": "osm_polygon_description_tag.cli:main"
     }

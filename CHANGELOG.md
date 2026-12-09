@@ -7,6 +7,7 @@ defined once, in `pyproject.toml`. `CITATION.cff` must have the same version.
 
 ## [Unreleased]
 
+- License: the code is now under MIT (was Apache-2.0), like every GeoReSeT repository. The data stays under the ODbL.
 - Read SaT model capabilities from a versioned, digest-checked offline reference.
   Preserve sentence-routing policy, runtime model pins, and historical fingerprints.
 

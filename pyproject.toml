@@ -5,13 +5,13 @@ description = "Reproducible GeoParquet of OpenStreetMap polygons with descriptio
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "Noé Flandre" }]
-license = "Apache-2.0"
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["openstreetmap", "geoparquet", "geospatial", "dataset"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
