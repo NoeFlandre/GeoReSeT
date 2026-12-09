@@ -22,7 +22,8 @@
 #
 # The image is pulled once per node into /tmp/georeset-images, never into the home (25 GB quota), with the
 # Hub token (hub_token, below) so that pulls count against the account rather than the site's
-# address. Jobs on the same node share the pull.
+# address. Jobs on the same node share the pull, and the image layers in $IMAGE_CACHE/cache: a new image
+# downloads only the layers that changed (a code-only commit changes one small layer).
 IMAGE_REGISTRY="https://cr.hf.co"
 IMAGE_TOKEN_URL="https://huggingface.co/api/registry/token"
 IMAGE_CACHE="/tmp/georeset-images"
@@ -57,16 +58,17 @@ image_pull() {
     flock 9
     if [ ! -s "$sif" ]; then
       rm -f "$sif" "$sif.partial"
-      APPTAINER_CACHEDIR="$IMAGE_CACHE/cache.$$" APPTAINER_TMPDIR="$IMAGE_CACHE" \
+      APPTAINER_CACHEDIR="$IMAGE_CACHE/cache" APPTAINER_TMPDIR="$IMAGE_CACHE" \
         APPTAINER_DOCKER_USERNAME=oauth2 APPTAINER_DOCKER_PASSWORD="$(hub_token)" \
         apptainer --quiet pull "$sif.partial" "docker://$1" >&2 || status=$?
-      rm -rf "$IMAGE_CACHE/cache.$$"
       [ "${status:-0}" -eq 0 ] && [ -s "$sif.partial" ] || { rm -f "$sif.partial"; exit 1; }
       mv "$sif.partial" "$sif"
     fi
-    # Images no job has started from for a day go; a job still running keeps its open file.
+    # Images no job has started from for a day go; a job still running keeps its open file. Layers not
+    # downloaded for a day go too.
     touch "$sif"
     find "$IMAGE_CACHE" -maxdepth 1 -name '*.sif' -mmin +1440 -delete
+    APPTAINER_CACHEDIR="$IMAGE_CACHE/cache" apptainer cache clean --force --days 1 > /dev/null 2>&1 || true
   ) 9> "$IMAGE_CACHE/lock" || { echo "could not pull $1" >&2; return 1; }
   echo "$sif"
 }
