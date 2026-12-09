@@ -1,5 +1,10 @@
 # benchmark-llms-landuse-relevance
 
+> **Archived (2026-12-09).** This benchmark is now part of [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus): the model, prompt and parser it
+> selected are pinned in the Corpus `label` step, and the results are in the [Corpus dataset](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/benchmarks/relevance)
+> under `benchmarks/relevance/`. This repository is read-only and kept as the code behind those results; its full git
+> history is also in the Corpus dataset as [`provenance/code/benchmark-llms-landuse-relevance.bundle`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code).
+
 Do small open-weight LLMs know when a sentence about a place describes something that a
 satellite can see?
 
