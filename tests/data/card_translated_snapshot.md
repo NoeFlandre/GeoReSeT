@@ -10,7 +10,7 @@ configs: [{"config_name": "sentences", "data_files": [{"split": "train", "path":
 
 # GeoReSeT Corpus
 
-![How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / Wikivoyage articles; their text is split into sentences in 85 languages; LFM2.5 and Gemma label each sentence for land-use relevance, NLLB translates it to English and Harrier embeds it; the corpus is published on the Hub, each sentence tied to its polygon](assets/pipeline.png)
+![How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / Wikivoyage articles; their text is split into sentences in 1 languages; LFM2.5 and Gemma label each sentence for land-use relevance, NLLB translates it to English and Harrier embeds it; the corpus is published on the Hub, each sentence tied to its polygon](assets/pipeline.png)
 
 **10 sentences in 1 languages, tied to 7 OpenStreetMap polygons in 2 regions, each labelled for land-use / land-cover relevance by two LLMs.** English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English (see [English translations](#english-translations)).
 
@@ -143,7 +143,8 @@ Labels follow GlotLID: ISO 639-3 + ISO 15924 script. How the language was found 
 
 Only text in the 85 languages of the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter was split and labelled.
 Labels are finer than that: individual languages of a macrolanguage (`nob_Latn` and `nno_Latn` for Norwegian, `cmn_Hani` and `yue_Hani` for Chinese)
-and scripts (`srp_Cyrl` and `srp_Latn`) stay distinct. Other languages appear only in `unlabelled`, as `unsplit`.
+stay distinct, and so do scripts (`srp_Cyrl` and `srp_Latn`, or romanised `ben_Latn`). Counts of languages on this card ignore the script,
+so its 1 languages hold 1 labels. Other languages appear only in `unlabelled`, as `unsplit`.
 
 ### Unlabelled sentences
 

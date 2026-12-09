@@ -523,7 +523,7 @@ def test_vectors_are_described_by_their_key():
     assert card.key_text("id") == "with their `id`; join on `id` for the rest"
 
 
-def test_headline_counts_languages_by_iso_code_and_names_the_script_codes():
+def test_headline_counts_languages_not_their_scripts():
     partitions = [
         ("wikipedia", "srp_Cyrl"),
         ("wikipedia", "srp_Latn"),
@@ -531,11 +531,10 @@ def test_headline_counts_languages_by_iso_code_and_names_the_script_codes():
         ("website", "und_Zzzz"),
     ]
     text = card.render(replace(_context(), partitions=partitions))
-    assert "10 sentences in 2 languages (3 language-script codes), tied to" in text
-
-
-def test_headline_names_no_script_codes_when_each_language_has_one():
-    assert "10 sentences in 1 languages, tied to" in card.render(_context())
+    assert "10 sentences in 2 languages, tied to" in text
+    assert "![How the corpus is made: " in text
+    assert "split into sentences in 2 languages;" in text
+    assert "so its 2 languages hold 3 labels." in text
 
 
 def test_card_ends_with_its_citation_and_links_the_assessment():

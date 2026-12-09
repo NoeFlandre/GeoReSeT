@@ -120,7 +120,8 @@ Labels follow GlotLID: ISO 639-3 + ISO 15924 script. How the language was found 
 
 Only text in the 85 languages of the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter was split and labelled.
 Labels are finer than that: individual languages of a macrolanguage (`nob_Latn` and `nno_Latn` for Norwegian, `cmn_Hani` and `yue_Hani` for Chinese)
-and scripts (`srp_Cyrl` and `srp_Latn`) stay distinct. Other languages appear only in `unlabelled`, as `unsplit`.
+stay distinct, and so do scripts (`srp_Cyrl` and `srp_Latn`, or romanised `ben_Latn`). Counts of languages on this card ignore the script,
+so its $languages hold $labels labels. Other languages appear only in `unlabelled`, as `unsplit`.
 
 ### Unlabelled sentences
 

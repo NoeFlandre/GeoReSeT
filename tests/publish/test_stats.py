@@ -212,3 +212,14 @@ def test_translation_kinds_sort_tied_kinds_by_name():
 def test_symmetric_limit():
     assert stats.symmetric_limit(np.arange(-10.0, 91.0)) == pytest.approx(88.0)
     assert stats.symmetric_limit(np.arange(-90.0, 11.0)) == pytest.approx(88.0)
+
+
+def test_by_source_counts_languages_not_their_scripts_or_the_undetermined_one():
+    data = _data().with_columns(language=pl.Series(["srp_Cyrl", "srp_Latn", "und_Zzzz", "fra_Latn"]))
+    languages = dict(stats.by_source(data).select("source", "languages").iter_rows())
+    assert languages == {"wikipedia": 1, "website": 1, "total": 2}
+
+
+def test_translation_languages_counts_languages_not_their_scripts():
+    rows = pl.LazyFrame({"translation_language": ["zho_Hans", "zho_Hant", "fra_Latn", None]})
+    assert stats.translation_languages(rows) == 2

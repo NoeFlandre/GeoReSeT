@@ -9,6 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 import polars as pl
 
+from georeset.normalize.languages import UNDETERMINED
+
 _WORDS = pl.col("text").str.count_matches(r"\S+").sum().cast(pl.Int64).alias("words")
 
 
@@ -21,6 +23,11 @@ def _distinct(pairs: pl.LazyFrame, by: str, name: str) -> pl.DataFrame:
     return _collect(pairs.unique().group_by(by).agg(pl.len().cast(pl.Int64).alias(name)))
 
 
+def iso_language(code: pl.Expr) -> pl.Expr:
+    """The ISO 639-3 language of a language-script ``code`` (``srp_Latn`` → ``srp``), null if undetermined."""
+    return pl.when(code != UNDETERMINED).then(code.str.split("_").list.first())
+
+
 def _polygons(data: pl.LazyFrame, by: str) -> pl.DataFrame:
     return _distinct(data.select(by, "polygon_ids").explode("polygon_ids"), by, "polygons")
 
@@ -31,9 +38,11 @@ COLUMNS = ["source", "sentences", "words", "polygons", "languages", "regions", "
 def _distincts(data: pl.LazyFrame, by: str) -> pl.DataFrame:
     """Distinct polygons, languages and regions per group."""
     out = _polygons(data, by)
-    for column, name in (("language", "languages"), ("region", "regions")):
-        out = out.join(_distinct(data.select(by, column), by, name), on=by)
-    return out
+    languages = data.select(by, iso_language(pl.col("language"))).drop_nulls()
+    out = out.join(_distinct(languages, by, "languages"), on=by, how="left").with_columns(
+        pl.col("languages").fill_null(0)
+    )
+    return out.join(_distinct(data.select(by, "region"), by, "regions"), on=by)
 
 
 def _shares(data: pl.LazyFrame) -> dict[str, pl.Expr]:
@@ -197,8 +206,9 @@ def translation_flags(rows: pl.LazyFrame) -> pl.DataFrame:
 
 
 def translation_languages(rows: pl.LazyFrame) -> int:
-    """How many distinct languages were translated to English."""
-    return int(_collect(rows.select(pl.col("translation_language").drop_nulls().n_unique())).item())
+    """How many distinct languages (not language-script codes) were translated to English."""
+    languages = iso_language(pl.col("translation_language")).drop_nulls().n_unique()
+    return int(_collect(rows.select(languages)).item())
 
 
 def symmetric_limit(scores: np.ndarray) -> float:

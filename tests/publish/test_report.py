@@ -42,7 +42,8 @@ def test_hero_is_the_pipeline_drawing_of_tools_hero():
 
 
 def test_hero_alt_text_walks_the_pipeline():
-    alt = card.HERO_ALT
+    alt = card.hero_alt(88)
+    assert "in 88 languages" in alt
     steps = [
         "OpenStreetMap polygons",
         "websites",
