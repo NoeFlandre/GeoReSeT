@@ -9,7 +9,7 @@ The staged results of the repair (``label.repair``) are merged into the release:
   ``reasoned`` or ``direct`` (null when ``failed``).
 * Each round's ``raw/`` holds one output per text in the same columns (``RAW``): the published ones, LFM2.5's
   with their ``generated_tokens`` from the upstream generations, and in one more file the repair's and
-  LFM2.5's cut-off outputs for the texts it failed on (``cut_outputs``), which v3.0 left out.
+  LFM2.5's last output for each text it failed on (``failed_outputs``), which v3.0 left out.
 * Each round's ``agreement.json`` says how its decisions agree with its raw outputs parsed again;
   ``labels/agreement.json`` how the two rounds agree; ``labels/rounds.json`` gets each round's GPU-hours.
 
@@ -122,18 +122,19 @@ def raw_rows(results: pl.LazyFrame) -> pl.LazyFrame:
     return rows.with_columns(truncated=pl.col("failure").eq_missing(str(Failure.TRUNCATED))).select(RAW)
 
 
-def cut_outputs(generations: pl.LazyFrame, failed: pl.Series) -> pl.LazyFrame:
-    """LFM2.5's last cut-off output for each of the ``failed`` texts, as ``raw/`` rows.
+def failed_outputs(generations: pl.LazyFrame, failed: pl.Series) -> pl.LazyFrame:
+    """LFM2.5's last output for each of the ``failed`` texts, whatever the failure, as ``raw/`` rows.
 
-    The published ``raw/`` holds only the outputs that ran to their end; these keep the failures' evidence.
+    The published ``raw/`` holds only outputs that ran to their end and parsed; these keep the failures'
+    evidence once the upstream generations are gone.
     """
-    cut = generations.filter(pl.col("truncated") & pl.col("text_sha256").is_in(failed.implode()))
-    return cut.sort("created_at").unique("text_sha256", keep="last", maintain_order=True).select(RAW)
+    outputs = generations.filter(pl.col("text_sha256").is_in(failed.implode()))
+    return outputs.sort("created_at").unique("text_sha256", keep="last", maintain_order=True).select(RAW)
 
 
-def new_raw(repaired: pl.DataFrame, cut: pl.DataFrame | None) -> pl.DataFrame:
-    """A round's new ``raw/`` rows: the repair's outputs and the ``cut`` ones; the repair's win a tie."""
-    rows = repaired if cut is None else pl.concat([cut, repaired])
+def new_raw(repaired: pl.DataFrame, earlier: pl.DataFrame | None) -> pl.DataFrame:
+    """A round's new ``raw/`` rows: the repair's outputs and the ``earlier`` ones; the repair's win a tie."""
+    rows = repaired if earlier is None else pl.concat([earlier, repaired])
     return rows.unique("text_sha256", keep="last", maintain_order=True)
 
 
@@ -219,8 +220,8 @@ def assemble(staging: int, scratch: Path) -> str:  # pragma: no cover
     edits = pl.scan_parquet(scratch / LEFTOVERS / "edits.parquet")
     moved_ids = keyed(joining(failed, new, edits)).collect()
     gone = edits.filter(~pl.col("kept")).select("id").collect()
-    tokens, cut, lfm_hours = _upstream(scratch, moved_ids["text_sha256"])
-    adds = _round("lfm25", moved_ids, rev, published, scratch, gone=gone, tokens=tokens, cut=cut)
+    tokens, earlier, lfm_hours = _upstream(scratch, moved_ids["text_sha256"])
+    adds = _round("lfm25", moved_ids, rev, published, scratch, gone=gone, tokens=tokens, earlier=earlier)
     adds |= _round("gemma4", moved_ids, rev, published, scratch, gone=gone)
     folders = _write_rows(pl.concat([moved_rows(unlabelled), new]), edits, published, src, out)
     adds |= _labels_json(src, out, staging, {"lfm25": lfm_hours, "gemma4": None})
@@ -237,26 +238,24 @@ def _upstream(
 ) -> tuple[pl.LazyFrame, pl.DataFrame, float]:  # pragma: no cover
     """LFM2.5's upstream generations, read file by file, and what v4.0 takes from them.
 
-    Each output's tokens, the ``failed`` texts' cut-off outputs (``cut_outputs``), and the round's GPU-hours.
+    Each output's tokens, the ``failed`` texts' last outputs (``failed_outputs``), and the round's GPU-hours.
     """
     tokens: list[pl.DataFrame] = []
-    cut: list[pl.DataFrame] = []
+    earlier: list[pl.DataFrame] = []
     spans: list[pl.DataFrame] = []
     for repo, rev in GENERATIONS.items():
         for name in parquet_files(repo, rev, "generations/"):
             hub.PACER.wait()
             path = hub.download(repo, name, rev, scratch / "generations")
             tokens.append(output_tokens(pl.scan_parquet(path)).collect())
-            cut.append(
-                pl.scan_parquet(path)
-                .filter(pl.col("truncated") & pl.col("text_sha256").is_in(failed.implode()))
-                .collect()
+            earlier.append(
+                pl.scan_parquet(path).filter(pl.col("text_sha256").is_in(failed.implode())).collect()
             )
             spans.append(job_spans(pl.scan_parquet(path)).collect())
             path.unlink()
     unique: pl.DataFrame = pl.concat(tokens).unique(["text_sha256", "output"], keep="first")
-    cut_off = cut_outputs(pl.concat(cut, how="diagonal_relaxed").lazy(), failed).collect()
-    return unique.lazy(), cut_off, gpu_hours(pl.concat(spans).lazy())
+    outputs = failed_outputs(pl.concat(earlier, how="diagonal_relaxed").lazy(), failed).collect()
+    return unique.lazy(), outputs, gpu_hours(pl.concat(spans).lazy())
 
 
 def _round(
@@ -268,12 +267,12 @@ def _round(
     *,
     gone: pl.DataFrame,
     tokens: pl.LazyFrame | None = None,
-    cut: pl.DataFrame | None = None,
+    earlier: pl.DataFrame | None = None,
 ) -> dict[str, Path]:  # pragma: no cover
     """One round's new files: its decisions, its ``raw/`` files rewritten plus the repair's, its agreement.
 
-    The rows ``gone`` from ``data/`` lose their decision; ``cut`` (LFM2.5's cut-off outputs) joins the
-    repair's outputs, which win for a text both hold. A round the repair has no outputs for gets no new file.
+    The rows ``gone`` from ``data/`` lose their decision; ``earlier`` (LFM2.5's outputs for its failed texts)
+    join the repair's, which win for a text both hold, in one new file (none when both are empty).
     """
     rnd = ROUNDS[key]
     folder, out = f"labels/{rnd.name}", scratch / "out" / f"labels/{rnd.name}"
@@ -282,7 +281,7 @@ def _round(
         gone.lazy(), on="id", how="anti"
     )
     decisions(old, moved_ids.lazy(), staged(scratch, KINDS[key])).sink_parquet(out / "decisions.parquet")
-    new = new_raw(raw_rows(_results(scratch, KINDS[key])).collect(), cut)
+    new = new_raw(raw_rows(_results(scratch, KINDS[key])).collect(), earlier)
     names = sorted(f for f in published if f.startswith(f"{folder}/raw/") and f.endswith(".parquet"))
     total, parsed = len(names) + (new.height > 0), [reread(new, rnd.markers)]
     adds: dict[str, Path] = {}

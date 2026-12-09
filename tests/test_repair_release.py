@@ -193,7 +193,7 @@ def test_results_of_a_round_with_nothing_staged_are_none(tmp_path):
     assert rr.raw_rows(rr._results(tmp_path, ("lfm25",))).collect().height == 0
 
 
-def test_cut_outputs_keep_the_last_cut_off_output_of_each_failed_text():
+def test_failed_outputs_keep_the_last_output_of_each_failed_text_whatever_the_failure():
     generations = pl.LazyFrame(
         {
             "text_sha256": ["a", "a", "b", "c"],
@@ -210,15 +210,18 @@ def test_cut_outputs_keep_the_last_cut_off_output_of_each_failed_text():
         }
     )
     failed = pl.Series(["a", "b"])
-    assert rr.cut_outputs(generations, failed).collect().rows() == [("a", "<think>x", "length", True, 10)]
+    assert rr.failed_outputs(generations, failed).collect().sort("text_sha256").rows() == [
+        ("a", "<think>x", "length", True, 10),
+        ("b", "yes", "stop", False, 3),
+    ]
 
 
-def test_new_raw_holds_the_cut_outputs_and_the_repairs_which_win():
+def test_new_raw_holds_the_earlier_outputs_and_the_repairs_which_win():
     def raw(shas: list[str], output: str) -> pl.DataFrame:
         return pl.DataFrame({"text_sha256": shas, "raw_output": [output] * len(shas)})
 
-    repaired, cut = raw(["b", "c"], "repair"), raw(["a", "b"], "cut")
-    assert rr.new_raw(repaired, cut).rows() == [("a", "cut"), ("b", "repair"), ("c", "repair")]
+    repaired, earlier = raw(["b", "c"], "repair"), raw(["a", "b"], "earlier")
+    assert rr.new_raw(repaired, earlier).rows() == [("a", "earlier"), ("b", "repair"), ("c", "repair")]
     assert rr.new_raw(repaired, None).equals(repaired)
 
 
