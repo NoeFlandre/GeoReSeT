@@ -164,7 +164,7 @@ Ruff, `ty`, pytest, pre-commit, Just, Docker, and GitHub Actions make the workfl
 
 ## License and data boundaries
 
-- **Source code:** [Apache-2.0](LICENSE).
+- **Source code:** [MIT](LICENSE).
 - **OSM-derived dataset:** [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with OpenStreetMap and Geofabrik attribution in the dataset card.
 - **Website text:** fetched third-party content. The terms of its publishers apply. This project gives no additional reuse rights.
 - **Language model:** the GlotLID binary is local operational state under the data root. It is not committed to Git. It is not in the dataset.
@@ -179,7 +179,7 @@ Cite the project with [`CITATION.cff`](CITATION.cff). The GitHub action **Cite t
   author  = {Flandre, Noé},
   title   = {{OSM Polygon Website Tag}},
   version = {0.1.0},
-  license = {Apache-2.0},
+  license = {MIT},
   url     = {https://github.com/NoeFlandre/osm-polygon-website-tag}
 }
 ```

@@ -102,7 +102,7 @@ def test_build_card_writes_readme_and_yaml(tmp_path: Path) -> None:
     content = path.read_text()
     front_matter = parse_front_matter(content)
     assert content.startswith("---")
-    assert front_matter["license"] == "odbl"
+    assert front_matter["license"] == ["odbl", "other"]
     assert "license_name" not in front_matter
     assert "task_categories" not in front_matter
     assert "task_categories" not in parse_front_matter((run_dir / "dataset.yaml").read_text())
@@ -294,7 +294,7 @@ def test_render_yaml_front_matter_has_a_stable_output_contract() -> None:
         dedent(
             """
         ---
-        license: odbl
+        license: [odbl, other]
         tags:
           - openstreetmap
           - osm
@@ -340,7 +340,7 @@ def test_rendered_front_matter_is_valid_yaml_with_declared_dataset_contract() ->
     front_matter = card_module._render_yaml_front_matter(_golden_card_stats())
     document = yaml.safe_load(front_matter.removeprefix("---\n").removesuffix("\n---"))
 
-    assert document["license"] == "odbl"
+    assert document["license"] == ["odbl", "other"]
     assert document["configs"][0]["data_files"] == [
         {"split": "polygons", "path": "polygons/*.parquet"}
     ]

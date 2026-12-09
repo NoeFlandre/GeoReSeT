@@ -82,4 +82,4 @@ The pipeline derives these items from the Parquets at each incremental update: t
 
 ## Provenance and licensing
 
-The source code is Apache-2.0. The derived OpenStreetMap data is published under ODbL 1.0, with OpenStreetMap contributor attribution and Geofabrik attribution. The public card and `dataset.yaml` carry these notices. The source PBFs stay external, read-only inputs. Nobody copies them into the Git repository.
+The source code is MIT. The derived OpenStreetMap data is published under ODbL 1.0, with OpenStreetMap contributor attribution and Geofabrik attribution. The public card and `dataset.yaml` carry these notices. The source PBFs stay external, read-only inputs. Nobody copies them into the Git repository.

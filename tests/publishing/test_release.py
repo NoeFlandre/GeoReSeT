@@ -197,7 +197,7 @@ def test_release_rebuilds_missing_readme_from_trusted_dataset_yaml(run_dir: Path
     for relative in ("README.md", "dataset.yaml"):
         path = run_dir / relative
         text = path.read_text(encoding="utf-8")
-        text = text.replace("license: odbl", custom[0]).replace(
+        text = text.replace("license: [odbl, other]", custom[0]).replace(
             "path: polygons/*.parquet", custom[1]
         )
         path.write_text(text, encoding="utf-8")
@@ -215,7 +215,7 @@ def test_release_rebuilds_missing_readme_from_trusted_dataset_yaml(run_dir: Path
 def test_release_refuses_unrecoverable_missing_readme_metadata(run_dir: Path) -> None:
     readme = run_dir / "README.md"
     readme.write_text(
-        readme.read_text(encoding="utf-8").replace("license: odbl", "license: custom"),
+        readme.read_text(encoding="utf-8").replace("license: [odbl, other]", "license: custom"),
         encoding="utf-8",
     )
     replace_receipt_atomic(run_dir)
@@ -267,14 +267,14 @@ def test_release_rebuilds_missing_dataset_yaml_from_readme_custom_metadata(
     readme = run_dir / "README.md"
     readme.write_text(
         readme.read_text(encoding="utf-8")
-        .replace("license: odbl", custom[0])
+        .replace("license: [odbl, other]", custom[0])
         .replace("path: polygons/*.parquet", custom[1]),
         encoding="utf-8",
     )
     dataset_yaml = run_dir / "dataset.yaml"
     dataset_yaml.write_text(
         dataset_yaml.read_text(encoding="utf-8")
-        .replace("license: odbl", custom[0])
+        .replace("license: [odbl, other]", custom[0])
         .replace("path: polygons/*.parquet", custom[1]),
         encoding="utf-8",
     )
@@ -383,7 +383,7 @@ def test_release_refreshes_readme_front_matter_with_dataset_yaml(run_dir: Path) 
 def test_release_rejects_custom_dataset_yaml_tampering_before_refresh(run_dir: Path) -> None:
     dataset_yaml = run_dir / "dataset.yaml"
     dataset_yaml.write_text(
-        dataset_yaml.read_text(encoding="utf-8").replace("license: odbl", "license: mit"),
+        dataset_yaml.read_text(encoding="utf-8").replace("license: [odbl, other]", "license: mit"),
         encoding="utf-8",
     )
 
@@ -399,7 +399,7 @@ def test_release_rejects_custom_yaml_tampering_for_legacy_receipt(run_dir: Path)
     receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
     dataset_yaml = run_dir / "dataset.yaml"
     dataset_yaml.write_text(
-        dataset_yaml.read_text(encoding="utf-8").replace("license: odbl", "license: mit"),
+        dataset_yaml.read_text(encoding="utf-8").replace("license: [odbl, other]", "license: mit"),
         encoding="utf-8",
     )
 
@@ -419,7 +419,7 @@ def test_release_rejects_identical_custom_yaml_tampering_for_legacy_receipt(
         path = run_dir / relative
         path.write_text(
             path.read_text(encoding="utf-8")
-            .replace("license: odbl", "license: mit")
+            .replace("license: [odbl, other]", "license: mit")
             .replace("website_total_words: 2", "website_total_words: 999"),
             encoding="utf-8",
         )

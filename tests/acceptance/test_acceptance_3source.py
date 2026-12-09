@@ -314,7 +314,7 @@ def test_acceptance_three_sources_end_to_end(make_pbf, tmp_path: Path) -> None: 
     assert "| Regional sources | 3 / 3 |" in text
     assert "| Polygons | 9 |" in text
     assert "ODbL" in text
-    assert "license: odbl" in text
+    assert "license: [odbl, other]" in text
     assert "task_categories:" not in text
 
     # The geometry report covers every published row and matches the card.

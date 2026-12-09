@@ -422,12 +422,12 @@ def _append_density_yaml_fields(text: str, fields: list[str], newline: str) -> s
 def _render_yaml_front_matter(stats: CardStats) -> str:
     """Render the HF YAML front matter block.
 
-    License identifier is Open Database License (ODbL) v1.0 -- the
-    canonical license for OpenStreetMap data.
+    Licenses: ODbL 1.0 for the OpenStreetMap data, ``other`` for the website text,
+    which stays with each source site.
     """
     lines = [
         "---",
-        "license: odbl",
+        "license: [odbl, other]",
         "tags:",
         "  - openstreetmap",
         "  - osm",

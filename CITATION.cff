@@ -13,7 +13,7 @@ abstract: >-
   polygons carrying a non-empty website or contact:website tag.
 repository-code: https://github.com/NoeFlandre/osm-polygon-website-tag
 repository-artifact: https://huggingface.co/datasets/NoeFlandre/osm-polygon-website-tag
-license: Apache-2.0
+license: MIT
 keywords:
   - OpenStreetMap
   - geospatial data
