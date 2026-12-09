@@ -74,6 +74,8 @@ def _translated(out, folder, rows):
     pl.DataFrame(
         rows,
         schema={
+            "source": pl.String,
+            "language": pl.String,
             "translation": pl.String,
             "translation_language": pl.String,
             "translation_flags": pl.List(pl.String),
@@ -86,9 +88,21 @@ def test_translation_context_reads_the_summary_and_the_shards(tmp_path):
     out, work = tmp_path / "out", tmp_path / "work"
     assert report.translation_context(out, work) is None
     _translated(
-        out, "data/wikipedia/fra_Latn", [("nllb", "fra_Latn", ["truncated"]), ("nllb", "fra_Latn", [])]
+        out,
+        "data/wikipedia/fra_Latn",
+        [
+            ("wikipedia", "fra_Latn", "nllb", "fra_Latn", ["truncated"]),
+            ("wikipedia", "fra_Latn", "nllb", "fra_Latn", []),
+        ],
     )
-    _translated(out, "unlabelled", [("original", None, []), ("nllb", "deu_Latn", ["empty", "truncated"])])
+    _translated(
+        out,
+        "unlabelled",
+        [
+            ("website", "eng_Latn", "original", None, []),
+            ("website", "hin_Deva", "nllb", "deu_Latn", ["empty", "truncated"]),
+        ],
+    )
     work.mkdir()
     meta = {"distinct": 2, "model": "m/x", "revision": "r", "threshold": 0.9, "release": "s"}
     (work / "translation.json").write_text(json.dumps(meta))
@@ -96,6 +110,7 @@ def test_translation_context_reads_the_summary_and_the_shards(tmp_path):
     assert context is not None
     assert context.kinds.rows() == [("nllb", 3), ("original", 1)]
     assert context.flags.rows() == [("truncated", 2, 2 / 3), ("empty", 1, 1 / 3)]
+    assert (context.redetected, context.redetected_sentences) == (1, 1)
     assert (context.distinct, context.languages, context.model, context.revision, context.threshold) == (
         2,
         2,
@@ -115,8 +130,8 @@ def test_translation_context_reads_its_files_by_their_exact_names(tmp_path, monk
             return super().__truediv__(name)
 
     out, work = tmp_path / "out", tmp_path / "work"
-    _translated(out, "unlabelled", [("nllb", "deu_Latn", [])])
-    _translated(out, "data/wikipedia/fra_Latn", [("nllb", "fra_Latn", [])])
+    _translated(out, "unlabelled", [("website", "hin_Deva", "nllb", "deu_Latn", [])])
+    _translated(out, "data/wikipedia/fra_Latn", [("wikipedia", "fra_Latn", "nllb", "fra_Latn", [])])
     work.mkdir()
     meta = {"distinct": 1, "model": "m/x", "revision": "r", "threshold": 0.9, "release": "s"}
     (work / "translation.json").write_text(json.dumps(meta))
