@@ -1,7 +1,6 @@
 # The same targets as every GeoReSeT repository: `make check` runs everything the CI quality job runs.
 # GeoReSeT-common needs Python 3.13 and this project runs on 3.12, so its tools run in their own environment
 # through uvx, at the tag below.
-COMMON := uvx --python 3.13 --from "georeset-common[tools] @ git+https://github.com/NoeFlandre/GeoReSeT-common@v0.6.0"
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 
@@ -15,7 +14,7 @@ MUTATION_SCORE := uv run python scripts/check_mutation_score.py --mutants-root m
 
 .PHONY: sync format check lint lock shared spelling workflows shell dead-code duplicates deps type test crap \
 	audit build docs smoke bench bench-save bench-compare test-integration test-acceptance mutation-contexts \
-	mutate mutation-shard mutation-scope release-stats-dry-run release-stats run-and-publish docker-build \
+	mutate mutation-shard mutation-scope card release-stats-dry-run release-stats run-and-publish docker-build \
 	docker-help docker-test docker-check docker-run
 
 sync:
@@ -35,7 +34,7 @@ lock:  ## uv.lock matches pyproject.toml
 	uv lock --check
 
 shared:  ## The files shared with the other GeoReSeT repositories match the pinned GeoReSeT-common
-	$(COMMON) python -m georeset_common.sync --check
+	uv run python -m georeset_common.sync --check
 
 spelling:  ## Typos in code, docs and comments
 	uv run typos
@@ -132,6 +131,9 @@ mutation-scope: mutation-contexts
 	mkdir -p reports
 	$(MUTATION) --changed-lines-file "$(SCOPE_FILE)"
 	$(MUTATION_SCORE)
+
+card:  ## The Hub card's promises about its files, and its frozen structure (_data/card.skeleton); nightly in Card
+	uv run python -m georeset_common.card_check $(REPO_ID) --skeleton src/osm_polygon_description_tag/_data/card.skeleton
 
 release-stats-dry-run:  ## Compute and validate the dataset card and statistics report without uploading
 	uv run osm-polygon-description-tag release-stats --confirm-repo $(REPO_ID)

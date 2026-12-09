@@ -228,6 +228,8 @@ def test_stats_block_is_an_exact_contract_for_non_default_values() -> None:
             "",
             "## Dataset at a glance",
             "",
+            "Counts and sizes of this snapshot, from the published files only.",
+            "",
             "| Metric | Value |",
             "| --- | --- |",
             "| Regional/raw polygon rows | 12,352 |",
@@ -243,12 +245,19 @@ def test_stats_block_is_an_exact_contract_for_non_default_values() -> None:
             "| Polygon geometries | 1,200 |",
             "| MultiPolygon geometries | 90 |",
             "",
+            "*Table: the snapshot at a glance: rows, polygons, files and geometry types.*",
+            "",
             "## Description coverage",
+            "",
+            "Base `description` values and localized `description:<suffix>` values, with their "
+            "word counts.",
             "",
             "| Description type | Values | Total words | Median words per description |",
             "| --- | ---: | ---: | ---: |",
             "| Base descriptions | 1,000 | 4,500 | — |",
             "| Localized descriptions | 789 | 3,456 | 12.5 |",
+            "",
+            "*Table: description values, total words and median words, per description type.*",
             "",
             "### Most common localized suffixes",
             "",
@@ -260,14 +269,18 @@ def test_stats_block_is_an_exact_contract_for_non_default_values() -> None:
             "| `fr` | 2 |",
             "| `de` | 1 |",
             "",
+            "*Table: the most common localized suffixes.*",
+            "",
             "### Area distribution",
+            "",
+            "Polygons per area bucket, on a logarithmic scale.",
             "",
             "![Area distribution of description-tagged polygons](assets/area_distribution.png)",
             "",
-            "Area buckets span <1 m² to >=100B m² on a logarithmic scale; "
+            "*Figure: area buckets span <1 m² to >=100B m² on a logarithmic scale; "
             "each bar shows the number of polygons in that bucket (total 12,345 "
             "canonical globally unique `(osm_type, osm_id)` polygons with "
-            "successfully extracted trimmed non-empty description text).",
+            "successfully extracted trimmed non-empty description text).*",
             "",
             "### Text-contract exclusions in source manifests",
             "",
@@ -282,6 +295,8 @@ def test_stats_block_is_an_exact_contract_for_non_default_values() -> None:
             "| `blank_description` | 0 |",
             "| `malformed_description` | 0 |",
             "| `failed_description_extraction` | 0 |",
+            "",
+            "*Table: rows rejected before publication, per text-contract rule.*",
             "",
             "**OSM object timestamps (UTC):** 2020-01-01T00:00:00Z to 2026-01-01T00:00:00Z",
             "",
@@ -311,6 +326,8 @@ def test_stats_block_is_an_exact_contract_for_non_default_values() -> None:
             "| Geometry totals (vertices / rings / holes / MultiPolygon parts) | "
             "2,000 / 500 / 20 / 120 |",
             "| Polygon / MultiPolygon rows | 1,200 / 90 |",
+            "",
+            "*Table: surface and geometry of the canonical polygons.*",
             "",
             "The complete machine-readable report is published in stats.json. These values "
             "are generated from the data only and are deterministic for unchanged "

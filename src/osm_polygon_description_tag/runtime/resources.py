@@ -43,6 +43,15 @@ def dataset_card_template() -> Path:
     return resource_path("dataset-card-template.md")
 
 
+def dataset_card_skeleton() -> Path:
+    """Return the frozen structure of the published card: its headings and table columns.
+
+    A new section, heading or column rewrites this file in the same pull request, with the
+    reason (``uv run python -m georeset_common.skeleton write README.md <this file>``).
+    """
+    return resource_path("card.skeleton")
+
+
 def dataset_card_hero() -> Path:
     """Return the canonical dataset-card hero image packaged with the project."""
     return resource_path("dataset-card-hero.png")

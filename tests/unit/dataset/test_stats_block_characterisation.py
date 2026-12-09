@@ -99,9 +99,9 @@ def _edge_stats() -> dict[str, Any]:
 
 
 _RECORDED_DIGESTS = {
-    "full": "6ea9bb36b9495187c1b04ab768b2e2792db67d32a97a89c70dc14ed4926f26e2",
-    "minimal": "1cb904e7148f47144037e7c442c2a0c8310151e64062f6441df41016e533c091",
-    "edge": "06dfe410d573ddf341053343cf00ab2f39e16f1d2d11f785af501043ab82909d",
+    "full": "6e4ef02d1781baaf3f2f3895c13354334ed1d8275452a364d9c282f74109b85e",
+    "minimal": "8b585e16c29f5058a08242821b3d9066616a41ec8cc236a18784a7d2e89d1db3",
+    "edge": "94917113e3bf3035f1f5729ca79b0d079628eb199493a6aba4eb82ccf0be0d01",
 }
 _VARIANTS = {"full": _full_stats, "minimal": _minimal_stats, "edge": _edge_stats}
 

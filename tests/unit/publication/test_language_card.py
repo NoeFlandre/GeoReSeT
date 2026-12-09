@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from georeset_common.skeleton import missing_legends
 
 from osm_polygon_description_tag.publication.language import (
     LANGUAGE_CONFIG_NAME,
@@ -801,6 +802,7 @@ def test_the_language_tables_list_every_published_language_in_order(
     assert (
         "\n\nLargest groups left unsplit:\n\n"
         "| Language | Annotations |\n| --- | ---: |\n| `tso` | 10 |\n| `vec` | 5 |\n\n"
+        "*Table: detected languages the sentence splitter does not support, by annotations.*"
     ) in section
     assert (
         "**Most frequent detected languages.**\n\n"
@@ -820,3 +822,7 @@ def test_empty_language_tables_say_so_rather_than_rendering_a_header(
         section
     )
     assert "| Language | Annotations |" not in section
+
+
+def test_the_language_section_legends_every_table(export: LanguageExport) -> None:
+    assert missing_legends(render_language_card_section(export)) == []

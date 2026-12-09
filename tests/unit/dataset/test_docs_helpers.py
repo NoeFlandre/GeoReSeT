@@ -607,6 +607,8 @@ def test_text_rejection_section_distinguishes_persisted_artifacts_exactly() -> N
     expected.extend(
         [
             "",
+            "*Table: rows rejected before publication, per text-contract rule.*",
+            "",
             "**Persisted artifact rows excluded by the final text predicate:** 12.",
             "",
             "Source/manifest rejection counts and persisted artifact exclusions "

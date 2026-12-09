@@ -41,7 +41,9 @@ def test_template_contains_required_handwritten_sections() -> None:
     assert "successfully extracted trimmed non-empty description text" in text
     hero_markdown = "![OSM Polygon Description Tag dataset hero](assets/dataset-card-hero.png)"
     assert hero_markdown in text
-    assert text.index(hero_markdown) < text.index("# OSM Polygon Description Tag")
+    # The hero follows the title and its intro, and carries a caption (the legend rule).
+    assert text.index("# OSM Polygon Description Tag") < text.index(hero_markdown)
+    assert f"{hero_markdown}\n\n*Figure: " in text
     # The maintained docs mirror must be byte-identical to the packaged copy.
     packaged = Path("src/osm_polygon_description_tag/_data/dataset-card-template.md").read_text(
         encoding="utf-8"
@@ -166,6 +168,8 @@ def test_generated_block_contains_only_backed_numbers(
     assert "Files (deterministic, sorted by parquet filename)" not in readme
     assert "Source SHA-256" not in readme
     assert "Transformation rejections by reason" not in readme
-    assert len(readme.splitlines()) < 240
+    assert (
+        len(readme.splitlines()) < 280
+    )  # the template, its stats block and their legends: no per-file listing
     assert stats["files"][0]["source_sha256"]
     assert stats["files"][0]["output_sha256"]

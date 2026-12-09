@@ -14,8 +14,6 @@ configs:
     path: data/*.parquet
 ---
 
-![OSM Polygon Description Tag dataset hero](assets/dataset-card-hero.png)
-
 # OSM Polygon Description Tag
 
 OpenStreetMap polygons with a successfully extracted trimmed non-empty
@@ -23,6 +21,10 @@ OpenStreetMap polygons with a successfully extracted trimmed non-empty
 `description:<suffix>` tag, published as one GeoParquet file per regional PBF
 extract. Every row retains the complete original tag map, full Polygon or
 MultiPolygon geometry, WGS84 geodesic area, bounding box, and OSM provenance.
+
+![OSM Polygon Description Tag dataset hero](assets/dataset-card-hero.png)
+
+*Figure: three description-tagged polygons and their `description` text, as rows of this dataset hold them.*
 
 Source repository: [github.com/NoeFlandre/osm-polygon-description-tag](https://github.com/NoeFlandre/osm-polygon-description-tag).
 
@@ -131,11 +133,28 @@ Derived data is © OpenStreetMap contributors and available under the
 Users and redistributors must comply with its attribution and share-alike
 requirements. Pipeline code is MIT.
 
+To have content removed, open a discussion on this repository.
+
 ## Reproducibility
 
 The public source repository contains the versioned extraction policy,
 deterministic reporting code, validation contracts, and the stoppable,
 resumable `just run-and-publish` workflow.
+
+## Changelog
+
+Each row is a change a reader of this card would notice, newest first.
+
+| Date | Change |
+| --- | --- |
+| 2026-12-09 | Every table and figure introduced and captioned; the takedown line; this changelog |
+| 2026-12-09 | Pipeline code licence stated as MIT |
+| 2026-09-14 | `language-v1` configuration: a language label and sentences per description value |
+| 2026-08-13 | Citation metadata |
+| 2026-08-03 | Link to the dataset presentation |
+| 2026-07-27 | First release: polygons with a `description` tag, one GeoParquet file per regional extract |
+
+*Table: the card's changes, by date.*
 
 ## Citation
 

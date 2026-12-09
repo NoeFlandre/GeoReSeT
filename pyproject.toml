@@ -19,6 +19,7 @@ classifiers = [
 ]
 dependencies = [
     "duckdb>=1.0,<2",
+    "georeset-common",  # the frozen card structure and legends (georeset_common.skeleton)
     "h3>=4.1,<5",
     "huggingface_hub>=0.24,<2",
     "matplotlib>=3.9,<4",
@@ -70,6 +71,7 @@ skip-excluded-dirs = true
 
 [dependency-groups]
 dev = [
+    "georeset-common[tools]",
     "mkdocs-material>=9.6,<10",
     # The two language pins below must equal the `language` extra's; a
     # contract test keeps them in step.
@@ -92,6 +94,9 @@ dev = [
     "vulture>=2.16,<3",
     "zizmor>=1.33.1,<2",
 ]
+
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
 
 [tool.georeset-common.files]
 "mkdocs.base.yml" = "mkdocs.base.yml"
@@ -125,19 +130,25 @@ source_paths = ["src"]
 pytest_add_cli_args_test_selection = ["tests"]
 also_copy = [
     ".github/",
+    "assets/",
+    "slides/",
     ".dockerignore",
     ".gitignore",
     ".pre-commit-config.yaml",
+    ".trivyignore",
     "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "CITATION.cff",
     "Dockerfile",
+    "LICENSE",
+    "Makefile",
     "README.md",
     "SECURITY.md",
     "compose.yaml",
     "config/",
     "docs/",
-    "justfile",
+    "mkdocs.base.yml",
     "mkdocs.yml",
     "scripts/",
     "tests/",
@@ -356,16 +367,15 @@ unsound-return = "ignore"
 [tool.vulture]
 paths = ["src", "tests", "scripts"]
 min_confidence = 60
+ignore_decorators = ["@pytest.fixture"]  # pytest calls fixtures by name
 # Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09). Delete a
 # name once it is used or removed; never add one (docs/tech-debt.md).
 ignore_names = [
     "AREA_HISTOGRAM_ASSET_RELATIVE", "DATASET_CARD_HERO_ASSET_RELATIVE", "FORCE_TERMINAL",
     "H3_MAP_ASSET_RELATIVE", "MAX_WIDTH", "REFERENCE_VERSION", "_RetryRunner", "__getattr__", "__path__",
-    "__str__", "_covered_lines", "_fail_closed_hf_subprocess_guard", "_fake_record", "_fixed_clock",
-    "_global_options", "_hermetic_hub_stub", "_language_cli_night_clock", "_language_cli_project",
+    "__str__", "_covered_lines", "_fake_record", "_global_options", "_language_cli_night_clock", "_language_cli_project",
     "_language_cli_source", "_language_cli_splitter", "_language_cli_stub_detector", "_language_export_fixture",
-    "_language_run_dir_fixture", "_lfs_threshold", "_local_artifact_is_complete", "_no_ambient_roots",
-    "_no_outbound_network", "_plant_minimal_artifact", "_release_workspace_fixture", "_setup_source_root",
+    "_language_run_dir_fixture", "_lfs_threshold", "_local_artifact_is_complete", "_plant_minimal_artifact", "_release_workspace_fixture", "_setup_source_root",
     "_state_byte_count", "_validate_manifest_pair", "action", "append_raw", "build_all_command",
     "build_one_command", "can_retry", "chars", "configure_rotation", "dataset_info", "exc", "exc_type", "fn",
     "from_all_languages", "generate_card_command", "get_hf_file_metadata", "grid_collect_command",
@@ -373,8 +383,7 @@ ignore_names = [
     "grid_submit_command", "id", "inspect_command", "is_ambiguous", "is_verified", "k", "kw", "maybe_rotate",
     "migrate_schema_command", "migrate_text_command", "obj", "prepare_command", "progress_active",
     "publish_command", "publish_plan_command", "pytest_add_cli_args_test_selection",
-    "pytest_runtest_makereport", "pytest_runtest_setup", "pytestmark", "received_run", "record_stream",
-    "release_stats_command", "run_and_publish_command", "shell_safe_tmp", "short_timeout", "side_effect", "tb",
+    "pytest_runtest_makereport", "pytest_runtest_setup", "pytestmark", "received_run", "release_stats_command", "run_and_publish_command", "shell_safe_tmp", "side_effect", "tb",
     "trackio_snapshot_command", "upload_folder", "validate_command", "whitespace_split",
 ]
 

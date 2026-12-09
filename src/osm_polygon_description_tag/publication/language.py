@@ -508,7 +508,8 @@ def _unsupported_language_rows(stats: LanguageStats) -> str:
         return "Every detected language was inside the supported set."
     header = "Largest groups left unsplit:\n\n| Language | Annotations |\n| --- | ---: |"
     rows = "\n".join(f"| `{code}` | {count} |" for code, count in stats.top_unsupported_languages)
-    return f"{header}\n{rows}"
+    caption = "*Table: detected languages the sentence splitter does not support, by annotations.*"
+    return f"{header}\n{rows}\n\n{caption}"
 
 
 def _top_language_rows(stats: LanguageStats) -> str:
@@ -517,7 +518,7 @@ def _top_language_rows(stats: LanguageStats) -> str:
         return "No language was detected in this run."
     header = "| Language | Annotations |\n| --- | ---: |"
     rows = "\n".join(f"| `{code}` | {count} |" for code, count in stats.top_languages)
-    return f"{header}\n{rows}"
+    return f"{header}\n{rows}\n\n*Table: the most frequent detected languages, by annotations.*"
 
 
 def render_language_card_section(export: LanguageExport) -> str:
@@ -546,6 +547,8 @@ when it stays uncertain or carries no letters.
 | Not split — language unsupported by the splitter | {stats.unsupported_language_count} |
 | Not split — no language detected | {stats.not_detected_count} |
 
+*Table: language annotations and sentence splits, by outcome.*
+
 **Sentence-splitting coverage.** The splitter is applied only to the
 {len(SAT_SUPPORTED_LANGUAGES)} languages it was trained on. A value is
 *eligible* for splitting once a language is detected; if that language is
@@ -561,6 +564,8 @@ not eligible and are excluded from these figures.
 | Coverage | {_split_coverage_percent(stats.split_count, eligible)} |
 | Unsupported | {_split_coverage_percent(stats.unsupported_language_count, eligible)} |
 | Distinct unsupported languages | {stats.unsupported_distinct_count} |
+
+*Table: sentence splitting of the values with a detected language.*
 
 For completeness, {stats.not_detected_count} further values carry no detected
 language and are therefore never eligible for splitting.

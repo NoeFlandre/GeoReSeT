@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from osm_polygon_description_tag.dataset.languages.atomic import canonical_json_bytes
+from osm_polygon_description_tag.publication import hub_client
 from osm_polygon_description_tag.publication import language_hub as language_hub_module
 from osm_polygon_description_tag.publication.language import (
     LanguageExport,
@@ -35,6 +36,12 @@ REPO = "NoeFlandre/osm-polygon-description-tag"
 DATA_PATH = "language-v1/data/region.parquet"
 STATS_PATH = "language-v1/stats.json"
 MANIFEST_PATH = "language-v1/export-manifest.json"
+
+
+@pytest.fixture(autouse=True)
+def _toy_cards(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Commit toy cards to test the commit itself; test_card_guard covers the card check."""
+    monkeypatch.setattr(hub_client, "check_card", lambda card: None)
 
 
 class _FakeApi:

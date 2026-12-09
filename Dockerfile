@@ -31,6 +31,11 @@ RUN apt-get update \
 
 FROM base AS build
 
+# georeset-common is pinned to a git tag, so the build stage needs git.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Resolve dependencies before copying source files so code-only changes reuse

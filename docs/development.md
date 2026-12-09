@@ -39,11 +39,22 @@ make check
 dependency check, the files shared with GeoReSeT-common, typos, zizmor,
 shellcheck, vulture, duplicates, deptry and Ruff), ty, the full pytest coverage
 gate, CRAP, the dependency audit, the package build, the strict docs build and
-the CLI smoke test. The GeoReSeT-common tools run through `uvx` on Python 3.13,
-because this project stays on 3.12. Today's findings of the shared gates are
+the CLI smoke test. Today's findings of the shared gates are
 listed per file under "Frozen debt" in `pyproject.toml`; see
 [tech debt](tech-debt.md). It never reads the real PBF root.
 It never contacts Hugging Face.
+
+The published card's structure is frozen in
+`src/osm_polygon_description_tag/_data/card.skeleton`: its headings and table
+columns (`georeset_common.skeleton`). Every Hub commit that carries `README.md`
+goes through `hub_client.commit_operation_add`, which refuses a card that
+leaves the skeleton or holds a table or figure without an intro sentence and an
+italic `*Table: …*` or `*Figure: …*` caption. Only generated numbers change
+freely: a new section, heading or column rewrites the skeleton in the same pull
+request, with the reason
+(`uv run python -m georeset_common.skeleton write README.md src/osm_polygon_description_tag/_data/card.skeleton`).
+`make card`, run every night by the Card workflow, checks the card on the Hub
+against its files and the skeleton.
 
 `make crap` writes ignored reports under `reports/`. It combines the pytest
 coverage of `make test` with the Radon cyclomatic complexity. It calculates the deterministic

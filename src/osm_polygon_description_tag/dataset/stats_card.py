@@ -100,7 +100,7 @@ def _render_suffix_section(stats: Mapping[str, Any]) -> list[str]:
         "| --- | ---: |",
     ]
     lines.extend(f"| `{suffix}` | {_fmt_int(count)} |" for suffix, count in top_suffixes)
-    lines.append("")
+    lines.extend(["", "*Table: the most common localized suffixes.*", ""])
     return lines
 
 
@@ -130,6 +130,7 @@ def _render_text_rejection_section(stats: Mapping[str, Any]) -> list[str]:
         f"| `{reason}` | {_fmt_int(int(text_rejections.get(reason, 0)))} |"
         for reason in TEXT_REJECTION_REASONS
     )
+    lines.extend(["", "*Table: rows rejected before publication, per text-contract rule.*"])
     if has_persisted_rejection_count:
         # pragma: no mutate start - key presence makes the fallback unreachable
         lines.extend(
@@ -208,6 +209,8 @@ def _render_geometry_stats_section(stats: Mapping[str, Any]) -> list[str]:
         f"{_fmt_int(geometry_types.get('Polygon', 0))} / "
         f"{_fmt_int(geometry_types.get('MultiPolygon', 0))} |",
         "",
+        "*Table: surface and geometry of the canonical polygons.*",
+        "",
         "The complete machine-readable report is published in stats.json. These values "
         "are generated from the data only and are deterministic for unchanged published "
         "artifacts.",
@@ -226,6 +229,8 @@ def render_stats_block(stats: dict[str, Any], stats_sha256: str) -> str:
         "",
         "## Dataset at a glance",
         "",
+        "Counts and sizes of this snapshot, from the published files only.",
+        "",
         "| Metric | Value |",
         "| --- | --- |",
         f"| Regional/raw polygon rows | {_fmt_int(regional_rows)} |",
@@ -243,7 +248,12 @@ def render_stats_block(stats: dict[str, Any], stats_sha256: str) -> str:
         f"| Polygon geometries | {_fmt_int(stats['geometry_types'].get('Polygon', 0))} |",
         f"| MultiPolygon geometries | {_fmt_int(stats['geometry_types'].get('MultiPolygon', 0))} |",
         "",
+        "*Table: the snapshot at a glance: rows, polygons, files and geometry types.*",
+        "",
         "## Description coverage",
+        "",
+        "Base `description` values and localized `description:<suffix>` values, with their "
+        "word counts.",
         "",
         "| Description type | Values | Total words | Median words per description |",
         "| --- | ---: | ---: | ---: |",
@@ -256,19 +266,23 @@ def render_stats_block(stats: dict[str, Any], stats_sha256: str) -> str:
         f"{_fmt_int(stats['localized_description_words_total'])} | "
         f"{_fmt_median(stats['localized_description_words_median'])} |",
         "",
+        "*Table: description values, total words and median words, per description type.*",
+        "",
     ]
     lines.extend(_render_suffix_section(stats))
     lines.extend(
         [
             "### Area distribution",
             "",
+            "Polygons per area bucket, on a logarithmic scale.",
+            "",
             f"![{AREA_HISTOGRAM_TITLE}]({AREA_HISTOGRAM_ASSET_RELATIVE_PATH})",
             "",
-            "Area buckets span <1 m² to >=100B m² on a logarithmic scale; "
+            "*Figure: area buckets span <1 m² to >=100B m² on a logarithmic scale; "
             "each bar shows the number of polygons in that bucket "
             f"(total {_fmt_int(successful_text)} canonical globally unique "
             "`(osm_type, osm_id)` polygons with successfully extracted trimmed "
-            "non-empty description text).",
+            "non-empty description text).*",
             "",
         ]
     )
