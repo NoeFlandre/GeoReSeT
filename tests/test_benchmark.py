@@ -136,7 +136,9 @@ def test_fold_writes_the_tables_and_copies_the_reports(snapshots, tmp_path):
         "runs.parquet",
     ]
     items = pl.read_parquet(folder / "items.parquet")
-    assert items["latitude"].to_list() == [1.5, 22.650665150000002]
+    assert items["lat"].to_list() == [1.5, 22.650665150000002]
+    assert items["lon"].to_list() == [-2.25, 35.5948757]
+    assert "latitude" not in items.columns
     assert items.schema["item_id"] == pl.String
     assert (folder / "reports" / "leaderboard.csv").read_text() == "report leaderboard.csv"
     runs = pl.read_parquet(folder / "runs.parquet")
@@ -144,10 +146,11 @@ def test_fold_writes_the_tables_and_copies_the_reports(snapshots, tmp_path):
     benchmark.check(bench, runs, predictions)
 
 
-def test_run_folds_both_snapshots_at_pinned_revisions_into_one_pr_commit(snapshots, tmp_path, monkeypatch):
+def test_run_folds_both_snapshots_at_their_pinned_revisions_into_one_pr_commit(
+    snapshots, tmp_path, monkeypatch
+):
     bench, gold = snapshots
     calls = []
-    monkeypatch.setattr(benchmark.hub, "revision", lambda repo: f"rev-of-{repo}")
 
     def snapshot(repo, rev, dest, patterns):
         calls.append(("snapshot", repo, rev, patterns))
@@ -159,12 +162,12 @@ def test_run_folds_both_snapshots_at_pinned_revisions_into_one_pr_commit(snapsho
     monkeypatch.setattr(benchmark.hub, "add_to_pr", lambda *a: calls.append(("add", *a)))
     names = benchmark.run(26, tmp_path / "scratch")
     assert calls[:2] == [
-        ("snapshot", benchmark.BENCHMARK, f"rev-of-{benchmark.BENCHMARK}", ["*"]),
-        ("snapshot", benchmark.GOLD, f"rev-of-{benchmark.GOLD}", [benchmark.GOLD_MAP]),
+        ("snapshot", benchmark.BENCHMARK, "abd1e83ef15299b898d756800f556919451b9fdf", ["*"]),
+        ("snapshot", benchmark.GOLD, "b821a89f092a8c2ae68db21399148fec0b94e3c0", [benchmark.GOLD_MAP]),
     ]
     (_, repo, pr, files, message) = calls[2]
     assert (repo, pr) == ("NoeFlandre/GeoReSeT-Corpus", 26)
     assert sorted(files) == names
     assert "benchmarks/relevance/runs.parquet" in names
     assert all(path.is_file() for path in files.values())
-    assert f"rev-of-{benchmark.BENCHMARK}"[:7] in message
+    assert f"@ {benchmark.REVISIONS[benchmark.BENCHMARK][:7]} and" in message

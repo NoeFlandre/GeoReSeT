@@ -697,3 +697,15 @@ def test_card_licence_covers_the_sources_and_benchmarks():
     assert "Wikidata facts (`sources/wiki/`): [CC0 1.0]" in licence
     assert "`benchmarks/relevance/` holds corpus sentences, under the terms above" in licence
     assert "Tatoeba ([CC BY 2.0 FR]" in licence
+
+
+def test_card_links_no_satellite_repo_and_points_code_to_the_bundles():
+    """The satellite repos go private; their code lives on as git bundles in ``provenance/code/``."""
+    text = card.render(replace(_context(), translation=_translation()))
+    satellites = ("osm-polygon-", "filter-osm-datasets", "llms-xx-to-en", "benchmark-llms-landuse")
+    assert not [s for s in satellites if f"github.com/NoeFlandre/{s}" in text]
+    assert text.count("[code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)") == 5
+    assert (
+        "[`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation)"
+        in text
+    )

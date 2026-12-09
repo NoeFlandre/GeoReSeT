@@ -50,11 +50,10 @@ class ParseMode(StrEnum):
 
 
 class Answer(StrEnum):
-    """How the model reached its label: after thinking, without thinking, or forced after the budget."""
+    """How the model reached its label: after thinking, or without thinking."""
 
     REASONED = "reasoned"
     DIRECT = "direct"
-    FORCED = "forced"
 
 
 class Failure(StrEnum):
@@ -114,11 +113,6 @@ def _cut(raw: str, *, truncated: bool) -> Verdict | None:
     if _is_input_too_long(raw):
         return _failed(Failure.INPUT_TOO_LONG)
     return _failed(Failure.TRUNCATED) if truncated else None
-
-
-def parse_forced(answer: str) -> Verdict:
-    """Parse the answer the model gave once its reasoning was closed for it at the token budget."""
-    return _marked(parse_answer(answer.strip()), Answer.FORCED)
 
 
 def _marked(verdict: Verdict, answer: Answer) -> Verdict:

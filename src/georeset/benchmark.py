@@ -28,6 +28,11 @@ from georeset import hub
 CORPUS = "NoeFlandre/GeoReSeT-Corpus"
 BENCHMARK = "NoeFlandre/benchmark-llms-landuse-relevance"
 GOLD = "NoeFlandre/landuse-sentence-relevance-golden-human-set"
+# Their last full revisions: both datasets are now stubs that point at FOLDER, so main holds no data.
+REVISIONS = {
+    BENCHMARK: hub.Revision("abd1e83ef15299b898d756800f556919451b9fdf"),
+    GOLD: hub.Revision("b821a89f092a8c2ae68db21399148fec0b94e3c0"),
+}
 FOLDER = "benchmarks/relevance"
 # Files of the benchmark copied unchanged, by their path there; the archived runs' predictions are folded.
 REPORTS = (
@@ -164,9 +169,11 @@ def fold(benchmark: Path, gold: Path, out: Path) -> list[Path]:
     (folder / "reports").mkdir(parents=True, exist_ok=True)
     runs, predictions = tables(benchmark)
     check(benchmark, runs, predictions)
-    items = pl.read_csv(benchmark / "data" / "train.csv", infer_schema=False).with_columns(
-        pl.col("latitude", "longitude").cast(pl.Float64)
-    )
+    items = (
+        pl.read_csv(benchmark / "data" / "train.csv", infer_schema=False)
+        .with_columns(pl.col("latitude", "longitude").cast(pl.Float64))
+        .rename({"latitude": "lat", "longitude": "lon"})
+    )  # the coordinate names of every GeoReSeT table
     written = []
     for name, frame in (("items", items), ("runs", runs), ("predictions", predictions)):
         path = folder / f"{name}.parquet"
@@ -194,12 +201,12 @@ def reports(benchmark: Path, gold: Path) -> list[tuple[Path, str]]:
 
 
 def run(pr: int, scratch: Path) -> list[str]:
-    """Fold the benchmark at its current revision into pull request ``pr`` of the dataset, in one commit.
+    """Fold the benchmark at its pinned revision into pull request ``pr`` of the dataset, in one commit.
 
     Returns the paths committed. The human set's revision is pinned the same way. The pull request is
     merged only after review, so ``main`` never shows a half-copied folder.
     """
-    revisions = {repo: hub.revision(repo) for repo in (BENCHMARK, GOLD)}
+    revisions = REVISIONS
     hub.snapshot(BENCHMARK, revisions[BENCHMARK], scratch / "benchmark", ["*"])
     hub.snapshot(GOLD, revisions[GOLD], scratch / "gold", [GOLD_MAP])
     out = scratch / "out"
