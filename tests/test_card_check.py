@@ -1,5 +1,6 @@
 from georeset_common import card_check as module
 from georeset_common.card_check import named_columns, patterns, problems, snippets, table_files, unmatched
+from georeset_common.skeleton import skeleton
 
 CARD = """---
 configs:
@@ -136,6 +137,19 @@ def test_main_passes_a_matching_card(monkeypatch, capsys) -> None:
 
     assert module.main([REPO]) == 0
     assert capsys.readouterr().out == "me/data: the card matches its files\n"
+
+
+def test_main_compares_the_card_with_its_skeleton_snapshot(monkeypatch, capsys, tmp_path) -> None:
+    monkeypatch.setattr(module, "read_card", lambda repo: CARD.replace("### Fields", "### Columns"))
+    monkeypatch.setattr(module, "list_files", lambda repo: FILES)
+    monkeypatch.setattr(module, "parquet_columns", lambda repo: COLUMNS.__getitem__)
+    snapshot = tmp_path / "card.skeleton"
+    snapshot.write_text(skeleton(CARD), encoding="utf-8")
+
+    assert module.main([REPO, "--skeleton", str(snapshot)]) == 1
+    out = capsys.readouterr().out
+    assert "me/data: the card's structure changed: -### Fields" in out
+    assert "me/data: the card's structure changed: +### Columns" in out
 
 
 def test_the_card_snippets_name_its_configs_and_files() -> None:

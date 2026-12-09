@@ -1,6 +1,6 @@
 """Check that a dataset card on the Hub matches the dataset's files.
 
-Three rules, each a promise the card makes to its readers:
+Four rules, each a promise the card makes to its readers:
 
 - every config's ``data_files`` pattern matches at least one file of the repository;
 - every column that a field table of the card names (a table whose first header is ``Field`` or ``Column``)
@@ -8,11 +8,13 @@ Three rules, each a promise the card makes to its readers:
 - the card's code snippets run against the repository as it is: each Python snippet parses, each
   ``load_dataset`` call of the repository names a config the card declares (or a default one) and
   ``data_files`` that match, and each ``hf://datasets/<repo>/`` path matches a file. The snippets are read,
-  never run, so the check downloads no data.
+  never run, so the check downloads no data;
+- with ``--skeleton SNAPSHOT``, the card keeps the headings and table columns of the snapshot that the
+  code repository commits (``georeset_common.skeleton``).
 
 Columns are read from the schema of the first Parquet file of each table: one footer per table, never the
 rows, and never a glob on the Hub. Usage, which exits 1 on any problem:
-``python -m georeset_common.card_check NoeFlandre/GeoReSeT-Corpus``.
+``python -m georeset_common.card_check NoeFlandre/GeoReSeT-Corpus [--skeleton dataset/card.skeleton]``.
 """
 
 import ast
@@ -21,12 +23,14 @@ import re
 import sys
 import time
 from collections.abc import Callable
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import polars as pl
 from huggingface_hub import DatasetCard, HfApi
 from huggingface_hub.hf_api import RepoFile
+
+from georeset_common.skeleton import changes
 
 _FIELD_HEADER = re.compile(r"\|\s*(field|column)\s*\|", re.IGNORECASE)
 _TABLE = re.compile(r"(?:^\|.*(?:\n|$))+", re.MULTILINE)  # a run of lines that start with |
@@ -181,6 +185,12 @@ def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]]
     return unmatched(_configs(card), files) + documented + snippets(card, repo, files)
 
 
+def restructured(card: str, snapshot: str) -> list[str]:
+    """The headings and table columns that ``card`` added (``+``) or dropped (``-``) since ``snapshot``."""
+    diff = changes(card, snapshot)[2:]  # past the two file names
+    return [f"the card's structure changed: {line}" for line in diff if line[:1] in "+-"]
+
+
 def read_card(repo: str) -> str:  # pragma: no cover (reads the Hub)
     """The README of a dataset repository."""
     return str(DatasetCard.load(repo, repo_type="dataset").content)
@@ -207,9 +217,15 @@ def parquet_columns(repo: str) -> Callable[[str], list[str]]:  # pragma: no cove
 
 
 def main(argv: list[str]) -> int:
-    """Entry point: ``python -m georeset_common.card_check <dataset repo>``."""
-    repo = argv[0]
-    found = problems(read_card(repo), list_files(repo), parquet_columns(repo), repo=repo)
+    """Entry point: ``python -m georeset_common.card_check <dataset repo> [--skeleton SNAPSHOT]``.
+
+    With ``--skeleton``, the card's structure must also match the snapshot (``georeset_common.skeleton``).
+    """
+    repo, *options = argv
+    card = read_card(repo)
+    found = problems(card, list_files(repo), parquet_columns(repo), repo=repo)
+    if options:
+        found += restructured(card, Path(options[1]).read_text(encoding="utf-8"))
     for line in found or ["the card matches its files"]:
         print(f"{repo}: {line}")  # noqa: T201
     return 1 if found else 0
