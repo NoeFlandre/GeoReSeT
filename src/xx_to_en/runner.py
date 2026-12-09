@@ -200,12 +200,7 @@ def write_jsonl(path: Path, translations: Sequence[Translation]) -> None:
     with path.open("w", encoding="utf-8") as handle:
         for item in translations:
             record = {
-                "benchmark": item.segment.benchmark,
-                "corpus_lang": item.segment.corpus_lang,
-                "bench_lang": item.segment.bench_lang,
-                "segment_id": item.segment.segment_id,
-                "source": item.segment.source,
-                "reference": item.segment.reference,
+                **item.segment.fields(),
                 "hypothesis": item.hypothesis,
                 "output_tokens": item.output_tokens,
                 "cached": item.cached,

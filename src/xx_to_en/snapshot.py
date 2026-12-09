@@ -22,7 +22,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "benchmark_inventory.json"
 TOKEN_FILE = Path.home() / ".cache" / "huggingface" / "token"
-CORPUS_REPO = "NoeFlandre/GeoReSeT-Corpus-Fused"
+CORPUS_REPO = "NoeFlandre/GeoReSeT-Corpus"
 FLORES_REPO = "openlanguagedata/flores_plus"
 NTREX_REPO = "davidstap/NTREX"
 WMT22_REPO = "haoranxu/WMT22-Test"

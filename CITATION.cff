@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "llms-xx-to-en-translation"
+abstract: "A reproducible benchmark that ranks open models on translation from 87 languages into English, run on Grid'5000."
+type: software
+authors:
+  - family-names: Flandre
+    given-names: Noé
+repository-code: "https://github.com/NoeFlandre/llms-xx-to-en-translation"
+license: MIT
+version: "0.1.0"
+keywords: [GeoReSeT, machine translation, benchmark, Hugging Face Hub, Grid'5000]

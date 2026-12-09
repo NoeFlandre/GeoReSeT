@@ -6,7 +6,7 @@
 - ``xx2en run --model M``: translate on a node (needs the ``gpu`` extra and a GPU).
 - ``xx2en work`` / ``xx2en score``: generation and scoring jobs on Grid5000 nodes.
 - ``xx2en dispatch``: keep tiny jobs running until every shard and score is in the dataset.
-- ``xx2en card``, ``xx2en snapshot``, ``xx2en check-shards``, ``xx2en crap``, ``xx2en smoke-metrics``,
+- ``xx2en card``, ``xx2en snapshot``, ``xx2en check-shards``, ``xx2en smoke-metrics``,
   ``xx2en free-gpus``: maintenance and Grid5000 helpers.
 """
 
@@ -397,11 +397,6 @@ def build_parser() -> argparse.ArgumentParser:
     dispatch.add_argument("--dry-run", action="store_true", help="one cycle, print placements only")
     dispatch.add_argument("--sites", type=Path, default=Path("configs/sites.yaml"))
 
-    crap = commands.add_parser("crap", help="CRAP score per function; exits 1 if any reaches the threshold")
-    crap.add_argument("--coverage", type=Path, default=Path("coverage.json"))
-    crap.add_argument("--source", type=Path, default=Path("src/xx_to_en"))
-    crap.add_argument("--threshold", type=float, default=6.0)
-
     commands.add_parser("smoke-metrics", help="score two toy segments with COMET-22, MetricX-24 and GlotLID")
 
     free = commands.add_parser("free-gpus", help="count free GPUs from oarnodes output on stdin")
@@ -463,15 +458,6 @@ def _dispatch_cmd(args: argparse.Namespace) -> str:
     return ""
 
 
-def _crap_cmd(args: argparse.Namespace) -> str:
-    from xx_to_en.crap import run
-
-    code = run(args.coverage, args.source, args.threshold)
-    if code:
-        raise SystemExit(code)
-    return ""
-
-
 def _smoke_metrics_cmd(args: argparse.Namespace) -> str:
     from xx_to_en.metrics_smoke import run
 
@@ -495,7 +481,6 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], str]] = {
     "snapshot": _snapshot_cmd,
     "check-shards": _check_shards_cmd,
     "dispatch": _dispatch_cmd,
-    "crap": _crap_cmd,
     "smoke-metrics": _smoke_metrics_cmd,
     "free-gpus": _free_gpus_cmd,
 }

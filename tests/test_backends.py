@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from tests.fakes import toy_model
 from xx_to_en.backends import (
     NLLB_TARGET,
     GenerationResult,
@@ -16,31 +17,8 @@ from xx_to_en.backends import (
     TransformersBackend,
     VllmBackend,
 )
-from xx_to_en.config import ModelConfig
 
 EOS = 5
-
-
-def _model() -> ModelConfig:
-    return ModelConfig.model_validate(
-        {
-            "name": "toy-model",
-            "hf_repo": "org/toy-model",
-            "family": "toy",
-            "params_b": 1.0,
-            "active_params_b": 1.0,
-            "license": "apache-2.0",
-            "access": "open",
-            "backend": "vllm",
-            "prompt": "generic_chat",
-            "thinking": "not_applicable",
-            "dtype": "bfloat16",
-            "tensor_parallel": 1,
-            "gpu_memory_gb_min": 8,
-            "trust_remote_code": False,
-            "official_languages": ["fra_Latn"],
-        }
-    )
 
 
 class _FakeSamplingParams:
@@ -95,7 +73,7 @@ def fake_vllm(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_vllm_generate_tokenizes_prompts_and_builds_results(fake_vllm: None):
-    backend = VllmBackend(_model())
+    backend = VllmBackend(toy_model())
     inputs = [PromptInput("le chat", add_special_tokens=True), PromptInput("un chien", stop=("\n",))]
     results = backend.generate(inputs, [16, 8])
 
@@ -112,7 +90,7 @@ def test_vllm_generate_tokenizes_prompts_and_builds_results(fake_vllm: None):
 
 
 def test_vllm_generate_requires_one_budget_per_prompt(fake_vllm: None):
-    backend = VllmBackend(_model())
+    backend = VllmBackend(toy_model())
     with pytest.raises(ValueError, match="shorter than"):
         backend.generate([PromptInput("a"), PromptInput("b")], [8])
 

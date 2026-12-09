@@ -6,18 +6,16 @@ Wikivoyage and OpenStreetMap descriptions).
 
 The corpus is used only to understand what the text looks like. It is never translated.
 
+[![CI](https://github.com/NoeFlandre/llms-xx-to-en-translation/actions/workflows/ci.yml/badge.svg)](https://github.com/NoeFlandre/llms-xx-to-en-translation/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-mkdocs-blue)](https://noeflandre.github.io/llms-xx-to-en-translation/)
+[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97-dataset-yellow)](https://huggingface.co/datasets/NoeFlandre/llms-xx-to-en-translation)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ## Status
 
-| Part | State |
-|---|---|
-| Config schema and validation (20 models, 5 benchmarks) | done |
-| Language × benchmark coverage matrix | done (`uv run xx2en coverage` writes it) |
-| Failure checks, paired bootstrap CIs, chrF++, volume-weighted aggregation | done, unit-tested |
-| Output cache (content-addressed) and generation budget | done |
-| Model runner on Grid5000 (vLLM and transformers backends) | not started |
-| COMET-22, MetricX-24, GlotLID wiring | not started |
-| Official prompt formats and model language lists | pending (read from model cards) |
-| HF results dataset and dataset card | not started |
+Done. Seventeen models were scored on five benchmarks; the results and their card are on the
+[Hub](https://huggingface.co/datasets/NoeFlandre/llms-xx-to-en-translation). GeoReSeT-Corpus translates with the
+settings chosen here.
 
 ## Quick start
 
@@ -29,13 +27,10 @@ uv sync
 uv run xx2en --help
 uv run xx2en check-configs
 uv run xx2en coverage
-uv run pytest --cov --cov-report=json:coverage.json
-uv run ruff check .
-uv run ty check
-uv run xx2en crap --threshold 6
 ```
 
-Every workflow is a subcommand of `xx2en`. Run `uv run xx2en <command> --help` for its options.
+Every workflow is a subcommand of `xx2en`. Run `uv run xx2en <command> --help` for its options. Exit codes:
+0 done, 1 failed (with a message on stderr), 2 usage error.
 
 | Command | What it does |
 |---|---|
@@ -46,7 +41,6 @@ Every workflow is a subcommand of `xx2en`. Run `uv run xx2en <command> --help` f
 | `card` | rebuild the dataset card and upload it as `README.md` (`--no-upload` to skip) |
 | `snapshot` | refresh `data/benchmark_inventory.json` from the Hub (metadata only; needs a token) |
 | `check-shards` | list Tatoeba shards whose stored sources no longer match the pinned test files |
-| `crap` | CRAP score per function; exits 1 if any reaches the threshold |
 | `smoke-metrics` | score two toy segments with COMET-22, MetricX-24 and GlotLID |
 | `free-gpus` | count free GPUs from `oarnodes` output on stdin |
 
@@ -85,6 +79,16 @@ scripts/g5k/            OAR job wrappers (shell only) that call xx2en on Grid500
 src/xx_to_en/           the package: cli plus config, plan, runner, backends, metrics, dispatch, card, and maintenance modules
 tests/                  pytest suite
 ```
+
+## Development
+
+```bash
+uv sync
+make check   # ruff, typos, zizmor, ty, pytest with coverage, CRAP < 6, docs: everything CI runs
+make mutate  # mutation testing, run every night by the Mutation workflow
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [known weaknesses](docs/tech-debt.md).
 
 ## Data and compute policy
 

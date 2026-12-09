@@ -65,12 +65,7 @@ def hypothesis_rows(
     run = dict(run or {})
     return [
         {
-            "benchmark": item.segment.benchmark,
-            "corpus_lang": item.segment.corpus_lang,
-            "bench_lang": item.segment.bench_lang,
-            "segment_id": item.segment.segment_id,
-            "source": item.segment.source,
-            "reference": item.segment.reference,
+            **item.segment.fields(),
             "hypothesis": item.hypothesis,
             "raw_hypothesis": item.raw_text,
             "finish_reason": item.finish_reason,

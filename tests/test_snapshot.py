@@ -123,3 +123,7 @@ def test_run_writes_the_inventory_file(tmp_path, monkeypatch):
     assert snapshot.run() == "wrote data/inventory.json"
     written = json.loads((tmp_path / "data" / "inventory.json").read_text(encoding="utf-8"))
     assert written == {"snapshot_date": "2026-01-01"}
+
+
+def test_the_corpus_is_the_published_georeset_corpus():
+    assert snapshot.CORPUS_REPO == "NoeFlandre/GeoReSeT-Corpus"

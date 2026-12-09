@@ -3,10 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.fakes import FakeBackend
+from tests.fakes import FakeBackend, toy_model
 from xx_to_en.benchmarks import Segment
 from xx_to_en.cache import OutputCache
-from xx_to_en.config import ModelConfig
 from xx_to_en.inventory import Inventory
 from xx_to_en.languages import LanguageMap
 from xx_to_en.prompts import make_prompt, template_names
@@ -21,28 +20,6 @@ from xx_to_en.runner import (
     translate,
     write_jsonl,
 )
-
-
-def _model(prompt: str = "generic_chat") -> ModelConfig:
-    return ModelConfig.model_validate(
-        {
-            "name": "toy-model",
-            "hf_repo": "org/toy-model",
-            "family": "toy",
-            "params_b": 1.0,
-            "active_params_b": 1.0,
-            "license": "apache-2.0",
-            "access": "open",
-            "backend": "vllm",
-            "prompt": prompt,
-            "thinking": "not_applicable",
-            "dtype": "bfloat16",
-            "tensor_parallel": 1,
-            "gpu_memory_gb_min": 8,
-            "trust_remote_code": False,
-            "official_languages": ["fra_Latn"],
-        }
-    )
 
 
 def _segment(index: int, source: str, reference: str = "ref") -> Segment:
@@ -90,8 +67,8 @@ def test_translate_uses_cache_on_second_pass(tmp_path: Path):
     backend = FakeBackend()
     cache = OutputCache(tmp_path / "cache")
     segments = [_segment(0, "bonjour le monde"), _segment(1, "le chat dort")]
-    first = translate(segments, model=_model(), backend=backend, cache=cache)
-    second = translate(segments, model=_model(), backend=backend, cache=cache)
+    first = translate(segments, model=toy_model(), backend=backend, cache=cache)
+    second = translate(segments, model=toy_model(), backend=backend, cache=cache)
     assert [t.hypothesis for t in first] == ["BONJOUR LE MONDE", "LE CHAT DORT"]
     assert not any(t.cached for t in first)
     assert all(t.cached for t in second)
@@ -103,8 +80,8 @@ def test_cache_separates_different_seeds(tmp_path: Path):
     backend = FakeBackend()
     cache = OutputCache(tmp_path)
     segments = [_segment(0, "un deux trois")]
-    translate(segments, model=_model(), backend=backend, cache=cache, decoding=Decoding(seed=0))
-    again = translate(segments, model=_model(), backend=backend, cache=cache, decoding=Decoding(seed=1))
+    translate(segments, model=toy_model(), backend=backend, cache=cache, decoding=Decoding(seed=0))
+    again = translate(segments, model=toy_model(), backend=backend, cache=cache, decoding=Decoding(seed=1))
     assert not again[0].cached
 
 
@@ -113,7 +90,7 @@ def test_budget_is_capped_by_ceiling(tmp_path: Path):
     long_source = " ".join(["word"] * 50)
     translations = translate(
         [_segment(0, long_source)],
-        model=_model(),
+        model=toy_model(),
         backend=backend,
         cache=OutputCache(tmp_path),
         decoding=Decoding(ratio=10.0, floor=4, ceiling=20),
@@ -157,7 +134,7 @@ def test_run_work_item_writes_file_and_summary(tmp_path: Path):
     summary = run_work_item(
         item,
         [_segment(0, "bonjour le monde")],
-        model=_model(),
+        model=toy_model(),
         backend=FakeBackend(),
         cache=OutputCache(tmp_path / "cache"),
         out_dir=tmp_path / "out",

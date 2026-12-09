@@ -27,6 +27,17 @@ class Segment:
     source: str
     reference: str
 
+    def fields(self) -> dict[str, str]:
+        """The segment's identifiers, source and reference, as the columns of a results row."""
+        return {
+            "benchmark": self.benchmark,
+            "corpus_lang": self.corpus_lang,
+            "bench_lang": self.bench_lang,
+            "segment_id": self.segment_id,
+            "source": self.source,
+            "reference": self.reference,
+        }
+
 
 def pair_flores(
     source_lines: Iterable[str],
