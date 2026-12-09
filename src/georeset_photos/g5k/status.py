@@ -1,8 +1,8 @@
 """Progress of the captions, for a person watching.
 
 The dispatcher writes ~/georeset-work/status.json every cycle, and `python3 status.py FILE` prints it as a
-short report. Standard library only, so the Nancy frontend runs it with its own python3 (see "Following
-progress" in README.md).
+short report. Standard library only, so the Nancy frontend runs it with its own python3 (see "Start, follow,
+stop" in docs/grid5000.md).
 """
 
 from __future__ import annotations

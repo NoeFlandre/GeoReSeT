@@ -1,6 +1,6 @@
 """The command line of the pipeline: `georeset-photos <command> [options]`.
 
-`georeset-photos --help` lists the commands in the order of the pipeline (README.md), and
+`georeset-photos --help` lists the commands in the order of the pipeline (docs/pipeline.md), and
 `georeset-photos <command> --help` shows the options of one. `python -m georeset_photos` is the same
 command line.
 

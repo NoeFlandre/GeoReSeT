@@ -4,9 +4,9 @@ Code that recovers the photos behind the public links of the geotagged photo tab
 stores them as Parquet in [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos),
 and describes each one: SigLIP2 embeddings, a landscape score, and a one-paragraph caption.
 
-Every step is a command, `python -m georeset_photos <command>`; the
-[README](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos#pipeline) lists them in order. Heavy steps run on
-Grid'5000 through the [abaca helper](abaca.md).
-
-Start with the [status](status.md) page for what is done and what is next. The
-[reference](reference.md) documents every module.
+- [How it's built](pipeline.md): every step of the pipeline, in order, and how it writes to the Hub.
+- [Running on Grid'5000](grid5000.md): settings, the caption dispatcher and the other heavy jobs.
+- [Development](development.md): the standards every change must meet, and the layout of the code.
+- [API reference](reference.md): the package's modules.
+- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT repositories.
+- [Status](status.md): what is done and what is next.

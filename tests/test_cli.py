@@ -58,9 +58,9 @@ def test_every_command_has_a_summary():
         assert command.help, name
 
 
-def test_the_readme_lists_every_command_and_no_other():
-    readme = (Path(__file__).parents[1] / "README.md").read_text()
-    block = readme.split("## Pipeline", 1)[1].split("```", 2)[1]
+def test_the_pipeline_page_lists_every_command_and_no_other():
+    page = (Path(__file__).parents[1] / "docs" / "pipeline.md").read_text()
+    block = page.split("```", 2)[1]
     named = [line.split("  ")[0] for line in block.splitlines() if line and not line.startswith((" ", "#"))]
     assert sorted(named) == sorted(get_command(cli.app).commands)  # ty: ignore[missing-attribute]
 
