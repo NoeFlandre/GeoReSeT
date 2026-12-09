@@ -10,7 +10,7 @@ import pyarrow.parquet as pq
 import pytest
 from huggingface_hub import constants
 
-from georeset_photos import hub
+from georeset_photos import explorer, hub
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,9 +39,10 @@ def hub_root(tmp_path: Path) -> Path:
 
 @pytest.fixture(autouse=True)
 def _no_pacing(monkeypatch):
-    """Tests make no requests to the Hub: the pacer must not slow them down."""
+    """Tests make no requests to the Hub: no pacer may slow them down (the explorer has its own)."""
 
     monkeypatch.setattr(hub, "PACER", hub.Pacer(1e9))
+    monkeypatch.setattr(explorer, "_PACER", hub.Pacer(1e9))
 
 
 @pytest.fixture(autouse=True)
