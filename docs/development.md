@@ -1,4 +1,4 @@
-# Code quality
+# Development
 
 Every change must pass `make check`. The tools and thresholds below are the
 project requirements.

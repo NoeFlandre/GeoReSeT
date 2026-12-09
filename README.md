@@ -36,7 +36,7 @@ codes: 0 done, 1 failed (traceback in the log), 2 usage error.
 The model runs on GPU nodes of Grid'5000, from the container image that CI pushes to
 [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment)
 on every merge to main (`docker pull cr.hf.co/noeflandre/georeset-corpus-assessment:<commit>`); see
-[docs/evaluation.md](docs/evaluation.md#container-image).
+[docs/grid5000.md](docs/grid5000.md#container-image).
 
 ## Development
 
@@ -46,7 +46,7 @@ make check   # lint, types, import boundaries, dependencies, dead code, tests at
 make hero    # redraw the eval pipeline at the top of the card (Node; see tools/hero)
 ```
 
-Quality requirements and thresholds are in [docs/code-quality.md](docs/code-quality.md).
+Quality requirements and thresholds are in [docs/development.md](docs/development.md).
 
 How to report a problem, set up and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
 

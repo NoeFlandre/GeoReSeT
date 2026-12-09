@@ -4,7 +4,9 @@ How much the GeoReSeT corpus sentences and photo captions tell about the place t
 nearest-neighbour vote name the EUNIS habitat and the WorldCover land cover of each place, scored with 95% intervals.
 Results are on the Hub: [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
 
-- [Evaluation](evaluation.md): the method, the pools and the Grid'5000 runbook.
-- [Code quality](code-quality.md): the standards every change must meet and how to check them.
-- [Status](status.md): what is done and what is next.
+- [How it's built](evaluation.md): the method, the pools and the experiments.
+- [Running on Grid'5000](grid5000.md): how the work is spread over the sites, and the runbook.
+- [Development](development.md): the standards every change must meet and how to check them.
+- [API reference](reference.md): the package's modules.
 - [Abaca helper](abaca.md): the job helper shared by the GeoReSeT repositories.
+- [Status](status.md): what is done and what is next.
