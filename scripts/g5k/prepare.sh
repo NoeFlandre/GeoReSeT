@@ -29,7 +29,7 @@ if [ "$(cat "$ENV/model.ref" 2>/dev/null)" = "$MODEL_REF" ]; then
 else
     HF_TOKEN="${HF_TOKEN:-$(cat "${HF_TOKEN_PATH:-$HOME/.hf_token}")}"
     export HF_TOKEN
-    HF_HOME="$BUILD/hf" HF_HUB_DISABLE_PROGRESS_BARS=1 \
+    HF_HOME="$BUILD/hf" HF_HUB_DISABLE_PROGRESS_BARS=1 HF_XET_HIGH_PERFORMANCE=1 \
         "$BUILD/venv/bin/python" -c 'import sys
 from huggingface_hub import snapshot_download
 repo, revision = sys.argv[1].split("@")
