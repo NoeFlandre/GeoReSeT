@@ -1,0 +1,28 @@
+# Publish the version in pyproject.toml as a release: run it from the Actions tab ("Run workflow") on main.
+# It tags the commit vX.Y.Z and publishes a GitHub release with the sdist, the wheel and notes generated from
+# the merged pull requests.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.32"
+      - run: uv build
+      - name: Tag main and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(uv version --short)"
+          gh release create "$tag" dist/* --title "$tag" --target "$GITHUB_SHA" --generate-notes

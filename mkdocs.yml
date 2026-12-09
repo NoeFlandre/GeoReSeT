@@ -1,0 +1,10 @@
+INHERIT: src/georeset_common/files/mkdocs.base.yml
+site_name: GeoReSeT-common
+site_description: Shared code and tooling of the GeoReSeT repositories.
+site_url: https://noeflandre.github.io/GeoReSeT-common/
+repo_url: https://github.com/NoeFlandre/GeoReSeT-common
+nav:
+  - Overview: index.md
+  - Development: development.md
+  - Abaca helper: abaca.md
+  - Reference: reference.md
