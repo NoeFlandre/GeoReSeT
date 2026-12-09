@@ -254,6 +254,7 @@ source_modules = [
     "georeset_corpus_assessment.landscape_figure",
     "georeset_corpus_assessment.quality_figures", "georeset_corpus_assessment.quality_report",
     "georeset_corpus_assessment.alphaearth.places", "georeset_corpus_assessment.alphaearth.aef",
+    "georeset_corpus_assessment.alphaearth.text",
 ]
 forbidden_modules = [
     "georeset_corpus_assessment.hub", "georeset_corpus_assessment.controller",

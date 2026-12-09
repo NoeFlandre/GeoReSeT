@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated
+from pathlib import Path
+from typing import TYPE_CHECKING, Annotated
 
 import polars as pl
 import typer
@@ -36,9 +37,22 @@ from georeset_corpus_assessment.alphaearth.places import (
     split_counts,
     write_selection,
 )
+from georeset_corpus_assessment.alphaearth.text import (
+    DEFINITIONS,
+    VECTOR_PATTERNS,
+    build_texts,
+    describe,
+    read_stored,
+    read_texts,
+    text_patterns,
+    write_texts,
+)
 from georeset_corpus_assessment.cli.hub_io import eunis_legend
-from georeset_corpus_assessment.cli.options import Root
+from georeset_corpus_assessment.cli.options import Root, choice
 from georeset_corpus_assessment.legend import load_legend
+
+if TYPE_CHECKING:
+    from georeset_corpus_assessment.embedding import Encode
 
 app = typer.Typer()
 
@@ -88,3 +102,46 @@ def _aef_sample(
         f"kept {totals['kept']:,} of {totals['places']:,}: "
         f"too_much_nodata {totals['too_much_nodata']:,}, no_pixel {totals['no_pixel']:,}"
     )
+
+
+def _encoder(model_dir: Path) -> Encode:  # pragma: no cover (GPU)
+    """Return the corpus' embedding model, with the Assessment's ``embedding`` settings."""
+    from georeset_corpus_assessment.embedding import VllmEncoder  # noqa: PLC0415
+
+    return VllmEncoder(model_dir)
+
+
+@app.command("aef-text", help="E0: one English text vector per place and relevance definition (CPU)")
+def _aef_text(
+    root: Root,
+    revision: CorpusRevision = settings.SOURCE_DATASET_REVISION,
+    vectors_revision: Annotated[
+        str, typer.Option(help="The corpus revision to read the stored vectors at")
+    ] = settings.EMBEDDINGS_REVISION,
+    definition: Annotated[
+        list[str] | None, choice(DEFINITIONS, "--definition", help_text="A definition to run; repeat (all)")
+    ] = None,
+    model_dir: Annotated[
+        Path | None, typer.Option(help="Local copy of the corpus' model: embed texts with no vector (GPU)")
+    ] = None,
+) -> None:
+    """Write ``text_<definition>.parquet`` and ``text.json`` to ``root``, for the places of ``aef-places``."""
+    places = pl.read_parquet(root / PLACES_FILE, columns=["polygon_id"])
+    local = hub.snapshot(settings.SOURCE_DATASET, text_patterns(), revision=revision)
+    vectors = hub.snapshot(settings.SOURCE_DATASET, VECTOR_PATTERNS, revision=vectors_revision)
+    run = build_texts(
+        read_texts(local, places["polygon_id"]),
+        places,
+        definition or DEFINITIONS,
+        lambda needed: read_stored(vectors, needed),
+        None if model_dir is None else _encoder(model_dir),
+    )
+    write_texts(run, root, revision=revision, vectors_revision=vectors_revision)
+    say(f"texts: {run.vectors['texts']:,}, no stored vector: {run.vectors['missing']:,}")
+    for name, table in run.tables.items():
+        found = describe(table)
+        bins = ", ".join(f"{label}: {count:,}" for label, count in found["bins"].items())
+        say(
+            f"{name}: {found['places']:,} places, {found['sentences']:,} sentences, "
+            f"{found['translated_share']:.1%} translated; sentences per place {bins}"
+        )

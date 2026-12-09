@@ -405,3 +405,33 @@ as `aef_2021/part-<zone>.parquet` (`polygon_id, aef, n_pixels, method, coherence
 nodata_share`) with its counts in `part-<zone>.json`; a rerun skips the zones written.
 With `GEORESET_TRACKIO` set, each zone logs `places_done`, `places_per_s`,
 `centroid_share` and `nodata_share` to the Trackio project `GeoReSeT-AlphaEarth`.
+The third step builds one English text vector per place, for each definition of a
+relevant sentence (`alphaearth.text`): `lfm25` (LFM2.5 `yes`), `gemma4` (Gemma `yes`),
+`both` (both `yes`) and `either` (either `yes`):
+
+```bash
+# One download of the sentences and decisions, one of the stored vectors; reads the
+# places of aef-places; writes text_<definition>.parquet and text.json
+georeset-assess aef-text --root <root> [--revision <corpus commit>] \
+  [--vectors-revision <corpus revision with embeddings/>] [--definition lfm25 ...] \
+  [--model-dir <local copy of microsoft/harrier-oss-v1-0.6b>]
+```
+
+A place's sentences are its relevant English sentences from documents of that polygon
+only; NLLB translations with any `translation_flags` are left out, and an English text
+repeated in a place counts once. Each takes the corpus' Harrier vector of its English
+text (`embeddings/` by `text_sha256` for `original`, `embeddings_en/` by
+`text_en_sha256` for `nllb`; the same text's vector from the other folder when its own
+has none). The place vector is the mean of these, re-normalised (1024 float32), beside
+`n_sentences`, `n_original` and `n_translated`. A place with no sentence under a
+definition is left out of that definition's table. The stored vectors are read at
+`--vectors-revision` (default the Assessment's `EMBEDDINGS_REVISION`), since the
+default corpus revision has no `embeddings/` folder.
+
+A text with no stored vector at all (Gemma-only `yes` sentences, until
+NoeFlandre/GeoReSeT-Corpus#130) stops the command before anything is written. With
+`--model-dir`, on a GPU, those texts are embedded with the Assessment's `embedding`
+settings (same model, instruction and token limit, bf16, L2-normalised) after its
+canary has found stored vectors again; `text.json` records how many. The command prints
+the texts and those with no stored vector, then per definition the places, sentences,
+translated share and places per bin of sentences (1, 2–4, 5–19, 20+).

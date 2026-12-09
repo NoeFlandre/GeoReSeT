@@ -130,6 +130,65 @@
     "type": "<int>"
    }
   },
+  "aef-text": {
+   "definition": {
+    "default": "None",
+    "flags": [
+     "--definition"
+    ],
+    "help": "A definition to run; repeat (all)",
+    "metavar": "lfm25|gemma4|both|either",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "handler": "_aef_text",
+   "help": "E0: one English text vector per place and relevance definition (CPU)",
+   "model_dir": {
+    "default": "None",
+    "flags": [
+     "--model-dir"
+    ],
+    "help": "Local copy of the corpus' model: embed texts with no vector (GPU)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<path>"
+   },
+   "revision": {
+    "default": "2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "vectors_revision": {
+    "default": "v2.3",
+    "flags": [
+     "--vectors-revision"
+    ],
+    "help": "The corpus revision to read the stored vectors at",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   }
+  },
   "card-translated": {
    "english": {
     "default": "None",

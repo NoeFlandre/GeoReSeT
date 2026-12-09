@@ -7,6 +7,7 @@
 ::: georeset_corpus_assessment.alphaearth
 ::: georeset_corpus_assessment.alphaearth.aef
 ::: georeset_corpus_assessment.alphaearth.places
+::: georeset_corpus_assessment.alphaearth.text
 ::: georeset_corpus_assessment.breakdown
 ::: georeset_corpus_assessment.card
 ::: georeset_corpus_assessment.chunks

@@ -25,6 +25,8 @@
   samples hold, and publish the scores, in one commit (CPU job).
 - ``aef-places``: experiment E0, the places, their level-1 EUNIS gold and their region
   splits, from one download of the corpus (CPU job).
+- ``aef-text``: experiment E0, one English text vector per place and relevance
+  definition, from the corpus' stored vectors (CPU job; GPU to embed the missing ones).
 - ``quality score``: sample one dataset and score it with GlotLID (CPU job).
 - ``quality report``: summary table and boxplots of the scores (CPU job).
 
