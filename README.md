@@ -34,7 +34,7 @@ dependencies = ["georeset-common"]
 dev = ["georeset-common[tools]"]
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
 
 [tool.georeset-common.files]
 "scripts/g5k/image.sh" = "image.sh"

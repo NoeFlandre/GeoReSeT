@@ -151,3 +151,9 @@ def test_legends_lists_what_lacks_one(tmp_path: Path, capsys):
     )
     assert module.main(["legends", str(card)]) == 0
     assert "every table and figure" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("card", ["", "---\nlicense: mit\n---\n", "Prose only, no heading."])
+def test_a_card_without_headings_or_tables_has_an_empty_skeleton_and_needs_no_legend(card):
+    assert skeleton(card) == ""
+    assert missing_legends(card) == []

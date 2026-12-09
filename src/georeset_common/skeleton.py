@@ -22,6 +22,7 @@ Usage, standard library only::
 import difflib
 import re
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 _FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
@@ -54,7 +55,7 @@ def skeleton(card: str) -> str:
     lines = _text(card).splitlines()
     kept = [
         _cells(line) if line.startswith("|") else line.strip()
-        for line, following in zip(lines, [*lines[1:], ""], strict=True)
+        for line, following in pairwise([*lines, ""])
         if _structural(line, following)
     ]
     return "".join(f"{_NUMBER.sub('N', line)}\n" for line in kept)
