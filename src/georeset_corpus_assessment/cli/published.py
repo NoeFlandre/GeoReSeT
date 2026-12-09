@@ -134,9 +134,7 @@ def _example_photos(folder: Path) -> pl.DataFrame:  # pragma: no cover
     ).with_columns(id=pl.concat_str(["platform", "photo_id"], separator="/"))
 
 
-def _write_landscapes(
-    snapshot: Path, scores: pl.DataFrame, legends: dict[str, Legend]
-) -> list[Path]:  # pragma: no cover
+def _write_landscapes(snapshot: Path, scores: pl.DataFrame, legends: dict[str, Legend]) -> list[Path]:
     """Score each photo pool per landscape-score bin and write its tables into it."""
     written: list[Path] = []
     for name in PHOTO_POOLS:
@@ -181,7 +179,7 @@ def _shared(snapshot: Snapshot) -> None:  # pragma: no cover
     )
 
 
-def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[Path]:  # pragma: no cover
+def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[Path]:
     """Score both pools of a pair on their shared sentences; write into each."""
     answers = [read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
     ids = shared_ids(answers[0][0]["id"], answers[1][0]["id"])
@@ -193,7 +191,7 @@ def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[
     ]
 
 
-def _photo_scores(folder: Path, ids: pl.Series) -> pl.DataFrame:  # pragma: no cover
+def _photo_scores(folder: Path, ids: pl.Series) -> pl.DataFrame:
     """Return the landscape scores of ``ids`` from the downloaded ``scores/``.
 
     The scores cover about 80 million photos, so each shard is cut down as it is read.
