@@ -24,7 +24,8 @@ make card      # the dataset card on the Hub against the Hub files
 | Shared files | `georeset_common.sync --check` (`make shared`) | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's encoder match the pinned [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common) |
 | Data | `contracts.py`, at run time | before any commit, and before the explorer sample is sent: photos named and unique, licensed, stored photos on the globe, landscape scores in [0, 1] |
 | Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `georeset_common.mutation` |
-| Dataset card | nightly (`.github/workflows/card.yml`) | every config of the card matches files on the Hub, and every column its field tables name is in a Parquet file; `georeset_common.card_check` |
+| Dataset card | nightly (`.github/workflows/card.yml`) | every config of the card matches files on the Hub, every column its field tables name is in a Parquet file, and its headings and table columns match `dataset/card.skeleton`; `georeset_common.card_check` |
+| Card structure | `make test` and `card.main` | the template renders the frozen structure of `dataset/card.skeleton`, and `card.main` refuses to upload a card that leaves it. Only generated numbers change between releases: a new section, heading or column rewrites the skeleton in the same pull request, with the reason (`python -m georeset_common.skeleton write dataset/README.md dataset/card.skeleton`) |
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 

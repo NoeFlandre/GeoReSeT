@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
+from georeset_common.skeleton import changes
 
 from georeset_photos import attribution, hub, layout, location, packs
 from georeset_photos.config import work_root
@@ -33,6 +34,10 @@ HERO = "assets/pipeline.png"  # drawn by tools/hero
 # The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.
 ASSETS = (HERO, "assets/caption_similarity_histogram.png", "assets/caption_similarity_map.png")
 CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is built from
+# The card's frozen structure in dataset/ (headings in order, table columns). Only generated numbers change
+# between releases: a change of structure rewrites it in the same pull request
+# (`python -m georeset_common.skeleton write dataset/README.md dataset/card.skeleton`).
+SKELETON = "card.skeleton"
 TOP_LICENSES = 8
 NO_SHAPE = pl.DataFrame(schema={"platform": pl.String, "edge_score": pl.Float64, "is_360": pl.Boolean})
 NO_SCORES = pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, SCORE: pl.Float64})
@@ -444,11 +449,21 @@ def write_card(root: Path, card_dir: Path) -> Path:
     )
 
 
+class CardStructureError(ValueError):
+    """A card whose structure differs from the frozen `SKELETON`."""
+
+
 def main(*, no_upload: bool = False) -> None:
-    """Write the dataset card and upload it, unless `no_upload`."""
+    """Write the dataset card and upload it, unless `no_upload`.
+
+    Raises:
+        CardStructureError: before any upload, with the headings and table rows added (+) or dropped (-).
+    """
     api, _ = hub.connect()
     root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.MAIN)
     card = write_card(root, CARD_DIR)
+    if found := changes(card.read_text(encoding="utf-8"), (CARD_DIR / SKELETON).read_text(encoding="utf-8")):
+        raise CardStructureError("\n".join(found))
     if not no_upload:
         adds = [(card, "README.md"), *((CARD_DIR / asset, asset) for asset in ASSETS)]
         hub.commit(api, adds, [], "Update the dataset card")

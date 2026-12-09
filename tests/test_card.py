@@ -1,8 +1,10 @@
 from datetime import date
 
 import polars as pl
+import pytest
 import yaml
 from fakes import FakeHub
+from georeset_common.skeleton import changes, skeleton
 from tables import card_index
 
 from georeset_photos import card
@@ -125,11 +127,17 @@ def test_write_card_reads_every_index_part(tmp_path):
     assert "5 2 5 40.0%" in target.read_text(encoding="utf-8")
 
 
-def _main(tmp_path, monkeypatch, hub_root, *, no_upload):
-    """Run `card.main` on a fake Hub whose card folders hold one index part; returns the fake Hub."""
+def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE):
+    """Run `card.main` on a fake Hub whose card folders hold one index part; returns the fake Hub.
+
+    The card's skeleton is frozen from the `frozen` template.
+    """
     dataset = tmp_path / "dataset"
     (dataset / "assets").mkdir(parents=True)
     (dataset / "TEMPLATE.md").write_text(TEMPLATE, encoding="utf-8")
+    (dataset / card.SKELETON).write_text(
+        skeleton(card.render(INDEX, frozen, date(2026, 1, 1))), encoding="utf-8"
+    )
     for asset in card.ASSETS:
         (dataset / asset).write_bytes(b"png")
     hub = FakeHub(hub_root, {})
@@ -181,6 +189,17 @@ def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
 
 def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_root):
     assert _main(tmp_path, monkeypatch, hub_root, no_upload=True).uploads == []
+
+
+def test_main_refuses_to_upload_a_card_whose_structure_changed(tmp_path, monkeypatch, hub_root):
+    with pytest.raises(card.CardStructureError, match=r"\+\| platform \|"):
+        _main(tmp_path, monkeypatch, hub_root, no_upload=False, frozen="{generated}\n")
+
+
+def test_the_template_renders_the_frozen_structure_of_the_live_card():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    snapshot = (card.CARD_DIR / card.SKELETON).read_text(encoding="utf-8")
+    assert changes(card.render(INDEX, template, date(2026, 1, 1), shape=SHAPE), snapshot) == []
 
 
 SHAPE = pl.DataFrame(

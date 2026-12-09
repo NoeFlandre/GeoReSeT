@@ -13,3 +13,11 @@ Fixes # <!-- the issue, or delete this line -->
 - [ ] A failing test came first, then the fix.
 - [ ] `make check` passes.
 - [ ] Docs, README and dataset card are updated where the behaviour changed.
+
+## Dataset card
+
+<!-- Delete this section if the card does not change. -->
+
+- Rendered before and after: <!-- a diff of the two README.md renders, or a link to one -->
+- Changelog row: <!-- the row added to the card's Changelog table -->
+- Structure: <!-- unchanged, or why dataset/card.skeleton changes; only generated numbers change freely -->
