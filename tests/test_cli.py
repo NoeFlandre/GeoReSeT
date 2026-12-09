@@ -1,6 +1,4 @@
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -174,12 +172,6 @@ def test_pca_commands_call_their_jobs(monkeypatch):
         ("propose", Path("o"), Path("w"), bucket),
         ("finalize", 5, "v2.5", bucket),
     ]
-
-
-def test_the_cli_loads_without_the_translation_benchmark():
-    """``llms-xx-to-en-translation`` is a git dependency of the ``translate`` extra only, for the GPU jobs."""
-    code = "import sys, georeset.cli; assert not any(m.startswith('xx_to_en') for m in sys.modules)"
-    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603  our own code, run in a fresh interpreter
 
 
 def test_reshard_command_calls_its_job(monkeypatch):

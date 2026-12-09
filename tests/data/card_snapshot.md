@@ -1,5 +1,5 @@
 ---
-license: ["odbl", "cc-by-sa-4.0", "other"]
+license: ["odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0"]
 pretty_name: "GeoReSeT Corpus"
 language: ["fra"]
 task_categories: ["text-classification"]
@@ -193,9 +193,12 @@ labels/<round>/decisions.parquet           one label per sentence, by round (see
 labels/<round>/raw/train-*.parquet         the model's full outputs, by round
 polygons/shapes/train-*.parquet             polygon shapes (GeoParquet)
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
+benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
+benchmarks/translation/                    the benchmark that chose the translation model (README inside)
+sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged (README inside)
 ```
 
-Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)).
+Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/` and `sources/` are folders, not configs: read their files directly (each folder's README lists them).
 
 The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.
 
@@ -203,12 +206,12 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
 1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/).
 2. **Text.** Three kinds of text attached to a polygon:
-   * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`osm-polygon-website-tag`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-website-tag) ([code](https://github.com/NoeFlandre/osm-polygon-website-tag));
-   * `description` and `description:*` tags: [`osm-polygon-description-tag`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-description-tag) ([code](https://github.com/NoeFlandre/osm-polygon-description-tag));
-   * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`osm-polygon-wikidata-and-wikipedia`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-and-wikipedia) ([code](https://github.com/NoeFlandre/osm-polygon-wikidata-only)).
+   * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://github.com/NoeFlandre/osm-polygon-website-tag));
+   * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://github.com/NoeFlandre/osm-polygon-description-tag));
+   * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/me/data/tree/main/sources/wiki) ([code](https://github.com/NoeFlandre/osm-polygon-wikidata-only)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
 4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); text in languages it does not support is left whole (`unsplit`).
-5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmark-llms-landuse-relevance`](https://huggingface.co/datasets/NoeFlandre/benchmark-llms-landuse-relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
+5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
@@ -236,6 +239,8 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 * OpenStreetMap data (`osm_description` text, polygons, names, tags): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors.
 * Wikipedia and Wikivoyage text: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `url` points to the exact revision for attribution.
 * Website text (`license = other`): © the respective site owners, included for research. To have content removed, open a discussion on this repository.
+* Wikidata facts (`sources/wiki/`): [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The rest of `sources/` keeps the terms above: OpenStreetMap data ODbL, Wikipedia and Wikivoyage text CC BY-SA 4.0, website text the rights of each site.
+* `benchmarks/relevance/` holds corpus sentences, under the terms above. `benchmarks/translation/` adds benchmark text under its own licences, FLORES+ ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), Tatoeba ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)), NTREX and WMT (per their dataset cards), and the models' outputs.
 
 ## Changelog
 
@@ -243,6 +248,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.4 | 2026-12-09 | `benchmarks/relevance/`, `benchmarks/translation/` and `sources/` added: the relevance benchmark and its gold set, the translation benchmark and the three upstream text datasets, folded in from their own datasets, with nothing lost | v2.0.0 |
 | v3.3 | 2026-12-09 | WorldCover labels of every polygon, `polygons/worldcover` (config `worldcover`), in the layout of the EUNIS ones; the EUNIS line of Files aligned | v2.0.0 |
 | v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts; where the translations' extra source languages come from | v2.0.0 |
 | v3.1 | 2026-12-09 | Both models' no-answer shares side by side; the language chart titled, captioned and counted by label; the continent table introduced; languages counted by ISO code, not script; why GlotLID and Lingua | v2.0.0 |
