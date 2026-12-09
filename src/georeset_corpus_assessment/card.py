@@ -578,7 +578,7 @@ def render_photo_card(
     knn: KnnResults | None = None,
 ) -> str:
     """Return the full README of one captioner's photo run, for the EUNIS or WorldCover map."""
-    name, _, source = CAPTIONERS[captioner]
+    name, source = CAPTIONERS[captioner]
     about = PHOTO_TASKS[task]
     scored = metrics.filter(pl.col("level").is_in(about.levels))
     title = card_title(task, "photo", "photos", captioner=captioner)

@@ -14,7 +14,7 @@ from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.comparison import splice_quality
-from georeset_corpus_assessment.photos import CAPTIONERS
+from georeset_corpus_assessment.photos import CAPTIONERS, caption_folder, check_captioner
 from georeset_corpus_assessment.publish import (
     locked,
     quality_operations,
@@ -48,10 +48,10 @@ def _corpus_parts(root: Path) -> Iterator[pl.DataFrame]:
 
 def _caption_parts(root: Path, captioner: str) -> Iterator[pl.DataFrame]:
     """Yield the captions of each shard, as texts in English, sourced by platform."""
-    folder = CAPTIONERS[captioner][1]
-    for path in sorted((root / "captions" / folder).rglob("*.parquet")):
+    for path in sorted((root / "captions" / caption_folder(captioner)).rglob("*.parquet")):
+        rows = pl.read_parquet(path, columns=["platform", "photo_id", "caption", "model"])
         yield (
-            pl.read_parquet(path, columns=["platform", "photo_id", "caption"])
+            check_captioner(rows, captioner)
             .filter(pl.col("caption").is_not_null() & (pl.col("caption").str.len_chars() > 0))
             .select(
                 pl.concat_str(
@@ -124,7 +124,7 @@ def score_dataset(dataset: str, out_dir: Path) -> Path:
         root = _download(
             settings.PHOTO_DATASET,
             settings.PHOTO_DATASET_REVISION,
-            f"captions/{CAPTIONERS[captioner][1]}/*.parquet",
+            f"captions/{caption_folder(captioner)}/*.parquet",
         )
         sample = _sample(_caption_parts(root, captioner))
     scores = score_texts(

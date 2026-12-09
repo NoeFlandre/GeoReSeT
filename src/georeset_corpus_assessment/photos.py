@@ -21,11 +21,31 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 BUDGET_CUT = "length"
-# Captioner key -> (name on the card, model folder in the compacted captions, source).
+# Captioner key -> (name on the card, model repository). The photo dataset keeps each
+# model's captions under ``captions/<model name>/`` and writes the model in every row.
 CAPTIONERS = {
-    "gemma": ("Gemma 4 E4B-it", "gemma-4-E4B-it", "google/gemma-4-E4B-it"),
-    "lfm": ("LFM3-VL-2B", "LFM3-VL-2B", "LiquidAI/LFM3-VL-2B"),
+    "gemma": ("Gemma 4 E4B-it", "google/gemma-4-E4B-it"),
+    "lfm": ("LFM3-VL-2B", "LiquidAI/LFM3-VL-2B"),
 }
+
+
+def caption_folder(captioner: str) -> str:
+    """Return the folder of a captioner's captions: its model's name, without the owner."""
+    return CAPTIONERS[captioner][1].rsplit("/", 1)[-1]
+
+
+def check_captioner(rows: pl.DataFrame, captioner: str) -> pl.DataFrame:
+    """Return caption rows unchanged, after checking that the captioner's model wrote them all.
+
+    The photo dataset records the model of each caption, so a photo dataset revision
+    captioned by another model fails here instead of being scored under the wrong name.
+    """
+    expected = CAPTIONERS[captioner][1]
+    others = sorted(set(rows["model"].unique().to_list()) - {expected})
+    if others:
+        msg = f"{captioner} captions must come from {expected}, not {', '.join(map(str, others))}"
+        raise ValueError(msg)
+    return rows
 
 
 def _photos_glob(folder: Path, prefix: str, model: str | None = None) -> str:
@@ -45,8 +65,7 @@ def stored_index(folder: Path) -> pl.DataFrame:
 
 def captions_of(folder: Path, captioner: str) -> pl.DataFrame:
     """Return one captioner's caption rows: platform, id, caption, finish reason."""
-    model = CAPTIONERS[captioner][1]
-    files = pl.scan_parquet(_photos_glob(folder, "captions", model))
+    files = pl.scan_parquet(_photos_glob(folder, "captions", caption_folder(captioner)))
     # A shard fetched twice under two names must not pair a photo twice.
     return (
         files.select("platform", "photo_id", "caption", "finish_reason")

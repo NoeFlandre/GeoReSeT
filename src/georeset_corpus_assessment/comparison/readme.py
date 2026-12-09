@@ -192,4 +192,4 @@ def _labellers() -> str:
 
 
 def _captioners() -> str:
-    return " and ".join(name for name, _, _ in CAPTIONERS.values())
+    return " and ".join(name for name, _ in CAPTIONERS.values())

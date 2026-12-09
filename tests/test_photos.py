@@ -205,3 +205,29 @@ def test_labelled_head_keeps_coded_photos_and_renumbers_positions() -> None:
     assert kept["id"].to_list() == ["a", "c"]
     assert kept["position"].to_list() == [0, 1]
     assert kept["gold_codes"].to_list() == [[10], [30]]
+
+
+def test_caption_folder_is_the_name_of_the_captioner_model() -> None:
+    from georeset_corpus_assessment.photos import CAPTIONERS, caption_folder  # noqa: PLC0415
+
+    assert {key: caption_folder(key) for key in CAPTIONERS} == {
+        "gemma": "gemma-4-E4B-it",
+        "lfm": "LFM3-VL-2B",
+    }
+
+
+def test_check_captioner_accepts_rows_of_its_model() -> None:
+    from georeset_corpus_assessment.photos import check_captioner  # noqa: PLC0415
+
+    rows = pl.DataFrame({"caption": ["x", "y"], "model": ["google/gemma-4-E4B-it"] * 2})
+    assert check_captioner(rows, "gemma") is rows
+
+
+def test_check_captioner_rejects_captions_of_another_model() -> None:
+    import pytest  # noqa: PLC0415
+
+    from georeset_corpus_assessment.photos import check_captioner  # noqa: PLC0415
+
+    rows = pl.DataFrame({"caption": ["x"], "model": ["google/gemma-5-it"]})
+    with pytest.raises(ValueError, match="google/gemma-5-it"):
+        check_captioner(rows, "gemma")

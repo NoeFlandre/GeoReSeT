@@ -6,6 +6,7 @@ import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import quality_hub, settings
+from georeset_corpus_assessment.photos import CAPTIONERS
 from georeset_corpus_assessment.quality import CELLS, METRICS, stratified_head
 from georeset_corpus_assessment.quality_figures import FIGURES
 from georeset_corpus_assessment.quality_hub import (
@@ -23,9 +24,14 @@ from support import FakeLanguageIdentifier
 def test_caption_parts_reads_shards_nested_under_each_platform(tmp_path: Path) -> None:
     shard_folder = tmp_path / "captions" / "LFM3-VL-2B" / "flickr"
     shard_folder.mkdir(parents=True)
-    pl.DataFrame({"platform": ["flickr"], "photo_id": [7], "caption": ["a red bench"]}).write_parquet(
-        shard_folder / "part-0.parquet"
-    )
+    pl.DataFrame(
+        {
+            "platform": ["flickr"],
+            "photo_id": [7],
+            "caption": ["a red bench"],
+            "model": ["LiquidAI/LFM3-VL-2B"],
+        }
+    ).write_parquet(shard_folder / "part-0.parquet")
 
     parts = list(_caption_parts(tmp_path, "lfm"))
 
@@ -39,6 +45,17 @@ def test_caption_parts_reads_shards_nested_under_each_platform(tmp_path: Path) -
             }
         ]
     ]
+
+
+def test_caption_parts_refuse_captions_of_another_model(tmp_path: Path) -> None:
+    shard_folder = tmp_path / "captions" / "LFM3-VL-2B" / "flickr"
+    shard_folder.mkdir(parents=True)
+    pl.DataFrame(
+        {"platform": ["flickr"], "photo_id": [7], "caption": ["a red bench"], "model": ["LiquidAI/LFM4-VL"]}
+    ).write_parquet(shard_folder / "part-0.parquet")
+
+    with pytest.raises(ValueError, match="LiquidAI/LFM4-VL"):
+        list(_caption_parts(tmp_path, "lfm"))
 
 
 def _write(path: Path, frame: pl.DataFrame) -> None:
@@ -100,9 +117,9 @@ def test_score_dataset_scores_the_sample_of_the_pinned_dataset(
     if dataset == "corpus":
         _write(hub_root / shard, _sentences(["s1"], ["A bench by the lake."]))
     else:
-        _write(
-            hub_root / shard, pl.DataFrame({"platform": ["flickr"], "photo_id": [7], "caption": ["A bench."]})
-        )
+        model = CAPTIONERS[dataset.removeprefix("captions-")][1]
+        captions = {"platform": ["flickr"], "photo_id": [7], "caption": ["A bench."], "model": [model]}
+        _write(hub_root / shard, pl.DataFrame(captions))
     fetched: list[str] = []
 
     def download(_repo: str, _revision: str, wanted: str) -> Path:
