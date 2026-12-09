@@ -24,4 +24,4 @@ The stage prints the CRAP scores for information. Each file that radon analyses 
 
 Do not commit PBFs, Parquet files, caches, tokens, or generated datasets. Keep each pull request focused. Describe the compatibility effects. A change to polygon filtering, schemas, completeness, or publication behavior is not an ordinary refactor. Start a separate design discussion for such a change.
 
-When you contribute, you agree to license your contribution under the Apache License 2.0 of the repository.
+When you contribute, you agree to license your contribution under the MIT License of the repository.

@@ -10,13 +10,13 @@ from __future__ import annotations
 import pyarrow as pa
 import pytest
 
-from osm_polygon_wikidata_only.hf.dataset_card import render_front_matter
+from osm_polygon_wikidata_only.hf.dataset_card import DATA_LICENSES, render_front_matter
 
 
 def _render_front_matter_block() -> str:
     return render_front_matter(
         repo_id="NoeFlandre/osm-polygon-wikidata-only",
-        license="odbl",
+        license=DATA_LICENSES,
         primary_lang="en",
         polygon_count=1,
         article_count=1,
@@ -25,6 +25,11 @@ def _render_front_matter_block() -> str:
 
 
 # --- augmentation YAML front matter --------------------------------
+
+
+def test_dataset_card_yaml_declares_every_source_license() -> None:
+    """OpenStreetMap is ODbL, Wikipedia and Wikivoyage CC BY-SA 4.0, Wikidata CC0."""
+    assert "license: [odbl, cc-by-sa-4.0, cc0-1.0]\n" in _render_front_matter_block()
 
 
 def test_dataset_card_yaml_lists_all_canonical_configurations() -> None:

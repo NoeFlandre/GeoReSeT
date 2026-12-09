@@ -54,7 +54,7 @@ def test_runtime_image_has_current_oci_metadata_and_a_cli_health_check() -> None
         in dockerfile
     )
     assert 'org.opencontainers.image.version="${PROJECT_VERSION}"' in dockerfile
-    assert 'org.opencontainers.image.licenses="Apache-2.0"' in dockerfile
+    assert 'org.opencontainers.image.licenses="MIT"' in dockerfile
     assert "HEALTHCHECK --interval=30s --timeout=5s" in dockerfile
     assert 'CMD ["osm-polygon-wikidata-only", "--version"]' in dockerfile
 

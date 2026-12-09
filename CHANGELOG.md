@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+- License: the code is now under MIT (was Apache-2.0), like every GeoReSeT repository. Both dataset cards declare `license: [odbl, cc-by-sa-4.0, cc0-1.0]`, one id per source.
 - Read SaT model capabilities from a versioned, digest-checked offline reference.
   Preserve sentence-routing policy, runtime model pins, and historical fingerprints.
 

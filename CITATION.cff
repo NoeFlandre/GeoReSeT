@@ -15,7 +15,7 @@ abstract: >-
 repository-code: https://github.com/NoeFlandre/osm-polygon-wikidata-only
 repository: https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-only
 url: https://github.com/NoeFlandre/osm-polygon-wikidata-only
-license: Apache-2.0
+license: MIT
 keywords:
   - openstreetmap
   - wikidata

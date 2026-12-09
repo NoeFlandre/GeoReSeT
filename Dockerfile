@@ -73,7 +73,7 @@ ARG PROJECT_VERSION=0.1.0
 
 LABEL org.opencontainers.image.source="https://github.com/NoeFlandre/osm-polygon-wikidata-only" \
     org.opencontainers.image.version="${PROJECT_VERSION}" \
-    org.opencontainers.image.licenses="Apache-2.0"
+    org.opencontainers.image.licenses="MIT"
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y libexpat1 \

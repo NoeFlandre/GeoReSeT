@@ -183,7 +183,7 @@ def test_readme_is_a_concise_first_run_guide_with_factual_project_scope() -> Non
     assert "docker compose run --rm pipeline --help" in readme
     assert "## Citation\n" in readme
     assert "## License\n" in readme
-    assert "Apache-2.0" in readme
+    assert "[MIT](LICENSE)" in readme
     assert "ODbL 1.0" in readme
     assert "CC0 1.0" in readme
     assert "CC BY-SA 4.0" in readme

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from osm_polygon_wikidata_only.hf.dataset_card import DATA_LICENSES
 from osm_polygon_wikidata_only.v2.card_models import V2CardStats
 from osm_polygon_wikidata_only.v2.config import (
     V2_CONTRACT_VERSION,
@@ -43,7 +44,7 @@ def _render_front_matter(snapshot: V2CardStats, *, processed_v2: Path) -> str:
     ]
     lines = [
         "---",
-        "license: odbl",
+        f"license: {DATA_LICENSES}",
         "language:",
         "  - en",
         "tags:",

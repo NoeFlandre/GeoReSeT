@@ -299,7 +299,7 @@ def test_pipeline_orchestrator_all_equals_phase_1_frozen_list() -> None:
 
 
 def test_hf_dataset_card_all_equals_frozen_list() -> None:
-    """The public surface is exactly ``render_front_matter``.
+    """The public surface is exactly ``render_front_matter`` and ``DATA_LICENSES``.
 
     The front-matter validator is NOT part of the public facade. It is
     reachable only via direct module attribute access; this test pins
@@ -308,7 +308,7 @@ def test_hf_dataset_card_all_equals_frozen_list() -> None:
     """
     from osm_polygon_wikidata_only.hf import dataset_card as facade
 
-    frozen = {"render_front_matter"}
+    frozen = {"DATA_LICENSES", "render_front_matter"}
     assert set(facade.__all__) == frozen
     assert facade.render_front_matter is not None
 

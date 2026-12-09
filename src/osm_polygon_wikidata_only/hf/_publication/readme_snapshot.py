@@ -12,7 +12,7 @@ from osm_polygon_wikidata_only.config.paths import DataRoot
 from osm_polygon_wikidata_only.hf._dataset_stats.augmentation import compute_augmentation_stats
 from osm_polygon_wikidata_only.hf.continent_stats import compute_continent_stats
 from osm_polygon_wikidata_only.hf.coverage_map import ensure_world_countries
-from osm_polygon_wikidata_only.hf.dataset_card import render_front_matter
+from osm_polygon_wikidata_only.hf.dataset_card import DATA_LICENSES, render_front_matter
 from osm_polygon_wikidata_only.hf.dataset_stats import compute_dataset_stats
 from osm_polygon_wikidata_only.hf.geographic_text_presence import (
     TextPresenceSnapshot,
@@ -55,7 +55,7 @@ def build_minimal_v1_release_snapshot(
     continent_rows = compute_continent_stats(data_root.processed, countries_path)
     front_matter = render_front_matter(
         repo_id=repo_id,
-        license="odbl",
+        license=DATA_LICENSES,
         primary_lang="en",
         polygon_count=core_stats.polygon_count,
         article_count=core_stats.article_count,

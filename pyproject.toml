@@ -5,13 +5,13 @@ description = "OSM polygons with Wikidata facts and multilingual Wikipedia and W
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "Noé Flandre" }]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["openstreetmap", "wikidata", "wikipedia", "wikivoyage", "geospatial", "parquet"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",

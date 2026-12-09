@@ -14,7 +14,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-__all__ = ["render_front_matter"]
+__all__ = ["DATA_LICENSES", "render_front_matter"]
+
+# Hub license ids of the sources: OpenStreetMap (ODbL), Wikipedia and Wikivoyage text
+# (CC BY-SA 4.0), Wikidata facts (CC0). The code license (MIT) does not apply to the data.
+DATA_LICENSES = "[odbl, cc-by-sa-4.0, cc0-1.0]"
 
 
 def render_front_matter(

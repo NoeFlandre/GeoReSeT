@@ -79,7 +79,7 @@ To cite the software, use [`CITATION.cff`](CITATION.cff). To cite a dataset, use
 
 ## License
 
-The software has the [Apache-2.0](LICENSE) license. The dataset content has different terms for each source:
+The software has the [MIT](LICENSE) license. The dataset content has different terms for each source:
 
 - [OpenStreetMap data](https://www.openstreetmap.org/copyright) has the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) license.
 - [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing) has the [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) license.

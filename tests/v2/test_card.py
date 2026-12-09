@@ -35,6 +35,7 @@ def test_card_is_factual_and_deterministic(tmp_path: Path) -> None:
     first = render_v2_card(tmp_path)
     second = render_v2_card(tmp_path)
     assert first == second
+    assert first.startswith("---\nlicense: [odbl, cc-by-sa-4.0, cc0-1.0]\n")
     assert "| Polygon rows across regional extracts | 1 |" in first
     assert "Text volume:" in first
     assert "## V2 compared with V1" not in first
