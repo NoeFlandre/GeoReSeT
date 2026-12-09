@@ -10,11 +10,11 @@ from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 
 from georeset_photos import cap, hub, layout, shards
 from georeset_photos.config import job_work
 from georeset_photos.index import INDEX_PREFIX
-from georeset_photos.log import say
 from georeset_photos.schema import FLAGS_DIR
 
 if TYPE_CHECKING:

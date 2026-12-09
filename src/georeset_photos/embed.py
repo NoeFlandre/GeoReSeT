@@ -20,11 +20,11 @@ from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 import pyarrow as pa
+from georeset_common.log import say
 from PIL import Image, ImageFile, UnidentifiedImageError
 
 from georeset_photos import hub, shards
 from georeset_photos.config import work_root
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from pathlib import Path

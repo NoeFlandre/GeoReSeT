@@ -14,12 +14,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 import polars as pl
+from georeset_common.log import say
 
 from georeset_photos import attribution, contracts, hub, shards
 from georeset_photos.config import job_work
 from georeset_photos.hub import PRIVATE_REPO
 from georeset_photos.index import INDEX_PREFIX
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence

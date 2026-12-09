@@ -19,13 +19,13 @@ import numpy as np
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 
 from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.embed import DIM, SCHEMA, normalise
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
 from georeset_photos.landscape import SOURCE_REPO, SUBSET_FILE
-from georeset_photos.log import say
 from georeset_photos.schema import LANDSCAPE, part_name
 
 if TYPE_CHECKING:

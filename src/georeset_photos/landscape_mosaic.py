@@ -22,12 +22,12 @@ from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import polars as pl
+from georeset_common.log import say
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from georeset_photos import attribution, embed, hub
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, SCORES_DIR, VERSION, load_thresholds
-from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES
 
 if TYPE_CHECKING:

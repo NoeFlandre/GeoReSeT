@@ -9,9 +9,10 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+from georeset_common.log import say
+
 from georeset_photos import hub, packs
 from georeset_photos.hub import CommitBuffer, HubApi
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -18,13 +18,13 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 from georeset_common.tracking import tracked, untracked
 
 from georeset_photos import caption, hub, layout, shards
 from georeset_photos.config import work_root
 from georeset_photos.embed import normalise
 from georeset_photos.g5k.worksite import WorkSite
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

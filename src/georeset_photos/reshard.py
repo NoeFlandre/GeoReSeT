@@ -26,12 +26,12 @@ from typing import TYPE_CHECKING
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 
 from georeset_photos import hub, layout
 from georeset_photos.config import work_root
 from georeset_photos.hub import COMMIT_BYTES, HubApi, HubFs
 from georeset_photos.index import INDEX_PREFIX
-from georeset_photos.log import say
 from georeset_photos.schema import (
     MAX_FILE_BYTES,
     SHARD_IMAGE_BYTES,

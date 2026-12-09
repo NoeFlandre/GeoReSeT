@@ -17,8 +17,9 @@ from itertools import chain
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
+from georeset_common.log import say
+
 from georeset_photos import hub, packs
-from georeset_photos.log import say
 from georeset_photos.schema import MAX_FILE_BYTES
 
 if TYPE_CHECKING:

@@ -16,12 +16,12 @@ from typing import Any
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 
 from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.download import fetch as download_one
 from georeset_photos.hub import CommitBuffer
-from georeset_photos.log import say
 from georeset_photos.schema import COLUMNS, SCHEMA, SHARD_IMAGE_BYTES, shard_name, split_offsets
 
 CHUNK_ROWS = 2000

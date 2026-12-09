@@ -15,9 +15,9 @@ import re
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common.log import say
 
 from georeset_photos.config import inputs_root, work_root
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from pathlib import Path

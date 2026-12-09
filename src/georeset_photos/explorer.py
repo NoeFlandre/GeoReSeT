@@ -48,12 +48,12 @@ import h3
 import numpy as np
 import polars as pl
 import pyarrow.parquet as pq
+from georeset_common.log import say
 from huggingface_hub import SpaceHardware
 from PIL import Image, UnidentifiedImageError
 
 from georeset_photos import attribution, contracts, hub, layout, shards
 from georeset_photos.config import work_root
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

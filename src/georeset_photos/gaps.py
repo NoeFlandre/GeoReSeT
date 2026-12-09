@@ -8,10 +8,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common.log import say
 
 from georeset_photos import hub, layout
 from georeset_photos.index import INDEX_PREFIX
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from georeset_photos.hub import HubApi, HubFs

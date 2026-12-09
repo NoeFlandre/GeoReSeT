@@ -10,7 +10,6 @@ import sys
 from dataclasses import dataclass
 
 from georeset_photos import layout
-from georeset_photos.log import say
 
 CAPTIONERS = ("gemma", "lfm")  # the captioners `caption --model` runs
 PROMPT_VERSION = "caption-v2"  # the prompt of the dataset, chosen from a pilot against caption-v1
@@ -91,7 +90,7 @@ PROFILES = {
 
 if __name__ == "__main__":  # pragma: no cover
     profile = PROFILES[sys.argv[1]]
-    say(
+    print(
         profile.venv,
         profile.model,
         profile.project,

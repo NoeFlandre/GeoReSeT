@@ -21,11 +21,11 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+from georeset_common.log import say
 
 from georeset_photos import hub, layout, maps
 from georeset_photos.caption_embed import DIM
 from georeset_photos.config import work_root
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from pathlib import Path

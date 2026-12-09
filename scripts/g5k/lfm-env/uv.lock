@@ -786,8 +786,8 @@ wheels = [
 
 [[package]]
 name = "georeset-common"
-version = "0.4.1"
-source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.4.1#afca48d13bf45254f315db0cdc1e312adcfbf4f3" }
+version = "0.5.0"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0#a2f3766908a81c1cf5020c4365ed57ad510f09b3" }
 
 [package.optional-dependencies]
 tracking = [
@@ -811,7 +811,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "georeset-common", extras = ["tracking"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.4.1" },
+    { name = "georeset-common", extras = ["tracking"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0" },
     { name = "huggingface-hub", specifier = ">=0.34" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pillow", specifier = ">=11.0.0" },

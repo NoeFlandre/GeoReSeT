@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol
 
+from georeset_common.log import say
 from huggingface_hub import HfApi
 
 from georeset_photos import hub, packs
@@ -35,7 +36,6 @@ from georeset_photos.config import hf_token
 from georeset_photos.g5k import models, oar, status
 from georeset_photos.g5k.plan import Plan, SiteView, plan
 from georeset_photos.g5k.policy import ABACA_LIMITS, ABACA_POOLS, PARIS, POOLS, Limits, Pool
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from pathlib import Path

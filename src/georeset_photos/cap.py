@@ -15,10 +15,10 @@ from typing import TYPE_CHECKING, Any, cast
 import h3.api.basic_int as h3_int
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.log import say
 
 from georeset_photos import hub
 from georeset_photos.index import INDEX_PREFIX
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

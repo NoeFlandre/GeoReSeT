@@ -14,10 +14,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common.log import say
 
 from georeset_photos import hub
 from georeset_photos.config import work_root
-from georeset_photos.log import say
 from georeset_photos.manifest import MANIFEST_COLUMNS
 from georeset_photos.schema import LANDSCAPE
 

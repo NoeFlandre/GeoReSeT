@@ -28,11 +28,11 @@ from pathlib import Path
 
 import numpy as np
 import pyarrow as pa
+from georeset_common.log import say
 
 from georeset_photos import embed, hub, shards
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
-from georeset_photos.log import say
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
 
 POSITIVE = "a photo of a landscape"

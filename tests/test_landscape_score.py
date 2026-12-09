@@ -226,7 +226,7 @@ def test_run_prints_how_often_each_negative_is_the_strongest(tmp_path, hub_root,
     )
     hub = FakeHub(hub_root, {"embeddings/flickr/shard-00000.parquet": shard})
     landscape_score.run(hub, hub, "flickr", _prompts(), tmp_path / "work")
-    summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1].split(" ", 1)[1])  # after the time
     assert summary["source"] == "flickr"
     assert summary["strongest_negative"] == [2] + [0] * (len(NEGATIVES) - 1)  # ties go to the first
 

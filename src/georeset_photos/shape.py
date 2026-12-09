@@ -32,11 +32,11 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import polars as pl
+from georeset_common.log import say
 from PIL import Image
 
 from georeset_photos import caption_similarity, hub, location
 from georeset_photos.config import work_root
-from georeset_photos.log import say
 from georeset_photos.schema import FLAGS_DIR
 
 if TYPE_CHECKING:

@@ -12,12 +12,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import h3.api.basic_int as h3_int
+from georeset_common.log import say
 from matplotlib.figure import Figure
 
 from georeset_photos import hub
 from georeset_photos.cap import CAP, RESOLUTION, located_rows
 from georeset_photos.config import hf_token
-from georeset_photos.log import say
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
