@@ -780,7 +780,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0" },
+    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.3.0" },
     { name = "huggingface-hub", specifier = ">=0.34" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pillow", specifier = ">=11.0.0" },
@@ -792,8 +792,8 @@ requires-dist = [
 
 [[package]]
 name = "georeset-common"
-version = "0.2.0"
-source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0#1b70ea3b40aeeca82f3d769b0dbdd77154d589f6" }
+version = "0.3.0"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.3.0#bf623509721207172067c0492399734447eade31" }
 
 [[package]]
 name = "googleapis-common-protos"

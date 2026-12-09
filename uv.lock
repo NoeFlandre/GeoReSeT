@@ -493,8 +493,8 @@ wheels = [
 
 [[package]]
 name = "georeset-common"
-version = "0.2.0"
-source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0#1b70ea3b40aeeca82f3d769b0dbdd77154d589f6" }
+version = "0.3.0"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.3.0#bf623509721207172067c0492399734447eade31" }
 
 [package.optional-dependencies]
 tools = [
@@ -565,7 +565,7 @@ maps = [
 
 [package.metadata]
 requires-dist = [
-    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0" },
+    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.3.0" },
     { name = "huggingface-hub", specifier = ">=2.3.0" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=26.0.0" },
@@ -579,7 +579,7 @@ card = [
 ]
 dev = [
     { name = "deptry", specifier = ">=0.24" },
-    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0" },
+    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.3.0" },
     { name = "h3", specifier = ">=4.1.0" },
     { name = "hypothesis", specifier = ">=6.170.15" },
     { name = "import-linter", specifier = ">=2.3" },
