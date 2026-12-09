@@ -93,6 +93,87 @@
     "type": "<int>"
    }
   },
+  "aef-probe": {
+   "classifier": {
+    "default": "None",
+    "flags": [
+     "--classifier"
+    ],
+    "help": "A classifier; repeat (both)",
+    "metavar": "linear|mlp",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "definition": {
+    "default": "None",
+    "flags": [
+     "--definition"
+    ],
+    "help": "A relevance definition; repeat (all)",
+    "metavar": "lfm25|gemma4|both|either",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "epochs": {
+    "default": "30",
+    "flags": [
+     "--epochs"
+    ],
+    "help": "MLP epochs",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "features": {
+    "default": "None",
+    "flags": [
+     "--features"
+    ],
+    "help": "A feature set; repeat (all)",
+    "metavar": "loc|aef|text|text64|aef+text|aef+text64|aef+loc|tag|aef+tag",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "handler": "_aef_probe",
+   "help": "E0: fit and score the linear and MLP probes, logged to Trackio (CPU)",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "seed": {
+    "default": "None",
+    "flags": [
+     "--seed"
+    ],
+    "help": "A split seed; repeat (42, 43, 44)",
+    "metavar": "<int>",
+    "repeated": true,
+    "required": false,
+    "type": "<list[int]>"
+   },
+   "size": {
+    "default": "None",
+    "flags": [
+     "--size"
+    ],
+    "help": "A train size; repeat (all)",
+    "metavar": "1k|10k|full",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   }
+  },
   "aef-sample": {
    "handler": "_aef_sample",
    "help": "E0: one AlphaEarth 2021 vector per place, zone by zone (CPU, network)",

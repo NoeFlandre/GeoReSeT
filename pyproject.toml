@@ -26,6 +26,7 @@ dependencies = [
     "numpy>=2.3",
     "pillow>=12",
     "polars[rtcompat]>=2.1.0",
+    "scikit-learn>=1.10.0",
     "scipy>=1.16",
     "typer>=0.27.3",
 ]
@@ -168,6 +169,8 @@ ignore_decorators = ["@app.command", "@quality.command"]  # the commands, reache
 ignore_names = [
     # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
     "pytest_configure", "HF_TOKEN_PATH",
+    # tests/test_aef_probe.py: the fake Trackio backend's method that georeset_common.tracking calls
+    "init",
 ]
 
 # --- Duplicate code (DRY) ---------------------------------------------------

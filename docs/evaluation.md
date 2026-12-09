@@ -435,3 +435,25 @@ settings (same model, instruction and token limit, bf16, L2-normalised) after it
 canary has found stored vectors again; `text.json` records how many. The command prints
 the texts and those with no stored vector, then per definition the places, sentences,
 translated share and places per bin of sentences (1, 2–4, 5–19, 20+).
+
+The fourth step fits and scores the probes (`alphaearth.features`, `alphaearth.probe`), from
+`places.parquet`, the AlphaEarth vectors (`aef_2021/part-*.parquet`) and the text vectors of each
+relevance definition (`text_<definition>.parquet`) in the root:
+
+```bash
+# Every run of the grid by default; repeat an option to choose (a canary: one seed, 1k places)
+georeset-assess aef-probe --root <root> [--features aef ...] [--definition lfm25 ...] \
+    [--classifier linear|mlp ...] [--seed 42 ...] [--size 1k|10k|full ...] [--epochs 30]
+```
+
+A run is a feature set (`loc`: spherical harmonics of the place up to degree 10; `aef`; `text`;
+`text64`: the text's first 64 principal components; `tag`: the 100 most frequent OSM tags, one-hot;
+and the combinations `aef+text`, `aef+text64`, `aef+loc`, `aef+tag`), a relevance definition, a
+classifier (one-vs-rest logistic regression, or an MLP of one hidden layer of 256), a split seed and a
+train size. Each block of features is z-scored on the training places and divided by the square root
+of its width. The grid point, the decision threshold and the MLP's epoch are chosen on the validation
+macro F1; the test places are scored once, macro F1 (the headline) and micro F1 with 95% bootstrap
+intervals, beside the most frequent class of train. It writes `metrics.parquet` (one row per run),
+`gap.parquet` (what text, tags and location add to `aef`, with paired bootstrap intervals),
+`predictions.parquet` (the test places of every run) and `summary.json`. With `GEORESET_TRACKIO` set,
+each run is a Trackio run of the project `GeoReSeT-AlphaEarth`.

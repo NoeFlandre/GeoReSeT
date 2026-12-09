@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
@@ -25,18 +27,21 @@ from georeset_corpus_assessment.alphaearth.aef import (
     total_counts,
     with_geometry,
 )
+from georeset_corpus_assessment.alphaearth.features import FEATURE_SETS
 from georeset_corpus_assessment.alphaearth.places import (
     PLACES,
     PLACES_FILE,
     ROUNDS,
     SELECTION_FILE,
     SHAPES,
+    SPLIT_SEEDS,
     corpus_patterns,
     read_corpus,
     select_places,
     split_counts,
     write_selection,
 )
+from georeset_corpus_assessment.alphaearth.probe import CLASSIFIERS, EPOCHS, SIZES, Grid, run_experiment
 from georeset_corpus_assessment.alphaearth.text import (
     DEFINITIONS,
     VECTOR_PATTERNS,
@@ -47,6 +52,7 @@ from georeset_corpus_assessment.alphaearth.text import (
     text_patterns,
     write_texts,
 )
+from georeset_corpus_assessment.card import IMAGE_ENV
 from georeset_corpus_assessment.cli.hub_io import eunis_legend
 from georeset_corpus_assessment.cli.options import Root, choice
 from georeset_corpus_assessment.legend import load_legend
@@ -78,6 +84,44 @@ def _aef_places(
         say(f"{rule}: {count:,}")
     for seed, counts in split_counts(selection.places).items():
         say(f"split {seed}: " + ", ".join(f"{name} {count:,}" for name, count in counts.items()))
+
+
+def _chosen[T](values: list[T] | None, default: Iterable[T]) -> tuple[T, ...]:
+    """Return the values given on the command line, or every default one."""
+    return tuple(values) if values else tuple(default)
+
+
+@app.command("aef-probe", help="E0: fit and score the linear and MLP probes, logged to Trackio (CPU)")
+def _aef_probe(
+    root: Root,
+    features: Annotated[
+        list[str] | None, choice(tuple(FEATURE_SETS), "--features", help_text="A feature set; repeat (all)")
+    ] = None,
+    definition: Annotated[
+        list[str] | None,
+        choice(DEFINITIONS, "--definition", help_text="A relevance definition; repeat (all)"),
+    ] = None,
+    classifier: Annotated[
+        list[str] | None, choice(CLASSIFIERS, "--classifier", help_text="A classifier; repeat (both)")
+    ] = None,
+    seed: Annotated[
+        list[int] | None, typer.Option(help="A split seed; repeat (42, 43, 44)", metavar="<int>")
+    ] = None,
+    size: Annotated[
+        list[str] | None, choice(tuple(SIZES), "--size", help_text="A train size; repeat (all)")
+    ] = None,
+    epochs: Annotated[int, typer.Option(help="MLP epochs")] = EPOCHS,
+) -> None:
+    """Make the runs of the grid from ``root``'s places and vectors, and write the results there."""
+    grid = Grid(
+        _chosen(features, FEATURE_SETS),
+        _chosen(definition, DEFINITIONS),
+        _chosen(classifier, CLASSIFIERS),
+        _chosen(seed, SPLIT_SEEDS),
+        _chosen(size, SIZES),
+        epochs,
+    )
+    run_experiment(root, grid, code_commit=os.environ.get(IMAGE_ENV, ""))
 
 
 @app.command("aef-sample", help="E0: one AlphaEarth 2021 vector per place, zone by zone (CPU, network)")

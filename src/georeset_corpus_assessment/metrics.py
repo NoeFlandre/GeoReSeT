@@ -81,16 +81,17 @@ def bootstrap_f1(
     gold: Sequence[frozenset[str]],
     predicted: Sequence[frozenset[str]],
     resamples: int = RESAMPLES,
+    seed: int = SEED,
 ) -> tuple[Interval, Interval]:
     """Return the 95% percentile bootstrap intervals of micro and macro F1.
 
-    Texts are drawn with replacement, ``resamples`` times, at a fixed seed, and
+    Texts are drawn with replacement, ``resamples`` times, at a fixed ``seed``, and
     each draw is scored as :func:`score` does. No texts gives zero intervals.
     """
     if not gold:
         return Interval(0.0, 0.0), Interval(0.0, 0.0)
     counts = label_counts(gold, predicted)
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(seed)
     batch = max(1, BATCH_CELLS // len(gold))
     scores = np.concatenate(
         [_resample_scores(counts, rng, min(batch, resamples - start)) for start in range(0, resamples, batch)]

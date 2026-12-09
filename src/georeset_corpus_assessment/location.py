@@ -168,7 +168,7 @@ def gap(
     theirs_counts = level_counts(gold, label_sets(theirs["predicted"]), legend)
     rows = []
     for level in legend.levels:
-        point, low, high = _paired(ours_counts[level], theirs_counts[level])
+        point, low, high = paired_bootstrap(ours_counts[level], theirs_counts[level])
         for column, metric in enumerate(METRICS):
             rows.append(
                 {
@@ -187,7 +187,7 @@ def gap(
     return pl.DataFrame(rows)
 
 
-def _paired(
+def paired_bootstrap(
     ours: np.ndarray, theirs: np.ndarray, resamples: int = RESAMPLES, seed: int = SEED
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return both scores (2, metrics) and the interval of their difference, each resample shared."""
