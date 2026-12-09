@@ -234,14 +234,3 @@ def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
     assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
     assert assemble.output == "https://pr\n"
     assert calls == [("residual", 9, ["gemma4", "lfm25"], tmp_path), ("assemble", 9, tmp_path)]
-
-
-def test_benchmark_fold_command_calls_its_job(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        cli.benchmark, "run", lambda *a: calls.append(a) or ["benchmarks/relevance/runs.parquet"]
-    )
-    result = CliRunner().invoke(cli.app, ["benchmark-fold", "--pr", "26", "--scratch", "s"])
-    assert result.exit_code == 0, result.output
-    assert calls == [(26, Path("s"))]
-    assert "benchmarks/relevance/runs.parquet" in result.output

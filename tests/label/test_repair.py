@@ -151,7 +151,13 @@ def failed():
 
 def test_the_benchmark_is_every_item_with_its_label_and_whether_lfm_ran_out():
     items = pl.DataFrame({"item_id": ["i", "j"], "sentence": ["A", "B"], "label": ["yes", "no"]})
-    predictions = [{"item_id": "i", "truncated": True}, {"item_id": "j", "truncated": False}]
+    predictions = pl.DataFrame(
+        {
+            "run": [repair.BENCHMARK_RUN, repair.BENCHMARK_RUN, "other-model"],
+            "item_id": ["i", "j", "j"],
+            "truncated": [True, False, True],  # another model's cut items don't count
+        }
+    )
     rows = repair.benchmark_rows(items, predictions)
     assert rows.rows() == [("i", "A", "yes", True), ("j", "B", "no", False)]
     assert rows.select(repair.TODO.names()).schema == repair.TODO
