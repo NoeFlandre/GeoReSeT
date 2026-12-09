@@ -152,15 +152,22 @@ def publish_space(app: Path, space: str, files: Sequence[str]) -> str:
 
 
 def publish_snapshot(
-    folder: Path, repo_id: str, message: str, *, replaces: Sequence[str], path_in_repo: str = ""
+    folder: Path,
+    repo_id: str,
+    message: str,
+    *,
+    replaces: Sequence[str],
+    path_in_repo: str = "",
+    per_file: bool = False,
 ) -> str:
     """Upload ``folder`` to the dataset ``repo_id``, created if missing, in one commit; returns its URL.
 
     One commit costs a few requests, not one per file. ``path_in_repo`` puts the files in that folder of the
     repo. Files of that folder that match ``replaces`` and are not in ``folder`` are deleted. A folder that
-    breaks its data contracts raises ``contracts.ContractError`` before anything is sent.
+    breaks its data contracts (each file a table of its own with ``per_file``) raises
+    ``contracts.ContractError`` before anything is sent.
     """
-    contracts.enforce(folder)
+    contracts.enforce(folder, per_file=per_file)
     api = HfApi()
     api.create_repo(repo_id, repo_type="dataset", exist_ok=True)
     info = api.upload_folder(

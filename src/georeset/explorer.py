@@ -470,5 +470,10 @@ def publish_data(data: Path, repo: str = DATA_REPO) -> str:
     message = f"{DATA_FOLDER}/: Space data from the corpus at {manifest['revision'][:7]}"
     # An older build's files that this one does not have go.
     return hub.publish_snapshot(
-        data, repo, message, replaces=["*.parquet", "*.npy", "*.faiss"], path_in_repo=DATA_FOLDER
+        data,
+        repo,
+        message,
+        replaces=["*.parquet", "*.npy", "*.faiss"],
+        path_in_repo=DATA_FOLDER,
+        per_file=True,
     )
