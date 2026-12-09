@@ -16,6 +16,7 @@ from georeset.embedding import vector_column
 from georeset.hub import Revision
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
+from georeset.publish import stats
 
 SPACE_TESTS = Path(__file__).parents[1] / "space" / "tests"
 
@@ -428,3 +429,52 @@ def test_a_release_with_no_text_to_sample_gives_an_empty_sample(release):
     sample = explorer.sample(rows, release / "embeddings", target=5)
     assert sample.height == 0
     assert sample.columns == list(explorer.SENTENCE_COLUMNS)
+
+
+def _place_pca(means: np.ndarray) -> np.ndarray:
+    """The places' principal component scores, computed directly: what ``_pca_places`` should find."""
+    unit = means / np.linalg.norm(means, axis=1, keepdims=True)
+    centred = unit - unit.mean(axis=0)
+    _, spread, axes = np.linalg.svd(centred, full_matrices=False)
+    return centred @ axes[: int((spread > 1e-6 * spread[0]).sum())].T
+
+
+def test_place_pca_without_two_places_is_empty():
+    colours, alike = explorer._pca_places(["a"], np.ones((1, 4)))
+    assert colours.schema == {"cell": pl.String, "r": pl.UInt8, "g": pl.UInt8, "b": pl.UInt8}
+    assert alike.shape == (0, explorer.PLACE_DIMS)
+    assert alike.dtype == np.float16
+
+
+def test_place_pca_colours_and_vectors_follow_the_principal_axes():
+    means = np.random.default_rng(0).normal(size=(6, 8))
+    colours, alike = explorer._pca_places(list("abcdef"), means)
+    scores = _place_pca(means)
+    rgb = np.round(stats.unit_scale(scores[:, :3]) * 255)
+    assert colours.schema == {"cell": pl.String, "r": pl.UInt8, "g": pl.UInt8, "b": pl.UInt8}
+    assert colours["cell"].to_list() == list("abcdef")
+    assert colours.select("r", "g", "b").to_numpy().tolist() == rgb.tolist()
+    assert colours["r"].max() == 255
+    assert alike.dtype == np.float16
+    assert alike.shape == scores.shape == (6, 5)  # six centred places span five axes
+    np.testing.assert_allclose(np.linalg.norm(alike.astype(float), axis=1), 1, atol=1e-3)
+    cosines = scores @ scores.T / np.outer(*[np.linalg.norm(scores, axis=1)] * 2)
+    np.testing.assert_allclose(alike.astype(float) @ alike.T.astype(float), cosines, atol=2e-3)
+
+
+def test_place_pca_ignores_each_mean_vectors_length():
+    means = np.random.default_rng(1).normal(size=(5, 8))
+    lengths = np.array([[1.0], [3.0], [0.5], [7.0], [2.0]])
+    plain, scaled = (
+        explorer._pca_places(list("abcde"), means),
+        explorer._pca_places(list("abcde"), means * lengths),
+    )
+    assert plain[0].equals(scaled[0])
+    np.testing.assert_array_equal(plain[1], scaled[1])
+
+
+def test_place_pca_of_two_places_has_one_axis_and_pads_the_colours():
+    colours, alike = explorer._pca_places(["a", "b"], np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]))
+    assert alike.shape == (2, 1)
+    assert sorted(colours["r"].to_list()) == [0, 255]
+    assert colours["g"].to_list() == colours["b"].to_list() == [0, 0]
