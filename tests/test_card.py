@@ -1,4 +1,5 @@
 from datetime import date
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -428,3 +429,9 @@ def test_the_card_fills_the_location_table_from_the_flags():
     flags = flags.with_columns(pl.col("edge_score").cast(pl.Float64))
     text = card.render(INDEX, "{location_table}", date(2026, 1, 1), shape=flags)
     assert "| `at_sea` | 1 | 100.00% |" in text
+
+
+def test_template_names_the_explorer_folder():
+    """The Space's sample is a folder of the dataset, so the card says what it is."""
+    text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
+    assert "`explorer/` the sample the" in text

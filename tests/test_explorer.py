@@ -309,7 +309,9 @@ def test_publish_sends_the_code_then_the_sample_to_the_space(tmp_path):
     )
     assert code["allow_patterns"] == explorer.SPACE_FILES
     assert code["delete_patterns"] == explorer.SPACE_FILES
-    assert data["repo_id"] == explorer.SAMPLE_REPO
+    assert data["repo_id"] == explorer.SAMPLE_REPO == "NoeFlandre/GeoReSeT-geotagged-photos"
+    assert data["path_in_repo"] == explorer.SAMPLE_FOLDER == "explorer"
+    assert data["delete_patterns"] == ["*.parquet", "*.npy"]  # files of an older sample go
     assert data["repo_type"] == "dataset"
     assert data["folder_path"] == tmp_path / "sample"
     assert REV in data["commit_message"]
@@ -325,7 +327,7 @@ def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path)
     sample = _sample(tmp_path)
     explorer.publish(cast("HfApi", FakeSpaceApi()), tmp_path / "code", sample, "me/space", REV)
     card = (sample / "README.md").read_text()
-    assert card.startswith("---\nlicense: other\npretty_name: GeoReSeT Photos Explorer data\n")
+    assert card.startswith("# Photos Explorer data\n")  # a folder README of the dataset, not a card
     assert f"at revision `{REV[:7]}`" in card
     assert "1,234 openly licensed photos, one per platform in each" in card
     for name in ("photos.parquet", "thumbs.parquet", "vectors-lfm.npy", "means.parquet", "meta.json"):

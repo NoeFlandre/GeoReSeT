@@ -17,8 +17,13 @@ from photos_explorer.corpus import Corpus
 from photos_explorer.encoder import with_fallback
 from photos_explorer.search import HarrierEncoder
 
-SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
-DATA = Path(os.environ.get("EXPLORER_DATA") or snapshot_download(SAMPLE_REPO, repo_type="dataset"))
+SAMPLE_REPO = "NoeFlandre/GeoReSeT-geotagged-photos"
+SAMPLE_FOLDER = "explorer"  # the sample is this folder of the photo dataset
+DATA = Path(
+    os.environ.get("EXPLORER_DATA")
+    or Path(snapshot_download(SAMPLE_REPO, repo_type="dataset", allow_patterns=f"{SAMPLE_FOLDER}/*"))
+    / SAMPLE_FOLDER
+)
 corpus = Corpus(DATA)
 gpu_encoder = HarrierEncoder("cuda")
 

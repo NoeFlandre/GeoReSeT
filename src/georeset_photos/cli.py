@@ -26,7 +26,7 @@ import typer
 from georeset_photos import layout, shards
 from georeset_photos.config import work_root
 from georeset_photos.g5k.models import CAPTIONERS, MAX_NEW_TOKENS, PROFILES, PROMPT_VERSION, PROMPT_VERSIONS
-from georeset_photos.hub import READ_WORKERS
+from georeset_photos.hub import READ_WORKERS, REPO
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE, SOURCES
 from georeset_photos.shards import Part
 
@@ -47,7 +47,7 @@ app.add_typer(mosaic, name="landscape-mosaic")
 # keeps them equal to georeset_photos.explorer's.
 EXPLORER_STEPS = ("counts", "means", "plan", "thumbs", "captions", "assemble", "publish", "all")
 EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
-EXPLORER_SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
+EXPLORER_SAMPLE_REPO = REPO
 
 
 def _one_of(choices: tuple[str, ...]) -> Callable[[str], str]:

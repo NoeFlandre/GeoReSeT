@@ -108,8 +108,9 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 
 *Table: one row per config, with what one of its rows is and what it holds.*
 
-`inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card and
-`meta/audits/` reports on the platforms.
+`inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card,
+`meta/audits/` reports on the platforms, and `explorer/` the sample the
+[Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside).
 
 <details>
 <summary>File layout</summary>

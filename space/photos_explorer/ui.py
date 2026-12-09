@@ -20,7 +20,7 @@ from photos_explorer import views
 from photos_explorer.corpus import Cell, Corpus, resolution_for_zoom
 
 DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
-SAMPLE = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Photos-Explorer-data"
+SAMPLE = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer"
 CODE = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
 EXAMPLES = (
     "rice terraces on a hillside",
@@ -300,7 +300,7 @@ of each of its platforms.
 
 {_method(corpus)}
 
-* **Data:** [GeoReSeT Geotagged Photos]({DATASET}) · the sample [GeoReSeT Photos Explorer data]({SAMPLE})
+* **Data:** [GeoReSeT Geotagged Photos]({DATASET}) · the sample [`explorer/`]({SAMPLE})
   at revision `{revision}` · [code]({CODE})
 * **Licences:** each photo keeps its licence, linked on its card, with a link to the page naming its author.
   Photos marked "All Rights Reserved" are not shown.

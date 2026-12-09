@@ -45,7 +45,7 @@ every openly licensed photo of one pinned revision of the dataset. The sample ke
 photos or more) at every Detail size, the photo of each platform with the smallest SHA-256 of its platform and id,
 so the draw needs no seed and every cell's panel has photos, whatever the platform filter. Each photo of the sample comes with a WebP thumbnail (at most 384 px), both captions, the embeddings of both
 captions and its landscape score.
-The sample (about 3.6 GB) is in the dataset repo [NoeFlandre/GeoReSeT-Photos-Explorer-data](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Photos-Explorer-data), which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
+The sample (about 3.6 GB) is in the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer) folder of the photo dataset, which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
 [code repository](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
 
 A search embeds the query with [microsoft/harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b),

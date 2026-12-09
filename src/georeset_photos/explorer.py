@@ -14,7 +14,7 @@ Grid'5000 CPU jobs:
     captions  both captions and both caption embeddings of the planned photos
               -> <out>/captions/part-NNNNN.parquet, one part per job
     assemble  the files the Space reads                                     -> <out>/space/
-    publish   the code of space/ to the Space, and the sample, with its card, to SAMPLE_REPO
+    publish   the code of space/ to the Space, and the sample, with a README, to explorer/ of the dataset
 
 `assemble` writes `photos.parquet` (one row per photo, in H3 cell order, with its captions and credit),
 `thumbs.parquet` (the thumbnails, same order), `vectors-<model>.npy` (the caption embeddings, float16, same
@@ -385,7 +385,8 @@ def assemble(
 
 
 SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
-SAMPLE_REPO = "NoeFlandre/GeoReSeT-Photos-Explorer-data"
+SAMPLE_REPO = hub.REPO
+SAMPLE_FOLDER = "explorer"  # the sample is this folder of the dataset
 
 
 @dataclass(frozen=True)
@@ -407,16 +408,10 @@ SPACE_CODE = Path("space")  # relative to the checkout the command runs in, like
 # The files of the Space that come from space/ in this repository (its tests and tooling stay here).
 SPACE_FILES = ["README.md", "app.py", "requirements.txt", "photos_explorer/**"]
 BYTECODE = ["**/__pycache__/**", "*.pyc"]
-SAMPLE_CARD = """---
-license: other
-pretty_name: GeoReSeT Photos Explorer data
-tags: [geospatial, image-captioning, landscape, photos]
----
-
-# GeoReSeT Photos Explorer data
+SAMPLE_CARD = """# Photos Explorer data
 
 What the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/{space}) Space reads, from
-[GeoReSeT geotagged photos](https://huggingface.co/datasets/{dataset}) at revision `{revision}`: a sample of
+[this dataset](https://huggingface.co/datasets/{dataset}) at revision `{revision}`: a sample of
 {photos:,} openly licensed photos, one per platform in each [H3](https://h3geo.org) cell the map
 shows at every Detail size (resolutions 2 to 6), and counts and mean caption embeddings per cell over every
 openly licensed photo.
@@ -441,9 +436,10 @@ def publish(
     *,
     sample_repo: str = SAMPLE_REPO,
 ) -> None:
-    """Send the Space its code (replacing the old one) and, if given, the sample with its card to SAMPLE_REPO.
+    """Send the Space its code (replacing the old one) and, if given, the sample with a README.
 
-    The sample is too big for a Space (1 GB), so it goes to a dataset and the Space downloads it at startup.
+    The sample is too big for a Space (1 GB), so it goes to SAMPLE_FOLDER of SAMPLE_REPO (this dataset), and
+    the Space downloads that folder at startup. An older sample's tables that this one lacks are deleted.
     The Space is created on the first run, public, with the Gradio SDK, and asked to run on ZeroGPU.
     A sample whose tables break their data contract (``contracts.enforce``) stops it before anything is sent.
     """
@@ -467,12 +463,13 @@ def publish(
                 space=space, dataset=hub.REPO, revision=meta["revision"][:7], photos=meta["photos"]
             )
         )
-        api.create_repo(sample_repo, repo_type="dataset", exist_ok=True)
         api.upload_folder(
             repo_id=sample_repo,
             repo_type="dataset",
             folder_path=sample,
-            commit_message=f"Sample of {hub.REPO} at {revision}",
+            path_in_repo=SAMPLE_FOLDER,
+            delete_patterns=["*.parquet", "*.npy"],
+            commit_message=f"{SAMPLE_FOLDER}/: Space sample of the dataset at {revision}",
         )
 
 
