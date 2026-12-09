@@ -1,5 +1,5 @@
 ---
-license: other
+license: [odbl, cc-by-sa-4.0, other]
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M

@@ -23,8 +23,10 @@ if TYPE_CHECKING:
     from georeset_corpus_assessment.legend import EunisClass, Legend
     from georeset_corpus_assessment.scoring import Summary
 
+# The predictions quote corpus texts, which keep their licenses: ODbL (OpenStreetMap), CC BY-SA 4.0
+# (Wikipedia, Wikivoyage) and other (websites, photos). The MIT code license does not apply.
 META = """---
-license: other
+license: [odbl, cc-by-sa-4.0, other]
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M
