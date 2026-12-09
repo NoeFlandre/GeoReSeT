@@ -5,7 +5,7 @@ import sys
 import typing
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import polars as pl
@@ -20,7 +20,7 @@ from georeset.publish import themes
 if typing.TYPE_CHECKING:
     from georeset.bucket import Bucket
 
-BUCKET = cast("Bucket", "bucket")  # a stand-in: assemble only hands it to fetch
+BUCKET = cast("Bucket", object())  # a stand-in: assemble only hands it to fetch
 
 
 def _rows():
@@ -255,7 +255,7 @@ def test_the_vectors_read_back_as_themes_reads_embeddings(tmp_path):
 class FakeModel:
     """Records how it was built and called; returns one 2-d vector per text."""
 
-    made: typing.ClassVar[list] = []
+    made: typing.ClassVar[list[Any]] = []
 
     def __init__(self, name, device, model_kwargs):
         self.made.append((name, device, model_kwargs))

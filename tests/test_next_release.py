@@ -1,4 +1,5 @@
 import json
+from typing import override
 
 import pytest
 
@@ -71,6 +72,7 @@ def test_finalize_merges_tags_then_deletes_the_bucket(monkeypatch):
     )
 
     class Bucket(store.Bucket):
+        @override
         def remove(self):
             calls.append(("remove",))
 

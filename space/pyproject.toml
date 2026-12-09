@@ -40,3 +40,7 @@ addopts = ["-p", "language_data.name_data"]
 [tool.coverage.run]
 branch = true
 source = ["explorer"]
+
+# Its own ty settings (ZeroGPU's Python), so the parent repository's strict rules do not apply here yet.
+[tool.ty.environment]
+python-version = "3.12"

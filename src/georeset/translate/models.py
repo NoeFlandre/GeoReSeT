@@ -6,7 +6,7 @@ Grid'5000 job environments (the ``translate`` extra).
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from georeset import hub
 from georeset.translate.worker import MAX_INPUT_TOKENS, Output
@@ -25,11 +25,11 @@ class Nllb:
         self, model: Path, translator: Any = None, tokenizer: Any = None, batch_tokens: int = BATCH_TOKENS
     ) -> None:
         if translator is None:  # pragma: no cover (needs a GPU)
-            import ctranslate2  # ty: ignore[unresolved-import]
+            import ctranslate2  # ty: ignore[import-not-found]
 
             translator = ctranslate2.Translator(str(model), device="cuda", compute_type="float16")
         if tokenizer is None:  # pragma: no cover (needs the model files)
-            from transformers import AutoTokenizer  # ty: ignore[unresolved-import]
+            from transformers import AutoTokenizer  # ty: ignore[import-not-found]
 
             tokenizer = AutoTokenizer.from_pretrained(model)
         self.translator, self.tokenizer, self.batch_tokens = translator, tokenizer, batch_tokens
@@ -37,7 +37,9 @@ class Nllb:
     def _ids(self, texts: Sequence[str], language: str) -> list[list[int]]:
         """``[language] tokens </s>`` per text, as the benchmark's tokenizer calls produce."""
         self.tokenizer.src_lang = language
-        return self.tokenizer(list(texts)).input_ids
+        return cast(
+            "list[list[int]]", self.tokenizer(list(texts)).input_ids
+        )  # pragma: no mutate (types only)
 
     def count(self, texts: Sequence[str], language: str) -> list[int]:
         """Source tokens of each text, without the special tokens."""
@@ -69,7 +71,7 @@ class GlotLid:
 
     def __init__(self, model: Any = None) -> None:
         if model is None:  # pragma: no cover (downloads the model)
-            import fasttext  # ty: ignore[unresolved-import]
+            import fasttext  # ty: ignore[import-not-found]
 
             model = fasttext.load_model(str(hub.download(GLOTLID_REPO, GLOTLID_FILE, repo_type="model")))
         self.model = model
@@ -89,4 +91,4 @@ class GlotLid:
 
 
 def _best(text: str, labels: Any, probabilities: Any) -> tuple[str, float]:
-    return (labels[0].removeprefix("__label__"), float(probabilities[0])) if text else ("", 0.0)
+    return (str(labels[0]).removeprefix("__label__"), float(probabilities[0])) if text else ("", 0.0)

@@ -198,7 +198,7 @@ def translation_flags(rows: pl.LazyFrame) -> pl.DataFrame:
 
 def translation_languages(rows: pl.LazyFrame) -> int:
     """How many distinct languages were translated to English."""
-    return _collect(rows.select(pl.col("translation_language").drop_nulls().n_unique())).item()
+    return int(_collect(rows.select(pl.col("translation_language").drop_nulls().n_unique())).item())
 
 
 def symmetric_limit(scores: np.ndarray) -> float:

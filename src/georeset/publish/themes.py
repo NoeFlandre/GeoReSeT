@@ -9,8 +9,8 @@ counts once, in its cell of ``geo.CELL_RESOLUTION``. ``render`` turns its output
 
 import json
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -83,10 +83,10 @@ def read_vectors(source: object) -> tuple[pl.Series, np.ndarray]:
     return ids, vectors
 
 
-def _prefetched(load: Callable, items: Iterable, ahead: int = AHEAD) -> Iterator:
+def _prefetched[T, R](load: Callable[[T], R], items: Iterable[T], ahead: int = AHEAD) -> Iterator[R]:
     """``load(item)`` for each item, in order, with up to ``ahead`` more loading in the background."""
     with ThreadPoolExecutor(ahead) as pool:
-        pending = deque()
+        pending: deque[Future[R]] = deque()
         for item in items:
             pending.append(pool.submit(load, item))
             if len(pending) > ahead:
@@ -102,7 +102,7 @@ def _rows(text: Path, language: str) -> pl.DataFrame:
 
 
 def _pairs(
-    sentences: list[Path], embeddings: list, languages: list[str]
+    sentences: list[Path], embeddings: Sequence[object], languages: list[str]
 ) -> Iterator[tuple[pl.DataFrame, np.ndarray]]:
     """Each sentence shard and the vectors of its rows; only the rows in its ``language`` if given.
 
@@ -176,7 +176,7 @@ def _with_scores(rows: pl.DataFrame, scores: np.ndarray) -> pl.DataFrame:
 
 def compute(
     sentences: list[Path],
-    embeddings: list,
+    embeddings: Sequence[object],
     work: Path,
     corpus: card.Corpus = LANDUSE,
     languages: list[str] | None = None,

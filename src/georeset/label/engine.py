@@ -67,12 +67,12 @@ class SGLangEngine:
     """An SGLang engine on the local GPUs, generating with fixed sampling parameters."""
 
     def __init__(self, engine_kwargs: Mapping[str, Any], sampling: Mapping[str, Any]) -> None:
-        import sglang  # ty: ignore[unresolved-import]  # the `label` extra, GPU jobs only
+        import sglang  # ty: ignore[import-not-found]  # the `label` extra, GPU jobs only
 
         self._engine: Any = sglang.Engine(**engine_kwargs)
         self._sampling = dict(sampling)
 
-    async def generate(self, input_ids: list[int]) -> dict:
+    async def generate(self, input_ids: list[int]) -> dict[str, Any]:
         """Generate from token ids; a context-length overflow becomes a failed generation, not an error."""
         try:
             return await self._engine.async_generate(input_ids=input_ids, sampling_params=self._sampling)

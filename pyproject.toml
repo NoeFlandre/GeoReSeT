@@ -93,7 +93,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "radon>=6.0.1",
     "ruff>=0.17.2",
-    "ty>=0.0.91",
+    "ty>=1.3.0",
     "vulture>=2.16",
     "import-linter>=2.17",
     "deptry>=0.25.1",
@@ -152,6 +152,21 @@ ban-relative-imports = "all"
 "src/georeset/translate/models.py" = ["ANN401"]
 "tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
+
+# --- Types (ty): every rule is an error ------------------------------------------
+
+[tool.ty.rules]
+all = "error"
+# A falsy string or list (an unset image, no regions) means "absent", as None does: kept on purpose.
+truthiness-test-of-none-union = "ignore"
+
+# The files that move to GeoReSeT-common, where they meet the same rules.
+[[tool.ty.overrides]]
+include = ["tools/**", "tests/tools/**", "src/georeset/retry.py"]
+
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
 
 # --- Dead code (YAGNI) and duplicate code (DRY) ---------------------------------
 

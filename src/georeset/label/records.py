@@ -1,6 +1,7 @@
 """What one generation records: the row a labelling run writes for each distinct text."""
 
 from dataclasses import dataclass
+from typing import Any
 
 MAX_RECORDED_TOKEN_COUNT = 2_147_483_647
 # finish_reason of a row decided by rule instead of by the model (a letterless text).
@@ -30,7 +31,7 @@ def _finish_kind(finish: object) -> str:
     return str(finish) if finish else "unknown"
 
 
-def from_sglang(text_sha256: str, output: dict, prompt_tokens: int) -> Generation:
+def from_sglang(text_sha256: str, output: dict[str, Any], prompt_tokens: int) -> Generation:
     """Read one SGLang completion dict (``text`` + ``meta_info``)."""
     meta = output.get("meta_info", {})
     kind = _finish_kind(meta.get("finish_reason"))

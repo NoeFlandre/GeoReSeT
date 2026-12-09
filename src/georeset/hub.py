@@ -15,7 +15,7 @@ from typing import NewType, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-from huggingface_hub import HfApi, SpaceHardware, hf_hub_download, snapshot_download
+from huggingface_hub import CommitOperation, HfApi, SpaceHardware, hf_hub_download, snapshot_download
 from huggingface_hub.errors import EntryNotFoundError
 
 from georeset import contracts, retry
@@ -274,7 +274,7 @@ class HubRemote:
         return pq.read_table(self._local(path), columns=columns)
 
 
-def commit_to_pr(repo: str, pr: int, operations: list, message: str) -> None:
+def commit_to_pr(repo: str, pr: int, operations: Sequence[CommitOperation], message: str) -> None:
     """One commit of ``operations`` to pull request ``pr`` of the dataset ``repo``.
 
     Retried, a minute apart and more, on a transient failure or when the Hub refuses a commit that races

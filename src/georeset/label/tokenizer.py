@@ -15,17 +15,19 @@ BATCH = 4096
 
 
 def _tokenizer(model_id: str, revision: str) -> Any:
-    from transformers import AutoTokenizer  # ty: ignore[unresolved-import]  # the `tokenize` extra, CPU jobs only
+    from transformers import AutoTokenizer  # ty: ignore[import-not-found]  # the `tokenize` extra, CPU jobs only
 
     return AutoTokenizer.from_pretrained(model_id, revision=revision)
 
 
 def _render(tokenizer: Any, prompt: str) -> str:
-    return tokenizer.apply_chat_template(
-        [{"role": "user", "content": prompt}],
-        tokenize=False,
-        add_generation_prompt=True,
-        **CHAT_TEMPLATE_KWARGS,
+    return str(
+        tokenizer.apply_chat_template(
+            [{"role": "user", "content": prompt}],
+            tokenize=False,
+            add_generation_prompt=True,
+            **CHAT_TEMPLATE_KWARGS,
+        ),
     )
 
 

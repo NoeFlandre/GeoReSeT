@@ -60,10 +60,10 @@ def with_translations(table: pa.Table, columns: pl.DataFrame) -> pa.Table:
 def same_originals(old: pa.Table, new: pa.Table) -> bool:
     """True when ``new`` starts with exactly ``old``'s columns and values, then the new columns."""
     head = new.select(old.column_names)
-    return (
+    return bool(
         new.column_names == [*old.column_names, *NEW_COLUMNS]
         and head.equals(old)
-        and new.num_rows == old.num_rows
+        and new.num_rows == old.num_rows,
     )
 
 

@@ -1,3 +1,5 @@
+from typing import Any
+
 import polars as pl
 import shapely
 
@@ -10,7 +12,7 @@ from georeset.normalize.osm import (
 )
 
 
-def _eval(expr: pl.Expr, **columns) -> list:
+def _eval(expr: pl.Expr, **columns) -> list[Any]:
     return pl.DataFrame(columns).select(expr.alias("out"))["out"].to_list()
 
 

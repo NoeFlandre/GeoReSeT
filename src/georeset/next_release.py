@@ -6,6 +6,7 @@ The context is what only the release's card keeps: the upstream pins and the tra
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from georeset import hub
 from georeset.bucket import Bucket
@@ -18,7 +19,7 @@ NOT_SOURCES = ("NoeFlandre/GeoReSeT-Corpus-Fused",)
 _DISTINCT = re.compile(r"\(([\d,]+) distinct texts from")
 
 
-def translation_summary(card: str) -> dict:
+def translation_summary(card: str) -> dict[str, Any]:
     """``work/translation.json`` of a translated release: count from its card, settings from the code."""
     (distinct,) = _DISTINCT.findall(card)
     return {
@@ -29,7 +30,7 @@ def translation_summary(card: str) -> dict:
     }
 
 
-def _write(path: Path, value: dict) -> None:
+def _write(path: Path, value: dict[str, Any]) -> None:
     path.write_text(json.dumps(value, indent=2))
 
 

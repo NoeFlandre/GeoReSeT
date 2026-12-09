@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import override
 
 import polars as pl
 
@@ -90,9 +91,11 @@ def test_fetch_themes_brings_each_corpus_outputs_back(tmp_path, monkeypatch):
     calls = []
 
     class Bucket(store.Bucket):
+        @override
         def files(self, prefix):
             return [f"{prefix}summary.json"]
 
+        @override
         def get(self, files):
             calls.append(files)
 

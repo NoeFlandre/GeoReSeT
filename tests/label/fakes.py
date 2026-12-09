@@ -3,6 +3,7 @@
 import asyncio
 import shutil
 from pathlib import Path
+from typing import override
 
 from georeset.bucket import Bucket
 
@@ -45,12 +46,14 @@ class FakeBucket(Bucket):
     def __init__(self, root: Path):
         self.root = root
 
+    @override
     def put(self, files):
         for local, path in files:
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(local, target)
 
+    @override
     def get(self, files):
         for path, local in files:
             local.parent.mkdir(parents=True, exist_ok=True)

@@ -67,7 +67,7 @@ def plan(scratch: Path, bucket: Bucket) -> int:
     bucket.create()
     if bucket.files("plan.json"):
         bucket.get([("plan.json", scratch / "plan.json")])
-        return json.loads((scratch / "plan.json").read_text())["texts"]
+        return int(json.loads((scratch / "plan.json").read_text())["texts"])
     rev = hub.revision_of(REPO, RELEASE)
     hub.snapshot(REPO, rev, scratch / "release", ["data/*", f"labels/{attach.CURRENT}/*"])
     rows = selection(attach.corpus(scratch / "release"))
@@ -108,7 +108,7 @@ def embed_shard(encode: Encode, work: pl.DataFrame) -> pa.Table:
 
 def encoder(dtype: str, model_path: str = themes.MODEL) -> Encode:
     """A sentence encoder on the GPU, in ``dtype``, truncating at the model's token limit."""
-    from sentence_transformers import SentenceTransformer  # ty: ignore[unresolved-import]
+    from sentence_transformers import SentenceTransformer  # ty: ignore[import-not-found]
 
     model = SentenceTransformer(model_path, device="cuda", model_kwargs={"dtype": dtype})
     model.max_seq_length = themes.MAX_TOKENS
