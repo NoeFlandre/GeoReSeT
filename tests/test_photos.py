@@ -16,7 +16,7 @@ from georeset_corpus_assessment.photos import (
     texts_of,
     with_gold,
 )
-from support import write_raster
+from support import photo_order, write_raster
 
 
 def index_frame() -> pl.DataFrame:
@@ -105,21 +105,7 @@ def test_sampled_order_follows_round_robin_and_keeps_both_captions() -> None:
 
 
 def test_for_captioner_picks_one_text_in_the_worker_layout() -> None:
-    order = pl.DataFrame(
-        {
-            "id": ["flickr/1"],
-            "gemma": ["gemma words"],
-            "lfm": ["lfm words"],
-            "region": ["flickr"],
-            "polygon_id": ["flickr/1"],
-            "cell": ["8a"],
-            "lat": [46.0],
-            "lon": [7.0],
-            "gold_codes": [[4001]],
-            "round": [0],
-            "position": [0],
-        }
-    )
+    order = photo_order()
     layout = for_captioner(order, "lfm")
     assert layout.columns[:3] == ["id", "text", "region"]
     assert layout["text"].to_list() == ["lfm words"]

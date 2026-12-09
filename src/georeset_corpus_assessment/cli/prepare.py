@@ -121,7 +121,7 @@ def _worldcover_order(
     return with_worldcover_gold(head.drop("geometry"), labels, settings.LIMIT)
 
 
-def _local(source: Path, pattern: str, columns: list[str]) -> pl.LazyFrame:  # pragma: no cover
+def _local(source: Path, pattern: str, columns: list[str]) -> pl.LazyFrame:
     """Scan the given columns of a local copy of the corpus (no Hub reads)."""
     return pl.scan_parquet(source / pattern).select(columns)
 
@@ -202,7 +202,7 @@ def _write_run(
     legend: pl.DataFrame,
     run: Translation,
     sentences: str,
-) -> None:  # pragma: no cover
+) -> None:
     """Write one run's order, legend and record."""
     root.mkdir(parents=True, exist_ok=True)
     order.write_parquet(root / "order.parquet")
@@ -218,7 +218,7 @@ def _write_run(
     print(f"{sentences}: order {order.height:,}")  # noqa: T201
 
 
-def _write_pool(root: Path, pool: pl.DataFrame, *, keep: bool) -> None:  # pragma: no cover
+def _write_pool(root: Path, pool: pl.DataFrame, *, keep: bool) -> None:
     """Record the pool's size, and keep the pool itself when its gold is known.
 
     A WorldCover pool has gold only in its sample, so only its size is kept.
@@ -320,7 +320,7 @@ def _photo_root(
     legend: Annotated[Path | None, typer.Option()] = None,
     task: Annotated[str, choice(TASKS)] = "eunis",
     revision: Annotated[str, typer.Option()] = settings.PHOTO_DATASET_REVISION,
-) -> None:  # pragma: no cover
+) -> None:
     if task == "eunis" and legend is None:
         raise typer.BadParameter("the EUNIS task needs --legend")
     root.mkdir(parents=True, exist_ok=True)

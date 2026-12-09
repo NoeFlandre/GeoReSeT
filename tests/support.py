@@ -31,6 +31,25 @@ class FakeLanguageIdentifier:
         return [(0.9, "__label__eng_Latn"), (0.05, "__label__fra_Latn")]
 
 
+def photo_order() -> pl.DataFrame:
+    """A prepared photo order of one photo, with the text of both captioners."""
+    return pl.DataFrame(
+        {
+            "id": ["flickr/1"],
+            "gemma": ["gemma words"],
+            "lfm": ["lfm words"],
+            "region": ["flickr"],
+            "polygon_id": ["flickr/1"],
+            "cell": ["8a"],
+            "lat": [46.0],
+            "lon": [7.0],
+            "gold_codes": [[4001]],
+            "round": [0],
+            "position": [0],
+        }
+    )
+
+
 class FakeEngine:
     """Answer every prompt with one fixed text and count the calls."""
 
