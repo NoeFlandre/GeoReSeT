@@ -381,7 +381,8 @@ rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap inte
 *Table: one row per task, captioner and method; level-1 micro F1 gaps (360 − flat) in percentage points, with their 95% bootstrap intervals in brackets; blank where no H3 cell holds both kinds.*
 
 The LLM samples hold about 2,200 360s against 30,000 flat photos; the kNN test sets only 338 to 366 360s, hence
-their wider intervals.
+their wider intervals. The code and every comparison are in
+[`meta/audits/shape360_eval/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/meta/audits/shape360_eval).
 
 ### Location flags in the Assessment evaluations
 
@@ -389,7 +390,8 @@ The same predictions, scored against the location flags. Dropping the photos of 
 at most 0.07 points (LLM) and 0.21 points (kNN at k = 10, rescored or rerun without the flagged photos as neighbours),
 against dropping as many photos with the same gold classes. The flagged photos on their own, against
 unflagged photos with the same gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM; flagged
-photos per sample in brackets):
+photos per sample in brackets). The code and every comparison are in
+[`meta/audits/location_flags_eval/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/meta/audits/location_flags_eval):
 
 | flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
 |---|---:|---:|---:|---:|

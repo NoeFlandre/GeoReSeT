@@ -440,3 +440,10 @@ def test_template_names_the_explorer_folder():
 def test_template_points_at_the_inaturalist_copy():
     text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
     assert "tree/main/sources/inaturalist)" in text
+
+
+def test_template_links_the_records_of_its_evaluation_sections():
+    """Every number of the two Assessment sections traces to code and results on the Hub."""
+    text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
+    for folder in ("meta/audits/shape360_eval", "meta/audits/location_flags_eval"):
+        assert f"tree/main/{folder})" in text
