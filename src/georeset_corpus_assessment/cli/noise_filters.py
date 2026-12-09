@@ -84,7 +84,7 @@ def _ablate_knn(
     path = root / FILTERS_RERUN
     path.parent.mkdir(parents=True, exist_ok=True)
     table.select(pl.lit(pool).alias("pool"), pl.all()).write_parquet(path)
-    print(table.filter(pl.col("level") == 1, pl.col("metric") == "macro_f1"))  # noqa: T201
+    typer.echo(table.filter(pl.col("level") == 1, pl.col("metric") == "macro_f1"))
     # Each root commits its own file, so jobs on several roots do not conflict.
     commit_to_hub(
         [CommitOperationAdd(f"{pool}/{FILTERS_RERUN}", str(path))],

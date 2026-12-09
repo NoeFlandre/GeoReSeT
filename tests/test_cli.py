@@ -147,7 +147,13 @@ def test_finalize_writes_the_card_the_root_card_reads(
 
 @pytest.mark.parametrize(("publish", "marker"), [(True, "PUBLISHED"), (False, "COLLECTED")])
 def test_finish_scores_the_run_publishes_it_unless_held_and_marks_the_root(
-    tmp_path: Path, legend_table: pl.DataFrame, monkeypatch: pytest.MonkeyPatch, *, publish: bool, marker: str
+    tmp_path: Path,
+    legend_table: pl.DataFrame,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    publish: bool,
+    marker: str,
 ) -> None:
     root = _root(tmp_path, legend_table, {"landuse": "no", "round": "gemma4-e4b-p2fb4856"})
     (root / KNN_DIR).mkdir()
@@ -159,7 +165,8 @@ def test_finish_scores_the_run_publishes_it_unless_held_and_marks_the_root(
 
     runs.finish(root, publish=publish)
 
-    assert (root / "final" / "metrics.parquet").exists()
+    # The metrics are the command's result: printed as they are, with no timestamp.
+    assert capsys.readouterr().out == f"{pl.read_parquet(root / 'final' / 'metrics.parquet')}\n"
     assert [path.name for path in root.iterdir() if path.name.isupper()] == [marker]
     if publish:
         ((paths, message),) = commits

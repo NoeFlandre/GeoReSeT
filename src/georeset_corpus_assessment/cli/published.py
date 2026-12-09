@@ -64,13 +64,13 @@ def _redraw_maps(
     roots = dict(pair.split("=", 1) for pair in shapes or [])
     polygons = {folder: read_shapes(Path(root)) for folder, root in roots.items()}
     uploads = redraw_operations(snapshot, load_land(), polygons)
-    print(f"maps {len(uploads)}")  # noqa: T201
+    say(f"maps {len(uploads)}")
     commit_to_hub(uploads, "Redraw every map in one design, unwrapping the antimeridian")
 
 
 @app.command("refresh-card", help="Rebuild the root card from the published pools, one commit")
 def _refresh_card(pending: Pending = None) -> None:  # pragma: no cover
-    print(publish_root_card(pending or []))  # noqa: T201
+    typer.echo(publish_root_card(pending or []))
 
 
 PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)

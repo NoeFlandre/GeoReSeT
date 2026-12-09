@@ -138,6 +138,8 @@ ban-relative-imports = "all"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
 "src/georeset_corpus_assessment/hub.py" = ["TID251"]
+# Frontend scripts on the system Python (no Typer): their stdout is the result, and scripts/g5k/sites.sh parses siteops'.
+"src/georeset_corpus_assessment/{siteops,status}.py" = ["T201"]
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 "src/georeset_corpus_assessment/cli/*.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC002", "TC003"]  # Typer reads the options, and their types, from the signature at run time
 # Card templates: a Markdown paragraph is one line.

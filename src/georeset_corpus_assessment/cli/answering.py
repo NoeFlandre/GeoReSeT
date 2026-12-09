@@ -11,6 +11,7 @@ from typing import Annotated
 
 import polars as pl
 import typer
+from georeset_common.log import say
 from georeset_common.tracking import tracked
 
 from georeset_corpus_assessment import settings
@@ -78,7 +79,7 @@ def _work(
         claim_count=claim_count(max_num_seqs(memory_mib), settings.ITEM_SIZE),
     )
     finished = work(worker, limits, time.monotonic, time.sleep, _now)
-    print(f"finished items: {finished}")  # noqa: T201
+    say(f"finished items: {finished}")
 
 
 def _now() -> str:  # pragma: no cover

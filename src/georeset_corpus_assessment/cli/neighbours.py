@@ -118,7 +118,7 @@ def _knn_embed(
     filled.write_parquet(temporary)
     temporary.replace(stored)
     write_atomic(root / "embedded.json", json.dumps(record, indent=1))
-    print(record)  # noqa: T201
+    say(record)
 
 
 def neighbour_sets(root: Path, legend: Legend, *, located: bool = False) -> Sets:
@@ -140,7 +140,7 @@ def _write(folder: Path, tables: dict[str, pl.DataFrame], summary: dict[str, Any
     for name, table in tables.items():
         table.write_parquet(folder / f"{name}.parquet")
     (folder / "summary.json").write_text(json.dumps(summary, indent=1))
-    print(summary, tables["metrics"], sep="\n")  # noqa: T201
+    typer.echo(f"{summary}\n{tables['metrics']}")
 
 
 @app.command("knn", help="Run the KNN evaluation on one GPU")

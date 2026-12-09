@@ -93,11 +93,11 @@ def _oarstat() -> str:  # pragma: no cover
     return result.stdout
 
 
-def main(argv: list[str]) -> int:  # pragma: no cover
+def main(argv: list[str]) -> int:
     """Entry point: ``siteops <root> <command> [argument]``."""
     root, command, *rest = argv
     result = execute(Path(root).expanduser(), command, "".join(rest), _oarstat)
-    print(json.dumps(result))  # noqa: T201
+    print(json.dumps(result))
     return 0
 
 

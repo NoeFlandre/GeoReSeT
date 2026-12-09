@@ -10,6 +10,7 @@ from typing import Annotated
 
 import polars as pl
 import typer
+from georeset_common.log import say
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.cli.hub_io import eunis_legend, hub_token, read_source, source_files
@@ -112,7 +113,7 @@ def _prepare_worldcover(
         "folder": worldcover_folder(landuse, round_),
     }
     write_record(root, record)
-    print(f"pool {pool.height:,}, order {order.height:,}")  # noqa: T201
+    say(f"pool {pool.height:,}, order {order.height:,}")
 
 
 def _worldcover_order(
@@ -218,7 +219,7 @@ def _write_run(
         "folder": sentences_folder(run.task, sentences, run.labelling_round),
     }
     write_record(root, record)
-    print(f"{sentences}: order {order.height:,}")  # noqa: T201
+    say(f"{sentences}: order {order.height:,}")
 
 
 def _write_pool(root: Path, pool: pl.DataFrame, *, keep: bool) -> None:
@@ -230,7 +231,7 @@ def _write_pool(root: Path, pool: pl.DataFrame, *, keep: bool) -> None:
         pool.select(*POOL_COLUMNS).write_parquet(root / "pool.parquet")
     written = json.loads((root / RECORD_FILE).read_text(encoding="utf-8"))
     write_record(root, {**written, "pool": pool.height})
-    print(f"{written['sentences']}: pool {pool.height:,}")  # noqa: T201
+    say(f"{written['sentences']}: pool {pool.height:,}")
 
 
 @app.command("prepare", help="Build the order and legend")
@@ -264,7 +265,7 @@ def _prepare(
     pool.select(POOL_COLUMNS).write_parquet(root / "pool.parquet")
     write_record(root, {"landuse": landuse, "round": round_})
     eunis_legend(root).write_parquet(root / "legend.parquet")
-    print(f"pool {pool.height:,} sentences, order {order.height:,} rows")  # noqa: T201
+    say(f"pool {pool.height:,} sentences, order {order.height:,} rows")
 
 
 def _write_worldcover_vrt(folder: Path) -> Path:  # pragma: no cover
@@ -290,7 +291,7 @@ def _label_corpus_worldcover(
 ) -> None:  # pragma: no cover
     target = out / PurePosixPath(part).name
     if target.is_file():
-        print(f"{target.name} done already")  # noqa: T201
+        say(f"{target.name} done already")
         return
     shapes = read_source([part], ["polygon_id", "lat", "lon", "geometry"], revision)
     raster = out / "worldcover.vrt"
@@ -300,7 +301,7 @@ def _label_corpus_worldcover(
     table.write_parquet(out / f".{target.name}")
     (out / f".{target.name}").rename(target)
     labelled = table["max_worldcover_share_code"].is_not_null().sum()
-    print(f"{target.name}: {table.height:,} polygons, {labelled:,} labelled")  # noqa: T201
+    say(f"{target.name}: {table.height:,} polygons, {labelled:,} labelled")
 
 
 @app.command("publish-corpus-worldcover", help="Push the corpus' WorldCover labels in one commit")
@@ -333,7 +334,7 @@ def _publish_corpus_worldcover(
         commit_message=f"Add {CORPUS_FOLDER}: ESA WorldCover 2021 labels of every polygon",
         parent_commit=head,
     )
-    print(info.commit_url)  # noqa: T201
+    typer.echo(info.commit_url)
 
 
 @app.command("prepare-photos-worldcover", help="Build the WorldCover photo pool and order")
@@ -353,8 +354,7 @@ def _prepare_photos_worldcover(
     order = labelled.head(settings.LIMIT).join(texts_of(photos), on="id", how="left")
     pool.write_parquet(out / "pool.parquet")
     order.write_parquet(out / "order.parquet")
-    sizes = f"paired {photos.height:,}, labelled {pool.height:,}, order {order.height:,}"
-    print(sizes)  # noqa: T201
+    say(f"paired {photos.height:,}, labelled {pool.height:,}, order {order.height:,}")
 
 
 @app.command("prepare-photos", help="Build the photo pool and order")
@@ -370,7 +370,7 @@ def _prepare_photos(compact: Folder, index: Folder, raster: Folder, out: Folder)
     out.mkdir(parents=True, exist_ok=True)
     pool.write_parquet(out / "pool.parquet")
     order.write_parquet(out / "order.parquet")
-    print(f"eligible {pool.height:,} photos, order {order.height:,}")  # noqa: T201
+    say(f"eligible {pool.height:,} photos, order {order.height:,}")
 
 
 @app.command("photo-root", help="Set up one captioner's run")

@@ -104,7 +104,7 @@ def _finalize(root: Root) -> None:
     model, knn_answers = read_answers(final / PREDICTIONS, root / KNN_DIR / PREDICTIONS)
     sources = _sources(root, record, model["id"])
     write_breakdown(final, breakdown(model, knn_answers, sources, legend))
-    print(metrics)  # noqa: T201
+    typer.echo(metrics)
 
 
 def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:

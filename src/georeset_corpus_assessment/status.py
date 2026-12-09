@@ -74,13 +74,13 @@ def _notes(status: dict[str, Any]) -> list[str]:
     return notes
 
 
-def main(argv: list[str]) -> int:  # pragma: no cover
+def main(argv: list[str]) -> int:
     """Entry point: print the dashboard of a status file."""
     path = Path(argv[0]).expanduser()
     if not path.exists():
-        print(f"no status yet at {path}")  # noqa: T201
+        print(f"no status yet at {path}")
         return 0
-    print(render(json.loads(path.read_text())))  # noqa: T201
+    print(render(json.loads(path.read_text())))
     return 0
 
 
