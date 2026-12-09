@@ -16,6 +16,7 @@ from pathlib import Path
 
 import polars as pl
 import pyarrow.parquet as pq
+from georeset_common.log import say
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
 from georeset import contracts, hub
@@ -81,4 +82,5 @@ def run(
         commit_message=f"Reshard {folder} into {len(new)} files of about {target_bytes // 10**6} MB",
         parent_commit=rev,
     )
+    say(f"committed {folder} of {repo}: {len(old)} files into {len(new)}")
     return [path.name for path in new]

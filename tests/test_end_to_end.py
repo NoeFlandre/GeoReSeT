@@ -103,11 +103,18 @@ def _run(tmp_path: Path) -> Result:
     return CliRunner().invoke(cli.app, ["run", "--work", str(work), "--out", str(out), *regions, "--publish"])
 
 
-def test_a_tiny_corpus_goes_from_the_downloads_to_a_dry_run_push(tmp_path, dry_run):
+def test_a_tiny_corpus_goes_from_the_downloads_to_a_dry_run_push(tmp_path, dry_run, monkeypatch):
+    said = []
+    monkeypatch.setattr(hub, "say", said.append)
     result = _run(tmp_path)
     assert result.exit_code == 0, result.output
     out = tmp_path / "out"
-    assert [path for path, _ in dry_run.pushed] == [*hub.upload_units(out), "README.md"]
+    units = hub.upload_units(out)
+    assert [path for path, _ in dry_run.pushed] == [*units, "README.md"]
+    assert said[0].startswith(f"committed {units[0]} to ")
+    assert said[0].endswith(f" (1/{len(units)})")
+    assert len(said) == len(units) + 1
+    assert said[-1].startswith("committed the card to ")
     assert contracts.problems(out) == []
     rows = pl.read_parquet(out / "data" / "*" / "*" / "*.parquet")
     unlabelled = pl.read_parquet(out / "unlabelled" / "*.parquet")
