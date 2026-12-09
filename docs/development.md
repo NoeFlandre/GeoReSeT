@@ -238,6 +238,18 @@ The Pages workflow builds with `--strict`. It uploads only the generated site. I
 
 Read the [contributing guide](https://github.com/NoeFlandre/osm-polygon-wikidata-only/blob/main/CONTRIBUTING.md) before you propose changes. Keep the pull requests small. Explain each compatibility effect on schemas or CLI options. Never commit source data or credentials.
 
+## Dataset cards
+
+The structure of each published card is frozen in `src/osm_polygon_wikidata_only/hf/card_skeletons/`. A skeleton keeps the headings and the table columns of a card (`georeset_common.skeleton`). Each Hub commit that adds `README.md` to one of the two datasets goes through `hf.card_guard`. The guard refuses a card that leaves its skeleton. It also refuses a table or a figure without an intro sentence and an italic `*Table: …*` or `*Figure: …*` caption.
+
+Only the generated numbers can change freely. If you add a section, a heading or a column, write the skeleton again in the same pull request and give the reason:
+
+```bash
+uv run python -m georeset_common.skeleton write README.md src/osm_polygon_wikidata_only/hf/card_skeletons/<dataset>.skeleton
+```
+
+Each change that a reader of a card can see gets a row in the `CHANGELOG` of `hf/minimal_card.py`. `make card`, which the Card workflow runs every night, checks the two cards on the Hub against their files and their skeletons.
+
 ## Read-only operator audit
 
 The command `osm-polygon-wikidata-only-audit-remote` reports the differences between the local publication and the remote publication. It does not upload or delete files:

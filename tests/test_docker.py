@@ -44,6 +44,13 @@ def test_dockerfile_uses_locked_uv_install_and_safe_runtime() -> None:
     assert "HF_TOKEN" not in dockerfile
 
 
+def test_only_the_build_stage_installs_git_for_the_git_sourced_dependency() -> None:
+    build, runtime = _read("Dockerfile").split("FROM ${UV_IMAGE} AS runtime")
+
+    assert "apt-get install --no-install-recommends -y libexpat1 git" in build
+    assert " git" not in runtime
+
+
 def test_runtime_image_has_current_oci_metadata_and_a_cli_health_check() -> None:
     dockerfile = _read("Dockerfile")
     project_version = tomllib.loads(_read("pyproject.toml"))["project"]["version"]

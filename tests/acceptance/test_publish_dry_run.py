@@ -27,6 +27,8 @@ from osm_polygon_wikidata_only.v2 import maps as v2_maps
 from osm_polygon_wikidata_only.v2.config import V2_REPO_ID
 from osm_polygon_wikidata_only.v2.storage import write_v2_region
 
+pytestmark = pytest.mark.usefixtures("unlocked_cards")
+
 scenarios("publish_dry_run.feature")
 
 _REPO = "NoeFlandre/osm-polygon-wikidata-only"

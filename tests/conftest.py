@@ -174,3 +174,15 @@ def _stub_map_renderers_for_orchestration(
         for attribute, replacement in replacements.items():
             if callable(getattr(module, attribute, None)):
                 monkeypatch.setattr(module, attribute, replacement)
+
+
+@pytest.fixture
+def unlocked_cards(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let toy dataset cards through the card lock, for tests about the rest of a publication.
+
+    The lock itself is tested in ``tests/hf/test_card_guard.py``.
+    """
+    from osm_polygon_wikidata_only.hf._uploader import operations
+
+    monkeypatch.setattr(operations, "check_card", lambda repo_id, card: None)
+    monkeypatch.setattr(operations, "check_commit", lambda repo_id, operations: None)

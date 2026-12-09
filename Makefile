@@ -1,7 +1,5 @@
 # The same targets as every GeoReSeT repository: `make check` runs what CI runs, stage by stage, and stops at the
-# first failure. GeoReSeT-common needs Python 3.13 and this project runs on 3.12, so its tools run in their own
-# environment through uvx, at the tag below.
-COMMON := uvx --python 3.13 --from "georeset-common[tools] @ git+https://github.com/NoeFlandre/GeoReSeT-common@v0.6.0"
+# first failure. GeoReSeT-common's tools come from the locked dev environment.
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 
@@ -30,7 +28,7 @@ PYTEST := uv run python -m pytest -p no:cacheprovider
 .PHONY: check quality-runtime sync format lint shared spelling workflows dead-code duplicates deps type baseline \
 	test coverage-floor architecture crap mutate smoke diff-review preprocessing-check preprocessing-package-smoke \
 	package-smoke build docs audit bench bench-json bench-compare property-tests acceptance-tests \
-	release-stats-dry-run release-stats trackio docker-build docker-help docker-test docker-check docker-run
+	card release-stats-dry-run release-stats trackio docker-build docker-help docker-test docker-check docker-run
 
 ## The completion gate, in order: everything CI runs.
 check: baseline lint type test coverage-floor architecture crap mutate smoke diff-review
@@ -50,7 +48,7 @@ lint: quality-runtime shared spelling workflows dead-code duplicates deps
 	uv run ruff check .
 
 shared:  ## The files shared with the other GeoReSeT repositories match the pinned GeoReSeT-common
-	$(COMMON) python -m georeset_common.sync --check
+	uv run python -m georeset_common.sync --check
 
 spelling:  ## Typos in code, docs and comments
 	uv run typos
@@ -176,7 +174,9 @@ docs: quality-runtime
 
 ## No known vulnerability in either locked dependency set.
 audit: quality-runtime
-	uv export --frozen --all-groups --all-extras --no-emit-project --quiet -o "$(QUALITY_TMP_DIR)/audit-requirements.txt"
+	# georeset-common is our own git-tagged package, not on PyPI: nothing to audit, and no hash to require.
+	uv export --frozen --all-groups --all-extras --no-emit-project --no-emit-package georeset-common --quiet \
+		-o "$(QUALITY_TMP_DIR)/audit-requirements.txt"
 	uvx pip-audit==2.9.0 --strict --disable-pip --require-hashes -r "$(QUALITY_TMP_DIR)/audit-requirements.txt"
 	uv export --frozen --directory preprocessing --all-groups --no-emit-project --quiet \
 		-o "$(QUALITY_TMP_DIR)/audit-preprocessing-requirements.txt"
@@ -202,6 +202,14 @@ property-tests: quality-runtime
 acceptance-tests: quality-runtime
 	$(PYTEST) -q --no-cov --basetemp="$(TMPDIR)/acceptance-pytest" -n auto --dist loadfile tests/acceptance \
 		tests/pipeline/test_end_to_end.py tests/pipeline/test_sync_recovery_integration.py
+
+SKELETONS := src/osm_polygon_wikidata_only/hf/card_skeletons
+
+card:  ## Both Hub cards' promises about their files, and their frozen structure ($(SKELETONS)); nightly in Card
+	uv run python -m georeset_common.card_check NoeFlandre/osm-polygon-wikidata-only \
+		--skeleton $(SKELETONS)/osm-polygon-wikidata-only.skeleton
+	uv run python -m georeset_common.card_check NoeFlandre/osm-polygon-wikidata-and-wikipedia \
+		--skeleton $(SKELETONS)/osm-polygon-wikidata-and-wikipedia.skeleton
 
 release-stats-dry-run: quality-runtime  ## Recompute and validate both cards and reports of DATA_ROOT, no upload
 	uv run osm-polygon-wikidata-only release-stats --data-root "$(DATA_ROOT)" \

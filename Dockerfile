@@ -9,9 +9,10 @@ ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.12.1-python3.12-trixie-slim
 FROM ${UV_IMAGE} AS build
 
 # pyosmium links against Expat; keep the native runtime dependency explicit
-# for both development and production images.
+# for both development and production images. git fetches georeset-common,
+# which uv.lock pins to a git tag; the runtime stage does not install it.
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y libexpat1 \
+    && apt-get install --no-install-recommends -y libexpat1 git \
     && rm -rf /var/lib/apt/lists/*
 
 ENV UV_LINK_MODE=copy \

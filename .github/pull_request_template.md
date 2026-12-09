@@ -8,6 +8,14 @@ Fixes # <!-- the issue, or delete this line -->
 
 <!-- The test written first, and anything checked by hand (a card rendered, a job run on Grid'5000). -->
 
+## Dataset card
+
+<!-- Delete this section if neither card changes. -->
+
+- Rendered before and after: <!-- a diff of the two README.md renders, or a link to one -->
+- Changelog row: <!-- the row added to the card's Changelog table -->
+- Structure: <!-- unchanged, or why the snapshot in hf/card_skeletons/ changes -->
+
 ## Checklist
 
 - [ ] A failing test came first, then the fix.

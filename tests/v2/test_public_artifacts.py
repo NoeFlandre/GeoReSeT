@@ -60,8 +60,9 @@ def test_v2_card_is_viewer_ready_and_documents_v1_comparison(tmp_path: Path) -> 
         "![NoeFlandre/osm-polygon-wikidata-and-wikipedia dataset overview](assets/dataset_hero.png)"
     )
     assert hero in card
-    assert card.index(hero) < card.index("# OSM Polygon Wikidata + Wikipedia, V2")
-    assert card.index(hero) < card.index("V2 builds on")
+    # The hero follows the introduction it illustrates.
+    assert card.index("# OSM Polygon Wikidata + Wikipedia, V2") < card.index(hero)
+    assert card.index("V2 builds on") < card.index(hero)
     assert "| Polygon rows across regional extracts | 1 |" in card
     assert "V2 builds on the [V1 Wikidata-only dataset]" in card
     assert "https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-only" in card

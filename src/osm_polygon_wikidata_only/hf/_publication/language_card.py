@@ -155,6 +155,8 @@ def _render_language_card_section(
     lines.extend(
         [
             "",
+            "*Table: the language-partition configurations, with their split names and paths on the Hub.*",
+            "",
             "The release manifest records the source fingerprint, schema, row counts, and SHA-256 hash for every generated file.",
             "",
         ]

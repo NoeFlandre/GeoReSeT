@@ -49,6 +49,8 @@ from osm_polygon_wikidata_only.hf.language_split_remote import (
 )
 from osm_polygon_wikidata_only.hf.language_splits import DatasetContract
 
+pytestmark = pytest.mark.usefixtures("unlocked_cards")
+
 V1_REPO = "NoeFlandre/osm-polygon-wikidata-only"
 V2_REPO = "NoeFlandre/osm-polygon-wikidata-and-wikipedia"
 

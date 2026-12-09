@@ -38,6 +38,8 @@ from osm_polygon_wikidata_only.hf.uploader import (
 from osm_polygon_wikidata_only.io.pbf_reader import PolygonCandidate
 from osm_polygon_wikidata_only.pipeline.processor import process_pbf
 
+pytestmark = pytest.mark.usefixtures("unlocked_cards")
+
 
 def _square_geom_json(lon: float, lat: float, d: float = 0.01) -> str:
     coords = [

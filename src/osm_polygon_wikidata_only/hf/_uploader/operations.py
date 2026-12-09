@@ -26,6 +26,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
+from osm_polygon_wikidata_only.hf.card_guard import check_card, check_commit
 from osm_polygon_wikidata_only.utils.retry import is_transient_failure
 
 from .errors import UploadError
@@ -267,18 +268,16 @@ def upload_files(
     Two equally supported signatures:
 
     * Legacy ``upload_files(repo_id, files=[(local, remote), ...], commit_message=...)``
-      -- a homogeneous list of additive uploads. Used by the existing
-      CLI flows.
+      -- a homogeneous list of additive uploads, used by the CLI flows.
     * New ``upload_files(repo_id, ops=[PublicationOp(...)], commit_message=...)``
       -- a heterogeneous list of additive and deletion ops. The op
       API lets the publication layer unify the augmentation manifest
       under ``manifests/`` by DELETING the legacy augmentation path
       in the SAME atomic commit as the canonical upload.
 
-    Exactly one of ``files`` or ``ops`` must be supplied. Mixing
-    both raises ``UploadError``. The atomic-commit guarantee holds
-    for both signatures: a single ``create_commit`` call always
-    represents the full set of operations.
+    Exactly one of ``files`` or ``ops`` must be supplied. Either way, one
+    ``create_commit`` call holds every operation, and a dataset card in it
+    must keep its lock (:mod:`osm_polygon_wikidata_only.hf.card_guard`).
 
     ``allow_noop=True`` returns an empty string when idempotent delete
     filtering removes every operation, without calling ``create_commit``.
@@ -286,6 +285,7 @@ def upload_files(
     operations_obj, add_paths, delete_paths = _prepare_upload_operations(files, ops)
     _validate_upload_safety(add_paths, delete_paths)
     _validate_upload_operations(operations_obj)
+    check_commit(repo_id, operations_obj)
     client = hub or _build_hf_api(_resolve_token(token), api_factory=_api_factory)
     _ensure_repo_exists(client, repo_id)
     operations_obj = _drop_absent_deletes(client, repo_id, operations_obj, delete_paths)
@@ -572,6 +572,7 @@ def upload_card(
     """Upload the dataset card."""
     if not card_markdown.strip():
         raise UploadError("Cannot upload empty dataset card")
+    check_card(repo_id, card_markdown)
     client = hub or _build_hf_api(_resolve_token(token), api_factory=_api_factory)
     _ensure_repo_exists(client, repo_id)
     # Use the lighter-weight ``upload_file`` with a buffered string.

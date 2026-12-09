@@ -11,6 +11,16 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 MAX_CARD_BODY_BYTES = 8 * 1024
+HERO_CAPTION = "an overview of the dataset's polygons and their Wikipedia and Wikivoyage text."
+
+# Each row is a change a reader of the card would notice, newest first.
+CHANGELOG = (
+    (
+        "2026-12-09",
+        "Every table and figure has a legend; the overview figure follows the introduction; "
+        "a changelog and a takedown note are added.",
+    ),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,16 +135,20 @@ def _body_lines(snapshot: MinimalCardSnapshot) -> list[str]:
         else "The YAML front matter declares the Dataset Viewer configurations."
     )
     return [
-        f"![{snapshot.repo_id} dataset overview](assets/dataset_hero.png)",
-        "",
         f"# {snapshot.title}",
         "",
         snapshot.description,
+        "",
+        f"![{snapshot.repo_id} dataset overview](assets/dataset_hero.png)",
+        "",
+        f"*Figure: {HERO_CAPTION}*",
         "",
         *generated,
         f"Source code: [GitHub repository]({snapshot.source_url}).",
         "",
         "## Dataset snapshot",
+        "",
+        "The table below gives the dataset's headline counts.",
         "",
         "| Metric | Value |",
         "| --- | ---: |",
@@ -146,6 +160,8 @@ def _body_lines(snapshot: MinimalCardSnapshot) -> list[str]:
         f"| Wikipedia + Wikivoyage languages | {_integer(snapshot.languages)} |",
         f"| Geographic regions | {_integer(snapshot.regions)} |",
         f"| Total Parquet size | {_size(snapshot.total_parquet_bytes)} |",
+        "",
+        "*Table: headline counts, by polygon row, polygon identity and document.*",
         "",
         "Polygon rows preserve regional records. Identity metrics use one deterministic "
         "representative per `(osm_type, osm_id)`. Text requires `fetch_status=ok` and a "
@@ -162,21 +178,27 @@ def _body_lines(snapshot: MinimalCardSnapshot) -> list[str]:
         "",
         "### All polygon identities",
         "",
+        "One point per unique retained polygon identity, including identities without text.",
+        "",
         f"![All dataset polygons]({snapshot.coverage_map_path})",
         "",
-        "One point per unique retained polygon identity, including identities without text.",
+        "*Figure: every unique polygon identity, one point each.*",
         "",
         "### Polygon identities with text",
         "",
+        f"One point per unique identity with successful non-empty text ({_integer(snapshot.polygons_with_text)}).",
+        "",
         f"![Polygons with text]({snapshot.text_presence_map_path})",
         "",
-        f"One point per unique identity with successful non-empty text ({_integer(snapshot.polygons_with_text)}).",
+        "*Figure: the polygon identities with text, one point each.*",
         "",
         "### H3 text density",
         "",
+        "Each H3 cell shows the absolute count of unique text-covered polygon identities; it is not a proportion.",
+        "",
         f"![Geographic text density]({snapshot.text_density_map_path})",
         "",
-        "Each H3 cell shows the absolute count of unique text-covered polygon identities; it is not a proportion.",
+        "*Figure: the number of text-covered polygon identities in each H3 cell.*",
         "",
         "## Geographic distribution by continent",
         "",
@@ -188,6 +210,8 @@ def _body_lines(snapshot: MinimalCardSnapshot) -> list[str]:
             _continent_line(row)
             for row in sorted(snapshot.continent_rows, key=lambda row: row.name)
         ),
+        "",
+        "*Table: polygons, documents and text coverage by continent.*",
         "",
         "## Polygon area and geometry",
         "",
@@ -202,6 +226,8 @@ def _body_lines(snapshot: MinimalCardSnapshot) -> list[str]:
         "",
         "OpenStreetMap polygons are ODbL; Wikidata is CC0; Wikipedia and Wikivoyage text are CC BY-SA 4.0.",
         "",
+        "To have content removed, open a discussion on this repository.",
+        "",
         "## How to load",
         "",
         "```python",
@@ -209,9 +235,25 @@ def _body_lines(snapshot: MinimalCardSnapshot) -> list[str]:
         f'ds = load_dataset("parquet", data_files={{"polygons": "hf://datasets/{snapshot.repo_id}/polygons/*.parquet"}})',
         "```",
         "",
+        *_changelog_lines(),
         "## Citation",
         "",
         "Download the dataset citation metadata from [`CITATION.cff`](CITATION.cff).",
+        "",
+    ]
+
+
+def _changelog_lines() -> list[str]:
+    return [
+        "## Changelog",
+        "",
+        "Each row is a change a reader of this card would notice, newest first.",
+        "",
+        "| Date | Change |",
+        "| --- | --- |",
+        *(f"| {date} | {change} |" for date, change in CHANGELOG),
+        "",
+        "*Table: the card's changes, by date.*",
         "",
     ]
 

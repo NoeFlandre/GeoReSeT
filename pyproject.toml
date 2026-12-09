@@ -18,6 +18,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "georeset-common>=0.8.0,<1",  # the frozen card structure and legends (georeset_common.skeleton)
     "h3>=4.5.0",
     "huggingface-hub>=1.32.0",
     "httpx>=0.28.1",
@@ -50,6 +51,9 @@ sentence-splitting-gpu = [
     "onnxruntime-gpu[cuda,cudnn]==1.30.0",
 ]
 
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+
 # The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
 [tool.georeset-common.files]
 "mkdocs.base.yml" = "mkdocs.base.yml"
@@ -72,6 +76,7 @@ packages = ["src/osm_polygon_wikidata_only"]
 dev = [
     "datasets>=5.1.0",
     "deptry>=0.25.1",
+    "georeset-common[tools]>=0.8.0,<1",
     "hypothesis>=6.168.0,<7",
     "mkdocs>=1.6,<2",
     "mkdocs-material>=9.7.7,<10",
@@ -131,6 +136,7 @@ max_stack_depth = -1
 pytest_add_cli_args = ["--no-cov", "-q"]
 
 [tool.mutmut.source_to_tests]
+"src/osm_polygon_wikidata_only/hf/card_guard.py" = ["tests/hf/test_card_guard.py"]
 "src/osm_polygon_wikidata_only/hf/augmentation_publication.py" = ["tests/hf/test_hf.py"]
 "src/osm_polygon_wikidata_only/hf/core_publication.py" = [
     "tests/contracts/test_publication.py::test_legacy_core_command_submits_exactly_once",
@@ -1032,46 +1038,43 @@ unsound-return = "ignore"
 [tool.vulture]
 paths = ["src", "tests", "scripts"]
 min_confidence = 60
+ignore_decorators = ["@pytest.fixture"]
 # Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09). Delete a
 # name once it is used or removed; never add one (docs/tech-debt.md).
 ignore_names = [
     "EXPECTED_PROJECTS", "REFERENCE_VERSION", "WORLD_COUNTRIES_URL", "WORLD_LAND_URL", "_FakePbf", "__dir__",
-    "__getattr__", "_block_outbound_sockets", "_column_names", "_config", "_empty_dataset_stats",
-    "_map_render_stub_functions", "_sample_augmentation_stats", "_setup_missing_processed",
-    "_setup_processed_dir_with_zero_row_parquets", "_state_dir", "_stub_map_renderers_for_orchestration",
-    "_valid_qid", "_write_empty", "additional_document_words_vs_v1", "additional_sections_vs_v1",
-    "additional_unique_sections_vs_v1", "already_published", "assets_referenced", "audit_written",
-    "augmentation_parquet_bytes", "authoritative_cache_hits", "avg_sections_per_doc", "bad_build", "bad_submit",
-    "bare_hash", "baseline_map_sha256", "baseline_readme_sha256", "block_network", "build_again", "build_once",
-    "build_overlapping", "byte_identical", "case_sensitive_paths", "chart_paths", "child_duplicate_identities",
+    "__getattr__", "_column_names", "_config", "_empty_dataset_stats", "_sample_augmentation_stats",
+    "_setup_missing_processed", "_setup_processed_dir_with_zero_row_parquets", "_state_dir", "_valid_qid",
+    "_write_empty", "additional_document_words_vs_v1", "additional_sections_vs_v1", "additional_unique_sections_vs_v1",
+    "already_published", "assets_referenced", "audit_written", "augmentation_parquet_bytes", "authoritative_cache_hits",
+    "avg_sections_per_doc", "bad_build", "bad_submit", "bare_hash", "baseline_map_sha256", "baseline_readme_sha256",
+    "build_again", "build_once", "build_overlapping", "byte_identical", "chart_paths", "child_duplicate_identities",
     "cleanup_state", "combined_covered_polygon_ids", "continent_rows_present", "contradicting_card",
     "core_parquet_bytes", "core_region_count", "coverage_consistent", "created", "created_at", "defer",
     "distinct_property_ids", "drop_german_and_rebuild", "error_message", "exc_type", "exc_value",
-    "fail_during_second_supported_batch", "finished_at", "formatter_class", "fully_augmented_count",
-    "guard_refuses", "handle_data", "has_any_article", "has_english_wikipedia", "has_french_wikipedia",
-    "has_work", "hf_commit", "interrupted_run_preserves_durable_state", "is_best_language", "link_sources",
-    "load_covered_polygon_ids", "load_qualifying_article_ids", "load_sections", "local_v2_region",
-    "manifest_forgets_stale", "manifest_records_language_routing", "memory_total", "missing_from_parent",
-    "mock_hf_auth", "new_polygons_vs_v1", "new_polygons_wikidata_only_vs_v1",
-    "new_polygons_wikipedia_tag_vs_v1", "new_wikipedia_document_identity_words_vs_v1",
-    "new_wikipedia_documents_sharing_v1_content", "new_wikipedia_documents_vs_v1",
-    "new_wikipedia_tag_document_polygons_vs_v1", "new_wikipedia_tag_polygons_without_document", "no_jitter",
-    "no_op_wikimedia_runtime", "no_saved_token", "no_second_commit", "not_augmented_count", "nothing_uploaded",
-    "numeric_value", "oar_job_id", "one_rejection", "one_row_per_polygon", "orphan_sidecar_stems",
-    "overlap_rejected", "parent_duplicate_identities", "parent_section_id", "partial_augmented_count",
-    "planned_files", "polls", "publish_again", "publish_dry_run", "published_at",
-    "pytest_collection_modifyitems", "pytestmark", "rank", "region_name", "relation_keeps_qids",
+    "fail_during_second_supported_batch", "finished_at", "formatter_class", "fully_augmented_count", "guard_refuses",
+    "handle_data", "has_any_article", "has_english_wikipedia", "has_french_wikipedia", "has_work", "hf_commit",
+    "interrupted_run_preserves_durable_state", "is_best_language", "link_sources", "load_covered_polygon_ids",
+    "load_qualifying_article_ids", "load_sections", "local_v2_region", "manifest_forgets_stale",
+    "manifest_records_language_routing", "memory_total", "missing_from_parent", "mock_hf_auth", "new_polygons_vs_v1",
+    "new_polygons_wikidata_only_vs_v1", "new_polygons_wikipedia_tag_vs_v1",
+    "new_wikipedia_document_identity_words_vs_v1", "new_wikipedia_documents_sharing_v1_content",
+    "new_wikipedia_documents_vs_v1", "new_wikipedia_tag_document_polygons_vs_v1",
+    "new_wikipedia_tag_polygons_without_document", "no_jitter", "no_op_wikimedia_runtime", "no_saved_token",
+    "no_second_commit", "not_augmented_count", "nothing_uploaded", "numeric_value", "oar_job_id", "one_rejection",
+    "one_row_per_polygon", "orphan_sidecar_stems", "overlap_rejected", "parent_duplicate_identities",
+    "parent_section_id", "partial_augmented_count", "planned_files", "polls", "publish_again", "publish_dry_run",
+    "published_at", "pytest_collection_modifyitems", "pytestmark", "rank", "region_name", "relation_keeps_qids",
     "released_files", "remote_cleaned", "render_card", "report_throttled", "reset", "resume_sentence_splitting",
     "resumed_and_clean_outputs_are_identical", "resumed_rows_preserve_text_offsets_and_routing", "row_factory",
     "run_dry", "run_extraction", "run_real", "run_same_input_cleanly", "section_document_ids", "section_path",
     "seeded_defect", "shards_are_pure", "skipped", "source_commit_updates", "sources_unchanged", "split_rows",
-    "staged_release", "stale_removed", "stats_fixture", "stub_combined_text_map", "supported_language_count",
-    "text_length_chars", "text_length_tokens_estimate", "text_length_words", "union_is_input", "unique_facts",
-    "unique_subjects", "unit_entity_id", "unreadable_file_count", "untagged_excluded", "untouched",
-    "updated_at", "upstream_validation_count", "uuid", "v2_region", "valid_ids_and_area",
-    "validate_front_matter", "value_entity_id", "verify_with_url", "wikipedia_article_count",
-    "wikipedia_covered_polygon_ids", "wikipedia_language_count", "wikipedia_languages", "wikipedia_sidecars",
-    "wikipedia_tag_only_polygons", "wikivoyage_sidecars",
+    "staged_release", "stale_removed", "stats_fixture", "supported_language_count", "text_length_chars",
+    "text_length_tokens_estimate", "text_length_words", "union_is_input", "unique_facts", "unique_subjects",
+    "unit_entity_id", "unreadable_file_count", "untagged_excluded", "untouched", "updated_at",
+    "upstream_validation_count", "uuid", "v2_region", "valid_ids_and_area", "validate_front_matter", "value_entity_id",
+    "verify_with_url", "wikipedia_article_count", "wikipedia_covered_polygon_ids", "wikipedia_language_count",
+    "wikipedia_languages", "wikipedia_sidecars", "wikipedia_tag_only_polygons", "wikivoyage_sidecars",
 ]
 
 [tool.pylint.similarities]
