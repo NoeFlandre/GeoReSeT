@@ -13,11 +13,12 @@ project requirements.
 | Static types | [ty](https://docs.astral.sh/ty/) | Zero diagnostics, warnings included |
 | Import boundaries | [import-linter](https://import-linter.readthedocs.io/) | No cycle; nothing imports the CLI; scores and cards make no Hub call; GPU libraries only in the GPU workers |
 | Dependencies | [deptry](https://deptry.com/) | Every import declared, every dependency used |
-| No dead code (YAGNI) | [Vulture](https://github.com/jendrikseipp/vulture) | Zero findings at 60% confidence, then zero on `src tools` alone (code only tests use) |
+| No dead code (YAGNI) | [Vulture](https://github.com/jendrikseipp/vulture) | Zero findings at 60% confidence, then zero on `src` alone (code only tests use) |
 | No warnings | pytest `filterwarnings = ["error"]` | A warning fails the tests |
 | No duplicated code (DRY) | Pylint `duplicate-code` | Zero duplicates of 4+ similar lines |
 | Test coverage | Coverage.py, branch coverage | 100% |
-| Function risk (CRAP) | `tools/crap.py` (the same file in every GeoReSeT repository) | Every function CRAP < 6 |
+| Function risk (CRAP) | `georeset_common.crap` ([GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common)) | Every function CRAP < 6 |
+| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md` and `mkdocs.base.yml` match the pinned GeoReSeT-common |
 | Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
 | Documentation builds | MkDocs Material | `mkdocs build --strict` passes |
 
@@ -71,7 +72,7 @@ make check       # lint, type, test, crap, docs
 `make mutate` runs mutmut over `src/`. Surviving mutants mean the tests do not
 pin down the behaviour. Review them (`mutmut results`) and add tests that kill them.
 It is too slow for every pull request, so the Mutation workflow runs it on `main`
-every night. `tools/mutation.py` (a copy of GeoReSeT-Corpus's) fails the run when
+every night. `georeset_common.mutation` fails the run when
 the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the
 Makefile. The floor only goes up: the gate asks to raise it once the score is a
 point above it. Protocol classes are marked `# pragma: no mutate block`: they hold
@@ -82,5 +83,4 @@ signatures only.
 `make card` checks that the card on the Hub keeps its promises about the dataset's
 files: every config's `data_files` pattern matches a file, and every column a
 field table names is held by a Parquet file (one footer read per table).
-`tools/card_check.py` is a copy of GeoReSeT-Corpus's. The Card workflow runs it
-every night.
+`georeset_common.card_check` does it. The Card workflow runs it every night.

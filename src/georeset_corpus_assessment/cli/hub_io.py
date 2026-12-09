@@ -8,12 +8,13 @@ import urllib.request
 from pathlib import Path
 
 import polars as pl
+from georeset_common import retry
 from huggingface_hub import (
     CommitOperationAdd,
     HfApi,
 )
 
-from georeset_corpus_assessment import hub, retry, settings
+from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.prepare import (
     legend_table_from_csv,

@@ -15,9 +15,10 @@ import re
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common import retry
 from huggingface_hub import CommitOperationAdd, HfApi
 
-from georeset_corpus_assessment import hub, retry, settings
+from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
 from georeset_corpus_assessment.card import (
     LANGUAGES,

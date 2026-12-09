@@ -7,4 +7,4 @@ Results are on the Hub: [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - [Evaluation](evaluation.md): the method, the pools and the Grid'5000 runbook.
 - [Code quality](code-quality.md): the standards every change must meet and how to check them.
 - [Status](status.md): what is done and what is next.
-- [Abaca helper](abaca.md): the job helper shared by the three repositories.
+- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT repositories.

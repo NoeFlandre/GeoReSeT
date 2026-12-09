@@ -1,4 +1,4 @@
-"""Hub downloads go through ``georeset_corpus_assessment.retry``: transient failures are waited out."""
+"""Hub downloads go through ``georeset_common.retry``: transient failures are waited out."""
 
 from types import SimpleNamespace
 

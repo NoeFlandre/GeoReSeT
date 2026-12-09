@@ -1,4 +1,4 @@
-"""Hub downloads that wait out transient failures (``georeset_corpus_assessment.retry``).
+"""Hub downloads that wait out transient failures (``georeset_common.retry``).
 
 A rate limit (429), a server error (5xx) or a dropped connection is retried, so jobs stay under the
 account's rate limits; a missing file is raised at once.
@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from georeset_common import retry
 from huggingface_hub import hf_hub_download, snapshot_download
-
-from georeset_corpus_assessment import retry
 
 
 def snapshot(

@@ -20,5 +20,4 @@ the account is rate limited (HTTP 429) and every job stalls.
 ## Consequences
 
 - The retry policy changes in one place, and tests replace one module.
-- `hub.py` keeps its own copy of the back-off rather than importing `tools/abaca.py`: jobs run the package from
-  `code/src` alone. See [Tech debt](../tech-debt.md).
+- The back-off is `georeset_common.retry`, the policy shared by every GeoReSeT repository.

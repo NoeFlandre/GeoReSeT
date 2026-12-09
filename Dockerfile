@@ -16,12 +16,12 @@ RUN apt-get update \
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH
 
-# The locked dependencies, a layer that changes only with uv.lock. A compiler builds fasttext-wheel, which has no
-# Python 3.13 wheel and whose sdist misses <cstdint> on recent GCC.
+# The locked dependencies, a layer that changes only with uv.lock. Git fetches GeoReSeT-common (a git source); a
+# compiler builds fasttext-wheel, which has no Python 3.13 wheel and whose sdist misses <cstdint> on recent GCC.
 FROM base AS deps
 ARG EXTRAS="--extra gpu --extra labelling --extra quality"
 ENV CXXFLAGS="-include cstdint"
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential git && rm -rf /var/lib/apt/lists/*
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \

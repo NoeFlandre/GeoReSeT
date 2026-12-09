@@ -16,7 +16,7 @@ several GB of the 25 GB home quota, and a job could run with an environment olde
   with Apptainer and runs the command in it. Each card names the digest it ran from.
 - Model weights stay out of the image: they are downloaded once per site at the revision pinned in
   `settings.py`.
-- `image.sh` is a copy of the GeoReSeT-Corpus file; `make copies` fails when it drifts.
+- `image.sh` comes from GeoReSeT-common; `make shared` fails when it drifts.
 
 ## Consequences
 

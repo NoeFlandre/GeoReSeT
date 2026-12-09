@@ -1,12 +1,8 @@
+INHERIT: mkdocs.base.yml
 site_name: GeoReSeT Corpus Assessment
 site_description: Corpus assessment tooling for the GeoReSeT project
 site_url: https://noeflandre.github.io/GeoReSeT-Corpus-Assessment/
 repo_url: https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment
-theme:
-  name: material
-  features:
-    - navigation.sections
-    - content.code.copy
 nav:
   - Home: index.md
   - Code quality: code-quality.md
@@ -21,8 +17,3 @@ nav:
       - adr/0004-frontend-tools-are-standard-library.md
       - adr/0005-filters-flag-and-are-compared-with-matched-controls.md
   - Tech debt: tech-debt.md
-markdown_extensions:
-  - admonition
-  - pymdownx.details
-  - pymdownx.superfences
-strict: true
