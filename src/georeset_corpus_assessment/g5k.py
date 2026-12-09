@@ -18,6 +18,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 WORKER_WALLTIME = "3:00"
+LOGS = (
+    "georeset-logs/GeoReSeT-Corpus-Assessment"  # every GeoReSeT repository logs under ~/georeset-logs/<repo>
+)
 
 
 class CommandError(RuntimeError):
@@ -74,9 +77,9 @@ class Grid:
             "-l",
             f"gpu=1,walltime={WORKER_WALLTIME}",
             "-O",
-            f"{self.root}/logs/%jobid%.out",
+            f"{LOGS}/%jobid%.out",
             "-E",
-            f"{self.root}/logs/%jobid%.err",
+            f"{LOGS}/%jobid%.err",
             f"GR_ROOT={self.root} bash {self.root}/code/scripts/g5k/worker.sh",
         ]
         try:

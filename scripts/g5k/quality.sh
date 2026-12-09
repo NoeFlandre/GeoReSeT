@@ -8,7 +8,7 @@
 #   card              put the summary table and boxplots into the live root card, in one commit
 # Submit from a frontend, one job per mode, for example:
 #   oarsub -q abaca -p gpu_count=0 -l core=8,walltime=3:00:00 -n gr-quality-corpus \
-#     -O gr-quality/logs/%jobid%.out -E gr-quality/logs/%jobid%.err \
+#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
 #     "bash gr-quality/code/scripts/g5k/quality.sh score corpus"
 # The code is the checkout this script sits in (~/gr-quality/code, which only this workstream uses); the
 # scores, report and logs go to GR_QUALITY (default ~/gr-quality).

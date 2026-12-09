@@ -3,7 +3,7 @@
 # publishes the land-use pools (LFM yes and no, Gemma yes) and the comparison card in one Hub commit.
 # Set GR_TAG (for example v1.0) to tag that commit.
 #   oarsub -q abaca -p gpu_count=0 -l core=4,walltime=0:30 -n gr-compare \
-#     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err "bash gr-eval/code/scripts/g5k/compare.sh"
+#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/compare.sh"
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 start_image

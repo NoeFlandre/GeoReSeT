@@ -157,7 +157,7 @@ corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-f
 
 ```bash
 GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca -l gpu=1,walltime=6:00 -n gr-ablate-knn \
-  -O <root>/logs/%jobid%.out -E <root>/logs/%jobid%.err \
+  -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
   "bash <code>/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm"
 ```
 
@@ -233,7 +233,9 @@ Qwen (0.331 at level 1) and needs 80 GB GPUs.
 ## Work distribution
 
 The 100,000 positions form 400 items of 250 consecutive sentences. Each site
-has a root folder with the code, the order, the legend, a queue and the logs:
+has a root folder with the code, the order, the legend and a queue; job logs go to
+`~/georeset-logs/GeoReSeT-Corpus-Assessment/`, pruned after 30 days by the home cleanup
+(`python -m georeset_common.log prune`):
 
 ```
 queue/item-NNNNN            waiting for a worker of this site
@@ -263,7 +265,7 @@ idle minutes.
 scripts/g5k/deploy.sh <login> [branch]
 
 # Home site: submit each command below as an abaca CPU job (`oarsub -q abaca -p gpu_count=0`),
-# with logs in the root's logs/ folder. The job scripts' headers give cores and walltime.
+# with logs in ~/georeset-logs/GeoReSeT-Corpus-Assessment/. The job scripts' headers give cores and walltime.
 
 # The default round: pool and order; `llm` adds the model and copies it to every site
 # (each step is skipped when current)
@@ -395,7 +397,7 @@ of its texts' points, normalised again.
 ```bash
 GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca \
   -p "gpu_count=0 AND memnode>=65536" -l nodes=1,walltime=1:00 -n gr-knn-geo \
-  -O <root>/logs/%jobid%.out -E <root>/logs/%jobid%.err \
+  -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
   "bash <code>/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm"
 ```
 ## Translated sentences

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # OAR CPU job on the home site, run once (rerun after a model change):
 #   oarsub -q abaca -p gpu_count=0 -l core=16,walltime=4:00 -n gr-prep \
-#     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err "bash gr-eval/code/scripts/g5k/prepare.sh [llm]"
+#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/prepare.sh [llm]"
 # Builds the pool, the sentence order and the legend of one labelling round
 # (ROUND, default: the default round) under GR_ROOT, from the image. With `llm`, it
 # also downloads the model and copies it, the order and the legend to every site, for
@@ -51,7 +51,7 @@ copy_to() {
   name="$(basename "$ROOT")"
   rsync -a --delete -e "ssh -o ConnectTimeout=20" "$BASE/model/" "$site:gr-eval/model/" \
     && rsync -a -e "ssh -o ConnectTimeout=20" "$ROOT/order.parquet" "$ROOT/legend.parquet" "$site:$name/" \
-    && ssh -o ConnectTimeout=20 "$site" "mkdir -p $name/queue $name/outbox $name/logs $name/results && cd $name && for d in code model; do [ -e \$d ] || ln -s ../gr-eval/\$d \$d; done" \
+    && ssh -o ConnectTimeout=20 "$site" "mkdir -p $name/queue $name/outbox $name/results ~/georeset-logs/GeoReSeT-Corpus-Assessment && cd $name && for d in code model; do [ -e \$d ] || ln -s ../gr-eval/\$d \$d; done" \
     && echo "copied to $1" || echo "NOT copied to $1"
 }
 for site in $SITES; do

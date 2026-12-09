@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # OAR job running one georeset-assess command from the image, for example:
 #   oarsub -q abaca -l gpu=1,walltime=0:30 -n gr-knn \
-#     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err \
+#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
 #     "bash gr-eval/code/scripts/g5k/run.sh knn"
 # The command gets --root gr-eval appended.
 set -euo pipefail

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # OAR CPU job on the home site that runs the controller loop. Start it once:
 #   oarsub -q abaca -p gpu_count=0 -l core=2,walltime=6:00 -n gr-ctl \
-#     -O gr-eval/logs/%jobid%.out -E gr-eval/logs/%jobid%.err "bash gr-eval/code/scripts/g5k/controller.sh"
+#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/controller.sh"
 # For another pool root, set GR_ROOT=<folder> in front of the command (see the runbook).
 # At start it queues exactly one successor (-a), which starts when this job ends
 # for any reason. Guards: an older running controller wins; nothing runs once
@@ -30,7 +30,7 @@ if [ "$(cat "$STRIKES_FILE" 2>/dev/null || echo 0)" -ge 3 ]; then
 fi
 
 SUCCESSOR="$(ssh "$FRONTEND" oarsub -q abaca -p gpu_count=0 -l core=2,walltime=6:00 -n "$NAME" \
-  -a "$OAR_JOB_ID" -O "${GR_ROOT:-gr-eval}/logs/%jobid%.out" -E "${GR_ROOT:-gr-eval}/logs/%jobid%.err" \
+  -a "$OAR_JOB_ID" -O "georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out" -E "georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err" \
   "'GR_ROOT=${GR_ROOT:-} bash ${GR_ROOT:-gr-eval}/code/scripts/g5k/controller.sh'" | sed -n 's/^OAR_JOB_ID=//p')"
 echo "successor $SUCCESSOR"
 

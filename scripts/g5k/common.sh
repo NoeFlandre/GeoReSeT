@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shared settings of the Grid'5000 scripts. Sourced, never run.
-# Every site has its own home: ~/gr-eval holds the code (a git checkout, see deploy.sh), the order, the queue,
-# the logs and the model, so jobs copy from their own site's NFS only.
+# Every site has its own home: ~/gr-eval holds the code (a git checkout, see deploy.sh), the order, the queue
+# and the model, so jobs copy from their own site's NFS only. Job logs go to ~/georeset-logs/GeoReSeT-Corpus-Assessment.
 
 source "$(dirname "${BASH_SOURCE[0]}")/sites.sh"
 # The shared root: its code and model serve every other root of the site (prepare.sh links them).
