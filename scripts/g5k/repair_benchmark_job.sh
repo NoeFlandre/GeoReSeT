@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# GPU job: force the benchmark's cut LFM2.5 answers and print how they score (georeset repair-benchmark).
+# GPU job: score modes on the benchmark before any repair run (georeset repair-benchmark).
+# Usage: MODES="gemma4 gemma4-thinking" [CUT_ONLY=1] repair_benchmark_job.sh
 set -euo pipefail
 IMAGE_FLAVOUR=label
 source "$(dirname "$0")/env.sh"
 export FLASHINFER_WORKSPACE_BASE="$WORK/flashinfer"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-georeset repair-benchmark --scratch "$WORK/scratch"
+modes=()
+for mode in ${MODES:?}; do modes+=(--mode "$mode"); done
+georeset repair-benchmark "${modes[@]}" ${CUT_ONLY:+--cut-only} --scratch "$WORK/scratch"

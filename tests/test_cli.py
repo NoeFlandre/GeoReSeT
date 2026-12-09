@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -187,12 +188,29 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
     monkeypatch.setattr(cli.repair, "shard", lambda *a: calls.append(("shard", *a)))
-    monkeypatch.setattr(cli.repair, "benchmark", lambda scratch: {"items": 2})
+    monkeypatch.setattr(
+        cli.repair, "benchmark", lambda modes, scratch, cut_only: {"modes": modes, "cut": cut_only}
+    )
     assert runner.invoke(cli.app, ["repair-open"]).output == "9\n"
-    args = ["repair-shard", "--pr", "9", "--index", "1", "--count", "4", "--scratch", str(tmp_path)]
+    args = [
+        "repair-shard",
+        "--pr",
+        "9",
+        "--index",
+        "1",
+        "--count",
+        "4",
+        "--round",
+        "gemma4",
+        "--scratch",
+        str(tmp_path),
+    ]
     assert runner.invoke(cli.app, args).exit_code == 0
-    assert calls == [("open", cli.REPO), ("shard", 1, 4, 9, tmp_path)]
-    assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output
+    assert calls == [("open", cli.REPO), ("shard", "gemma4", 1, 4, 9, tmp_path)]
+    scored = runner.invoke(
+        cli.app, ["repair-benchmark", "--mode", "gemma4", "--mode", "gemma4-thinking", "--cut-only"]
+    )
+    assert json.loads(scored.output) == {"modes": ["gemma4", "gemma4-thinking"], "cut": True}
 
 
 def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
@@ -201,7 +219,18 @@ def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
     monkeypatch.setattr(
         cli.repair_release, "assemble", lambda *a: calls.append(("assemble", *a)) or "https://pr"
     )
-    assert runner.invoke(cli.app, ["repair-residual", "--pr", "9", "--scratch", str(tmp_path)]).exit_code == 0
+    residual = [
+        "repair-residual",
+        "--pr",
+        "9",
+        "--round",
+        "gemma4",
+        "--round",
+        "lfm25",
+        "--scratch",
+        str(tmp_path),
+    ]
+    assert runner.invoke(cli.app, residual).exit_code == 0
     assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
     assert assemble.output == "https://pr\n"
-    assert calls == [("residual", 9, tmp_path), ("assemble", 9, tmp_path)]
+    assert calls == [("residual", 9, ["gemma4", "lfm25"], tmp_path), ("assemble", 9, tmp_path)]
