@@ -1,6 +1,6 @@
 import json
 from types import SimpleNamespace
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import polars as pl
 import pytest
@@ -182,7 +182,7 @@ def test_plan_in_process_needs_glotlid_and_plans_with_the_real_bucket(tmp_path, 
 class _Pool:
     """Runs ``map`` in this process; records how it was made."""
 
-    made: ClassVar[list] = []
+    made: ClassVar[list[Any]] = []
 
     def __init__(self, workers, initializer):
         _Pool.made.append((workers, initializer))

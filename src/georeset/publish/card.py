@@ -8,6 +8,7 @@ from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import PurePosixPath
 from string import Template
+from typing import Any
 
 import polars as pl
 
@@ -58,14 +59,14 @@ def area(m2: float) -> str:
     return f"{m2 / KM2:,.1f} km²"
 
 
-Column = tuple[str, Callable]
+Column = tuple[str, Callable[[Any], str]]
 
 
 def _line(cells: list[str]) -> str:
     return f"| {' | '.join(cells)} |"
 
 
-def _align(formatter: Callable) -> str:
+def _align(formatter: Callable[[Any], str]) -> str:
     return "---" if formatter is str else "---:"
 
 
@@ -77,14 +78,14 @@ def table(df: pl.DataFrame, columns: dict[str, Column]) -> str:
     return "\n".join([*header, *rows])
 
 
-def _config(name: str, path: str) -> dict:
+def _config(name: str, path: str) -> dict[str, Any]:
     return {"config_name": name, "data_files": [{"split": "train", "path": path}]}
 
 
 POLYGONS_DIR = "polygons/shapes"
 
 
-def configs(partitions: list[tuple[str, str]], polygons: str = "polygons") -> list[dict]:
+def configs(partitions: list[tuple[str, str]], polygons: str = "polygons") -> list[dict[str, Any]]:
     """``all`` (default), one per source, one per language, then ``unlabelled`` and ``shapes``."""
     sources = sorted({s for s, _ in partitions})
     languages = sorted({lang for _, lang in partitions})
@@ -97,7 +98,7 @@ def configs(partitions: list[tuple[str, str]], polygons: str = "polygons") -> li
     ]
 
 
-def folder_configs(paths: tuple[str, ...]) -> list[dict]:
+def folder_configs(paths: tuple[str, ...]) -> list[dict[str, Any]]:
     """One config per folder, named by its last segment (``labels/<round>/embeddings`` is ``embeddings``)."""
     return [_config(PurePosixPath(path).name, f"{path}/*.parquet") for path in paths]
 
@@ -216,7 +217,7 @@ def _bold_total(df: pl.DataFrame, column: str) -> pl.DataFrame:
     )
 
 
-def _total(ctx: Context) -> dict:
+def _total(ctx: Context) -> dict[str, Any]:
     return ctx.by_source.filter(pl.col("source") == "total").row(0, named=True)  # pragma: no mutate (one row)
 
 

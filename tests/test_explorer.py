@@ -93,7 +93,7 @@ def release(tmp_path: Path) -> Path:
 
 
 def _cell(place: tuple[float, float]) -> str:
-    return h3.latlng_to_cell(*place, explorer.RESOLUTION)
+    return str(h3.latlng_to_cell(*place, explorer.RESOLUTION))
 
 
 @pytest.mark.parametrize(
@@ -285,18 +285,20 @@ def _shard(folder: Path, name: str, rows: list[tuple[str, np.ndarray]]) -> None:
 IDENTITY = (np.zeros(8, np.float32), np.eye(8, explorer.REDUCED_DIMS, dtype=np.float32))  # no projection
 
 
-def _texts(rows: list[tuple]) -> pl.DataFrame:
+def _texts(rows: list[tuple[object, ...]]) -> pl.DataFrame:
     """Texts as ``texts_of`` gives them: key, place, source, language, and whether the text counts there."""
     return pl.DataFrame(
         rows, schema=["text_sha256", "lat", "lon", "source", "language", "first"], orient="row"
     )
 
 
-def _paris(key: str, source: str = "website", language: str = "fra_Latn", *, first: bool = True) -> tuple:
+def _paris(
+    key: str, source: str = "website", language: str = "fra_Latn", *, first: bool = True
+) -> tuple[object, ...]:
     return (key, *PARIS, source, language, first)
 
 
-def _lyon(key: str) -> tuple:
+def _lyon(key: str) -> tuple[object, ...]:
     return (key, *LYON, "website", "fra_Latn", True)
 
 

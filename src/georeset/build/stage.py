@@ -58,7 +58,7 @@ def run_task(task: Task, work: Path, transforms: threading.Semaphore) -> Path:
 
 def tasks(sources: Iterable[Source], stems: Iterable[str]) -> list[Task]:
     """One task per source and region, pinned to each source's current revision."""
-    out = []
+    out: list[Task] = []
     for source in sources:
         rev = hub.revision(source.repo)
         available = hub.list_files(source.repo, rev)

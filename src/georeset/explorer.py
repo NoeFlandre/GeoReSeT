@@ -33,7 +33,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import h3
 import numpy as np
@@ -376,7 +376,9 @@ def with_means(counts: pl.DataFrame, means: PlaceMeans) -> tuple[pl.DataFrame, n
     return joined.drop("at").with_columns(pl.col("embedded").fill_null(0)), reduced
 
 
-def build(release: Path, out: Path, revision: Revision, target: int = SAMPLE, factory: str = FACTORY) -> dict:
+def build(
+    release: Path, out: Path, revision: Revision, target: int = SAMPLE, factory: str = FACTORY
+) -> dict[str, Any]:
     """Every file of the explorer's data into ``out``, from the release downloaded in ``release``."""
     import faiss
 

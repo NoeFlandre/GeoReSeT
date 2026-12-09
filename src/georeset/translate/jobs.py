@@ -10,6 +10,7 @@ from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 
@@ -112,7 +113,7 @@ def assemble_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> int:
     return len(shards)
 
 
-def summary(bucket: Bucket, scratch: Path, rev: hub.Revision) -> dict:
+def summary(bucket: Bucket, scratch: Path, rev: hub.Revision) -> dict[str, Any]:
     """What the card needs from the plan: distinct texts, model, settings."""
     files = bucket.files("plan/")
     bucket.get([(p, scratch / p) for p in files])

@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Any, override
 
 import polars as pl
 import pytest
@@ -30,7 +31,7 @@ SQUARE = '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}'
 def write(tmp_path: Path):
     """Write a dict of columns to ``tmp_path/name.parquet`` and return the path."""
 
-    def _write(name: str, columns: dict, schema: dict | None = None) -> Path:
+    def _write(name: str, columns: dict[str, Any], schema: dict[str, Any] | None = None) -> Path:
         path = tmp_path / f"{name}.parquet"
         pl.DataFrame(columns, schema=schema).write_parquet(path)
         return path
@@ -97,7 +98,7 @@ def layout(tmp_path):
     return layout
 
 
-def labels_columns(rows: list[tuple], keys: list[str]) -> dict:
+def labels_columns(rows: list[tuple[Any, ...]], keys: list[str]) -> dict[str, list[Any]]:
     """Upstream label-table columns from ``(keys..., decision, failure_reason, language)`` rows."""
     names = [*keys, "decision", "failure_reason", "language"]
     return {name: [row[i] for row in rows] for i, name in enumerate(names)}
@@ -115,29 +116,35 @@ class FakeBucket(Bucket):
 
     def __init__(self, files=None):
         self.data: dict[str, bytes] = dict(files or {})
-        self.calls: list[tuple] = []
+        self.calls: list[tuple[Any, ...]] = []
 
+    @override
     def create(self):
         self.calls.append(("create",))
 
+    @override
     def files(self, prefix):
         return sorted(p for p in self.data if p.startswith(prefix))
 
+    @override
     def put(self, files):
         self.calls.append(("put", [remote for _, remote in files]))
         for local, remote in files:
             self.data[remote] = local if isinstance(local, bytes) else Path(local).read_bytes()
 
+    @override
     def delete(self, paths):
         self.calls.append(("delete", list(paths)))
         for path in paths:
             del self.data[path]
 
+    @override
     def get(self, files):
         for remote, local in files:
             Path(local).parent.mkdir(parents=True, exist_ok=True)
             Path(local).write_bytes(self.data[remote])
 
+    @override
     def remove(self):
         self.calls.append(("remove",))
         self.data.clear()

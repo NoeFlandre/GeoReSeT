@@ -8,7 +8,7 @@ from georeset.publish import geo
 
 
 def _cell(lat: float, lon: float, resolution: int = 5) -> int:
-    return h3_int.latlng_to_cell(lat, lon, resolution)
+    return int(h3_int.latlng_to_cell(lat, lon, resolution))
 
 
 def test_hex_counts_sums_points_per_cell():

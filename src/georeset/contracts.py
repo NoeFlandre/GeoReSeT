@@ -74,7 +74,7 @@ def _table(files: list[Path]) -> list[str]:
     """What is wrong with the table made of ``files``: its shards, its schema, then its values."""
     first, *others = files
     schema = pq.read_schema(first)
-    odd = []
+    odd: list[str] = []
     for file in others:
         merged = _merge(schema, pq.read_schema(file))
         odd += [f"{file.name} has another schema than {first.name}"] if merged is None else []

@@ -1,5 +1,6 @@
 import io
 import json
+from typing import override
 
 import polars as pl
 import pyarrow as pa
@@ -121,6 +122,7 @@ class RecordingBucket(FakeBucket):
         super().__init__()
         self.data, self.calls, self.uploads = bucket.data, bucket.calls, []
 
+    @override
     def put(self, files):
         self.uploads += [(remote, local if isinstance(local, bytes) else None) for local, remote in files]
         super().put(files)

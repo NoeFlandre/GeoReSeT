@@ -1,10 +1,12 @@
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from huggingface_hub import CommitOperationDelete
 
 from georeset import contracts, hub
 
@@ -349,7 +351,7 @@ class _RefusedError(Exception):
         self.response = type("Answer", (), {"status_code": status, "headers": {}})()
 
 
-def _api_failing(*errors: Exception) -> tuple[type, list]:
+def _api_failing(*errors: Exception) -> tuple[type, list[Any]]:
     """An ``HfApi`` whose commits raise ``errors`` in turn, then succeed; and the commits it made."""
     left, seen = list(errors), []
 
@@ -362,13 +364,16 @@ def _api_failing(*errors: Exception) -> tuple[type, list]:
     return Api, seen
 
 
+OP = CommitOperationDelete("old.parquet")
+
+
 def test_commit_to_pr_waits_out_a_rate_limit_and_a_racing_commit(monkeypatch):
     slept = []
     monkeypatch.setattr(hub.retry.time, "sleep", slept.append)
     api, seen = _api_failing(_RefusedError(429), _RefusedError(412), _RefusedError(409))
     monkeypatch.setattr(hub, "HfApi", api)
-    hub.commit_to_pr("me/d", 7, ["op"], "message")
-    assert seen == [("me/d", ["op"], "dataset", "refs/pr/7", "message")]
+    hub.commit_to_pr("me/d", 7, [OP], "message")
+    assert seen == [("me/d", [OP], "dataset", "refs/pr/7", "message")]
     assert slept == [60, 120, 240]
 
 
@@ -377,7 +382,7 @@ def test_commit_to_pr_raises_a_refusal_at_once(monkeypatch):
     api, seen = _api_failing(_RefusedError(403))
     monkeypatch.setattr(hub, "HfApi", api)
     with pytest.raises(_RefusedError, match="403"):
-        hub.commit_to_pr("me/d", 7, ["op"], "message")
+        hub.commit_to_pr("me/d", 7, [OP], "message")
     assert seen == []
 
 

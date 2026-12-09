@@ -1,3 +1,5 @@
+from typing import override
+
 import polars as pl
 
 from georeset import bucket as store
@@ -63,6 +65,7 @@ def test_remove_deletes_the_whole_bucket():
     class Bucket(store.Bucket):
         removed = False
 
+        @override
         def remove(self):
             self.removed = True
 

@@ -76,7 +76,7 @@ def translation_context(out: Path, work: Path) -> card.Translation | None:
 
 
 def _rows(lazy: pl.LazyFrame) -> int:
-    return lazy.select(pl.len()).collect().item()
+    return int(lazy.select(pl.len()).collect().item())
 
 
 def extras_context(out: Path) -> card.Extras | None:

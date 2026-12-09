@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from georeset.label.engine import ContextLengthExceededError
 from georeset.label.records import Generation, from_sglang, input_too_long_failure, rule_decided_no
@@ -24,7 +24,7 @@ class Item:
 class AsyncEngine(Protocol):
     """An engine that generates one answer from prompt token ids."""
 
-    async def generate(self, input_ids: list[int]) -> dict:
+    async def generate(self, input_ids: list[int]) -> dict[str, Any]:
         """Generate one answer from prompt token ids."""
         ...
 
