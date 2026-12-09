@@ -1,0 +1,33 @@
+# 0004. Failed labels are repaired in their round, and say how they were reached
+
+Status: Accepted (2026-12-09)
+
+## Context
+
+In release v3.0, 1,674,788 sentences have no LFM2.5 label (in `unlabelled`, nearly all `truncated`) and
+4,652,060 have Gemma's `failed`. An audit of the stored outputs found two causes:
+
+- LFM2.5's reasoning runs out of its 4,096 tokens on short sentences (median 89 characters), weighing yes against
+  no; its last lines usually lean one way.
+- Gemma answered `yes` or `no` without thinking. The parser required the end of a thinking block, so it read
+  those answers as unclosed thinking. The benchmark scored Gemma without thinking, so these are its benchmarked
+  answers.
+
+## Decision
+
+- Gemma's stored outputs are read again: an answer with no thinking block is `direct`.
+- A reasoning cut at the budget is closed for the model (`</think>`, `<channel|>`), which then answers greedily
+  in at most 8 tokens: `forced`. Greedy decoding makes the stored reasoning the one the model would write again,
+  so LFM2.5's is reused, not regenerated.
+- Texts a round never labelled are labelled with that round's settings; LFM2.5's few finished but unreadable
+  answers are asked again with its model card's sampling.
+- The repair writes into the existing rounds: same folders, a new `answer` column (`reasoned`, `direct`,
+  `forced`), the repair's settings in `labels/rounds.json`. Readers who want only reasoned answers filter on it.
+- Before the runs, the forced answers are scored on the benchmark's own cut items.
+
+## Consequences
+
+- Nearly every sentence gets a decision from both models; what still fails keeps `decision = failed` and its
+  `failure`, in both rounds alike.
+- `unlabelled` holds only the texts the splitter left whole.
+- A forced answer had less reasoning than the budget allows; `answer` keeps that visible.
