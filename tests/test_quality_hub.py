@@ -17,7 +17,7 @@ from georeset_corpus_assessment.quality_hub import (
     report_scores,
     score_dataset,
 )
-from tests.support import FakeLanguageIdentifier
+from support import FakeLanguageIdentifier
 
 
 def test_caption_parts_reads_shards_nested_under_each_platform(tmp_path: Path) -> None:

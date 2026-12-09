@@ -14,7 +14,7 @@ from georeset_corpus_assessment.quality import (
     text_metrics,
     tokens,
 )
-from tests.support import FakeLanguageIdentifier
+from support import FakeLanguageIdentifier
 
 
 def test_tokens_splits_on_spaces_and_strips_outer_punctuation() -> None:

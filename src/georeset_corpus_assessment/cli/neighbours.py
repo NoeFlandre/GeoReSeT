@@ -87,7 +87,7 @@ def _knn_vectors(root: Root) -> None:  # pragma: no cover
 
 
 @app.command("sample-shapes", help="Keep the polygons of the sample, for its map (CPU)")
-def _sample_shapes(root: Root) -> None:  # pragma: no cover
+def _sample_shapes(root: Root) -> None:
     wanted = pl.read_parquet(root / "order.parquet")["polygon_id"].unique()
     kept = [
         kept_rows(name, settings.SOURCE_DATASET_REVISION, "polygon_id", wanted)
@@ -121,7 +121,7 @@ def _knn_embed(
     print(record)  # noqa: T201
 
 
-def neighbour_sets(root: Path, legend: Legend, *, located: bool = False) -> Sets:  # pragma: no cover
+def neighbour_sets(root: Path, legend: Legend, *, located: bool = False) -> Sets:
     """Return the root's split; ``located``: each text's vector is its place, not its words."""
     pool = knn_pool(root)
     parents = with_parent(pool)["parent"].to_list()
@@ -135,9 +135,7 @@ def neighbour_sets(root: Path, legend: Legend, *, located: bool = False) -> Sets
     )
 
 
-def _write(
-    folder: Path, tables: dict[str, pl.DataFrame], summary: dict[str, Any]
-) -> None:  # pragma: no cover
+def _write(folder: Path, tables: dict[str, pl.DataFrame], summary: dict[str, Any]) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
         table.write_parquet(folder / f"{name}.parquet")
@@ -146,7 +144,7 @@ def _write(
 
 
 @app.command("knn", help="Run the KNN evaluation on one GPU")
-def _knn(root: Root) -> None:  # pragma: no cover
+def _knn(root: Root) -> None:
     legend = load_legend(pl.read_parquet(root / "legend.parquet"))
     sets = neighbour_sets(root, legend)
     report = run_knn(sets, legend=legend, nearest=GpuNearest())
@@ -164,7 +162,7 @@ def _knn(root: Root) -> None:  # pragma: no cover
 
 
 @app.command("knn-places", help="Run the per-place KNN on one GPU")
-def _knn_places(root: Root) -> None:  # pragma: no cover
+def _knn_places(root: Root) -> None:
     legend = load_legend(pl.read_parquet(root / "legend.parquet"))
     report = run_places(neighbour_sets(root, legend), legend=legend, nearest=GpuNearest())
     tables = {"predictions": report.predictions, "metrics": report.metrics}
