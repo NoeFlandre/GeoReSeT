@@ -202,6 +202,13 @@ def test_card_introduces_and_captions_the_continent_table():
     assert text[table:].split("\n\n", 2)[1].startswith("*Table: sentences and the distinct polygons")
 
 
+def test_card_says_why_glotlid_and_lingua():
+    languages = card.render(_context()).split("### Languages\n", 1)[1].split("\n### ", 1)[0]
+    assert "Why two detectors:" in languages
+    assert "short text" in languages
+    assert "Neither detector was benchmarked on this corpus" in languages
+
+
 def test_card_documents_no_label_column_on_the_rows():
     """From v2.0 the rows carry no label: the card never offers a ``landuse`` column to read."""
     text = card.render(_context())
