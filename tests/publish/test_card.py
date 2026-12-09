@@ -557,7 +557,14 @@ def test_headline_counts_languages_not_their_scripts():
     assert "10 sentences in 2 languages, tied to" in text
     assert "![How the corpus is made: " in text
     assert "split into sentences in 2 languages;" in text
-    assert "so its 2 languages hold 3 labels." in text
+    assert "The corpus covers **2 languages**: every language the" in text
+    assert ": 3 labels in all." in text
+
+
+def test_card_gives_one_language_count_not_the_splitters():
+    assert " 85 languages" not in card.render(_context()).replace(
+        "25,500 labelled sentences in 85 languages", ""
+    )
 
 
 def test_card_ends_with_its_citation_and_links_the_assessment():
