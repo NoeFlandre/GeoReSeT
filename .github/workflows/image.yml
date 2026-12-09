@@ -38,12 +38,12 @@ jobs:
             prefix: ""
             build-args: |
               FLAVOUR=jobs
-              EXTRAS=--extra translate --extra embed --extra tokenize --extra explorer
+              EXTRAS=--extra translate --extra embed --extra tokenize --extra explorer --extra tracking
           - flavour: label
             prefix: label-
             build-args: |
               FLAVOUR=label
-              EXTRAS=--extra label
+              EXTRAS=--extra label --extra tracking
     steps:
       - name: Free disk space for the image layers
         run: |

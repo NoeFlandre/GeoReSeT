@@ -12,6 +12,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from georeset_common.tracking import untracked
 
 from georeset import embedding
 from georeset.label import attach
@@ -289,11 +290,12 @@ def test_encoder_loads_the_model_on_the_gpu_with_the_settings_of_embeddings(monk
 
 
 def test_work_runs_a_queue_worker_with_the_dispatchers_dtype(tmp_path, monkeypatch):
-    made = []
+    made, logs = [], []
 
     class Worker:
-        def __init__(self, *args):
+        def __init__(self, *args, log):
             made.append(args)
+            logs.append(log)
 
         def run(self):
             return 4
@@ -306,6 +308,7 @@ def test_work_runs_a_queue_worker_with_the_dispatchers_dtype(tmp_path, monkeypat
     ((bucket, transform, *rest),) = made
     assert (bucket, rest) == (f"bucket {embedding.BUCKET}", [tmp_path, 3, 60.0])
     assert (transform.func, transform.args) == (embedding.embed_shard, ("encode in float32",))
+    assert logs == [untracked]  # GEORESET_TRACKIO is unset in the tests
 
 
 def test_work_shards_make_their_folder_and_reuse_it(tmp_path):

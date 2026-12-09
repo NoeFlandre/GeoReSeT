@@ -21,11 +21,12 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import pyarrow as pa
+from georeset_common.tracking import tracked
 
 from georeset import hub, next_release, workqueue
 from georeset.bucket import Bucket
 from georeset.build import release
-from georeset.build.release import REPO
+from georeset.build.release import REPO, TRACKIO_PROJECT
 from georeset.label import attach
 from georeset.publish import themes
 from georeset.publish.card import EXTRAS_FOLDERS
@@ -124,7 +125,11 @@ def encoder(dtype: str, model_path: str = themes.MODEL) -> Encode:
 def work(scratch: Path, offset: int, budget_s: float) -> int:
     """Embed work shards until the queue is empty or ``budget_s`` runs out; return the shards done."""
     encode = encoder(torch_dtype(os.environ.get("DTYPE")))
-    return workqueue.Worker(Bucket(BUCKET), partial(embed_shard, encode), scratch, offset, budget_s).run()
+    with tracked(TRACKIO_PROJECT, f"embed from shard {offset}", {"budget_s": budget_s}) as log:
+        run = workqueue.Worker(
+            Bucket(BUCKET), partial(embed_shard, encode), scratch, offset, budget_s, log=log
+        )
+        return run.run()
 
 
 def result_names(paths: Sequence[str]) -> list[tuple[str, str]]:

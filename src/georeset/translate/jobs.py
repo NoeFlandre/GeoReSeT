@@ -13,11 +13,12 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from georeset_common.tracking import tracked
 
 from georeset import hub, workqueue
 from georeset.bucket import Bucket
 from georeset.build import release
-from georeset.build.release import REPO
+from georeset.build.release import REPO, TRACKIO_PROJECT
 from georeset.translate import assemble, models, plan, route, worker
 
 RELEASE = "v1.0"  # the release the translations are added to
@@ -96,7 +97,8 @@ def translate(scratch: Path, offset: int, budget_s: float) -> int:  # pragma: no
     engine = models.Nllb(fetch_model(bucket, scratch))
     lid = models.GlotLid()
     transform = partial(worker.translate_shard, engine, lid.labels)
-    return workqueue.Worker(bucket, transform, scratch, offset, budget_s).run()
+    with tracked(TRACKIO_PROJECT, f"translate from shard {offset}", {"budget_s": budget_s}) as log:
+        return workqueue.Worker(bucket, transform, scratch, offset, budget_s, log=log).run()
 
 
 def assemble_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> int:
