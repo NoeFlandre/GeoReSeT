@@ -18,8 +18,7 @@ benchmark  (GPU job) score a round's modes on the benchmark, before any run
 """
 
 import asyncio
-import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -204,8 +203,9 @@ GENERATIONS = {
     "NoeFlandre/osm-polygon-description-tag-landuse": "ce98b328f3c6543800a3d931877b51eb3f0cf768",
     "NoeFlandre/osm-polygon-wikidata-and-wikipedia-landuse": "49307aeb05b6dcc8a5d393f77f59a1e6d13a967a",
 }
-BENCHMARK = "NoeFlandre/benchmark-llms-landuse-relevance"
-BENCHMARK_REVISION = "abd1e83ef15299b898d756800f556919451b9fdf"  # the benchmark the runs were scored on
+# The relevance benchmark the rounds were chosen on, in this dataset, at the revision that holds it.
+BENCHMARK = "benchmarks/relevance"
+BENCHMARK_REVISION = hub.Revision("e2faa73bd86931ce9fe89ceb9bbc6c067be651fc")
 BENCHMARK_RUN = "LiquidAI__LFM2.5-2.6B+DSpark-throughput-b16"
 
 
@@ -328,11 +328,14 @@ def work_on_gpu(rnd: Round, todo_path: Path, out: Path, log: Log = untracked) ->
         engine.shutdown()
 
 
-def benchmark_rows(items: pl.DataFrame, predictions: Iterable[Mapping[str, Any]]) -> pl.DataFrame:
-    """Every benchmark item as a row of ``TODO``, with its ``expected`` label and ``cut`` (LFM2.5 ran out)."""
-    cut = {p["item_id"] for p in predictions if p["truncated"]}
+def benchmark_rows(items: pl.DataFrame, predictions: pl.DataFrame) -> pl.DataFrame:
+    """Every benchmark item as a row of ``TODO``, with its ``expected`` label and ``cut`` (LFM2.5 ran out).
+
+    ``predictions`` are the benchmark's, of every run: only BENCHMARK_RUN's cut items count.
+    """
+    cut = predictions.filter(pl.col("run") == BENCHMARK_RUN, "truncated")["item_id"]
     return items.select(
-        text_sha256="item_id", text="sentence", expected="label", cut=pl.col("item_id").is_in(list(cut))
+        text_sha256="item_id", text="sentence", expected="label", cut=pl.col("item_id").is_in(cut)
     )
 
 
@@ -358,15 +361,11 @@ def _scores(joined: pl.DataFrame) -> dict[str, Any]:
 
 def benchmark(keys: Sequence[str], scratch: Path, *, cut_only: bool) -> dict[str, Any]:  # pragma: no cover
     """Label the benchmark (or LFM2.5's cut items) in each mode of ``keys``; report the scores (GPU job)."""
-    files = hub.list_files(BENCHMARK, hub.Revision(BENCHMARK_REVISION))
-    runs = sorted(f for f in files if f.endswith(f"/{BENCHMARK_RUN}.json"))
-    items = pl.read_csv(hub.download(BENCHMARK, "data/train.csv", BENCHMARK_REVISION, scratch))
-    predictions = []
-    for name in runs:
-        hub.PACER.wait()
-        predictions.extend(
-            json.loads(hub.download(BENCHMARK, name, BENCHMARK_REVISION, scratch).read_text())["predictions"]
-        )
+    folder = (
+        hub.snapshot(REPO, BENCHMARK_REVISION, scratch / "benchmark", [f"{BENCHMARK}/*.parquet"]) / BENCHMARK
+    )
+    items = pl.read_parquet(folder / "items.parquet", columns=["item_id", "sentence", "label"])
+    predictions = pl.read_parquet(folder / "predictions.parquet", columns=["run", "item_id", "truncated"])
     rows = benchmark_rows(items, predictions).filter(pl.col("cut") | (not cut_only))
     rows.select(TODO.names()).write_parquet(scratch / "todo.parquet")
     reports = {}
