@@ -40,6 +40,13 @@ _COLUMNS = (
     ("kNN, effect", "rerun", "knn", "effect"),
     ("Place kNN, effect", "rerun", "knn_places", "effect"),
 )
+# Every effect the card counts and lists: which file, which method, how the list names it.
+_EFFECTS = (
+    ("rescored", "model", "LLM"),
+    ("rescored", "knn", "kNN, rescored"),
+    ("rerun", "knn", "kNN, searched again"),
+    ("rerun", "knn_places", "Place kNN, searched again"),
+)
 _INTRO = (
     "Would dropping some sentences make the corpus say more about the land? Each candidate filter flags "
     "sentences; nothing is removed from the corpus, and the audit chooses no filter. A filter is tested by "
@@ -55,6 +62,10 @@ _READING = (
     "p < 0.05 after a Holm correction over the filters. The share flagged is that of the LLM sample. kNN "
     "searches again on test sentences no filter flags; place kNN on the test places that keep a sentence in "
     "every arm."
+)
+_POWER = (
+    "Searching again takes one search per arm, so each filter has 10 control draws of each kind there "
+    "against 1,000 in rescoring: only a large effect can be significant."
 )
 _FILES = (
     "Every pool, level and metric is in each sentence pool's `filters/` folder: `rescored.parquet` (the "
@@ -103,8 +114,57 @@ def filters_configs(files: Collection[str]) -> str:
 def filters_section(pools: Mapping[str, PoolFilters]) -> str:
     """Return the card section of the audit: one table per shown pool that has results."""
     tables = [_pool_table(name, pools[name]) for name in SHOWN if name in pools]
-    parts = ["## Noise filters", _INTRO, _READING, *tables, _FILES]
+    parts = ["## Noise filters", _INTRO, _READING, *tables, _significant(pools), _POWER, _FILES]
     return "\n\n".join(parts) + "\n\n"
+
+
+def _significant(pools: Mapping[str, PoolFilters]) -> str:
+    """Return the count of significant level-1 macro F1 effects over every pool, and their list."""
+    effects = _all_effects(pools)
+    shown = [effect for effect in effects if effect[2]["p_holm"] < SIGNIFICANCE]
+    plural = "pool" if len(pools) == 1 else "pools"
+    count = (
+        f"**Every pool.** Of the {len(effects)} level-1 macro F1 effects in {len(pools)} {plural}, "
+        f"{len(shown)} are significant after Holm; the rest are within the spread of the matched controls."
+    )
+    return f"{count}\n\n{_effects_table(shown)}" if shown else count
+
+
+def _all_effects(pools: Mapping[str, PoolFilters]) -> list[tuple[str, str, dict]]:
+    return [effect for name in POOLS if name in pools for effect in _pool_effects(name, pools[name])]
+
+
+def _effects_table(effects: list[tuple[str, str, dict]]) -> str:
+    """Return the effects as a table, in the order of the filters."""
+    order = list(FILTERS)
+    rows = sorted(effects, key=lambda effect: order.index(effect[2]["filter"]))
+    lines = ["| Filter | Pool | Eval | Effect |", "|---|---|---|---:|"]
+    lines += [
+        f"| `{row['filter']}` | {_pool_name(name)} | {label} | {_value(row, 'effect')} |"
+        for name, label, row in rows
+    ]
+    return "\n".join(lines)
+
+
+def _pool_effects(name: str, pool: PoolFilters) -> list[tuple[str, str, dict]]:
+    """Return a pool's level-1 macro F1 effects, each with the pool and the eval's label."""
+    effects = []
+    for file, method, label in _EFFECTS:
+        table = pool.rescored if file == "rescored" else pool.rerun
+        if table is not None:
+            rows = _level_one(table).filter(pl.col("method") == method).iter_rows(named=True)
+            effects += [(name, label, row) for row in rows]
+    return effects
+
+
+def _pool_name(name: str) -> str:
+    task, _, landuse, labeller = name.split("/")
+    relevance = "relevant" if landuse == "yes" else "not relevant"
+    return f"{_EVALS[task]}, {relevance}, {_LABELLERS[labeller]}"
+
+
+def _level_one(table: pl.DataFrame) -> pl.DataFrame:
+    return table.filter(pl.col("level") == 1, pl.col("metric") == "macro_f1")
 
 
 def _pool_table(name: str, pool: PoolFilters) -> str:
@@ -132,12 +192,16 @@ def _cell(table: pl.DataFrame | None, method: str, filter_name: str, column: str
     """Return one table cell: the level-1 macro F1 value in points, its interval, bold if significant."""
     if table is None:
         return "pending"
-    row = table.filter(
-        pl.col("method") == method,
-        pl.col("filter") == filter_name,
-        pl.col("level") == 1,
-        pl.col("metric") == "macro_f1",
-    ).row(0, named=True)
+    row = (
+        _level_one(table)
+        .filter(pl.col("method") == method, pl.col("filter") == filter_name)
+        .row(0, named=True)
+    )
+    return _value(row, column)
+
+
+def _value(row: dict, column: str) -> str:
+    """Return a value in points with its interval, bold if it is a significant effect."""
     value = f"{100 * row[column]:+.2f}"
     if column == "effect" and row["p_holm"] < SIGNIFICANCE:
         value = f"**{value}**"

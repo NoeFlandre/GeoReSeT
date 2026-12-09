@@ -148,7 +148,8 @@ corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-f
    the pool folder (early roots record folder names of an earlier layout), and commits
    `<pool>/filters/rerun.parquet`.
 3. **Card** (`georeset-assess ablation-card --snapshot <dir>`): the "Noise filters"
-   section of the root card (level-1 macro F1 of the LFM `yes` pools) and one dataset
+   section of the root card (level-1 macro F1 of the LFM `yes` pools, then every significant
+   effect of the eight pools) and one dataset
    config per eval and table, in one commit. `refresh-card` keeps both.
 
 ```bash

@@ -60,8 +60,8 @@ def test_the_section_has_one_table_per_shown_pool_and_a_row_per_filter() -> None
 
     assert section.startswith("## Noise filters\n")
     assert section.count("**EUNIS, sentences labelled relevant by LFM2.5-2.6B**") == 1
-    assert "not relevant" not in section
-    rows = [line for line in section.splitlines() if line.startswith("| `")]
+    assert "labelled not relevant" not in section
+    rows = [line for line in section.splitlines() if line.startswith("| `") and "%" in line]
     assert len(rows) == len(FILTERS)
     assert rows[0].startswith("| `repeated` | The same text")
     assert "| 5.0% | -0.20 [-0.40, +0.10] | **+1.23** [+1.00, +1.50] | +1.23 [+1.00, +1.50] |" in rows[0]
@@ -105,3 +105,25 @@ def test_configs_name_the_tables_of_each_eval_that_exist() -> None:
         "- config_name: filters-eunis-rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
     )
     assert filters_configs(["worldcover/sentences/yes/lfm/summary.json"]) == ""
+
+
+def test_the_significant_effects_of_every_pool_are_listed_with_their_count() -> None:
+    pool = PoolFilters(results(("model", "knn")), removed(), results(("knn", "knn_places"), p_holm=0.2))
+
+    section = filters_section({"eunis/sentences/no/gemma": pool})
+
+    assert "Of the 36 level-1 macro F1 effects in 1 pool, 18 are significant" in section
+    rows = [line for line in section.splitlines() if line.startswith("| `repeated` | EUNIS")]
+    assert rows == [
+        "| `repeated` | EUNIS, not relevant, Gemma 4 E4B-it | LLM | **+1.23** [+1.00, +1.50] |",
+        "| `repeated` | EUNIS, not relevant, Gemma 4 E4B-it | kNN, rescored | **+1.23** [+1.00, +1.50] |",
+    ]
+
+
+def test_a_pool_without_significant_effects_lists_none() -> None:
+    pool = PoolFilters(results(("model",), p_holm=0.3), removed(), None)
+
+    section = filters_section({"eunis/sentences/yes/lfm": pool})
+
+    assert "Of the 9 level-1 macro F1 effects in 1 pool, 0 are significant" in section
+    assert "| Filter | Pool | Eval | Effect |" not in section
