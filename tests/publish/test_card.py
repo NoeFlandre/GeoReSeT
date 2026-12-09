@@ -709,3 +709,12 @@ def test_card_links_no_satellite_repo_and_points_code_to_the_bundles():
         "[`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation)"
         in text
     )
+
+
+def test_card_cites_the_pinned_mirror_of_the_geofabrik_extracts():
+    """The polygons' upstream is a Hub dataset at a fixed revision, not only the live Geofabrik server."""
+    text = card.render(_context())
+    assert (
+        "datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33"
+        in text
+    )
