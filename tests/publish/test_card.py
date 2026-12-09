@@ -687,7 +687,7 @@ def test_card_points_at_the_folded_in_sources_and_benchmarks():
     assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
     assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
     assert "\nsources/{website,description,wiki}/        the three upstream text datasets" in text
-    assert "`benchmarks/` and `sources/` are folders, not configs" in text
+    assert "`benchmarks/`, `sources/` and `explorer/` are folders, not configs" in text
 
 
 def test_card_licence_covers_the_sources_and_benchmarks():
@@ -716,3 +716,8 @@ def test_card_cites_the_pinned_mirror_of_the_geofabrik_extracts():
         "datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33"
         in text
     )
+
+
+def test_card_lists_the_explorer_folder():
+    """The Space's data is a folder of the corpus, so the card's file list names it."""
+    assert "\nexplorer/ " in card.render(_context())

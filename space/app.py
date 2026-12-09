@@ -17,8 +17,13 @@ from explorer.corpus import Corpus
 from explorer.encoder import Encode, with_fallback
 from explorer.ui import Explorer, blocks, launch
 
-DATA_REPO = "NoeFlandre/GeoReSeT-Corpus-Explorer-data"
-DATA = Path(os.environ.get("EXPLORER_DATA") or snapshot_download(DATA_REPO, repo_type="dataset"))
+DATA_REPO = "NoeFlandre/GeoReSeT-Corpus"
+DATA_FOLDER = "explorer"  # the Space's data is this folder of the corpus dataset
+DATA = Path(
+    os.environ.get("EXPLORER_DATA")
+    or Path(snapshot_download(DATA_REPO, repo_type="dataset", allow_patterns=f"{DATA_FOLDER}/*"))
+    / DATA_FOLDER
+)
 corpus = Corpus(DATA)
 
 

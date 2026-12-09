@@ -217,8 +217,10 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
 
         def upload_folder(self, **options):
             calls.append(("upload", options["repo_id"], options.get("delete_patterns")))
+            folders.append(options.get("path_in_repo"))
             return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
 
+    folders: list[str | None] = []
     monkeypatch.setattr(hub, "HfApi", Api)
     data = tmp_path / "data"
     data.mkdir()
@@ -229,6 +231,8 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
     app_dir.mkdir()
     result = CliRunner().invoke(cli.app, ["explorer-publish", "--data", str(data), "--app", str(app_dir)])
     assert result.exit_code == 0, result.output
+    assert explorer.DATA_REPO == "NoeFlandre/GeoReSeT-Corpus"  # the explorer's data is a folder of the corpus
+    assert folders[0] == explorer.DATA_FOLDER == "explorer"
     assert calls == [
         ("create", explorer.DATA_REPO, "dataset"),
         ("upload", explorer.DATA_REPO, ["*.parquet", "*.npy", "*.faiss"]),  # files of an older build go
@@ -396,6 +400,12 @@ def test_each_resolution_column_holds_cells_of_that_resolution():
     assert out["cell"].to_list() == [_cell(PARIS), _cell(LYON)]
 
 
+def test_the_data_readme_is_a_folder_readme_without_a_card_header():
+    readme = explorer.DATA_CARD.format(revision="abc1234", resolution=4, sentences=10)
+    assert not readme.startswith("---")
+    assert readme.startswith("# Corpus Explorer data")
+
+
 def test_the_data_card_names_every_file_the_build_writes():
     card = explorer.DATA_CARD.format(revision="abc1234", resolution=4, sentences=10)
     files = ("cells", "sentences", "breakdown", "places")
@@ -415,7 +425,7 @@ def test_publish_data_never_pushes_data_that_breaks_its_contracts(tmp_path, monk
         json.dumps({"revision": "b9975a6", "resolution": 4, "sentences": 1})
     )
     pl.DataFrame({"id": [1], "lat": [91.0], "lon": [0.0]}).write_parquet(tmp_path / "sentences.parquet")
-    with pytest.raises(contracts.ContractError, match=r"\.: lat: 1 outside \[-90, 90\]"):
+    with pytest.raises(contracts.ContractError, match=r"sentences\.parquet: lat: 1 outside \[-90, 90\]"):
         explorer.publish_data(tmp_path)
 
 
@@ -478,3 +488,25 @@ def test_place_pca_of_two_places_has_one_axis_and_pads_the_colours():
     assert alike.shape == (2, 1)
     assert sorted(colours["r"].to_list()) == [0, 255]
     assert colours["g"].to_list() == colours["b"].to_list() == [0, 0]
+
+
+def test_publish_data_checks_each_file_as_its_own_table(tmp_path, monkeypatch):
+    """cells, sentences, places...: separate tables, so their schemas may differ."""
+    sent = []
+
+    class Api:
+        def create_repo(self, *args, **options):
+            pass
+
+        def upload_folder(self, **options):
+            sent.append(options["path_in_repo"])
+            return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
+
+    monkeypatch.setattr(hub, "HfApi", Api)
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"revision": "b9975a6", "resolution": 4, "sentences": 1})
+    )
+    pl.DataFrame({"cell": ["a"], "n": [1]}).write_parquet(tmp_path / "cells.parquet")
+    pl.DataFrame({"id": [1], "lat": [1.0], "lon": [2.0]}).write_parquet(tmp_path / "sentences.parquet")
+    explorer.publish_data(tmp_path)
+    assert sent == ["explorer"]

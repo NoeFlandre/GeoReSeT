@@ -129,3 +129,18 @@ def test_enforce_raises_every_problem(tmp_path):
         "the release breaks its data contracts, nothing was pushed:\n"
         "unlabelled: lat: 1 null\nunlabelled: lat: 1 outside [-90, 90]\nunlabelled: id: 1 repeated"
     )
+
+
+def test_a_folder_of_separate_files_can_be_checked_one_table_per_file(tmp_path):
+    """The explorer's data holds one table per file, each with its own columns."""
+    pl.DataFrame({"cell": ["a"], "n": [1]}).write_parquet(tmp_path / "cells.parquet")
+    pl.DataFrame({"id": [1], "lat": [1.0], "lon": [2.0]}).write_parquet(tmp_path / "sentences.parquet")
+    assert contracts.problems(tmp_path) == [".: sentences.parquet has another schema than cells.parquet"]
+    assert contracts.problems(tmp_path, per_file=True) == []
+    pl.DataFrame({"id": [1, 1], "lat": [1.0, 99.0], "lon": [2.0, 2.0]}).write_parquet(
+        tmp_path / "sentences.parquet"
+    )
+    assert contracts.problems(tmp_path, per_file=True) == [
+        "sentences.parquet: lat: 1 outside [-90, 90]",
+        "sentences.parquet: id: 1 repeated",
+    ]
