@@ -290,9 +290,15 @@ def test_english_pca_shares_the_sentences_vectors():
     assert "**Embeddings of the relevant sentences in English.**" not in text
 
 
+def _without_changelog(text: str) -> str:
+    """The card without its changelog, which names past versions' features."""
+    head, _, tail = text.partition("## Changelog")
+    return head + tail.partition("## Citation")[2]
+
+
 def test_card_without_themes_has_no_embeddings():
     assert card.theme_parts(_context()) == dict.fromkeys(card.THEME_PARTS, "")
-    text = card.render(_context())
+    text = _without_changelog(card.render(_context()))
     assert "embeddings" not in text
     assert "map_pca" not in text
 
@@ -382,7 +388,7 @@ def test_card_with_extras_lists_and_describes_the_eunis_labels():
 
 
 def test_card_without_extras_has_no_extras_text():
-    text = card.render(_context())
+    text = _without_changelog(card.render(_context()))
     assert "EUNIS" not in text
     assert card.extras_parts(_context()) == dict.fromkeys(card.EXTRAS_PARTS, "")
 
@@ -440,7 +446,7 @@ def test_card_with_english_vectors_lists_and_describes_them():
 
 
 def test_card_without_english_vectors_has_none_of_their_text():
-    assert "embeddings_en" not in card.render(_with_extras())
+    assert "embeddings_en" not in _without_changelog(card.render(_with_extras()))
     assert card.english_parts(_context()) == dict.fromkeys(card.ENGLISH_PARTS, "")
 
 
@@ -523,3 +529,10 @@ def test_card_ends_with_its_citation_and_links_the_assessment():
     assert "\n\n## Citation\n\n```bibtex\n@misc{flandre2026georesetcorpus," in text
     assert "\n\n\n## Citation" not in text
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
+
+
+def test_card_closes_with_considerations_licence_changelog_and_citation():
+    text = card.render(_context())
+    ends = ["## Considerations for using the data", "## License", "## Changelog", "## Citation"]
+    assert [text.index(section) for section in ends] == sorted(text.index(s) for s in ends)
+    assert "| v2.6 | 2026-12-05 |" in text

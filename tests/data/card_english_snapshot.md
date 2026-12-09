@@ -218,12 +218,40 @@ Every row of `data/` and `unlabelled/` has the four translation columns (see [En
 7. **English translations.** NLLB-200 3.3B ([revision `1a07f7d`](https://huggingface.co/facebook/nllb-200-3.3B/tree/1a07f7d195896b2114afcb79b7b57ab512e7b43e)) through CTranslate2 on [Grid'5000](https://www.grid5000.fr) GPUs, with the settings of [`llms-xx-to-en-translation`](https://github.com/NoeFlandre/llms-xx-to-en-translation) (see [English translations](#english-translations)). Code: https://github.com/me/code
 
 8. **Embeddings of the English translations.** The 4 distinct `text_en` of the relevant sentences that NLLB-200 translated (`translation` = `nllb`) embedded like `embeddings`, in the same space: [`me/embedder`](https://huggingface.co/me/embedder) (sentence-transformers, bf16, or float32 on GPUs without bf16; instruction `Instruct: what\nQuery: `, last-token pooling, at most 512 tokens, L2-normalised), stored as float16 in `embeddings_en`, one row per distinct translation keyed by `text_en_sha256`, the SHA-256 (hex) of `text_en`; hash `text_en` to join them to the sentences. Relevant sentences already in English (`translation` = `original`) have theirs in `embeddings`. On [Grid'5000](https://www.grid5000.fr) GPUs. Code: https://github.com/me/code
+## Considerations for using the data
+
+* **Personal information.** Website text and descriptions may name people or give contact details, as published by the site owners or OpenStreetMap contributors; nothing is removed. Do not use the corpus to profile individuals.
+* **Uneven coverage.** Text follows where OpenStreetMap is mapped and where websites and Wikipedia articles exist, so some regions and languages hold far more sentences than others.
+* **Linked, not grounded.** A sentence is linked to a polygon by an OpenStreetMap tag, not by what it says; many sentences speak of something other than the place's land.
+* **Labels are model outputs.** The two labelling models disagree on about one sentence in six (see [Methodology](#methodology)); treat the labels as noisy.
+
 ## License
 
 * OpenStreetMap data (`osm_description` text, polygons, names, tags): [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors.
 * Wikipedia and Wikivoyage text: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `url` points to the exact revision for attribution.
 * Website text (`license = other`): © the respective site owners, included for research. To have content removed, open a discussion on this repository.
 * `text_en` of a `nllb` row is a machine translation of `text` and keeps `text`'s license. NLLB-200's weights are CC-BY-NC 4.0; the translations were produced for research.
+
+## Changelog
+
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases) when it was written.
+
+| Hub tag | Date | Change | Latest code release |
+|---|---|---|---|
+| v2.6 | 2026-12-05 | The shapes config named `shapes`, as its folder | v2.0.0 |
+| v2.5 | 2026-12-03 | Principal components maps rebuilt on the text-keyed vectors | v1.0.0 |
+| v2.4 | 2026-12-03 | Vectors for the relevant sentences that had none | v1.0.0 |
+| v2.3 | 2026-12-02 | Vectors at top level, keyed by text | v1.0.0 |
+| v2.2 | 2026-12-01 | Gemma labelling round: labels for every row | v1.0.0 |
+| v2.1 | 2026-11-28 | LFM2.5 round: one decisions file, raw outputs in four shards | v1.0.0 |
+| v2.0 | 2026-11-28 | Labels moved from the rows to a `labels/` folder | v1.0.0 |
+| v1.6 | 2026-11-26 | Principal components section reworded | v1.0.0 |
+| v1.5 | 2026-11-23 | Principal components section: maps and method in plain terms | v1.0.0 |
+| v1.4 | 2026-11-16 | Principal components maps of the relevant sentences | v1.0.0 |
+| v1.3 | 2026-11-16 | `embeddings_en`: vectors of the English translations | v1.0.0 |
+| v1.2 | 2026-11-16 | Sentence embeddings and polygon EUNIS label shares | v1.0.0 |
+| v1.1 | 2026-11-16 | English translations (NLLB-200 3.3B) | v1.0.0 |
+| v1.0 | 2026-10-24 | First release | none |
 
 ## Citation
 
