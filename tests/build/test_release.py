@@ -25,7 +25,7 @@ def test_fetch_corpus(tmp_path, monkeypatch):
     work, out = tmp_path / "work", tmp_path / "out"
     release.fetch_corpus("me/corpus", Revision("v1.0"), out, work)
     assert calls == [
-        ("snapshot", "me/corpus", "v1.0", out, ["data/*", "unlabelled/*", "polygons/*"]),
+        ("snapshot", "me/corpus", "v1.0", out, ["data/*", "polygons/*"]),
         ("download", "me/corpus", "README.md", "v1.0", work / "corpus"),
     ]
     assert (work / "revisions.json").read_text() == json.dumps({"me/up": SHA_A}, indent=2)

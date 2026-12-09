@@ -52,7 +52,7 @@ class _FakeApi:
 
 
 def _out(tmp_path):
-    for d in ["data/wikipedia/fra_Latn", "data/website/eng_Latn", "polygons", "assets", "unlabelled"]:
+    for d in ["data/wikipedia/fra_Latn", "data/website/eng_Latn", "polygons", "assets"]:
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "README.md").write_text("card")
     return tmp_path
@@ -62,7 +62,6 @@ def test_upload_units_order(tmp_path):
     assert hub.upload_units(_out(tmp_path)) == [
         "data/website",
         "data/wikipedia",
-        "unlabelled",
         "polygons",
         "assets",
     ]
@@ -129,7 +128,7 @@ def test_publish_creates_public_repo_uploads_units_then_card(tmp_path, monkeypat
             "revision": None,
         },
     )
-    assert len(api.calls) == 7
+    assert len(api.calls) == 6
 
 
 def test_publish_private(tmp_path, monkeypatch):
@@ -396,7 +395,7 @@ def test_commit_to_pr_raises_a_refusal_at_once(monkeypatch):
 
 
 def _broken(out):
-    rows = out / "unlabelled"
+    rows = out / "data" / "website" / "eng_Latn"
     pl.DataFrame({"id": ["a", "a"], "lat": [1.0, None]}).write_parquet(rows / "train-00000-of-00001.parquet")
     return out
 
@@ -407,7 +406,7 @@ def _broken(out):
 def test_a_release_that_breaks_its_contracts_is_never_pushed(tmp_path, monkeypatch, push):
     api = _FakeApi()
     monkeypatch.setattr(hub, "HfApi", lambda: api)
-    with pytest.raises(contracts.ContractError, match="unlabelled: lat: 1 null"):
+    with pytest.raises(contracts.ContractError, match="data/website/eng_Latn: lat: 1 null"):
         push(_broken(_out(tmp_path)))
     assert api.calls == []
 

@@ -46,9 +46,12 @@ def _distincts(data: pl.LazyFrame, by: str) -> pl.DataFrame:
 
 
 def _shares(data: pl.LazyFrame) -> dict[str, pl.Expr]:
-    """The per-sentence flags ``by_source`` averages: ``landuse``, then the Gemma round's when present."""
+    """The per-sentence flags ``by_source`` averages: ``landuse``, then LFM2.5's and Gemma's when present."""
+    names = data.collect_schema().names()
     shares = {"landuse": pl.col("landuse")}
-    if "gemma" in data.collect_schema().names():
+    if "lfm_failed" in names:
+        shares |= {"lfm_failed": pl.col("lfm_failed").fill_null(False)}
+    if "gemma" in names:
         gemma = pl.col("gemma")
         shares |= {
             "gemma": (gemma == "yes").fill_null(False),
@@ -60,9 +63,9 @@ def _shares(data: pl.LazyFrame) -> dict[str, pl.Expr]:
 def by_source(data: pl.LazyFrame) -> pl.DataFrame:
     """Per-source totals, largest first, plus a ``total`` row.
 
-    Shares of the sentences: ``landuse``, and with a ``gemma`` decision column, ``gemma`` (``yes``) and
-    ``gemma_failed`` (no usable answer). Additive totals come from the per-source rows; grouping by a literal
-    does not stream.
+    Shares of the sentences: ``landuse``, ``lfm_failed`` when the rows have it, and with a ``gemma`` decision
+    column, ``gemma`` (``yes``) and ``gemma_failed`` (no usable answer). Additive totals come from the
+    per-source rows; grouping by a literal does not stream.
     """
     shares = _shares(data)
     columns = [*COLUMNS, *list(shares)[1:]]
@@ -106,18 +109,6 @@ def by_continent(data: pl.LazyFrame) -> pl.DataFrame:
 def points(data: pl.LazyFrame) -> pl.DataFrame:
     """Sentence count per primary-polygon location, the input of the map."""
     return _collect(data.group_by("lat", "lon").agg(n=pl.len().cast(pl.Int64)))
-
-
-def unlabelled(data: pl.LazyFrame) -> pl.DataFrame:
-    """Unlabelled rows per source and status, plus a ``total`` row."""
-    wide = _collect(
-        data.group_by("source").agg(
-            failed=(pl.col("status") == "failed").sum().cast(pl.Int64),
-            unsplit=(pl.col("status") == "unsplit").sum().cast(pl.Int64),
-        )
-    ).sort("source")
-    total = wide.select(pl.lit("total").alias("source"), pl.col("failed", "unsplit").sum())
-    return pl.concat([wide, total])
 
 
 AREA_QUANTILES = (0.10, 0.25, 0.50, 0.75, 0.90)

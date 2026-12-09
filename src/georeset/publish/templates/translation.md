@@ -37,7 +37,7 @@ $flags
 <!-- files -->
 
 
-Every row of `data/` and `unlabelled/` has the four translation columns (see [English translations](#english-translations)).
+Every row of `data/` has the four translation columns (see [English translations](#english-translations)).
 <!-- method -->
 
 7. **English translations.** NLLB-200 3.3B ([revision `$model_short`]($model_tree)) through CTranslate2 on [Grid'5000](https://www.grid5000.fr) GPUs, with the settings of [`llms-xx-to-en-translation`](https://github.com/NoeFlandre/llms-xx-to-en-translation) (see [English translations](#english-translations)). Code: $code_url

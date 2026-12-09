@@ -32,14 +32,18 @@ def _decisions(release: Path, round_name: str) -> pl.LazyFrame:
 
 
 def corpus(release: Path) -> pl.LazyFrame:
-    """The rows (``data/``) of the release downloaded in ``release``, with a boolean ``landuse``.
+    """The rows (``data/``) of the release downloaded in ``release``, with LFM2.5's booleans.
 
-    With the Gemma round in the release, ``gemma`` holds its decision: ``yes``, ``no`` or ``failed``.
+    ``landuse``: LFM2.5 said yes; ``lfm_failed``: it gave no usable answer. With the Gemma round in the
+    release, ``gemma`` holds its decision: ``yes``, ``no`` or ``failed``.
     """
     data = pl.scan_parquet(release / "data" / "*" / "*" / "*.parquet")
     if "landuse" not in data.collect_schema().names():
-        landuse = _decisions(release, CURRENT).select("id", landuse=pl.col("decision") == "yes")
-        data = data.join(landuse, on="id", how="left")
+        decision = pl.col("decision")
+        labels = _decisions(release, CURRENT).select(
+            "id", landuse=decision == "yes", lfm_failed=~decision.is_in(["yes", "no"])
+        )
+        data = data.join(labels, on="id", how="left")
     if (release / "labels" / GEMMA / "decisions.parquet").is_file():
         data = data.join(_decisions(release, GEMMA).select("id", gemma="decision"), on="id", how="left")
     return data

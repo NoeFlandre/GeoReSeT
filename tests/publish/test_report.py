@@ -97,7 +97,7 @@ def test_translation_context_reads_the_summary_and_the_shards(tmp_path):
     )
     _translated(
         out,
-        "unlabelled",
+        "data/website/hin_Deva",
         [
             ("website", "eng_Latn", "original", None, []),
             ("website", "hin_Deva", "nllb", "deu_Latn", ["empty", "truncated"]),
@@ -130,7 +130,6 @@ def test_translation_context_reads_its_files_by_their_exact_names(tmp_path, monk
             return super().__truediv__(name)
 
     out, work = tmp_path / "out", tmp_path / "work"
-    _translated(out, "unlabelled", [("website", "hin_Deva", "nllb", "deu_Latn", [])])
     _translated(out, "data/wikipedia/fra_Latn", [("wikipedia", "fra_Latn", "nllb", "fra_Latn", [])])
     work.mkdir()
     meta = {"distinct": 1, "model": "m/x", "revision": "r", "threshold": 0.9, "release": "s"}
@@ -139,7 +138,7 @@ def test_translation_context_reads_its_files_by_their_exact_names(tmp_path, monk
     monkeypatch.setattr(pl, "scan_parquet", lambda path: scanned.append(path) or scan(path))
     assert report.translation_context(out, Seen(work)) is not None
     assert names == ["translation.json"]
-    assert scanned == [out / "data" / "*" / "*" / "*.parquet", out / "unlabelled" / "*.parquet"]
+    assert scanned == [out / "data" / "*" / "*" / "*.parquet"]
 
 
 def test_extras_context_counts_the_eunis_labels(tmp_path, monkeypatch):

@@ -71,10 +71,11 @@ def test_points():
     assert out.rows() == [(1.0, 3.0, 2), (2.0, 4.0, 2)]
 
 
-def test_unlabelled():
-    u = pl.LazyFrame({"source": ["w", "w", "x"], "status": ["failed", "unsplit", "failed"]})
-    out = stats.unlabelled(u)
-    assert out.rows() == [("w", 1, 1), ("x", 1, 0), ("total", 2, 1)]
+def test_by_source_gives_lfm25s_no_answer_share_when_the_rows_have_it():
+    data = _data().with_columns(lfm_failed=pl.Series([True, None, False, False]))
+    out = stats.by_source(data)
+    assert out.columns[-1] == "lfm_failed"
+    assert out.filter(pl.col("source") == "total")["lfm_failed"].item() == 0.25
 
 
 def test_ties_break_by_name():
