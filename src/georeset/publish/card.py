@@ -123,6 +123,12 @@ def hero_alt(languages: int) -> str:
     )
 
 
+def _language_counts(languages: list[str]) -> dict[str, str]:
+    """The card's ``languages`` (ISO codes, scripts ignored) and ``labels`` (language-script codes)."""
+    labels = [lang for lang in languages if lang != UNDETERMINED]
+    return {"languages": f"{fmt(len(iso_codes(labels)))} languages", "labels": fmt(len(labels))}
+
+
 def iso_codes(languages: list[str]) -> list[str]:
     """The distinct ISO codes of ``languages``, without the undetermined one, sorted."""
     return sorted({lang.split("_")[0] for lang in languages if lang != UNDETERMINED})
@@ -505,21 +511,19 @@ def render(ctx: Context) -> str:
     total = _total(ctx)
     template = Template(TEMPLATE.read_text())
     languages = sorted({lang for _, lang in ctx.partitions})
-    isos = iso_codes(languages)
     optional = _optional_parts(ctx)
     return template.substitute(
         optional | {"method_steps": _method_steps(optional)},
         front_matter=_front_matter(ctx),
         title=TITLE,
-        hero_alt=hero_alt(len(isos)),
+        hero_alt=hero_alt(len(iso_codes(languages))),
         repo_id=ctx.repo_id,
         polygons_dir=POLYGONS_DIR,
         labels_dir=f"labels/{attach.CURRENT}",
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),
         polygons=fmt(ctx.polygons),
-        languages=f"{fmt(len(isos))} languages",
-        labels=fmt(len([lang for lang in languages if lang != UNDETERMINED])),
+        **_language_counts(languages),
         regions=fmt(total["regions"]),
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
         by_source=table(
