@@ -161,7 +161,7 @@ Labels follow GlotLID: ISO 639-3 + ISO 15924 script. How the language was found 
 * `osm_description`: [Lingua](https://github.com/pemistahl/lingua-py), with GlotLID v3 as fallback.
 * `wikipedia`, `wikivoyage`: the language edition of the article (`fr.wikipedia.org` → `fra_Latn`), not detected.
 
-Why two detectors: descriptions are a few words long, and Lingua was chosen for its documented suitability on short text; GlotLID v3 only settles the ones Lingua leaves `uncertain`. Websites are whole pages, and GlotLID gives the card's label (ISO 639-3 + script) directly. Neither detector was benchmarked on this corpus (see [`osm-polygon-description-tag`](https://github.com/NoeFlandre/osm-polygon-description-tag/blob/main/docs/language-detection.md#limitations)).
+Why two detectors: descriptions are a few words long, and Lingua was chosen for its documented suitability on short text; GlotLID v3 only settles the ones Lingua leaves `uncertain`. Websites are whole pages, and GlotLID gives the card's label (ISO 639-3 + script) directly. Neither detector was benchmarked on this corpus (see the [`sources/description/` README](https://huggingface.co/datasets/me/data/blob/main/sources/description/README.md)).
 
 The corpus covers **1 languages**: every language the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter supports,
 with Chinese, Norwegian and Kurdish each split into its two languages (`cmn`/`yue`, `nob`/`nno`, `kmr`/`ckb`).
@@ -206,9 +206,9 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
 1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/).
 2. **Text.** Three kinds of text attached to a polygon:
-   * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://github.com/NoeFlandre/osm-polygon-website-tag));
-   * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://github.com/NoeFlandre/osm-polygon-description-tag));
-   * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/me/data/tree/main/sources/wiki) ([code](https://github.com/NoeFlandre/osm-polygon-wikidata-only)).
+   * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
+   * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
+   * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/me/data/tree/main/sources/wiki) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
 4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); text in languages it does not support is left whole (`unsplit`).
 5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
@@ -223,7 +223,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
    *Table: the two labelling rounds side by side; shares are of the 96,675,303 labelled sentences.*
 
-   On the 92,023,243 sentences both models labelled, they agree on 83.8%. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse)):
+   On the 92,023,243 sentences both models labelled, they agree on 83.8%. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)):
    * [`me/up` @ `abc1234`](https://huggingface.co/datasets/me/up/tree/abc1234def)
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, and Wikipedia / Wikivoyage rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
 
@@ -248,6 +248,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.5 | 2026-12-09 | Code links point to the git bundles in `provenance/code/` instead of the source repos, which are now private | v2.0.0 |
 | v3.4 | 2026-12-09 | `benchmarks/relevance/`, `benchmarks/translation/` and `sources/` added: the relevance benchmark and its gold set, the translation benchmark and the three upstream text datasets, folded in from their own datasets, with nothing lost | v2.0.0 |
 | v3.3 | 2026-12-09 | WorldCover labels of every polygon, `polygons/worldcover` (config `worldcover`), in the layout of the EUNIS ones; the EUNIS line of Files aligned | v2.0.0 |
 | v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts; where the translations' extra source languages come from | v2.0.0 |

@@ -40,7 +40,7 @@ $flags
 Every row of `data/` and `unlabelled/` has the four translation columns (see [English translations](#english-translations)).
 <!-- method -->
 
-7. **English translations.** NLLB-200 3.3B ([revision `$model_short`]($model_tree)) through CTranslate2 on [Grid'5000](https://www.grid5000.fr) GPUs, with the settings of [`llms-xx-to-en-translation`](https://github.com/NoeFlandre/llms-xx-to-en-translation) (see [English translations](#english-translations)). Code: $code_url
+7. **English translations.** NLLB-200 3.3B ([revision `$model_short`]($model_tree)) through CTranslate2 on [Grid'5000](https://www.grid5000.fr) GPUs, with the settings of the [`benchmarks/translation/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/translation) benchmark ([code](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code); see [English translations](#english-translations)). Code: $code_url
 <!-- license -->
 
 * `text_en` of a `nllb` row is a machine translation of `text` and keeps `text`'s license. NLLB-200's weights are CC-BY-NC 4.0; the translations were produced for research.
