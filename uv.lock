@@ -492,10 +492,23 @@ wheels = [
 ]
 
 [[package]]
+name = "georeset-common"
+version = "0.2.0"
+source = { git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0#1b70ea3b40aeeca82f3d769b0dbdd77154d589f6" }
+
+[package.optional-dependencies]
+tools = [
+    { name = "huggingface-hub" },
+    { name = "polars" },
+    { name = "radon" },
+]
+
+[[package]]
 name = "georeset-geotagged-photos"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "georeset-common" },
     { name = "huggingface-hub" },
     { name = "polars" },
     { name = "pyarrow" },
@@ -509,6 +522,7 @@ card = [
 ]
 dev = [
     { name = "deptry" },
+    { name = "georeset-common", extra = ["tools"] },
     { name = "h3" },
     { name = "hypothesis" },
     { name = "import-linter" },
@@ -522,7 +536,6 @@ dev = [
     { name = "pylint" },
     { name = "pytest" },
     { name = "pytest-cov" },
-    { name = "radon" },
     { name = "ruff" },
     { name = "shapely" },
     { name = "ty" },
@@ -550,6 +563,7 @@ maps = [
 
 [package.metadata]
 requires-dist = [
+    { name = "georeset-common", git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0" },
     { name = "huggingface-hub", specifier = ">=2.3.0" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=26.0.0" },
@@ -563,6 +577,7 @@ card = [
 ]
 dev = [
     { name = "deptry", specifier = ">=0.24" },
+    { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.2.0" },
     { name = "h3", specifier = ">=4.1.0" },
     { name = "hypothesis", specifier = ">=6.170.15" },
     { name = "import-linter", specifier = ">=2.3" },
@@ -576,7 +591,6 @@ dev = [
     { name = "pylint", specifier = ">=4.1.4" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "radon", specifier = ">=6.0.1" },
     { name = "ruff", specifier = ">=0.17.2" },
     { name = "shapely", specifier = ">=2.0.0" },
     { name = "ty", specifier = ">=0.0.91" },

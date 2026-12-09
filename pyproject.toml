@@ -19,6 +19,7 @@ classifiers = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "georeset-common",
     "huggingface-hub>=2.3.0",
     "polars>=2.0.0",
     "pyarrow>=26.0.0",
@@ -30,6 +31,13 @@ Homepage = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
 Repository = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
 Issues = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/issues"
 Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
+
+# The files shared with the other GeoReSeT repositories, written by `python -m georeset_common.sync`.
+[tool.georeset-common.files]
+"scripts/g5k/image.sh" = "image.sh"
+"docs/abaca.md" = "abaca.md"
+"mkdocs.base.yml" = "mkdocs.base.yml"
+"space/photos_explorer/encoder.py" = "encoder.py"
 
 [project.scripts]
 georeset-photos = "georeset_photos.cli:app"
@@ -47,6 +55,8 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.uv.sources]
+# The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.2.0" }
 torch = { index = "pytorch-cpu" }
 
 [dependency-groups]
@@ -73,6 +83,7 @@ explorer = [
     "pillow>=11.0.0",
 ]
 dev = [
+    "georeset-common[tools]",
     {include-group = "maps"},
     {include-group = "location"},
     {include-group = "explorer"},
@@ -86,7 +97,6 @@ dev = [
     "pylint>=4.1.4",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
-    "radon>=6.0.1",
     "ruff>=0.17.2",
     "ty>=0.0.91",
     "vulture>=2.16",
@@ -130,7 +140,6 @@ ban-relative-imports = "all"
 # Run by the Grid'5000 frontends' own python3, without the package: standard library only, so no say().
 "src/georeset_photos/g5k/{worksite,status}.py" = ["T201"]
 "space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
-"tools/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 # The GPU steps import torch, transformers and vllm where they load a model: the rest of the package runs without them.
 "src/georeset_photos/{caption,caption_embed,embed,landscape_score}.py" = ["PLC0415"]
@@ -152,11 +161,11 @@ allowed-unresolved-imports = ["torch", "transformers", "vllm"]
 # --- Dead code (YAGNI) and duplicate code (DRY) ---------------------------------
 
 [tool.vulture]
-paths = ["src", "tests", "tools"]
+paths = ["src", "tests"]
 min_confidence = 60
 ignore_decorators = ["@app.command", "@mosaic.command"]  # the commands, reached through the command line
-# `make dead-code` runs vulture twice: on src, tests and tools, then on src and tools alone, so that code only
-# the tests use is reported too. Names reached from outside the code:
+# `make dead-code` runs vulture twice: on src and tests, then on src alone, so that code only the tests use is
+# reported too. Names reached from outside the code:
 ignore_names = [
     # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
     "pytest_configure", "HF_TOKEN_PATH",
@@ -166,8 +175,8 @@ ignore_names = [
     "repo_id", "repo_type", "path_in_repo", "recursive", "commit_message", "use_tqdm", "mode",
     # job caps per OAR queue, read by the queue's name (policy.Limits)
     "abaca", "besteffort", "default",
-    # tools/abaca.py, shared with GeoReSeT-Corpus: helpers its jobs call from the shell
-    "relaunch_stale", "gather", "read_quota", "assert_room", "scratch_dir", "shard_ranges", "with_backoff",
+    # the GPU model of each pool (policy.POOLS): a column of the table, read by people, not by code
+    "gpu",
 ]
 
 [tool.importlinter]
@@ -256,7 +265,7 @@ filterwarnings = ["error"]  # a warning is a bug: a deprecation today is a failu
 [tool.mutmut]
 source_paths = ["src/georeset_photos/"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["tools/", "scripts/", "space/", "dataset/", "README.md", "CITATION.cff"]  # read by the tests
+also_copy = ["scripts/", "space/", "dataset/", "README.md", "CITATION.cff"]  # read by the tests
 # These tests read the source text (statement order, imports), which mutmut rewrites; they kill no mutant.
 pytest_add_cli_args = ["--ignore=tests/test_run_as_script.py"]
 # Mutate only the lines the tests run: what coverage excludes (`pragma: no cover`, omitted files)
@@ -267,7 +276,8 @@ forkserver_warmup = "none"
 
 [tool.coverage.run]
 branch = true
-source = ["georeset_photos", "tools"]
+source = ["georeset_photos"]
 
 [tool.coverage.report]
+fail_under = 100
 exclude_also = ["if __name__ == .__main__.:"]

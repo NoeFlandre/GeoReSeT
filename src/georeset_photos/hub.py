@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, NewType, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common import retry
 from huggingface_hub import (
     CommitOperationAdd,
     CommitOperationDelete,
@@ -28,7 +29,7 @@ from huggingface_hub import (
 from huggingface_hub.errors import EntryNotFoundError
 from huggingface_hub.utils import build_hf_headers, get_session, hf_raise_for_status
 
-from georeset_photos import contracts, retry
+from georeset_photos import contracts
 from georeset_photos.config import hf_token
 from georeset_photos.download import FINAL_STATUSES
 from georeset_photos.schema import shard_name, shard_number
@@ -111,7 +112,7 @@ def download_folders(
 
     Read the files from `local_dir` afterwards: a step that reads a whole folder makes one request per file
     once, instead of a GET per read that a slow answer of the Hub can kill. A failed download backs off and
-    runs again (see `georeset_photos.retry`), which skips the files already there.
+    runs again (see `georeset_common.retry`), which skips the files already there.
     """
 
     def download() -> Path:

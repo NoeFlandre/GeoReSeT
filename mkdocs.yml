@@ -1,10 +1,8 @@
+INHERIT: mkdocs.base.yml
 site_name: GeoReSeT geotagged photos
 site_description: Recover the geotagged photos behind the GeoReSeT corpus and describe each one.
 site_url: https://noeflandre.github.io/GeoReSeT-geotagged-photos/
 repo_url: https://github.com/NoeFlandre/GeoReSeT-geotagged-photos
-theme:
-  name: material
-  features: [content.code.copy]
 nav:
   - Overview: index.md
   - Status: status.md
@@ -18,17 +16,3 @@ nav:
       - adr/0005-closed-licence-images-are-private.md
   - Tech debt: tech-debt.md
   - Reference: reference.md
-plugins:
-  - search
-  - mkdocstrings:
-      handlers:
-        python:
-          paths: [src]
-          options:
-            show_source: false
-            show_root_heading: true
-            show_submodules: true
-markdown_extensions:
-  - admonition
-  - pymdownx.superfences
-strict: true

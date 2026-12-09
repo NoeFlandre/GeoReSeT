@@ -257,7 +257,6 @@ uv run georeset-photos verify
 | `dataset/TEMPLATE.md` | prose of the dataset card |
 | `tools/hero/`, `dataset/assets/pipeline.png` | the hand-drawn pipeline at the top of the card (Node, rough.js; `make hero`) |
 | `tests/` | tests, no network (an in-memory hub in `tests/fakes.py`) |
-| `tools/crap.py` | CRAP score per function |
 
 ## Quality
 
@@ -279,10 +278,11 @@ make card      # the dataset card on the Hub against the Hub files
 | Properties | Hypothesis (`tests/test_properties.py`) | rules that hold for any input: every cell the map shows keeps a photo of each of its platforms, the cap keeps exactly its quota, counts and caption means cover every photo |
 | End to end | `tests/test_end_to_end.py`, `space/tests/test_smoke.py` | every explorer step on a tiny dataset through to a dry-run publish, and every cell the Space then shows lists a photo; the Space's page is served and a click on a cell reaches its panel through Gradio |
 | Differential | `space/tests/test_differential.py` | the Space's pooled place means and PCA colours, rewritten for speed, match the code they replaced on random inputs |
-| Risk | `tools/crap.py` | CRAP score below 6 for every function, the Space's too |
+| Risk | `georeset_common.crap` | CRAP score below 6 for every function, the Space's too |
+| Shared files | `georeset_common.sync --check` (`make shared`) | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's encoder match the pinned [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common) |
 | Data | `contracts.py`, at run time | before any commit, and before the explorer sample is sent: photos named and unique, licensed, stored photos on the globe, landscape scores in [0, 1] |
-| Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `tools/mutation.py` |
-| Dataset card | nightly (`.github/workflows/card.yml`) | every config of the card matches files on the Hub, and every column its field tables name is in a Parquet file; `tools/card_check.py` |
+| Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `georeset_common.mutation` |
+| Dataset card | nightly (`.github/workflows/card.yml`) | every config of the card matches files on the Hub, and every column its field tables name is in a Parquet file; `georeset_common.card_check` |
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 

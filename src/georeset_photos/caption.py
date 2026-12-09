@@ -35,9 +35,10 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common import retry
 from PIL import Image
 
-from georeset_photos import embed, hub, retry, shards
+from georeset_photos import embed, hub, shards
 from georeset_photos.g5k.models import MAX_NEW_TOKENS, PROMPT_VERSION
 from georeset_photos.g5k.worksite import WorkSite
 from georeset_photos.log import say
