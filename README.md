@@ -1,5 +1,10 @@
 # OSM Polygon Wikidata Only
 
+> **Archived (2026-12-09).** The Wikipedia and Wikivoyage dataset this pipeline built is now part of
+> [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus), as [`sources/wiki/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/sources/wiki) in the Corpus dataset. Article text can't be fetched
+> again identically, so this repository is read-only and kept as the code behind that data; its full git history is also
+> in the Corpus dataset as [`provenance/code/osm-polygon-wikidata-only.bundle`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code).
+
 This project extracts polygonal OpenStreetMap features from Geofabrik extracts. It adds Wikidata, Wikipedia, and Wikivoyage data to the features. It writes regional Parquet datasets.
 
 The source repository, the Python package, and the CLI keep the historical name `osm-polygon-wikidata-only`. V1 is the default. V2 is opt-in. V2 also includes the valid multilingual `wikipedia=*` tags. This includes the features that have no Wikidata QID. The project publishes V2 separately as `osm-polygon-wikidata-and-wikipedia`.
