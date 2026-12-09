@@ -1,5 +1,10 @@
 # OSM Polygon Website Tag
 
+> **Archived (2026-12-09).** The dataset this pipeline built is now part of [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus), as
+> [`sources/website/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/sources/website) in the Corpus dataset. Website text can't be fetched again identically, so
+> this repository is read-only and kept as the code behind that data; its full git history is also in the Corpus dataset
+> as [`provenance/code/osm-polygon-website-tag.bundle`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code).
+
 ![OSM Polygon Website Tag](assets/hero.png)
 
 This project is a reproducible pipeline and a public dataset. The dataset contains OpenStreetMap (OSM) polygons that have a non-empty `website` or `contact:website` tag. The current snapshot is complete and published. The dataset card is the source of truth for its totals.
