@@ -32,6 +32,10 @@ ENGLISH_PARTS = ("files", "method")
 THEMES_TEMPLATE = files("georeset.publish").joinpath("templates/themes.md")
 THEME_PARTS = ("files", "method")
 _PART = re.compile(r"^<!-- (\w+) -->\n", re.MULTILINE)
+_BLOCKS = re.compile(r"\n[ \t]*\n")
+_CAPTION = ("*Figure:", "*Table:")
+# What cannot introduce a table or figure: a heading, HTML, another table, figure or caption.
+_NOT_INTRO = ("#", "<", "|", "![", *_CAPTION)
 
 
 def fmt(n: int) -> str:
@@ -595,6 +599,32 @@ METHOD_PARTS = ("translation_method", "themes_method", "english_method")
 def _method_steps(parts: dict[str, str]) -> str:
     """The method steps, one per line; a part with nothing in it (no translations) leaves none."""
     return "\n".join(parts.get(name, "") for name in METHOD_PARTS if parts.get(name, ""))
+
+
+def _lacks_legend(before: str, block: str, after: str) -> bool:
+    """Whether ``block`` is a table or figure without an intro ``before`` it or a caption ``after`` it."""
+    exhibit = block.startswith(("|", "!["))
+    return exhibit and (before.startswith(_NOT_INTRO) or not after.startswith(_CAPTION))
+
+
+def _body(text: str) -> str:
+    """``text`` without its YAML front matter."""
+    return text.partition("\n---\n")[2] if text.startswith("---\n") else text
+
+
+def missing_legends(text: str) -> list[str]:
+    """The first line of each table or figure of ``text`` without an intro before it or a caption after it.
+
+    A legend is the paragraph just before (not a heading, HTML or another exhibit) and an italic
+    ``*Figure: …*`` or ``*Table: …*`` caption just after. Figures on adjacent lines share one legend.
+    """
+    blocks = [block.strip() for block in _BLOCKS.split(_body(text)) if block.strip()]
+    edges = ["#", *blocks, ""]  # nothing before the first block introduces it
+    return [
+        block.splitlines()[0]
+        for before, block, after in zip(edges[:-2], blocks, edges[2:], strict=True)
+        if _lacks_legend(before, block, after)
+    ]
 
 
 def render(ctx: Context) -> str:

@@ -213,3 +213,13 @@ def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
     assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
     assert assemble.output == "https://pr\n"
     assert calls == [("residual", 9, tmp_path), ("assemble", 9, tmp_path)]
+
+
+def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.leftovers, "plan", lambda *a: calls.append(("plan", *a)))
+    monkeypatch.setattr(cli.leftovers, "shard", lambda *a: calls.append(("shard", *a)))
+    assert runner.invoke(cli.app, ["leftovers-plan", "--pr", "9", "--scratch", str(tmp_path)]).exit_code == 0
+    args = ["leftovers-shard", "--pr", "9", "--index", "1", "--count", "4", "--scratch", str(tmp_path)]
+    assert runner.invoke(cli.app, args).exit_code == 0
+    assert calls == [("plan", 9, tmp_path), ("shard", 1, 4, 9, tmp_path)]

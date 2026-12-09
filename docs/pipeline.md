@@ -87,13 +87,22 @@ dataset (`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged i
 georeset repair-open                                   # the staging pull request's number
 bash scripts/g5k/repair_benchmark_job.sh               # GPU job: forced answers scored on the benchmark first
 PR=<n> COUNT=64 bash scripts/g5k/repair_submit.sh 0 15 # on each site's frontend, its slice of the shards
+PR=<n> bash scripts/g5k/leftovers_plan_job.sh          # GPU job: the rows, edits and texts v4.0 adds (below)
+PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
 PR=<n> bash scripts/g5k/repair_residual_job.sh         # GPU job, once all shards are staged: what none decided
 PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging
 ```
 
+v4.0 also adds what v3.0 left out (`georeset.leftovers`). `leftovers-plan` makes rows of the texts the splitter
+left whole: each `osm_description` tag is one sentence, each readable website page is split with SaT, and Wikipedia
+and Wikivoyage paragraphs are left out (their places nearly all have sentences from another edition). It strips the
+edit link (`[ edit ]`, `[ edit | edit source ]`) that starts some Wikipedia and Wikivoyage sentences. It stages the
+new rows, the edits and the distinct texts to label under `repair/leftovers/`, and `leftovers-shard` labels its share
+of those texts with both rounds (`repair/<round>-leftovers/`).
+
 `repair-residual` labels again, in both rounds, the texts that no staged verdict decides. `repair-assemble`
-(`georeset.repair_release`) then moves LFM2.5's failed rows from `unlabelled/` into `data/`, so `unlabelled/` keeps only
-the texts the splitter left whole, gives each round's `decisions.parquet` a row per sentence and an `answer` column
+(`georeset.repair_release`) then moves LFM2.5's failed rows and the new rows into `data/`, applies the edits,
+deletes `unlabelled/`, gives each round's `decisions.parquet` a row per sentence and an `answer` column
 (`reasoned`, `direct` or `forced`), rewrites each round's `raw/` with one output per text in the same columns
 (LFM2.5's `generated_tokens` from its upstream generations; a forced output holds the whole generation, the
 cut reasoning closed and then the answer), parses every output again for `agreement.json`, records each

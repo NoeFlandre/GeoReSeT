@@ -38,7 +38,7 @@ jobs:
             prefix: ""
             build-args: |
               FLAVOUR=jobs
-              EXTRAS=--extra translate --extra embed --extra tokenize --extra explorer --extra tracking
+              EXTRAS=--extra translate --extra embed --extra split --extra tokenize --extra explorer --extra tracking
           - flavour: label
             prefix: label-
             build-args: |

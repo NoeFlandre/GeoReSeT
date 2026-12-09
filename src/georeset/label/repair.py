@@ -46,8 +46,13 @@ from georeset.label.worker import AsyncEngine, Item, label
 # A failed generation whose reasoning was left open: closed for the model, it can still answer.
 OPEN = frozenset({Failure.TRUNCATED, Failure.UNCLOSED_THINK})
 DECIDED = pl.col("decision").is_in([str(Decision.YES), str(Decision.NO)])
+# The kinds of results of the texts v4.0 adds to ``data/`` (``georeset.leftovers``), by round.
+LEFTOVER_KINDS = {"lfm25": "lfm25-leftovers", "gemma4": "gemma4-leftovers"}
 # The staged result kinds of each round, oldest first: a later failure replaces an earlier one.
-KINDS = {"lfm25": ("lfm25", "lfm25-residual"), "gemma4": ("gemma4-reread", "gemma4", "gemma4-residual")}
+KINDS = {
+    "lfm25": ("lfm25", LEFTOVER_KINDS["lfm25"], "lfm25-residual"),
+    "gemma4": ("gemma4-reread", "gemma4", LEFTOVER_KINDS["gemma4"], "gemma4-residual"),
+}
 TODO = pl.Schema({"text_sha256": pl.String, "text": pl.String, "reasoning": pl.String})
 REREAD = pl.Schema(dict.fromkeys(("text_sha256", "decision", "failure", "answer"), pl.String))
 RESULT = pl.Schema(
@@ -255,6 +260,7 @@ def work(
 
 RELEASE = "v3.0"  # the release whose failures are repaired
 STAGING = "repair"  # folder of the staging pull request: one file per shard and kind
+LEFTOVERS = f"{STAGING}/leftovers"  # the rows, edits and texts to label that v4.0 adds (georeset.leftovers)
 # The LFM2.5 generations, at the revisions the corpus card pins: the reasoning of its truncated answers.
 GENERATIONS = {
     "NoeFlandre/osm-polygon-website-tag-landuse": "e6524c711ee0033c3cd5990e5fdbbe4b89992dfb",
@@ -339,13 +345,18 @@ def residual(pr: int, scratch: Path) -> None:  # pragma: no cover
     data_texts = texts.with_columns(
         text_sha256=pl.col("text").map_elements(sha256_text, return_dtype=pl.String)
     )
+    added = pl.scan_parquet(scratch / "staged" / LEFTOVERS / "texts.parquet").select("text_sha256", "text")
     gemma_texts = pl.concat(
-        [failed, data_texts.join(reread_failed, on="text_sha256", how="semi").select("text_sha256", "text")]
+        [
+            failed,
+            added,
+            data_texts.join(reread_failed, on="text_sha256", how="semi").select("text_sha256", "text"),
+        ]
     )
     out = scratch / "out"
     files = {}
     with tracked(TRACKIO_PROJECT, "repair residual", {"pr": pr}) as log:
-        for key, texts_of in (("lfm25", failed), ("gemma4", gemma_texts)):
+        for key, texts_of in (("lfm25", pl.concat([failed, added])), ("gemma4", gemma_texts)):
             verdicts = staged(scratch / "staged", KINDS[key])
             todo(undecided(texts_of, verdicts)).collect().write_parquet(scratch / f"{key}.parquet")
             work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)

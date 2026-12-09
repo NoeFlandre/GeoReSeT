@@ -51,9 +51,23 @@ def unlabelled():
     )
 
 
-def test_failed_rows_move_to_data_and_unsplit_texts_stay_without_their_status():
+def test_failed_rows_move_to_data_without_their_status():
     assert rr.moved_rows(unlabelled()).collect().rows() == [("1", "Forest.", "a")]
-    assert rr.still_unsplit(unlabelled()).collect().rows() == [("2", "Whole page.", "a")]
+
+
+def test_rows_joining_anew_are_the_failed_the_new_and_the_edited_kept_ones():
+    failed = pl.LazyFrame(
+        {"id": ["1"], "text": ["Forest."], "failure_reason": ["truncated"], "source": ["website"], "x": [0]}
+    )
+    new = pl.LazyFrame({"id": ["2"], "text": ["fishpond"], "source": ["osm_description"], "x": [0]})
+    edits = pl.LazyFrame(
+        {"id": ["3", "4"], "source": ["wikipedia"] * 2, "text": ["A lake.", "1990"], "kept": [True, False]}
+    )
+    assert rr.joining(failed, new, edits).collect().rows() == [
+        ("1", "Forest.", "truncated", "website"),
+        ("2", "fishpond", None, "osm_description"),
+        ("3", "A lake.", None, "wikipedia"),
+    ]
 
 
 def test_moved_rows_go_to_the_end_of_their_region():
@@ -180,22 +194,56 @@ def test_count_is_the_folders_parquet_files_and_at_least_one():
     assert (rr._count(published, "data/w/fr"), rr._count(published, "data/w/de")) == (2, 1)
 
 
-def test_write_data_rewrites_each_folder_with_its_moved_rows_in_as_many_files(tmp_path):
+TRANSLATED = {
+    "text_en": "t",
+    "translation": "nllb",
+    "translation_language": "fra_Latn",
+    "translation_flags": [[]],
+}
+
+
+def _folder(path, source, texts, regions):
+    path.mkdir(parents=True)
+    n = len(texts)
+    rows = {"id": [f"{source}{i}" for i in range(n)], "source": [source] * n, "language": ["fr"] * n}
+    columns = {**rows, "region": regions, "text": texts, **{k: v * n for k, v in TRANSLATED.items()}}
+    pl.DataFrame(columns).write_parquet(path / "train-00000-of-00001.parquet")
+
+
+def test_write_data_rewrites_each_folder_with_its_moved_rows_or_edits_in_as_many_files(tmp_path):
     src, out = tmp_path / "in", tmp_path / "out"
-    (src / "data/website/fr").mkdir(parents=True)
-    old = {"source": ["website"] * 2, "language": ["fr"] * 2, "region": ["a", "b"], "text": ["1", "2"]}
-    pl.DataFrame(old).write_parquet(src / "data/website/fr/train-00000-of-00001.parquet")
+    _folder(src / "data/website/fr", "website", ["1", "2"], ["a", "b"])
+    _folder(src / "data/wikipedia/fr", "wikipedia", ["[ edit ] A lake.", "[ edit ] 1990"], ["a", "a"])
     moved = pl.DataFrame(
-        {"source": ["website", "website"], "language": ["fr", "de"], "region": ["a", "a"], "text": ["3", "4"]}
+        {
+            "id": ["m1", "m2"],
+            "source": ["website", "website"],
+            "language": ["fr", "de"],
+            "region": ["a", "a"],
+            "text": ["3", "4"],
+            **{k: v * 2 for k, v in TRANSLATED.items()},
+        }
     )
-    published = frozenset({"data/website/fr/a.parquet", "data/website/fr/b.parquet"})
-    written = rr._write_data(moved, published, src, out)
+    edits = pl.LazyFrame(
+        {
+            "id": ["wikipedia0", "wikipedia1"],
+            "source": ["wikipedia"] * 2,
+            "text": ["A lake.", "1990"],
+            "kept": [True, False],
+        }
+    )
+    published = frozenset(
+        {"data/website/fr/a.parquet", "data/website/fr/b.parquet", "data/wikipedia/fr/a.parquet"}
+    )
+    written = rr._write_data(moved, edits, published, src, out)
     assert {folder: len(paths) for folder, paths in written.items()} == {
-        "data/website/fr": 2,
         "data/website/de": 1,
+        "data/website/fr": 2,
+        "data/wikipedia/fr": 1,
     }
-    texts = pl.read_parquet(written["data/website/fr"])["text"].to_list()
-    assert texts == ["1", "3", "2"]
+    assert pl.read_parquet(written["data/website/fr"])["text"].to_list() == ["1", "3", "2"]
+    wiki = pl.read_parquet(written["data/wikipedia/fr"])
+    assert wiki.select("text", "text_en").rows() == [("A lake.", None)]
 
 
 def test_decisions_hold_a_moved_row_once_even_when_the_round_had_it():
