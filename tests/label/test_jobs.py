@@ -1,11 +1,8 @@
-from typing import override
-
 import polars as pl
 
-from georeset import bucket as store
 from georeset.label import jobs
 
-from .fakes import FakeBucket, FakeEngine, completion
+from .fakes import FakeEngine, completion
 
 
 def encode(prompts):
@@ -23,8 +20,7 @@ def sample(landuse=(True, True, False, False)):
     )
 
 
-def test_plan_work_report_agree_with_the_labels(tmp_path):
-    bucket = FakeBucket(tmp_path / "bucket")
+def test_plan_work_report_agree_with_the_labels(tmp_path, bucket):
     jobs.plan(sample(), bucket, tmp_path / "plan", encode)
     engine = FakeEngine({(0,): completion("</think>yes"), (1,): completion("</think>no")})
     jobs.work(bucket, tmp_path / "work", engine)
@@ -38,8 +34,7 @@ def test_plan_work_report_agree_with_the_labels(tmp_path):
     assert engine.calls == [(0,), (1,)]
 
 
-def test_report_lists_the_rows_whose_label_differs(tmp_path):
-    bucket = FakeBucket(tmp_path / "bucket")
+def test_report_lists_the_rows_whose_label_differs(tmp_path, bucket):
     jobs.plan(sample(landuse=(True, True, True, False)), bucket, tmp_path / "plan", encode)
     engine = FakeEngine({(0,): completion("</think>yes"), (1,): completion("</think>no")})
     jobs.work(bucket, tmp_path / "work", engine)
@@ -51,8 +46,7 @@ def test_report_lists_the_rows_whose_label_differs(tmp_path):
     }
 
 
-def test_unparsed_answers_are_counted_as_failed(tmp_path):
-    bucket = FakeBucket(tmp_path / "bucket")
+def test_unparsed_answers_are_counted_as_failed(tmp_path, bucket):
     jobs.plan(sample(), bucket, tmp_path / "plan", encode)
     engine = FakeEngine({(0,): completion("</think>yes"), (1,): completion("</think>maybe")})
     jobs.work(bucket, tmp_path / "work", engine)
@@ -61,17 +55,9 @@ def test_unparsed_answers_are_counted_as_failed(tmp_path):
     assert summary["mismatches"] == [{"id": "3", "decision": "failed", "landuse": False}]
 
 
-def test_remove_deletes_the_whole_bucket():
-    class Bucket(store.Bucket):
-        removed = False
-
-        @override
-        def remove(self):
-            self.removed = True
-
-    bucket = Bucket()
+def test_remove_deletes_the_whole_bucket(bucket):
     jobs.remove(bucket)
-    assert bucket.removed
+    assert bucket.calls == [("remove",)]
 
 
 def test_the_sample_reads_four_files_spread_over_the_repo():

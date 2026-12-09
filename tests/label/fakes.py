@@ -1,11 +1,6 @@
-"""Test doubles: an engine that answers from a table, and a bucket on a local folder."""
+"""Test double: an engine that answers from a table."""
 
 import asyncio
-import shutil
-from pathlib import Path
-from typing import override
-
-from georeset.bucket import Bucket
 
 
 class FakeEngine:
@@ -38,23 +33,3 @@ def completion(text, tokens=3):
         "text": text,
         "meta_info": {"finish_reason": {"type": "stop"}, "completion_tokens": tokens},
     }
-
-
-class FakeBucket(Bucket):
-    """The bucket's ``put``/``get`` on a folder: paths are relative to ``root``."""
-
-    def __init__(self, root: Path):
-        self.root = root
-
-    @override
-    def put(self, files):
-        for local, path in files:
-            target = self.root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(local, target)
-
-    @override
-    def get(self, files):
-        for path, local in files:
-            local.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(self.root / path, local)
