@@ -231,3 +231,7 @@ def test_staged_verdicts_are_read_kind_by_kind_and_reduced_to_the_best(tmp_path)
         }
         pl.DataFrame(frame).write_parquet(folder / "shard-00000-of-00001.parquet")
     assert repair.staged(tmp_path, repair.KINDS["gemma4"]).collect().rows() == [("a", "yes", None, "direct")]
+
+
+def test_staged_verdicts_of_a_round_with_nothing_staged_are_none(tmp_path):
+    assert repair.staged(tmp_path, repair.KINDS["lfm25"]).collect().height == 0

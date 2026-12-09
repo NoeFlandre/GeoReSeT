@@ -299,7 +299,7 @@ def staged(folder: Path, kinds: Sequence[str]) -> pl.LazyFrame:
         pl.scan_parquet(path)
         for kind in kinds
         for path in sorted((folder / STAGING / kind).glob("*.parquet"))
-    ]
+    ] or [pl.LazyFrame(schema=RESULT)]
     return best(pl.concat([part.select("text_sha256", "decision", "failure", "answer") for part in parts]))
 
 
