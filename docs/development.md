@@ -5,7 +5,7 @@ The same toolchain and gates as the other GeoReSeT repositories: [uv](https://do
 
 | Gate | Command | Bar |
 |---|---|---|
-| Format and lint | `make lint` | ruff clean; no dead code (vulture), no duplicates (pylint), every import declared (deptry) |
+| Format and lint | `make lint` | ruff clean; no typo (typos); least-privilege workflows (zizmor); no dead code (vulture), no duplicates (pylint), every import declared (deptry) |
 | Types | `make type` | ty, warnings as errors |
 | Tests | `make test` | 100 % line and branch coverage |
 | Function risk | `make crap` | every function CRAP < 6 |

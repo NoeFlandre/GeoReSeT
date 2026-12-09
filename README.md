@@ -45,7 +45,7 @@ To change shared code, change it here, release a new tag, then bump the tag in e
 
 ```bash
 uv sync
-make check   # ruff, ty, vulture, pylint duplicates, deptry, pytest at 100% coverage, CRAP < 6, docs
+make check   # ruff, typos, zizmor, ty, vulture, pylint duplicates, deptry, pytest at 100% coverage, CRAP < 6, docs
 make mutate  # mutation testing, run every night by the Mutation workflow
 ```
 
