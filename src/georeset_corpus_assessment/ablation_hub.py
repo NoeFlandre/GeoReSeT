@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common.log import say
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.ablation import examples, removed_by_source, rescore
@@ -68,5 +69,5 @@ def rescore_pool(
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         table.select(pl.lit(name).alias("pool"), pl.all()).write_parquet(folder / path)
         written.append(folder / path)
-    print(f"{name}: {model.height:,} answers, {sample.height:,} with flags")  # noqa: T201
+    say(f"{name}: {model.height:,} answers, {sample.height:,} with flags")
     return written

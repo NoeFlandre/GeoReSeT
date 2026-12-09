@@ -8,6 +8,7 @@ from typing import Annotated, Any
 
 import polars as pl
 import typer
+from georeset_common.log import say
 from huggingface_hub import (
     CommitOperationAdd,
 )
@@ -94,7 +95,7 @@ def _sample_shapes(root: Root) -> None:  # pragma: no cover
     ]
     shapes = pl.concat(kept).select("polygon_id", "geometry")
     shapes.write_parquet(root / SHAPES_FILE)
-    print(f"shapes {shapes.height:,} of {wanted.len():,} polygons")  # noqa: T201
+    say(f"shapes {shapes.height:,} of {wanted.len():,} polygons")
 
 
 @app.command("knn-embed", help="Embed the pool sentences with no stored vector (GPU)")

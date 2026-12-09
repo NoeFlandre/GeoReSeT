@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 import polars as pl
 import typer
+from georeset_common.log import say
 from huggingface_hub import (
     CommitOperationAdd,
     HfApi,
@@ -227,7 +228,7 @@ def _splice_card(section: str) -> bool:  # pragma: no cover
             parent_commit=head,
         )
     except HfHubHTTPError as error:
-        print(f"card moved, retrying: {error}")  # noqa: T201
+        say(f"card moved, retrying: {error}")
         return False
     return True
 

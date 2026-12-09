@@ -7,6 +7,7 @@ from typing import Annotated
 
 import polars as pl
 import typer
+from georeset_common.log import say
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import (
@@ -141,7 +142,7 @@ def _write_landscapes(
     for name in PHOTO_POOLS:
         folder = snapshot / name
         model, knn_answers = read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
-        print(f"{name}: {model.height:,} photos")  # noqa: T201
+        say(f"{name}: {model.height:,} photos")
         legend = legends[published_record(folder).task]
         tables = landscape(model, knn_answers, scores, legend)
         written += write_landscape(folder, tables)
@@ -185,7 +186,7 @@ def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[
     answers = [read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
     ids = shared_ids(answers[0][0]["id"], answers[1][0]["id"])
     legend = legends[published_record(folders[0]).task]
-    print(f"{folders[0].parent}: {ids.len():,} shared sentences")  # noqa: T201
+    say(f"{folders[0].parent}: {ids.len():,} shared sentences")
     return [
         write_shared(folder, shared_scores(model, knn, ids, legend))
         for folder, (model, knn) in zip(folders, answers, strict=True)
