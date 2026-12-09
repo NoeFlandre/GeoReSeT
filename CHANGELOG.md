@@ -7,6 +7,7 @@ defined once, in `pyproject.toml`. `CITATION.cff` must have the same version.
 
 ## [Unreleased]
 
+- The nightly Card workflow and `make card` are removed: the dataset moved to GeoReSeT-Corpus, whose card owner checks its card.
 - Dataset card: its structure is frozen in `_data/card.skeleton`, and every Hub commit that carries `README.md` refuses a card that leaves it or holds a table or figure without an intro and a caption (GeoReSeT-common v0.8.0, now a dependency). A nightly Card workflow checks the Hub card. The card gains a takedown line, a Changelog section, and a legend for every table and figure; the hero now follows the title.
 - Development: the same tooling and gates as every GeoReSeT repository. A Makefile replaces the justfile (`make check` is the CI gate); typos, zizmor, shellcheck, vulture, pylint duplicates and deptry join Ruff (every rule) and ty (every rule an error), with today's findings frozen per file in `pyproject.toml`. Warnings fail the tests; the coverage floor rises to 99%. `numpy` is now a declared dependency.
 - License: the code is now under MIT (was Apache-2.0), like every GeoReSeT repository. The data stays under the ODbL.

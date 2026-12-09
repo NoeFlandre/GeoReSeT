@@ -14,7 +14,7 @@ MUTATION_SCORE := uv run python scripts/check_mutation_score.py --mutants-root m
 
 .PHONY: sync format check lint lock shared spelling workflows shell dead-code duplicates deps type test crap \
 	audit build docs smoke bench bench-save bench-compare test-integration test-acceptance mutation-contexts \
-	mutate mutation-shard mutation-scope card release-stats-dry-run release-stats run-and-publish docker-build \
+	mutate mutation-shard mutation-scope release-stats-dry-run release-stats run-and-publish docker-build \
 	docker-help docker-test docker-check docker-run
 
 sync:
@@ -131,9 +131,6 @@ mutation-scope: mutation-contexts
 	mkdir -p reports
 	$(MUTATION) --changed-lines-file "$(SCOPE_FILE)"
 	$(MUTATION_SCORE)
-
-card:  ## The Hub card's promises about its files, and its frozen structure (_data/card.skeleton); nightly in Card
-	uv run python -m georeset_common.card_check $(REPO_ID) --skeleton src/osm_polygon_description_tag/_data/card.skeleton
 
 release-stats-dry-run:  ## Compute and validate the dataset card and statistics report without uploading
 	uv run osm-polygon-description-tag release-stats --confirm-repo $(REPO_ID)

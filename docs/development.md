@@ -53,8 +53,8 @@ italic `*Table: …*` or `*Figure: …*` caption. Only generated numbers change
 freely: a new section, heading or column rewrites the skeleton in the same pull
 request, with the reason
 (`uv run python -m georeset_common.skeleton write README.md src/osm_polygon_description_tag/_data/card.skeleton`).
-`make card`, run every night by the Card workflow, checks the card on the Hub
-against its files and the skeleton.
+The dataset now lives in GeoReSeT-Corpus (`sources/`), whose card owner checks
+the published card; the Hub dataset here is a moved stub.
 
 `make crap` writes ignored reports under `reports/`. It combines the pytest
 coverage of `make test` with the Radon cyclomatic complexity. It calculates the deterministic
