@@ -78,20 +78,20 @@ A release never removes a round already on the Hub: `labels/` is added to, and t
 ### Repairing failed labels
 
 `georeset.label.repair` gives every sentence of a release a decision from both rounds
-([ADR 0004](adr/0004-repair-failed-labels.md)), each round in its benchmarked mode: Gemma greedy without
-thinking, LFM2.5 sampled as its model card says. Each GPU job is one shard of one round: it reads `unlabelled/`
+([ADR 0004](adr/0004-repair-failed-labels.md)), each round in its benchmarked mode: Gemma as its round ran
+(thinking), LFM2.5 not at all (its retries failed the benchmark). Each GPU job is one shard of one round: it reads `unlabelled/`
 of the release, labels its share of LFM2.5's failed texts (for Gemma, also reads its share of Gemma's `raw/`
 files again) and commits its result files to a staging pull request of the dataset
 (`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
 
 ```bash
 georeset repair-open                                   # the staging pull request's number
-MODES="gemma4 gemma4-thinking" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
+MODES="gemma4 gemma4-direct" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
 MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
 ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
 PR=<n> bash scripts/g5k/leftovers_plan_job.sh                      # GPU job: the rows, edits and texts v4.0 adds
 ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
-PR=<n> ROUNDS=gemma4 bash scripts/g5k/repair_residual_job.sh       # GPU job, after the shards: what none decided
+ROUND=gemma4 PR=<n> COUNT=16 JOB=repair_residual bash scripts/g5k/repair_submit.sh 0 15  # after the shards
 PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging
 ```
 

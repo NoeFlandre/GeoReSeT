@@ -94,22 +94,23 @@ ROUNDS = {
         name=attach.GEMMA,
         model=config.GEMMA_ID,
         revision=config.GEMMA_REVISION,
-        template=config.GEMMA_DIRECT_TEMPLATE,
-        engine=config.gemma_engine_kwargs(),
-        sampling=config.GEMMA_DIRECT_SAMPLING,
-        markers=GEMMA,
-    ),
-}
-# Every mode the benchmark can score: the repair's rounds, and Gemma as its round ran (thinking, sampled).
-MODES = {
-    **ROUNDS,
-    "gemma4-thinking": Round(
-        name=attach.GEMMA,
-        model=config.GEMMA_ID,
-        revision=config.GEMMA_REVISION,
+        # As its round ran: 0.80 on the whole benchmark, and 0.79 greedy without thinking (ADR 0004).
         template=config.GEMMA_TEMPLATE,
         engine=config.gemma_engine_kwargs(),
         sampling=config.GEMMA_SAMPLING,
+        markers=GEMMA,
+    ),
+}
+# Every mode the benchmark can score: the repair's rounds, and Gemma greedy without thinking.
+MODES = {
+    **ROUNDS,
+    "gemma4-direct": Round(
+        name=attach.GEMMA,
+        model=config.GEMMA_ID,
+        revision=config.GEMMA_REVISION,
+        template=config.GEMMA_DIRECT_TEMPLATE,
+        engine=config.gemma_engine_kwargs(),
+        sampling=config.GEMMA_DIRECT_SAMPLING,
         markers=GEMMA,
     ),
 }
@@ -253,9 +254,12 @@ def shard(key: str, index: int, count: int, pr: int, scratch: Path) -> None:  # 
     hub.add_to_pr(REPO, pr, files, f"Repair {key} shard {index}")
 
 
-def residual(pr: int, keys: Sequence[str], scratch: Path) -> None:  # pragma: no cover
-    """One GPU job, after the shards: label again what no staged verdict decides, in rounds ``keys``."""
+def residual(pr: int, keys: Sequence[str], index: int, count: int, scratch: Path) -> None:  # pragma: no cover
+    """Shard ``index`` of ``count``, after the shards: label again what no staged verdict decides."""
     revision = hub.Revision(f"refs/pr/{pr}")
+    names = {key: staged_name(f"{key}-residual", index, count) for key in keys}
+    if set(names.values()) <= hub.list_files(REPO, revision):
+        return
     hub.snapshot(REPO, revision, scratch / "staged", [f"{STAGING}/*"])
     corpus = hub.revision_of(REPO, RELEASE)
     hub.snapshot(REPO, corpus, scratch / "corpus", ["unlabelled/*", "data/*"])
@@ -277,15 +281,16 @@ def residual(pr: int, keys: Sequence[str], scratch: Path) -> None:  # pragma: no
     )
     out = scratch / "out"
     files = {}
-    with tracked(TRACKIO_PROJECT, "repair residual", {"pr": pr}) as log:
+    with tracked(TRACKIO_PROJECT, f"repair residual {index}/{count}", {"pr": pr}) as log:
         targets = {"lfm25": pl.concat([failed, added]), "gemma4": gemma_texts}
         for key in keys:
             texts_of = targets[key]
             verdicts = staged(scratch / "staged", KINDS[key])
-            todo(undecided(texts_of, verdicts)).collect().write_parquet(scratch / f"{key}.parquet")
+            part = share(undecided(texts_of, verdicts), index, count)
+            todo(part).collect().write_parquet(scratch / f"{key}.parquet")
             work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)
-            files[staged_name(f"{key}-residual", 0, 1)] = out / f"{key}.parquet"
-    hub.add_to_pr(REPO, pr, files, "Repair residual")
+            files[names[key]] = out / f"{key}.parquet"
+    hub.add_to_pr(REPO, pr, files, f"Repair residual {index}")
 
 
 def staged(folder: Path, kinds: Sequence[str]) -> pl.LazyFrame:

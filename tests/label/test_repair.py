@@ -113,7 +113,7 @@ def test_a_prompt_too_long_fails_as_too_long():
 
 def test_the_rounds_repair_in_their_benchmarked_modes():
     gemma, lfm = repair.ROUNDS["gemma4"], repair.ROUNDS["lfm25"]
-    assert (gemma.template, gemma.sampling) == (config.GEMMA_DIRECT_TEMPLATE, config.GEMMA_DIRECT_SAMPLING)
+    assert (gemma.template, gemma.sampling) == (config.GEMMA_TEMPLATE, config.GEMMA_SAMPLING)
     assert lfm.sampling == config.LFM_RETRY_SAMPLING
 
 
@@ -190,10 +190,10 @@ def test_a_mode_is_scored_on_every_item_and_on_the_cut_ones_an_unanswered_item_c
     assert (report["cut"]["items"], report["cut"]["balanced_accuracy"]) == (2, 0.5)
 
 
-def test_gemma_can_also_be_scored_as_its_round_ran():
-    thinking = repair.MODES["gemma4-thinking"]
-    assert (thinking.template, thinking.sampling) == (config.GEMMA_TEMPLATE, config.GEMMA_SAMPLING)
-    assert set(repair.MODES) == {"lfm25", "gemma4", "gemma4-thinking"}
+def test_gemma_can_also_be_scored_without_thinking():
+    direct = repair.MODES["gemma4-direct"]
+    assert (direct.template, direct.sampling) == (config.GEMMA_DIRECT_TEMPLATE, config.GEMMA_DIRECT_SAMPLING)
+    assert set(repair.MODES) == {"lfm25", "gemma4", "gemma4-direct"}
 
 
 def test_best_prefers_a_decided_verdict_then_the_latest_failure():

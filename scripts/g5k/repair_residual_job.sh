@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# GPU job, once every repair shard is staged: label again, in both rounds, what no shard decided
-# (georeset repair-residual).
-# Usage: PR=<staging pull request> ROUNDS="gemma4 [lfm25]" repair_residual_job.sh
+# GPU job, once every repair shard is staged: label again what no shard decided, one shard of it
+# (georeset repair-residual). A shard already staged is skipped. Submit it with repair_submit.sh, JOB=repair_residual.
+# Usage: ROUND=<gemma4|lfm25> PR=<staging pull request> INDEX=<shard> COUNT=<shards> repair_residual_job.sh
 set -euo pipefail
 IMAGE_FLAVOUR=label
 source "$(dirname "$0")/env.sh"
 export FLASHINFER_WORKSPACE_BASE="$WORK/flashinfer"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-rounds=()
-for round in ${ROUNDS:?}; do rounds+=(--round "$round"); done
-georeset repair-residual --pr "${PR:?}" "${rounds[@]}" --scratch "$WORK/scratch"
+georeset repair-residual --pr "${PR:?}" --round "${ROUND:?}" --index "${INDEX:-0}" --count "${COUNT:-1}" \
+  --scratch "$WORK/scratch"

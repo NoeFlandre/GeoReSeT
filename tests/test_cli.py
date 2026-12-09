@@ -208,9 +208,9 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     assert runner.invoke(cli.app, args).exit_code == 0
     assert calls == [("open", cli.REPO), ("shard", "gemma4", 1, 4, 9, tmp_path)]
     scored = runner.invoke(
-        cli.app, ["repair-benchmark", "--mode", "gemma4", "--mode", "gemma4-thinking", "--cut-only"]
+        cli.app, ["repair-benchmark", "--mode", "gemma4", "--mode", "gemma4-direct", "--cut-only"]
     )
-    assert json.loads(scored.output) == {"modes": ["gemma4", "gemma4-thinking"], "cut": True}
+    assert json.loads(scored.output) == {"modes": ["gemma4", "gemma4-direct"], "cut": True}
 
 
 def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
@@ -233,7 +233,7 @@ def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
     assert runner.invoke(cli.app, residual).exit_code == 0
     assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
     assert assemble.output == "https://pr\n"
-    assert calls == [("residual", 9, ["gemma4", "lfm25"], tmp_path), ("assemble", 9, tmp_path)]
+    assert calls == [("residual", 9, ["gemma4", "lfm25"], 0, 1, tmp_path), ("assemble", 9, tmp_path)]
 
 
 def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
