@@ -11,7 +11,7 @@ import polars as pl
 from georeset.build.pipeline import Layout
 from georeset.build.release import code_reference
 from georeset.label import attach
-from georeset.publish import card, figures, geo, stats, themes
+from georeset.publish import card, figures, geo, stac, stats, themes
 
 # Sentence maps after the full dataset (map.png): file name -> rows drawn.
 SENTENCE_MAPS = {
@@ -102,16 +102,17 @@ def english_context(out: Path) -> card.English | None:
 
 
 def build_card(layout: Layout, repo_id: str) -> Path:
-    """Draw the figures, compute the statistics and write the dataset card; return its path."""
+    """Draw the figures, compute the statistics, write the STAC Collection and the card; return its path."""
     data = attach.corpus(layout.out)
     draw_maps(data, layout.out)
     figures.language_bars(stats.top_languages(data, TOP_LANGUAGES), layout.out / "assets" / "languages.png")
     polygons = pl.scan_parquet(layout.out / "polygons" / "shapes" / "*.parquet")
+    unlabelled = pl.scan_parquet(layout.out / "unlabelled" / "*.parquet")
     context = card.Context(
         repo_id=repo_id,
         by_source=stats.by_source(data),
         continents=stats.by_continent(data),
-        unlabelled=stats.unlabelled(pl.scan_parquet(layout.out / "unlabelled" / "*.parquet")),
+        unlabelled=stats.unlabelled(unlabelled),
         partitions=partitions(layout.out),
         polygons=polygons.select(pl.len()).collect().item(),
         areas=stats.polygon_areas(polygons),
@@ -123,6 +124,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         english=english_context(layout.out),
     )
     shutil.copyfile(str(HERO), layout.out / "assets" / "pipeline.png")
+    stac.write(pl.concat([data.select("lat", "lon"), unlabelled.select("lat", "lon")]), layout.out, repo_id)
     readme = layout.out / "README.md"
     readme.write_text(card.render(context))
     return readme

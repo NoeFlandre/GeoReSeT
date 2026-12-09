@@ -185,9 +185,12 @@ labels/<round>/decisions.parquet           one label per sentence, by round (see
 labels/<round>/raw/train-*.parquet         the model's full outputs, by round
 polygons/shapes/train-*.parquet             polygon shapes (GeoParquet)
 polygons/eunis/train-*.parquet     one row per polygon, with its EUNIS label and class shares (see [EUNIS labels](#eunis-labels))
+stac/collection.json                       the corpus's area and dates, as a STAC Collection
 ```
 
 Configs: `all` (default), one per source, one per language, `unlabelled`, `shapes`, `eunis`.
+
+The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.
 
 Every row of `data/` and `unlabelled/` has the four translation columns (see [English translations](#english-translations)).
 
@@ -235,6 +238,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |
 | v2.6 | 2026-12-05 | The shapes config named `shapes`, as its folder | v2.0.0 |
 | v2.5 | 2026-12-03 | Principal components maps rebuilt on the text-keyed vectors | v1.0.0 |
 | v2.4 | 2026-12-03 | Vectors for the relevant sentences that had none | v1.0.0 |

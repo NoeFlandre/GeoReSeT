@@ -28,6 +28,7 @@ dependencies = [
     "numpy>=2.3",
     "polars>=2.0.0",
     "pyarrow>=26.0.0",
+    "pystac-core>=1.16.1",
     "shapely>=2.2.0",
     "typer>=0.27.3",
 ]
@@ -111,6 +112,7 @@ dev = [
     "deptry>=0.25.1",
     "typos>=1.53.0",
     "zizmor>=1.33.1",
+    "jsonschema>=4.26.0",
 ]
 
 [tool.typos.files]
@@ -304,6 +306,7 @@ allow_indirect_imports = true
 
 [tool.deptry.package_module_name_map]
 fasttext-turbo = "fasttext"
+pystac-core = "pystac"
 llms-xx-to-en-translation = "xx_to_en"
 
 [tool.deptry.per_rule_ignores]

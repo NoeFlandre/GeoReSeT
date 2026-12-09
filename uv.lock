@@ -1552,6 +1552,7 @@ dependencies = [
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "polars" },
     { name = "pyarrow" },
+    { name = "pystac-core" },
     { name = "shapely" },
     { name = "typer" },
 ]
@@ -1594,6 +1595,7 @@ dev = [
     { name = "georeset-common", extra = ["tools"] },
     { name = "hypothesis" },
     { name = "import-linter" },
+    { name = "jsonschema" },
     { name = "llms-xx-to-en-translation" },
     { name = "mkdocs" },
     { name = "mkdocs-material" },
@@ -1630,6 +1632,7 @@ requires-dist = [
     { name = "nvidia-cudnn-cu12", marker = "sys_platform == 'linux' and extra == 'translate'", specifier = ">=9,<10" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=26.0.0" },
+    { name = "pystac-core", specifier = ">=1.16.1" },
     { name = "sentence-transformers", marker = "extra == 'embed'", specifier = ">=5.1" },
     { name = "sentencepiece", marker = "extra == 'translate'", specifier = ">=0.2" },
     { name = "sglang", marker = "extra == 'label'", specifier = "==0.5.20" },
@@ -1648,6 +1651,7 @@ dev = [
     { name = "georeset-common", extras = ["tools"], git = "https://github.com/NoeFlandre/GeoReSeT-common?tag=v0.5.0" },
     { name = "hypothesis", specifier = ">=6.170.9" },
     { name = "import-linter", specifier = ">=2.17" },
+    { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "llms-xx-to-en-translation", git = "https://github.com/NoeFlandre/llms-xx-to-en-translation?rev=d0458863b6d3ab8eb3950d4d7b6b917f68dba30b" },
     { name = "mkdocs", specifier = ">=1.6,<2" },
     { name = "mkdocs-material", specifier = ">=9.7.7" },
@@ -5411,6 +5415,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/6d/5d/f2ddeef4a855a102aaae5e97826a0260007522ab504421b75addfdb1517c/pyproject_hooks-1.3.3.tar.gz", hash = "sha256:defda19b854fa0d3bd4f76ea4ddcba8abd7dcfcdd585a6690ade050744fc5f43", size = 21013, upload-time = "2026-09-16T08:58:03.999Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/85/11/044d1ae1b4ec0d7af88ee5bc91e081be1022533032b906a7bdabdbb60977/pyproject_hooks-1.3.3-py3-none-any.whl", hash = "sha256:5fc53fdac9f7bd63fbcdc868fb5f90b4784d78a53a3d3388cd738b807441a20b", size = 10724, upload-time = "2026-09-16T08:58:02.96Z" },
+]
+
+[[package]]
+name = "pystac-core"
+version = "1.16.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "python-dateutil" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/69/16/d98e4354a7750be11f2fec204c5d9e3f6ee9fa36cca04f677f590559d26e/pystac_core-1.16.1.tar.gz", hash = "sha256:a55f135b535e2fc154981fd73ed407329cc24ee584e768f840036383c9b9b113", size = 94775, upload-time = "2026-11-19T15:57:14.551Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/30/ed/1ea3ad730ed143ee91b1928d5d03d8f914f12ef2b1cf376d161bf91e110e/pystac_core-1.16.1-py3-none-any.whl", hash = "sha256:a194274553dc2d20c28998473b7635557ad4b7a799b7a5315484467bf4177b02", size = 118323, upload-time = "2026-11-19T15:57:13.328Z" },
 ]
 
 [[package]]

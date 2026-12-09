@@ -6,7 +6,7 @@ from conftest import build_all
 from huggingface_hub import DatasetCard
 
 from georeset.build import release
-from georeset.publish import card, report
+from georeset.publish import card, report, stac
 
 
 def test_build_card(layout):
@@ -22,6 +22,8 @@ def test_build_card(layout):
     for name in ["map.png", *report.SENTENCE_MAPS]:
         assert (layout.out / "assets" / name).exists()
     assert (layout.out / "assets" / "languages.png").exists()
+    assert json.loads((layout.out / stac.PATH).read_text())["id"] == "me-data"
+    assert f"]({stac.PATH})" in text
     assert (layout.out / "assets" / "pipeline.png").read_bytes()[:4] == b"\x89PNG"
     assert text.index("# GeoReSeT Corpus") < text.index("](assets/pipeline.png)")
     assert report.partitions(layout.out) == [("website", "eng_Latn"), ("wikipedia", "fra_Latn")]
