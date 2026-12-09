@@ -196,9 +196,10 @@ stac/collection.json                       the corpus's area and dates, as a STA
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
 sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged (README inside)
+explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
-Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/` and `sources/` are folders, not configs: read their files directly (each folder's README lists them).
+Configs, one per kind of table: `sentences` (default), `unlabelled`, `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/`, `sources/` and `explorer/` are folders, not configs: read their files directly (each folder's README lists them).
 
 The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.
 
