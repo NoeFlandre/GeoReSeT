@@ -16,6 +16,10 @@ from georeset_photos.schema import SCHEMA
 UNPACED = hub.Pacer(1e9)
 
 
+def _no_wait(seconds):
+    """A sleep that does not wait."""
+
+
 def _source(rows):
     """A source table with the columns the fetch reads. rows: (platform, Image_URL)."""
     return pa.table(
@@ -32,8 +36,8 @@ def _source(rows):
     )
 
 
-def _http(code):
-    return urllib.error.HTTPError("https://graph.mapillary.com", code, "x", Message(), None)
+def _http(code, body=None):
+    return urllib.error.HTTPError("https://graph.mapillary.com", code, "x", Message(), body)
 
 
 def test_candidates_keep_mapillary_links_once_and_sorted():
@@ -77,7 +81,7 @@ def test_the_fetch_paces_its_requests_at_two_a_second():
 def test_fetch_photo_returns_the_bytes_and_the_thumbnail_url(monkeypatch):
     monkeypatch.setattr(fetch, "graph_thumb_url", lambda token, pid: "https://cdn/x.jpg")
     monkeypatch.setattr(fetch, "image_bytes", lambda url: b"jpeg")
-    result = fetch.fetch_photo("tok", "1", UNPACED)
+    result = fetch.fetch_photo("tok", "1", UNPACED, sleep=_no_wait)
     assert result == {"status": "ok", "data": b"jpeg", "fetch_url": "https://cdn/x.jpg"}
 
 
@@ -86,12 +90,11 @@ def test_fetch_photo_records_a_refusal_for_good(monkeypatch):
         raise _http(404)
 
     monkeypatch.setattr(fetch, "graph_thumb_url", refused)
-    result = fetch.fetch_photo("tok", "1", UNPACED)
+    result = fetch.fetch_photo("tok", "1", UNPACED, sleep=_no_wait)
     assert result == {"status": "http_404", "data": None, "fetch_url": None}
 
 
 def test_fetch_photo_retries_a_rate_limit_then_succeeds(monkeypatch):
-    monkeypatch.setattr(fetch, "RETRY_WAIT_S", 0)
     calls = []
 
     def flaky(token, pid):
@@ -102,20 +105,19 @@ def test_fetch_photo_retries_a_rate_limit_then_succeeds(monkeypatch):
 
     monkeypatch.setattr(fetch, "graph_thumb_url", flaky)
     monkeypatch.setattr(fetch, "image_bytes", lambda url: b"jpeg")
-    result = fetch.fetch_photo("tok", "1", UNPACED)
+    result = fetch.fetch_photo("tok", "1", UNPACED, sleep=_no_wait)
     assert result is not None
     assert result["status"] == "ok"
     assert len(calls) == 2
 
 
 def test_fetch_photo_leaves_a_persistent_server_error_for_later(monkeypatch):
-    monkeypatch.setattr(fetch, "RETRY_WAIT_S", 0)
 
     def broken(token, pid):
         raise _http(500)
 
     monkeypatch.setattr(fetch, "graph_thumb_url", broken)
-    assert fetch.fetch_photo("tok", "1", UNPACED) is None
+    assert fetch.fetch_photo("tok", "1", UNPACED, sleep=_no_wait) is None
 
 
 def test_row_of_matches_the_dataset_schema():
@@ -189,7 +191,6 @@ def test_image_bytes_reads_the_thumbnail(monkeypatch):
 
 
 def test_fetch_photo_leaves_a_persistent_network_error_for_later(monkeypatch):
-    monkeypatch.setattr(fetch, "RETRY_WAIT_S", 0)
     calls = []
 
     def offline(token, pid):
@@ -197,14 +198,79 @@ def test_fetch_photo_leaves_a_persistent_network_error_for_later(monkeypatch):
         raise urllib.error.URLError("down")
 
     monkeypatch.setattr(fetch, "graph_thumb_url", offline)
-    assert fetch.fetch_photo("tok", "1", UNPACED) is None
+    assert fetch.fetch_photo("tok", "1", UNPACED, sleep=_no_wait) is None
     assert len(calls) == fetch.RETRIES
 
 
-def test_call_without_any_attempt_is_an_error(monkeypatch):
-    monkeypatch.setattr(fetch, "RETRIES", 0)
-    with pytest.raises(RuntimeError, match="unreachable"):
-        fetch._call(lambda: "never")
+def test_call_waits_once_after_a_rate_limit_then_returns_the_body():
+    body = io.BytesIO(b"slow down")
+    sleeps, answers = [], [_http(429, body), b"body"]
+
+    def flaky():
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    assert fetch._call(flaky, sleep=sleeps.append) == b"body"
+    assert sleeps == [fetch.RETRY_FIRST_WAIT_S]
+    assert body.closed  # the 429's body is freed before the wait
+
+
+def test_call_raises_a_refusal_at_once_without_waiting():
+    sleeps, calls = [], []
+
+    def refused():
+        calls.append(1)
+        raise _http(404)
+
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        fetch._call(refused, sleep=sleeps.append)
+    raised.value.close()  # the caller frees the body of a raised answer, as fetch_photo does
+    assert sleeps == []
+    assert calls == [1]
+
+
+def test_call_doubles_its_wait_and_gives_up_after_the_last_attempt():
+    sleeps, calls = [], []
+
+    def busy():
+        calls.append(1)
+        raise _http(503)
+
+    with pytest.raises(urllib.error.HTTPError) as raised:
+        fetch._call(busy, sleep=sleeps.append)
+    raised.value.close()  # the caller frees the body of a raised answer, as fetch_photo does
+    assert len(calls) == fetch.RETRIES
+    assert sleeps == [fetch.RETRY_FIRST_WAIT_S, 2 * fetch.RETRY_FIRST_WAIT_S]
+
+
+def test_call_retries_a_network_error_and_passes_the_arguments():
+    sleeps, calls = [], []
+
+    def offline_once(a, b):
+        calls.append((a, b))
+        if len(calls) == 1:
+            raise TimeoutError
+        return a + b
+
+    assert fetch._call(offline_once, 1, 2, sleep=sleeps.append) == 3
+    assert calls == [(1, 2), (1, 2)]
+    assert len(sleeps) == 1
+
+
+@pytest.mark.parametrize("error", [_http(501), ValueError("not json"), OSError("disk")])
+def test_call_raises_other_errors_at_once(error):
+    sleeps = []
+
+    def failing():
+        raise error
+
+    with pytest.raises(type(error)):
+        fetch._call(failing, sleep=sleeps.append)
+    assert sleeps == []
+    if isinstance(error, urllib.error.HTTPError):
+        error.close()
 
 
 def test_read_source_reads_the_columns_of_the_bucket_file(tmp_path):

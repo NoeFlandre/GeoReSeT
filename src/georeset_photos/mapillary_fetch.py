@@ -2,7 +2,8 @@
 
 Each photo is asked for through the official Graph API with the app's access token: its 1024 px thumbnail
 URL first, then the image. At most REQUESTS_PER_SECOND requests start each second, across all threads.
-A 429 or a 5xx waits and tries again. The photos are a fixed random sample (SEED) of those not stored yet.
+A 429, a 5xx or a network error waits and tries again (`georeset_common.retry`: 30 s, then 60 s).
+The photos are a fixed random sample (SEED) of those not stored yet.
 
 Photos that come back ok, and photos refused for good (403, 404, 410), are stored in data/mapillary/ as
 Parquet shards in the dataset schema. Other failures are not stored, so a later run can try them again.
@@ -16,7 +17,6 @@ import json
 import os
 import random
 import re
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, cast
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common import retry
 from georeset_common.log import say
 
 from georeset_photos import hub
@@ -59,7 +60,7 @@ LIMIT = 2000
 PHOTOS_PER_SHARD = 400
 WORKERS = 4
 REQUESTS_PER_SECOND = 2.0  # across all threads
-RETRY_WAIT_S = 30
+RETRY_FIRST_WAIT_S = 30.0  # then doubled: the Graph API counts its rate limits per minute
 RETRIES = 3
 TIMEOUT_S = 60
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
@@ -98,41 +99,46 @@ def image_bytes(url: str) -> bytes:
         return bytes(response.read())
 
 
-def _retryable(error: urllib.error.URLError | TimeoutError, attempt: int) -> bool:
-    """True when a failed attempt may be tried again: a 429 or 5xx, or a network error, before the last."""
-    if attempt == RETRIES:
+def _retryable(error: BaseException) -> bool:
+    """True when a failed request may be tried again: a 429 or 5xx in RETRY_CODES, or a network error.
+
+    The body of an HTTP error answer, which holds an open file, is freed before the wait.
+    """
+    if not isinstance(error, urllib.error.URLError | TimeoutError):
         return False
     if isinstance(error, urllib.error.HTTPError):
-        return error.code in RETRY_CODES
+        if error.code not in RETRY_CODES:
+            return False
+        error.close()
     return True
 
 
-def _close(error: urllib.error.URLError | TimeoutError) -> None:
-    """Free the body of an HTTP error answer, which holds an open file until it is closed."""
-    if isinstance(error, urllib.error.HTTPError):
-        error.close()
+def _call[T](function: Callable[..., T], *args: object, sleep: Callable[[float], None] | None = None) -> T:
+    """Run one request, at most RETRIES times while it fails with an error `_retryable` accepts.
+
+    The wait doubles from RETRY_FIRST_WAIT_S. `sleep` defaults to a real wait.
+    """
+    return retry.retry(
+        lambda: function(*args),
+        attempts=RETRIES,
+        first_s=RETRY_FIRST_WAIT_S,
+        sleep=sleep,
+        again=_retryable,
+    )
 
 
-def _call[T](function: Callable[..., T], *args: object) -> T:
-    """Run one request. A 429 or 5xx, or a network error, waits and tries again; other errors are raised."""
-    for attempt in range(1, RETRIES + 1):
-        try:
-            return function(*args)
-        except (urllib.error.URLError, TimeoutError) as error:
-            if not _retryable(error, attempt):
-                raise
-            _close(error)
-        time.sleep(RETRY_WAIT_S)
-    raise RuntimeError("unreachable")
+def fetch_photo(
+    token: str, photo_id: str, pacer: hub.Pacer, *, sleep: Callable[[float], None] | None = None
+) -> dict[str, Any] | None:
+    """The result of one photo: status ok with its bytes, or a refusal for good. None: failed for now.
 
-
-def fetch_photo(token: str, photo_id: str, pacer: hub.Pacer) -> dict[str, Any] | None:
-    """The result of one photo: status ok with its bytes, or a refusal for good. None: failed for now."""
+    `sleep` is the wait between retries, a real wait by default.
+    """
     try:
         pacer.wait()
-        url = _call(graph_thumb_url, token, photo_id)
+        url = _call(graph_thumb_url, token, photo_id, sleep=sleep)
         pacer.wait()
-        return {"status": "ok", "data": _call(image_bytes, url), "fetch_url": url}
+        return {"status": "ok", "data": _call(image_bytes, url, sleep=sleep), "fetch_url": url}
     except urllib.error.HTTPError as error:
         error.close()  # the answer's body is not read: free it now
         if error.code in REFUSED:
