@@ -16,7 +16,7 @@ The code and tooling that the GeoReSeT repositories share, written once:
 | `georeset_common.sync` | Write the shared files (`image.sh`, `abaca.md`, `mkdocs.base.yml`, the Spaces' `encoder.py`) into a repository; `--check` in CI | stdlib |
 | `georeset_common.log` | `say()`: one UTC-timestamped progress line per job step; one OAR log folder per repository, `~/georeset-logs/<repo>/`, pruned after 30 days by `python -m georeset_common.log prune` | stdlib |
 | `georeset_common.tracking` | Log a long job's progress to Trackio when `GEORESET_TRACKIO` names a Space; a no-op otherwise, and never fails the job | `[tracking]` extra |
-| `georeset_common.crap` | Fail when a function's CRAP score reaches a threshold | `[tools]` extra |
+| `georeset_common.crap` | Fail when a function's CRAP score reaches a threshold, except the functions frozen when a repository adopted the gate | `[tools]` extra |
 | `georeset_common.mutation` | Fail when the mutation score falls below a floor that only goes up | `[tools]` extra |
 | `georeset_common.card_check` | Check that a dataset card on the Hub, its code snippets included, matches the dataset's files | `[tools]` extra |
 
@@ -32,7 +32,7 @@ dependencies = ["georeset-common"]
 dev = ["georeset-common[tools]"]
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.5.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.6.0" }
 
 [tool.georeset-common.files]
 "scripts/g5k/image.sh" = "image.sh"

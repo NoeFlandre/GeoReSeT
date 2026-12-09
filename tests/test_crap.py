@@ -77,3 +77,36 @@ def test_main_exit_code(
     bad = [Function("a.py", "bad", 1, 9, 1.0)]
     monkeypatch.setattr(module, "functions", lambda _: bad)
     assert module.main([str(cov_file), "6"]) == 1
+
+
+def test_report_lets_a_frozen_function_through() -> None:
+    fns = [Function("a.py", "old", 5, 3, 0.0), Function("a.py", "new", 9, 3, 0.0)]
+
+    lines, worst = report(fns, threshold=6, frozen={"a.py::old"})
+
+    assert worst == 12
+    assert lines == ["CRAP  12.0  a.py:9 new"]
+
+
+def test_report_flags_a_frozen_entry_that_no_longer_fails() -> None:
+    fns = [Function("a.py", "fixed", 5, 1, 1.0)]
+
+    lines, _ = report(fns, threshold=6, frozen={"a.py::fixed", "a.py::gone"})
+
+    assert lines == [
+        "frozen a.py::fixed scores under 6 now: delete its line",
+        "frozen a.py::gone scores under 6 now: delete its line",
+    ]
+
+
+def test_main_reads_the_frozen_list(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cov_file = tmp_path / "coverage.json"
+    cov_file.write_text(json.dumps({"files": {}}))
+    frozen = tmp_path / "crap-frozen.txt"
+    frozen.write_text("# functions over the threshold when the gate came in\na.py::bad\n\n")
+    monkeypatch.setattr(module, "functions", lambda _: [Function("a.py", "bad", 1, 9, 1.0)])
+
+    assert module.main([str(cov_file), "6", str(frozen)]) == 0
