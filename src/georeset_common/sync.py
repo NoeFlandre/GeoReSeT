@@ -17,7 +17,7 @@ import tomllib
 from importlib.resources import files
 from pathlib import Path
 
-SHARED = ("abaca.md", "image.sh", "mkdocs.base.yml")
+SHARED = ("abaca.md", "encoder.py", "image.sh", "mkdocs.base.yml")
 
 
 def shared(name: str) -> str:

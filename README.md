@@ -13,7 +13,7 @@ The code and tooling that the GeoReSeT repositories share, written once:
 |---|---|---|
 | `georeset_common.retry` | Retry a Hub or HTTP call while its failure is transient (no answer, 429, 5xx), `Retry-After` first | stdlib |
 | `georeset_common.abaca` | Grid'5000 abaca helpers: GPU placement, quota, scratch, shards, pacing ([docs](docs/abaca.md)) | stdlib |
-| `georeset_common.sync` | Write the shared non-Python files (`image.sh`, `abaca.md`, `mkdocs.base.yml`) into a repository; `--check` in CI | stdlib |
+| `georeset_common.sync` | Write the shared files (`image.sh`, `abaca.md`, `mkdocs.base.yml`, the Spaces' `encoder.py`) into a repository; `--check` in CI | stdlib |
 | `georeset_common.crap` | Fail when a function's CRAP score reaches a threshold | `[tools]` extra |
 | `georeset_common.mutation` | Fail when the mutation score falls below a floor that only goes up | `[tools]` extra |
 | `georeset_common.card_check` | Check that a dataset card on the Hub matches the dataset's files | `[tools]` extra |

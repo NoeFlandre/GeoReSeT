@@ -76,12 +76,18 @@ ban-relative-imports = "all"
 "tests/test_image_sh.py" = ["S106", "S603", "S607"]  # runs the script's shell with fake tokens
 "src/georeset_common/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
 "src/georeset_common/sync.py" = ["T201"]  # a command-line tool: it reports what it wrote
+"src/georeset_common/files/*.py" = ["INP001"]  # data shipped as text, written into a Space
 
 [tool.ty.environment]
 python-version = "3.13"
 
+[tool.ty.src]
+# Shipped as text for the Spaces (Gradio, Python 3.12), whose tests type-check and cover it.
+exclude = ["src/georeset_common/files/"]
+
 [tool.vulture]
 paths = ["src", "tests"]
+exclude = ["src/georeset_common/files/"]
 min_confidence = 60
 # The package's API, used by the GeoReSeT repositories rather than here.
 ignore_names = [
@@ -103,6 +109,7 @@ testpaths = ["tests"]
 [tool.coverage.run]
 branch = true
 source = ["georeset_common"]
+omit = ["*/georeset_common/files/*"]  # shipped as text; the Spaces that use encoder.py test it
 
 [tool.coverage.report]
 fail_under = 100
@@ -112,8 +119,12 @@ exclude_also = ['if __name__ == "__main__":']
 
 [tool.mutmut]
 source_paths = ["src/georeset_common/"]
+do_not_mutate = ["src/georeset_common/files/*"]
 pytest_add_cli_args_test_selection = ["tests/"]
 mutate_only_covered_lines = true
+
+[tool.deptry]
+extend_exclude = ["src/georeset_common/files"]
 
 [tool.deptry.package_module_name_map]
 huggingface-hub = "huggingface_hub"

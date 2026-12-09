@@ -22,7 +22,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def test_every_shared_file_is_one_the_package_ships() -> None:
-    assert sorted(sync.SHARED) == ["abaca.md", "image.sh", "mkdocs.base.yml"]
+    assert sorted(sync.SHARED) == ["abaca.md", "encoder.py", "image.sh", "mkdocs.base.yml"]
     for name in sync.SHARED:
         assert sync.shared(name)
 
