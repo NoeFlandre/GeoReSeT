@@ -129,6 +129,12 @@ georeset translate-finalize --pr <number>   # after reviewing the pull request t
 
 `<repo>` is the path of this repository on the Grid'5000 site, and `<g5k-dispatch>` the path of the dispatcher.
 
+The GPU workers (`label-work`, `translate-work`, `embed-work`) log their progress, per shard or every 1,000
+texts, to the shared Trackio Space
+[NoeFlandre/GeoReSeT-trackio](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-trackio), project
+`GeoReSeT-Corpus`, one run per job. `GEORESET_TRACKIO=` (empty) turns it off; tracking never changes an
+output or fails a job.
+
 ## Reshard a folder
 
 `georeset reshard --folder <folder>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet` files

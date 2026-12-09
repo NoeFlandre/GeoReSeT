@@ -2,8 +2,8 @@
 # Runtime images of the Grid'5000 jobs (scripts/g5k), pushed by CI (.github/workflows/image.yml) to
 # cr.hf.co/noeflandre/georeset-corpus, tagged with the commit they were built from. Two flavours, as the
 # label extra cannot share an environment with the others (see the conflicts in pyproject.toml):
-#   FLAVOUR=jobs   (tag <sha>)        the translate, embed, tokenize and explorer extras
-#   FLAVOUR=label  (tag label-<sha>)  the label extra (SGLang), on the CUDA toolkit that its kernels compile
+#   FLAVOUR=jobs   (tag <sha>)        the translate, embed, tokenize, explorer and tracking extras
+#   FLAVOUR=label  (tag label-<sha>)  the label and tracking extras (SGLang), on the CUDA toolkit that its kernels compile
 #                                     against at run time
 # Model weights are not included: jobs download them at the revisions pinned in the code.
 #   docker build --build-arg FLAVOUR=jobs --build-arg EXTRAS="--extra embed" -t georeset-corpus .
@@ -27,7 +27,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 # a compiler and Rust (with OpenSSL, found by pkg-config) build the packages that have no wheel (outlines-core,
 # cuda-tile).
 FROM base AS deps
-ARG EXTRAS="--extra translate --extra embed --extra tokenize --extra explorer"
+ARG EXTRAS="--extra translate --extra embed --extra tokenize --extra explorer --extra tracking"
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl git libssl-dev pkg-config \
     && rm -rf /var/lib/apt/lists/* \

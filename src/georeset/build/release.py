@@ -8,6 +8,7 @@ from pathlib import Path
 from georeset import hub
 
 REPO = "NoeFlandre/GeoReSeT-Corpus"
+TRACKIO_PROJECT = "GeoReSeT-Corpus"  # the Trackio project of the GPU workers (georeset_common.tracking)
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-Corpus"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"

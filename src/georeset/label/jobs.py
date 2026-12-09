@@ -15,11 +15,12 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from georeset_common.tracking import Log, tracked, untracked
 from huggingface_hub import HfApi
 
 from georeset import hub
 from georeset.bucket import Bucket
-from georeset.build.release import REPO
+from georeset.build.release import REPO, TRACKIO_PROJECT
 from georeset.label import config, prompt, tokenizer, worker
 from georeset.label.engine import SGLangEngine
 from georeset.label.parse import parse_generation
@@ -55,13 +56,16 @@ def plan(rows: pl.DataFrame, bucket: Bucket, scratch: Path, encode: Encoder) -> 
     _put(bucket, scratch, distinct, TEXTS)
 
 
-def work(bucket: Bucket, scratch: Path, engine: worker.AsyncEngine) -> None:
-    """Generate every distinct text of the plan with ``engine`` and upload the generations."""
+def work(bucket: Bucket, scratch: Path, engine: worker.AsyncEngine, log: Log = untracked) -> None:
+    """Generate every distinct text of the plan with ``engine`` and upload the generations.
+
+    ``log`` gets the texts done and left as they come.
+    """
     shard = _get(bucket, scratch, TEXTS)
     items = [
         worker.Item(row["text_sha256"], row["text"], row["input_ids"]) for row in shard.iter_rows(named=True)
     ]
-    generations = asyncio.run(worker.label(engine, items))
+    generations = asyncio.run(worker.label(engine, items, log=log))
     _put(bucket, scratch, _results(generations), RESULTS)
 
 
@@ -96,7 +100,8 @@ def work_on_gpu(bucket: Bucket, scratch: Path) -> None:  # pragma: no cover
     """``work`` with the benchmark's SGLang engine; GPU memory is released at the end."""
     engine = SGLangEngine(config.engine_kwargs(), config.SAMPLING)
     try:
-        work(bucket, scratch, engine)
+        with tracked(TRACKIO_PROJECT, f"label {bucket.id}", {"model": config.MODEL_ID}) as log:
+            work(bucket, scratch, engine, log)
     finally:
         engine.shutdown()
 

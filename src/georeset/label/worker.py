@@ -5,11 +5,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from georeset_common.tracking import Log, untracked
+
 from georeset.label.engine import ContextLengthExceededError
 from georeset.label.records import Generation, from_sglang, input_too_long_failure, rule_decided_no
 from georeset.label.text import has_no_letters
 
 WINDOW = 64  # requests in flight at once (the engine's max_running_requests)
+LOG_EVERY = 1000  # texts between two progress logs
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,13 +32,29 @@ class AsyncEngine(Protocol):
         ...
 
 
-async def label(engine: AsyncEngine, items: Sequence[Item], window: int = WINDOW) -> list[Generation]:
-    """One generation per item, in input order, with at most ``window`` requests in flight."""
+async def label(
+    engine: AsyncEngine,
+    items: Sequence[Item],
+    window: int = WINDOW,
+    *,
+    log: Log = untracked,
+    log_every: int = LOG_EVERY,
+) -> list[Generation]:
+    """One generation per item, in input order, with at most ``window`` requests in flight.
+
+    Logs the texts done and left every ``log_every`` texts, and at the end.
+    """
     gate = asyncio.Semaphore(window)
+    done = 0
 
     async def one(item: Item) -> Generation:
+        nonlocal done
         async with gate:
-            return await _one(engine, item)
+            generation = await _one(engine, item)
+        done += 1
+        if done % log_every == 0 or done == len(items):
+            log({"texts": done, "texts_left": len(items) - done})
+        return generation
 
     return list(await asyncio.gather(*(one(item) for item in items)))
 
