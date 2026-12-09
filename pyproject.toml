@@ -1,6 +1,6 @@
 [project]
 name = "georeset-common"
-version = "0.1.0"
+version = "0.2.0"
 description = "Shared code and tooling of the GeoReSeT repositories: Hub retry, Grid'5000 helper, CRAP, mutation and card checks."
 readme = "README.md"
 license = "MIT"
