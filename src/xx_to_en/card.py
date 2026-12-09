@@ -70,7 +70,7 @@ def render(
     split = f"{split_note}\n\n" if split_note else ""
     trade = f"## Trade-offs\n\n{TRADE_OFF_NOTE}\n\n{trade_offs}\n\n" if trade_offs else ""
     return f"""---
-license: cc-by-sa-4.0
+license: [cc-by-sa-4.0, cc-by-2.0, other]
 pretty_name: llms-xx-to-en-translation
 task_categories:
   - translation
@@ -110,5 +110,5 @@ Open translation models, evaluated on GeoReSeT corpus languages translated into 
 Each row has `source`, `reference` (benchmark ground truth), `hypothesis` (generated English) and
 provenance columns such as `model_revision`, `decoding`, `seed`, `gpu` and `code_commit`. Source and
 reference text are included so each shard stands alone; benchmark licences apply to them (FLORES+
-CC-BY-SA-4.0, Tatoeba CC-BY, NTREX and WMT per their dataset cards).
+CC-BY-SA-4.0, Tatoeba CC-BY 2.0 FR, NTREX and WMT per their dataset cards).
 """

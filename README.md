@@ -101,7 +101,9 @@ tests/                  pytest suite
 Publications with results from Grid'5000 must acknowledge it, following the
 [Grid'5000 acknowledgment statement](https://www.grid5000.fr/w/Grid5000:UsagePolicy).
 
-## Licence
+## License
 
-Not yet chosen. Outputs derived from FLORES+ and NTREX inherit CC-BY-SA-4.0. Model licenses (Gemma terms, PLaMo and
-LFM "other", CC-BY-NC for NLLB and Tiny Aya) apply to the weights, not to the outputs in this repository.
+The code is released under the [MIT License](LICENSE). Source and reference text in the outputs
+keep their benchmark licences: FLORES+ and NTREX CC-BY-SA-4.0, Tatoeba CC-BY 2.0 FR, WMT per test
+set. Model licences (Gemma terms, PLaMo and LFM "other", CC-BY-NC for NLLB and Tiny Aya) apply to
+the weights, not to the outputs in this repository.

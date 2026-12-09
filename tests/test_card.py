@@ -26,7 +26,8 @@ def test_winners_table_is_collapsible_and_sorted_by_language():
 
 def test_render_has_front_matter_and_sections():
     card = render("2026-11-13 14:00 CET", "R", "")
-    assert card.startswith("---\nlicense: cc-by-sa-4.0")
+    # FLORES+ and NTREX: CC BY-SA 4.0; Tatoeba: CC BY 2.0 FR; WMT: per test set.
+    assert card.startswith("---\nlicense: [cc-by-sa-4.0, cc-by-2.0, other]\n")
     for section in ("## Results", "## Method", "## Data"):
         assert section in card
     assert "## Progress" not in card

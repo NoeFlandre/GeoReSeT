@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Reproducible benchmark ranking open models on X->English translation"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "numpy>=1.26",
     "pyarrow>=16",
