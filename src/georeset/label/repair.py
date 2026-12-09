@@ -186,6 +186,7 @@ GENERATIONS = {
     "NoeFlandre/osm-polygon-wikidata-and-wikipedia-landuse": "49307aeb05b6dcc8a5d393f77f59a1e6d13a967a",
 }
 BENCHMARK = "NoeFlandre/benchmark-llms-landuse-relevance"
+BENCHMARK_REVISION = "abd1e83ef15299b898d756800f556919451b9fdf"  # the benchmark the runs were scored on
 BENCHMARK_RUN = "LiquidAI__LFM2.5-2.6B+DSpark-throughput-b16"
 
 
@@ -329,13 +330,15 @@ def benchmark_report(rows: pl.DataFrame, results: pl.DataFrame) -> dict[str, Any
 
 def benchmark(scratch: Path) -> dict[str, Any]:  # pragma: no cover
     """Label the benchmark's cut LFM2.5 items again as the repair would; report how they score (GPU job)."""
-    files = hub.list_files(BENCHMARK, hub.revision(BENCHMARK))
+    files = hub.list_files(BENCHMARK, hub.Revision(BENCHMARK_REVISION))
     runs = sorted(f for f in files if f.endswith(f"/{BENCHMARK_RUN}.json"))
-    items = pl.read_csv(hub.download(BENCHMARK, "data/train.csv", dest=scratch))
+    items = pl.read_csv(hub.download(BENCHMARK, "data/train.csv", BENCHMARK_REVISION, scratch))
     predictions = []
     for name in runs:
         hub.PACER.wait()
-        predictions.extend(json.loads(hub.download(BENCHMARK, name, dest=scratch).read_text())["predictions"])
+        predictions.extend(
+            json.loads(hub.download(BENCHMARK, name, BENCHMARK_REVISION, scratch).read_text())["predictions"]
+        )
     rows = benchmark_todo(items, predictions)
     rows.select(TODO.names()).write_parquet(scratch / "todo.parquet")
     work_on_gpu(ROUNDS["lfm25"], scratch / "todo.parquet", scratch / "results.parquet")
