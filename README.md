@@ -1,5 +1,9 @@
 # filter-osm-datasets-llms-landuse
 
+[![CI](https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse/actions/workflows/ci.yml/badge.svg)](https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-mkdocs-blue)](https://noeflandre.github.io/filter-osm-datasets-llms-landuse/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 This project labels **every sentence** of three OpenStreetMap polygon datasets. Each label is
 land-use relevant (`yes`) or not (`no`). The model is **LiquidAI LFM2.5-2.6B + its DSpark draft**
 (SGLang, BF16, greedy, thinking mode). The project runs short jobs that you can resume.
@@ -66,9 +70,15 @@ The project does not repeat completed results.
 ## Development
 
 ```bash
-make install    # env + pre-commit hook (ruff format/check on staged files)
-make gauntlet   # ruff, ty, unit/property/Gherkin/architecture tests, CRAP, mutation, docs
+make sync    # the environment, with the tokenizer and map extras
+make check   # ruff, typos, zizmor, shellcheck, vulture, pylint duplicates, import-linter, deptry, ty,
+             # unit/property/Gherkin/architecture tests with coverage, CRAP < 6, CLI smoke, docs: what CI runs
+make mutate  # mutation testing, run every night by the Mutation workflow
+uvx pre-commit install  # optional: the same lint and type checks on each commit
 ```
+
+The code moved to the GeoReSeT rule set on 2026-12-09; the findings of the code written before are frozen per
+file (see [CONTRIBUTING.md](CONTRIBUTING.md) and the [tech debt](docs/tech-debt.md)).
 
 Documentation: https://noeflandre.github.io/filter-osm-datasets-llms-landuse/ (the MkDocs sources are in `docs/`).
 It has the architecture, the output schema, the benchmark parity, the sizing, the

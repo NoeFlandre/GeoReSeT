@@ -249,6 +249,8 @@ def test_a_non_path_source_is_closed_after_counting_even_when_counting_fails(tmp
 
 def test_a_non_path_source_without_close_is_accepted(tmp_path):
     path = labels_file(tmp_path, "a.parquet", [("yes", None)])
-    stats = ps._count(lambda p: _Stream(path, close=False), "labels/a.parquet", None)
+    stream = _Stream(path, close=False)
+    stats = ps._count(lambda p: stream, "labels/a.parquet", None)
+    stream.f.close()  # the counter could not; the test owns the file
     assert stats is not None
     assert stats.decisions == {"yes": 1}

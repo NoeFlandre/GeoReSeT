@@ -40,18 +40,22 @@ luf = "landuse_filter.cli:app"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.3",
-    "pytest-cov>=6.0",
-    "pytest-bdd>=8.1",
+    "deptry>=0.25.1",
     "hypothesis>=6.120",
-    "ruff>=0.9",
-    "ty>=0.0.1a1",
     "import-linter>=2.1",
-    "radon>=6.0",
-    "mutmut>=3.2",
-]
-docs = [
-    "mkdocs-material>=9.6",
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7.7",
+    "mkdocstrings[python]>=1.0.8",
+    "mutmut>=3.8.0",
+    "pylint>=4.1.4",
+    "pytest>=9.1.1",
+    "pytest-bdd>=8.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.5",
+    "ty>=1.3.0",
+    "typos>=1.53.0",
+    "vulture>=2.16",
+    "zizmor>=1.33.1",
 ]
 
 [tool.uv]
@@ -59,57 +63,24 @@ conflicts = [[{ extra = "tokenize" }, { extra = "gpu" }]]
 prerelease = "if-necessary-or-explicit"
 
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/landuse_filter"]
+[tool.uv.build-backend]
+module-name = "landuse_filter"
 
-[tool.ruff]
-line-length = 100
-src = ["src", "tests"]
-
-[tool.ruff.lint]
-select = [
-    "E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RET", "ARG", "PTH", "PL", "RUF",
-    "C90", "PIE", "PERF", "BLE", "DTZ", "ERA", "PGH", "TID", "T20", "FBT", "S", "ANN", "PT",
-]
-
-[tool.ruff.lint.pylint]
-# Use cases take a store plus a few explicit inputs; beyond 7 they must be grouped.
-max-args = 7
-max-positional-args = 5
-
-[tool.ruff.lint.mccabe]
-max-complexity = 8
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "all"
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S603", "S607", "PLR0917", "ARG005", "RUF059", "S311", "PLR2004", "ARG001", "ARG002", "RUF012", "PLC0415", "S101", "ANN", "FBT"]
-"scripts/**" = ["T20", "PLR0917"]
-# Adapters wrap untyped third-party runtimes and import optional ones lazily.
-"src/landuse_filter/adapters/*" = ["ANN401", "PLC0415"]
-# SSH/rsync/nvidia-smi/git are the adapters' job; arguments are built from our own data.
-"src/landuse_filter/adapters/g5k.py" = ["S603", "S607"]
-"src/landuse_filter/adapters/engine.py" = ["S603", "S607"]
-# Shipped to a frontend and run with the stdlib only: prints JSON, fetches the G5K API.
-"src/landuse_filter/adapters/frontend/*" = ["T201", "S310", "ANN"]
-# Use cases import optional runtimes lazily and shell out to git for the code commit.
-"src/landuse_filter/application/*" = ["PLC0415", "S603", "S607"]
-# The card is Markdown that shows an example DuckDB recipe; nothing is executed.
-# The dataset card is Markdown prose in a template; hard-wrapping it would break the rendering.
-"src/landuse_filter/application/card.py" = ["S608", "E501"]
-# Typer maps flags to boolean parameters; a command's parameters are its interface.
-"src/landuse_filter/cli/*" = ["PLC0415", "PLR0913", "PLR0917", "FBT001", "FBT002", "FBT003", "B008"]
+# The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
+[tool.georeset-common.files]
+"mkdocs.base.yml" = "mkdocs.base.yml"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "-q --strict-markers -m 'not integration and not gpu'"
+# A warning is a bug to fix, or to silence here with its reason.
 # pytest-bdd 8.1 (latest) still passes the deprecated `baseid` to FixtureDef; it is upstream's to fix.
 filterwarnings = [
+    "error",
     "ignore:Passing baseid to FixtureDef is deprecated:pytest.PytestRemovedIn10Warning",
     "ignore:Passing nodeid to _register_fixture is deprecated:pytest.PytestRemovedIn10Warning",
 ]
@@ -132,14 +103,9 @@ omit = [
 
 [tool.coverage.report]
 show_missing = true
-fail_under = 90
+fail_under = 96  # today's level; it only goes up (docs/tech-debt.md)
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
 
-[tool.ty.src]
-include = ["src"]
-
-[tool.ty.terminal]
-error-on-warning = true
 
 [tool.importlinter]
 root_packages = ["landuse_filter"]
@@ -184,4 +150,510 @@ source_paths = [
     "src/landuse_filter/application/plan.py",
 ]
 pytest_add_cli_args_test_selection = ["tests/unit/", "tests/property/"]
+mutate_only_covered_lines = true
 also_copy = ["src/landuse_filter/", "tests/", "scripts/", "docs/", "pyproject.toml", "README.md", "Makefile"]
+
+[tool.ty.rules]
+all = "error"
+# A falsy string means "absent", as None does: kept on purpose.
+truthiness-test-of-none-union = "ignore"
+
+# Frozen debt: the ty rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). Fix a file, then
+# delete its override; never add one (docs/tech-debt.md).
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/engine.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+renamed-rule-in-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/g5k.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/hexmap.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/hub.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/indexes.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/readers.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/remote.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/store.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/adapters/tokenizer.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/assemble.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/bench.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/controller.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/job_progress.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/node.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/node_main.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/plan.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/publish.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/publish_loop.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/published_stats.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/remote_plan.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/results.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/site_cache.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/status.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/application/work_progress.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/domain/capacity.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/domain/job_timeline.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+unsupported-operator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/domain/publish_loop.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/domain/records.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/landuse_filter/domain/settings.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/conftest.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/property/test_indexes.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_calibrate.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_card.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_controller.py"]
+[tool.ty.overrides.rules]
+missing-union-attribute = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_controller_parallel.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_controller_parts.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_flush_thresholds.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_geo_plan.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_gpu_scheduling.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-union-attribute = "ignore"
+unsupported-operator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_hub_and_bucket.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_hub_retry.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+not-subscriptable = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_incremental_ingest.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_job_progress.py"]
+[tool.ty.overrides.rules]
+not-subscriptable = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_locators.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_mutation_plan.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_mutation_small_application.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_node.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_node_job_script.py"]
+[tool.ty.overrides.rules]
+invalid-generator-return-type = "ignore"
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_node_plan_inputs.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_node_timeline.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+missing-union-attribute = "ignore"
+unsupported-operator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_policy.py"]
+[tool.ty.overrides.rules]
+missing-union-attribute = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_publish.py"]
+[tool.ty.overrides.rules]
+invalid-assignment = "ignore"
+missing-attribute = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_publish_loop.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_publish_wiki.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_published_stats.py"]
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_readers.py"]
+[tool.ty.overrides.rules]
+unsupported-operator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_repair.py"]
+[tool.ty.overrides.rules]
+missing-union-attribute = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/unit/test_resolution_sync.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+not-subscriptable = "ignore"
+
+[tool.vulture]
+paths = ["src", "tests"]
+min_confidence = 60
+# Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09). Delete a
+# name once it is used or removed; never add one (docs/tech-debt.md).
+ignore_names = [
+    "BENCHMARK_SHA256", "CARD", "DirRemote", "NO", "PLAN", "REJECTED", "REPAIR", "REPLAN", "VIEWER_COLUMNS",
+    "YES", "_no_real_hub", "accepted_drafts", "accuracy", "accuracy_lower", "agreement", "balanced_accuracy",
+    "bench_admit", "bench_budget", "bench_compare", "bench_plan", "calibrated", "chat_template_kwargs",
+    "chunks_emitted", "code_rel", "corrupted", "cuda_module", "deadline_from_oarstat", "delta_accuracy",
+    "delta_f1", "delta_failed_rate", "delta_mcc", "disable_radix_cache", "dtype", "ensure", "extra_assignments",
+    "f1_lower", "failed_rate", "failed_rate_upper", "fd", "first_job", "from_ops", "g5k_calibrate_job",
+    "g5k_clean", "g5k_cpu_job", "g5k_inventory", "g5k_pause", "g5k_publish_loop", "g5k_publish_status",
+    "g5k_resume", "g5k_run", "g5k_run_admission", "g5k_storage", "kick", "latency_s", "list_bucket_tree",
+    "mcc_lower", "missing_ok", "node_calibrate", "node_plan", "node_publish", "node_repair", "node_replan",
+    "node_run", "one_each", "only_missing", "prompt_sha256", "proposed_drafts", "pytestmark", "random_seed",
+    "recursive", "reference_encoder", "same_decisions", "second_job", "speculative_algorithm",
+    "speculative_draft_attention_backend", "temperature", "verify_steps", "walltime_for", "worst_language",
+    "worst_language_delta_f1",
+]
+
+[tool.pylint.similarities]
+min-similarity-lines = 4
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+
+[tool.pylint.main]
+# Frozen debt: the files that repeated code when the repository moved to the GeoReSeT rule set (2026-12-09).
+# Remove a file once its repeats are shared; never add one (docs/tech-debt.md).
+ignore-paths = [
+    'tests/property/test_controller_properties.py',
+    'tests/unit/test_bounded_progress.py',
+    'tests/unit/test_controller.py',
+    'tests/unit/test_controller_parallel.py',
+    'tests/unit/test_controller_parts.py',
+    'tests/unit/test_incremental_ingest.py',
+    'tests/unit/test_job_progress.py',
+    'tests/unit/test_job_timeline.py',
+    'tests/unit/test_mutation_small_application.py',
+    'tests/unit/test_publish.py',
+    'tests/unit/test_publish_wiki.py',
+    'tests/unit/test_remote_publish.py',
+]
+
+[tool.deptry.per_rule_ignores]
+# Runtime pieces that are never imported: transformers renders chat templates with jinja2, and SGLang loads the
+# cuda-tile and FlashAttention kernels itself.
+DEP002 = ["jinja2", "cuda-tile", "flash-attn-4"]
+
+
+[tool.typos.files]
+extend-exclude = ["tests/fixtures/benchmark/"]  # recorded model inputs and outputs, kept as they are
+
+[tool.typos.default.extend-words]
+# Polish "tak" (a yes the parser accepts), a Grid'5000 cluster, the author's account name, and "(ba)?sh" in a
+# test's pattern.
+tak = "tak"
+grat = "grat"
+noe = "noe"
+ba = "ba"
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # booleans passed positionally to library calls
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6.
+max-complexity = 5
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "S603", "S607", "PLR0917", "RUF059", "S311", "RUF012", "PLC0415", "FBT"]
+"scripts/**" = ["T20", "PLR0917", "INP001"]
+# Adapters wrap untyped third-party runtimes and import optional ones lazily.
+"src/landuse_filter/adapters/*" = ["ANN401", "PLC0415"]
+# SSH/rsync/nvidia-smi/git are the adapters' job; arguments are built from our own data.
+"src/landuse_filter/adapters/g5k.py" = ["S603", "S607", "D101", "D103"]  # frozen: D101, D103
+"src/landuse_filter/adapters/engine.py" = ["S603", "S607", "D101", "D102"]  # frozen: D101, D102
+# Shipped to a frontend and run with the stdlib only: prints JSON, fetches the G5K API.
+"src/landuse_filter/adapters/frontend/*" = ["T201", "S310", "ANN"]
+# Use cases import optional runtimes lazily and shell out to git for the code commit.
+"src/landuse_filter/application/*" = ["PLC0415", "S603", "S607"]
+# The dataset card is Markdown prose in a template; hard-wrapping it would break the rendering.
+"src/landuse_filter/application/card.py" = ["S608", "E501", "D101", "D103", "D205", "D209"]  # frozen: D101, D103, D205, D209
+# Typer maps flags to boolean parameters; a command's parameters are its interface.
+"src/landuse_filter/cli/*" = ["PLC0415", "PLR0917", "FBT001", "FBT002", "B008"]
+# Frozen debt: the rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). New files get no
+# entry. Fix a file, then delete its line; never add one (docs/tech-debt.md).
+"scripts/cli_reference.py" = ["D103"]
+"src/landuse_filter/adapters/benchmark.py" = ["D101", "D103"]
+"src/landuse_filter/adapters/frontend/inventory.py" = ["D103", "INP001"]
+"src/landuse_filter/adapters/hexmap.py" = ["D103", "ICN001"]
+"src/landuse_filter/adapters/hub.py" = ["D102", "D103", "D209"]
+"src/landuse_filter/adapters/indexes.py" = ["D102", "D403"]
+"src/landuse_filter/adapters/readers.py" = ["D103"]
+"src/landuse_filter/adapters/remote.py" = ["D101", "D102"]
+"src/landuse_filter/adapters/schema.py" = ["D103"]
+"src/landuse_filter/adapters/settings_file.py" = ["D103"]
+"src/landuse_filter/adapters/store.py" = ["C901", "D102", "D103", "D205", "D209"]
+"src/landuse_filter/application/assemble.py" = ["D101", "D102", "D103", "D205", "D209", "RUF100"]
+"src/landuse_filter/application/assignment.py" = ["D101", "D102"]
+"src/landuse_filter/application/bench.py" = ["D101", "D103"]
+"src/landuse_filter/application/bench_plan.py" = ["D103"]
+"src/landuse_filter/application/calibrate.py" = ["D101", "D102"]
+"src/landuse_filter/application/controller.py" = ["C901", "D101", "D102", "D205", "D209", "TRY300"]
+"src/landuse_filter/application/datasets.py" = ["D101"]
+"src/landuse_filter/application/geo.py" = ["D101"]
+"src/landuse_filter/application/ingest_worker.py" = ["D101", "D102"]
+"src/landuse_filter/application/inventory.py" = ["D103"]
+"src/landuse_filter/application/job_progress.py" = ["D101", "D102", "D103", "D205", "D209"]
+"src/landuse_filter/application/locators.py" = ["D103"]
+"src/landuse_filter/application/memory.py" = ["D101", "D102"]
+"src/landuse_filter/application/node.py" = ["C901", "D101", "D102"]
+"src/landuse_filter/application/node_main.py" = ["D101", "D102", "D103", "G004"]
+"src/landuse_filter/application/node_timeline.py" = ["D101", "D102"]
+"src/landuse_filter/application/plan.py" = ["D101", "D102", "D103", "D205", "D209"]
+"src/landuse_filter/application/policy_gate.py" = ["D101", "D102"]
+"src/landuse_filter/application/publish.py" = ["C901", "D101", "D103", "D205", "D209", "RUF100"]
+"src/landuse_filter/application/publish_loop.py" = ["D103", "D205", "D209"]
+"src/landuse_filter/application/published_stats.py" = ["D102", "D103"]
+"src/landuse_filter/application/remote_plan.py" = ["C901", "D103", "RUF100"]
+"src/landuse_filter/application/remote_publish.py" = ["D205", "D209", "RUF100"]
+"src/landuse_filter/application/resolution_sync.py" = ["D103", "D209"]
+"src/landuse_filter/application/results.py" = ["D103", "D403"]
+"src/landuse_filter/application/site_cache.py" = ["D102"]
+"src/landuse_filter/application/staging.py" = ["C901", "D101", "D102"]
+"src/landuse_filter/application/status.py" = ["D103"]
+"src/landuse_filter/application/sync.py" = ["D103"]
+"src/landuse_filter/application/work_progress.py" = ["C901", "D101", "D102"]
+"src/landuse_filter/cli/__init__.py" = ["D103"]
+"src/landuse_filter/cli/bench.py" = ["D205", "D209", "TC005"]
+"src/landuse_filter/cli/data.py" = ["TC005"]
+"src/landuse_filter/cli/g5k.py" = ["D101", "D205", "D209"]
+"src/landuse_filter/cli/node.py" = ["D205", "D209"]
+"src/landuse_filter/config.py" = ["D101"]
+"src/landuse_filter/domain/budget.py" = ["D101", "D103"]
+"src/landuse_filter/domain/capacity.py" = ["D101", "D102", "D103", "D205", "D209", "RUF100"]
+"src/landuse_filter/domain/cleanup.py" = ["D101"]
+"src/landuse_filter/domain/completion.py" = ["D101"]
+"src/landuse_filter/domain/cpu_job_guard.py" = ["D101"]
+"src/landuse_filter/domain/fingerprint.py" = ["D103"]
+"src/landuse_filter/domain/geomap.py" = ["D103"]
+"src/landuse_filter/domain/gpu.py" = ["D101", "D102"]
+"src/landuse_filter/domain/job_timeline.py" = ["D103"]
+"src/landuse_filter/domain/launch_plan.py" = ["D101", "RUF100"]
+"src/landuse_filter/domain/metrics.py" = ["D101", "D102", "D103"]
+"src/landuse_filter/domain/noninferiority.py" = ["D101"]
+"src/landuse_filter/domain/parsing.py" = ["D101"]
+"src/landuse_filter/domain/planning.py" = ["D101", "D103"]
+"src/landuse_filter/domain/policy.py" = ["D103"]
+"src/landuse_filter/domain/progress.py" = ["D101", "D102", "D103"]
+"src/landuse_filter/domain/publish_loop.py" = ["D101", "D102", "D205", "D209"]
+"src/landuse_filter/domain/records.py" = ["D101"]
+"src/landuse_filter/domain/scheduling.py" = ["D103", "RUF100"]
+"src/landuse_filter/domain/sentences.py" = ["D102"]
+"src/landuse_filter/domain/settings.py" = ["D101", "D102", "D103"]
+"src/landuse_filter/domain/stop.py" = ["D205", "D209"]
+"tests/property/test_incremental_ingest.py" = ["C901"]
+"tests/property/test_indexes.py" = ["C901"]
+"tests/property/test_publish_properties.py" = ["FURB167"]
+"tests/unit/test_config_dirs.py" = ["RUF100"]
+"tests/unit/test_mutation_card.py" = ["FLY002"]
+"tests/unit/test_node.py" = ["C901"]
+"tests/unit/test_node_job_script.py" = ["FURB167", "RUF100"]
+"tests/unit/test_publish.py" = ["TC003"]
+"tests/unit/test_records.py" = ["ISC004"]

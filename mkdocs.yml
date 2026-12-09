@@ -1,8 +1,8 @@
+INHERIT: mkdocs.base.yml
 site_name: OSM land-use relevance labels
+site_description: Land-use relevance labels for OpenStreetMap polygon sentences, made on Grid'5000.
 site_url: https://noeflandre.github.io/filter-osm-datasets-llms-landuse/
 repo_url: https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse
-theme:
-  name: material
 nav:
   - Overview: index.md
   - Glossary: glossary.md
@@ -15,7 +15,8 @@ nav:
   - Configuration: configuration.md
   - Resume from another machine: resume.md
   - CLI reference: cli.md
-  - Known weaknesses: debt.md
+  - Reference: reference.md
+  - Tech debt: tech-debt.md
   - Decisions:
       - adr/0001-sentence-unit.md
       - adr/0002-separate-label-tables.md

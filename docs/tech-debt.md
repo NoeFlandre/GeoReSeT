@@ -1,4 +1,4 @@
-# Known weaknesses
+# Tech debt
 
 | Weakness | Reason | Cleanup path |
 |---|---|---|
@@ -7,3 +7,6 @@
 | Local development on an external drive is slow. | Hardware. | Keep the venv and the work tree on the internal disk (`UV_PROJECT_ENVIRONMENT`, `LUF_WORK`). |
 | Mutation testing and CRAP cover only the paths in `[tool.mutmut] source_paths` (`domain/` and some `application/` modules). | The other `application/` modules do I/O (controller, node, publish, sync, staging, site_cache, node_main, remote_publish, inventory, bench, calibrate, and `remote_plan`). The `run_plan` and `run_replan` loops of `remote_plan` depend on wall-clock checkpoints and bucket round trips. Its 55 unkilled mutants need a fake clock first. Other modules wait for their own tests (`locators`, `datasets`, `geo`, `locate`, `assemble`, `published_stats`). | Move decisions into pure functions (as `slot_for`). Then add each pure module to `[tool.mutmut] source_paths` (the Makefile's CRAP limits derive from it; issue #117). The SQL-case mutants of `plan.py` are on the allowlist as equivalent. |
 | Coverage omits `cli/*`, `node_main.py`, `adapters/engine.py`, the tokenizer and `adapters/frontend/`. | They need a GPU, the real tokenizer, a node or Grid'5000. | Write Typer `CliRunner` tests with stubbed use cases for `cli/*` (issue #116). |
+| 81 files break some ruff rules, 58 break some ty rules, vulture flags 80 names, 12 test files repeat code, and 76 functions score CRAP 6 or more. | The code was written to a looser rule set before it joined the GeoReSeT rules (2026-12-09). | Each is listed under "Frozen debt" in `pyproject.toml` or in `crap-frozen.txt`: fix it, delete its entry. New code meets the full bar. |
+| Coverage is 96.7 %, not 100 %. | See the omitted modules above. | Raise `fail_under` as tests are added. |
+| `MUTATION_FLOOR` is 0. | Mutation testing moved to the nightly workflow with a floor (it was a per-PR survivor allowlist). | Raise it to the first nightly score. |

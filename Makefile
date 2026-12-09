@@ -1,60 +1,71 @@
-UV ?= uv
-SHELL := bash
-.SHELLFLAGS := -eo pipefail -c
-RUN := $(UV) run --no-sync
+# The same targets as every GeoReSeT repository: `make check` runs everything CI runs.
+# The runtime pins Python < 3.13 (SGLang), and GeoReSeT-common needs 3.13, so its tools run in their own
+# environment through uvx, at the tag below.
+COMMON := uvx --python 3.13 --from "georeset-common[tools] @ git+https://github.com/NoeFlandre/GeoReSeT-common@v0.6.0"
 HYPOTHESIS_PROFILE ?= ci
-# The gated scope (mutation testing and CRAP) lives once, in [tool.mutmut] source_paths.
+export HYPOTHESIS_PROFILE
 
-.PHONY: help install baseline lint format types test property acceptance architecture crap mutation smoke docs-build gauntlet
+.PHONY: sync format check lint shared spelling workflows shell imports deps dead-code duplicates type test crap smoke mutate docs
 
-help:  ## List targets
-	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
+sync:
+	uv sync --extra tokenize --extra map
 
-install:  ## Dev environment (CPU; tokenizer extra for planning) + git hooks
-	$(UV) sync --extra tokenize --extra map
-	git config core.hooksPath scripts/hooks
+format:
+	uv run ruff format .
+	uv run ruff check --fix .
 
-baseline:  ## Existing suite before changing anything
-	$(RUN) pytest
+check: lint type test crap smoke docs  ## Everything CI runs
 
-lint:  ## ruff format check + lint + shellcheck
-	$(RUN) ruff format --check .
-	$(RUN) ruff check .
-	shellcheck scripts/node_job.sh scripts/ops/*.sh scripts/hooks/pre-commit
+lint: shared spelling workflows shell dead-code duplicates imports deps
+	uv run ruff format --check .
+	uv run ruff check .
 
-format:  ## Apply ruff formatting and fixes
-	$(RUN) ruff format .
-	$(RUN) ruff check --fix .
+shared:  ## The files shared with the other GeoReSeT repositories match the pinned GeoReSeT-common
+	$(COMMON) python -m georeset_common.sync --check
 
-types:  ## ty static types
-	$(RUN) ty check src
+spelling:  ## Typos in code, docs and comments
+	uv run typos
 
-test:  ## Unit + property tests with coverage
-	HYPOTHESIS_PROFILE=$(HYPOTHESIS_PROFILE) $(RUN) pytest tests/unit tests/property --cov --cov-report=term-missing --cov-report=json
+workflows:  ## The GitHub Actions workflows: least privilege, no persisted credentials (zizmor)
+	uv run zizmor --offline --quiet .github/workflows
 
-property:  ## Hypothesis property tests
-	HYPOTHESIS_PROFILE=$(HYPOTHESIS_PROFILE) $(RUN) pytest tests/property
+shell:  ## The job scripts
+	shellcheck scripts/node_job.sh scripts/ops/*.sh
 
-acceptance:  ## Executable Gherkin scenarios
-	$(RUN) pytest tests/acceptance
+imports:  ## Import boundaries: layers, no cycles (the contracts in pyproject.toml)
+	uv run lint-imports
 
-architecture:  ## Dependency boundaries (AST test + import-linter)
-	$(RUN) pytest tests/architecture
-	$(RUN) lint-imports
+deps:  ## Every import declared, every dependency used
+	uv run deptry src
 
-# The scope helper runs as its own command so a failure (or an empty scope) stops the gate.
-crap: test  ## CRAP < 6 on the gated scope
-	limits="$$($(RUN) python scripts/quality_scope.py --limit 6)" && $(RUN) python scripts/crap.py $$limits --allowlist scripts/crap-allowlist.json
+dead-code:  ## Unused code, then code only the tests use
+	uv run vulture
+	uv run vulture src
 
-mutation:  ## Mutation testing gated on reviewed survivors
-	$(RUN) mutmut run --max-children 4 || true
-	$(RUN) python scripts/check_mutants.py
+duplicates:
+	uv run pylint --disable=all --enable=duplicate-code src tests
 
-smoke:  ## CLI smoke test
-	$(RUN) luf version
-	$(RUN) luf fingerprint --json
+type:
+	uv run ty check --error-on-warning src tests
 
-docs-build:  ## Strict docs build
-	$(UV) run --only-group docs mkdocs build --strict
+test:  ## Unit, property, acceptance and architecture tests, with coverage
+	uv run pytest --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json
 
-gauntlet: lint types test acceptance architecture crap mutation smoke docs-build  ## Full QA gauntlet (baseline is run before a change, not inside it)
+crap: test  ## CRAP < 6 for every function except the frozen ones (crap-frozen.txt), whose list only shrinks
+	$(COMMON) python -m georeset_common.crap coverage.json 6 crap-frozen.txt
+
+smoke:  ## The CLI runs
+	uv run luf version
+	uv run luf fingerprint --json
+
+# Mutation testing: the Mutation workflow runs it every night on the paths in [tool.mutmut] source_paths.
+# The floor only goes up: raise it when the gate says the score has moved a point above it.
+MUTATION_FLOOR := 0.0
+mutate:
+	uv run mutmut run --max-children 4
+	uv run mutmut results
+	uv run mutmut export-cicd-stats
+	$(COMMON) python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
+
+docs:
+	uv run mkdocs build --strict
