@@ -7,7 +7,6 @@ from typing import Annotated
 import typer
 
 from georeset import (
-    benchmark,
     embedding,
     explorer,
     hub,
@@ -371,14 +370,4 @@ def reshard_cmd(
 ) -> None:
     """Rewrite one folder as train-NNNNN-of-MMMMM files of about --target-mb, in one commit (CPU job)."""
     for name in reshard.run(REPO, folder, work, target_mb * 10**6):
-        typer.echo(name)
-
-
-@app.command("benchmark-fold")
-def benchmark_fold(
-    pr: Annotated[int, typer.Option(help="The dataset pull request that stages the folder.")],
-    scratch: Scratch = Path("/tmp/georeset-benchmark"),
-) -> None:
-    """Fold the relevance benchmark and its gold set into benchmarks/relevance/ of a pull request."""
-    for name in benchmark.run(pr, scratch):
         typer.echo(name)
