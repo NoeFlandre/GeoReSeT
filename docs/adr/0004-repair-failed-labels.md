@@ -45,3 +45,11 @@ under the 0.70 bar. Forced answers are therefore not used, and the `forced` answ
 - LFM2.5's failed texts are labelled again with its model card's sampling only if that recovers the benchmark's
   cut items with a balanced accuracy of at least 0.70; otherwise they stay `failed` in its round.
 - An output that runs out of tokens again stays `failed` (`truncated`).
+
+### Results (December 2026)
+
+- LFM2.5's sampled retry on its 618 cut items: balanced accuracy 0.54 (10% still cut off). Below 0.70, so its
+  failed texts stay `failed` in its round.
+- Gemma on all 25,500 items, with no item unanswered in either mode: 0.80 as its round ran (thinking, sampled;
+  recall yes 0.93, no 0.67), 0.79 greedy without thinking (yes 0.70, no 0.89). Thinking scores at least as well
+  and never ran out, so the repair runs Gemma as its round ran, and its answers are `reasoned`.

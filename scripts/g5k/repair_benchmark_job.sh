@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GPU job: score modes on the benchmark before any repair run (georeset repair-benchmark).
-# Usage: MODES="gemma4 gemma4-thinking" [CUT_ONLY=1] repair_benchmark_job.sh
+# Usage: MODES="gemma4 gemma4-direct" [CUT_ONLY=1] repair_benchmark_job.sh
 set -euo pipefail
 IMAGE_FLAVOUR=label
 source "$(dirname "$0")/env.sh"

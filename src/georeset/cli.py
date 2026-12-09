@@ -312,7 +312,7 @@ def repair_shard(
 
 @app.command("repair-benchmark")
 def repair_benchmark(
-    modes: Annotated[list[str], typer.Option("--mode", help="lfm25, gemma4 or gemma4-thinking.")],
+    modes: Annotated[list[str], typer.Option("--mode", help="lfm25, gemma4 or gemma4-direct.")],
     cut_only: Annotated[bool, typer.Option(help="Only the items LFM2.5's benchmark run cut off.")] = False,
     scratch: Scratch = Path("/tmp/georeset-repair-benchmark"),
 ) -> None:
@@ -345,10 +345,12 @@ def leftovers_shard(
 def repair_residual(
     pr: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
     rounds: Annotated[list[str], typer.Option("--round", help="A round to finish (gemma4, lfm25).")],
+    index: Annotated[int, typer.Option(help="This shard.")] = 0,
+    count: Annotated[int, typer.Option(help="Shards in all.")] = 1,
     scratch: Scratch = Path("/tmp/georeset-repair-residual"),
 ) -> None:
     """Label again what no staged shard decided, in each round given; stage it (GPU job, after the shards)."""
-    repair.residual(pr, rounds, scratch)
+    repair.residual(pr, rounds, index, count, scratch)
 
 
 @app.command("repair-assemble")

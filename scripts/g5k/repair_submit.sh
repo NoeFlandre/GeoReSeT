@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Run on a Grid'5000 frontend: submit shards FIRST..LAST of one round of the label repair on this site, one GPU
 # each, on GPUs with at least 40 GB (Gemma 4 E4B, or LFM2.5 with 4,096 tokens of reasoning in context).
-# JOB=leftovers submits the shards of the texts v4.0 adds instead (leftovers_job.sh).
-# Usage: ROUND=<gemma4|lfm25> PR=<n> COUNT=<shards> [JOB=leftovers] repair_submit.sh FIRST LAST
+# JOB=leftovers submits the shards of the texts v4.0 adds instead (leftovers_job.sh), JOB=repair_residual the
+# shards of what no shard decided (repair_residual_job.sh).
+# Usage: ROUND=<gemma4|lfm25> PR=<n> COUNT=<shards> [JOB=leftovers|repair_residual] repair_submit.sh FIRST LAST
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 logs="$HOME/georeset-logs/GeoReSeT-Corpus"
