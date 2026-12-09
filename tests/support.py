@@ -23,6 +23,14 @@ CONFIG = RunConfig(
 )
 
 
+class FakeLanguageIdentifier:
+    """Stands in for the fastText GlotLID model: one fixed prediction."""
+
+    def predict_pairs(self, text: str) -> list[tuple[float, str]]:
+        assert "\n" not in text
+        return [(0.9, "__label__eng_Latn"), (0.05, "__label__fra_Latn")]
+
+
 class FakeEngine:
     """Answer every prompt with one fixed text and count the calls."""
 

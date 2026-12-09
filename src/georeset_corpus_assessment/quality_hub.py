@@ -1,9 +1,8 @@
 """Grid'5000 runs of the text quality audit: Hub reads, sampling and scoring.
 
 Each dataset is read at its pinned revision, sampled per source and language in
-one pass over its files, and scored with GlotLID. Only the logic called from here
-is unit-tested, in ``quality`` and ``quality_report``; these functions are I/O.
-Jobs run them through ``scripts/g5k/quality.sh``.
+one pass over its files, and scored with GlotLID. The Hub calls and the fastText
+binding are the only untested lines. Jobs run them through ``scripts/g5k/quality.sh``.
 """
 
 from __future__ import annotations
@@ -11,10 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import polars as pl
-from huggingface_hub import (
-    CommitOperationAdd,
-    HfApi,
-)
+from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.comparison import splice_quality
@@ -27,8 +23,10 @@ from georeset_corpus_assessment.quality import CELLS, score_texts, stratified_he
 from georeset_corpus_assessment.quality_report import quality_section, write_report
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
+
+    from huggingface_hub import CommitOperation
 
     from georeset_corpus_assessment.quality import LanguageIdentifier
 
@@ -41,7 +39,7 @@ def _download(repo: str, revision: str, pattern: str) -> Path:  # pragma: no cov
     return hub.snapshot(repo, [pattern], revision=revision, max_workers=4)
 
 
-def _corpus_parts(root: Path) -> Iterator[pl.DataFrame]:  # pragma: no cover
+def _corpus_parts(root: Path) -> Iterator[pl.DataFrame]:
     """Yield the sentences of each corpus file, with their text, language and source."""
     for path in sorted((root / "data").rglob("*.parquet")):
         yield pl.read_parquet(path, columns=list(TEXT_COLUMNS)).filter(pl.col("text").is_not_null())
@@ -66,7 +64,7 @@ def _caption_parts(root: Path, captioner: str) -> Iterator[pl.DataFrame]:
         )
 
 
-def _sample(parts: Iterator[pl.DataFrame]) -> pl.DataFrame:  # pragma: no cover
+def _sample(parts: Iterator[pl.DataFrame]) -> pl.DataFrame:
     """Keep the stratified head of all parts, one file at a time."""
     kept: pl.DataFrame | None = None
     for part in parts:
@@ -111,7 +109,7 @@ def _language_identifier() -> LanguageIdentifier:  # pragma: no cover
     return _FastTextPairs(fasttext.load_model(str(path)))
 
 
-def score_dataset(dataset: str, out_dir: Path) -> Path:  # pragma: no cover
+def score_dataset(dataset: str, out_dir: Path) -> Path:
     """Sample one dataset, score the sample with GlotLID and write its scores."""
     if dataset == "corpus":
         root = _download(
@@ -140,7 +138,7 @@ def score_dataset(dataset: str, out_dir: Path) -> Path:  # pragma: no cover
     return path
 
 
-def report_scores(scores_dir: Path, out_dir: Path) -> list[Path]:  # pragma: no cover
+def report_scores(scores_dir: Path, out_dir: Path) -> list[Path]:
     """Build the summary table and boxplots from every scores file in a folder."""
     files = sorted(scores_dir.glob("scores-*.parquet"))
     return write_report(pl.concat([pl.read_parquet(path) for path in files]), out_dir)
@@ -155,18 +153,24 @@ def publish_quality_card(report: Path) -> str:  # pragma: no cover
     api = HfApi()
     head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
     readme = hub.download(settings.RESULTS_DATASET, "README.md", revision=head).read_text(encoding="utf-8")
-    card = splice_quality(readme, quality_section(pl.read_csv(report / "summary.csv")))
-    uploads = quality_operations(report)
-    existing = api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
     info = api.create_commit(
         settings.RESULTS_DATASET,
         repo_type="dataset",
-        operations=[
-            CommitOperationAdd("README.md", card.encode("utf-8")),
-            *uploads,
-            *stale_quality_deletions(existing, keep=[op.path_in_repo for op in uploads]),
-        ],
+        operations=card_operations(
+            readme, report, api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
+        ),
         commit_message="Add the text quality audit to the root card",
         parent_commit=head,
     )
     return info.oid
+
+
+def card_operations(readme: str, report: Path, existing: Iterable[str]) -> list[CommitOperation]:
+    """Return the root card with the quality section, the report's files, and the stale ones' deletions."""
+    card = splice_quality(readme, quality_section(pl.read_csv(report / "summary.csv")))
+    uploads = quality_operations(report)
+    return [
+        CommitOperationAdd("README.md", card.encode("utf-8")),
+        *uploads,
+        *stale_quality_deletions(existing, keep=[op.path_in_repo for op in uploads]),
+    ]
