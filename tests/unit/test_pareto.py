@@ -46,6 +46,12 @@ def test_frontier_keeps_models_no_smaller_model_matches() -> None:
     ]
 
 
+def test_frontier_keeps_only_the_best_of_equal_sizes() -> None:
+    points = [_point("same-worse", 1_000_000_000, 0.60), _point("same-better", 1_000_000_000, 0.70)]
+
+    assert [point.model_id for point in pareto_frontier(points)] == ["same-better"]
+
+
 def test_frontier_skips_points_without_a_size() -> None:
     points = [_point("unsized", None, 0.99), _point("sized", 1_000_000_000, 0.6)]
 

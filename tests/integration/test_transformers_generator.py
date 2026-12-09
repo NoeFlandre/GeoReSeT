@@ -9,6 +9,7 @@ import pytest
 
 from landuse_relevance_bench.adapters.hf_generator import GeneratorSettings, TransformersGenerator
 from landuse_relevance_bench.adapters.pipeline import RunRequest, execute
+from landuse_relevance_bench.domain.engine import Generation
 
 pytestmark = pytest.mark.integration
 
@@ -24,7 +25,7 @@ def generator() -> TransformersGenerator:
 def test_returns_one_completion_per_prompt(generator: TransformersGenerator) -> None:
     outputs = generator.generate(["Say yes.", "Say no.", "Say yes."])
     assert len(outputs) == 3
-    assert all(isinstance(o, str) for o in outputs)
+    assert all(isinstance(o, Generation) and isinstance(o.text, str) for o in outputs)
 
 
 def test_an_empty_batch_needs_no_forward_pass(generator: TransformersGenerator) -> None:

@@ -139,7 +139,7 @@ def _cli_publish_preview(monkeypatch, harness: CliHarness):
 
 @then("the preview lists the run and makes no Hub call")
 def _preview_is_offline(harness: CliHarness, cli_publish_preview) -> None:
-    assert "stub/gold" in cli_publish_preview.stdout
+    assert "would publish 1 result(s) to me/benchmark" in cli_publish_preview.stdout
     assert not (Path(harness.results) / "README.md").exists()
 
 

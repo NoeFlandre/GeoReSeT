@@ -21,3 +21,5 @@ landuse_relevance_bench.domain.uncertainty.x_exact_mcnemar_p_value__mutmut_12: f
 landuse_relevance_bench.domain.digests.x_sha256_of_text__mutmut_4: Python codec names are case-insensitive, so "UTF-8" encodes exactly the bytes that "utf-8" does
 landuse_relevance_bench.domain.records.xǁPredictionǁto_dict__mutmut_33: Label is a StrEnum ordered by the same string value used by the explicit sort key; either form emits the same score mapping, and JSON report serialization sorts keys
 landuse_relevance_bench.domain.records.xǁPredictionǁto_dict__mutmut_35: Label is a StrEnum ordered by the same string value used by the explicit sort key; either form emits the same score mapping, and JSON report serialization sorts keys
+landuse_relevance_bench.domain.pareto.x_pareto_frontier__mutmut_6: the sort reads only points with a parameter count, so the `or` fallback is never taken and 0 or 1 sorts the same
+landuse_relevance_bench.domain.pareto.x_pareto_frontier__mutmut_12: float() parses "-inf" case-insensitively, so "-INF" is the same negative infinity
