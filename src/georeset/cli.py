@@ -301,9 +301,13 @@ def repair_shard(
 
 
 @app.command("repair-benchmark")
-def repair_benchmark(scratch: Scratch = Path("/tmp/georeset-repair-benchmark")) -> None:
-    """Force the benchmark's cut LFM2.5 answers and score them against its labels (GPU job)."""
-    typer.echo(json.dumps(repair.benchmark(scratch), indent=2))
+def repair_benchmark(
+    modes: Annotated[list[str], typer.Option("--mode", help="lfm25, gemma4 or gemma4-thinking.")],
+    cut_only: Annotated[bool, typer.Option(help="Only the items LFM2.5's benchmark run cut off.")] = False,
+    scratch: Scratch = Path("/tmp/georeset-repair-benchmark"),
+) -> None:
+    """Score each mode on the benchmark's labels before any repair run (GPU job)."""
+    typer.echo(json.dumps(repair.benchmark(modes, scratch, cut_only=cut_only), indent=2))
 
 
 @app.command("repair-residual")

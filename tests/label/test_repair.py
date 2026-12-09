@@ -149,23 +149,45 @@ def failed():
     )
 
 
-def test_the_benchmark_s_cut_answers_are_scored_against_their_labels():
-    items = pl.DataFrame({"item_id": ["i", "j", "k"], "language": ["fr"] * 3, "sentence": ["A", "B", "C"]})
-    predictions = [
-        {"item_id": "i", "expected": "yes", "truncated": True},
-        {"item_id": "j", "expected": "no", "truncated": True},
-        {"item_id": "k", "expected": "no", "truncated": False},
-    ]
-    rows = repair.benchmark_todo(items, predictions)
-    assert rows.select(repair.TODO.names()).rows() == [("i", "A"), ("j", "B")]
-    results = pl.DataFrame({"text_sha256": ["i", "j"], "decision": ["yes", "yes"]})
-    assert repair.benchmark_report(rows, results) == {
-        "items": 2,
-        "failed": 0,
-        "accuracy": 0.5,
-        "balanced_accuracy": 0.5,
-        "by_label": {"no": 0.0, "yes": 1.0},
+def test_the_benchmark_is_every_item_with_its_label_and_whether_lfm_ran_out():
+    items = pl.DataFrame({"item_id": ["i", "j"], "sentence": ["A", "B"], "label": ["yes", "no"]})
+    predictions = [{"item_id": "i", "truncated": True}, {"item_id": "j", "truncated": False}]
+    rows = repair.benchmark_rows(items, predictions)
+    assert rows.rows() == [("i", "A", "yes", True), ("j", "B", "no", False)]
+    assert rows.select(repair.TODO.names()).schema == repair.TODO
+
+
+def test_a_mode_is_scored_on_every_item_and_on_the_cut_ones_an_unanswered_item_counting_wrong():
+    rows = pl.DataFrame(
+        {
+            "text_sha256": ["i", "j", "k", "l"],
+            "expected": ["yes", "no", "no", "yes"],
+            "cut": [True, True, False, False],
+        }
+    )
+    results = pl.DataFrame(
+        {
+            "text_sha256": ["i", "j", "k", "l"],
+            "decision": ["yes", "failed", "no", "yes"],
+            "failure": [None, "truncated", None, None],
+        }
+    )
+    report = repair.benchmark_report(rows, results)
+    assert report["all"] == {
+        "items": 4,
+        "no_answer_rate": 0.25,
+        "truncated_rate": 0.25,
+        "accuracy": 0.75,
+        "balanced_accuracy": 0.75,
+        "by_label": {"no": 0.5, "yes": 1.0},
     }
+    assert (report["cut"]["items"], report["cut"]["balanced_accuracy"]) == (2, 0.5)
+
+
+def test_gemma_can_also_be_scored_as_its_round_ran():
+    thinking = repair.MODES["gemma4-thinking"]
+    assert (thinking.template, thinking.sampling) == (config.GEMMA_TEMPLATE, config.GEMMA_SAMPLING)
+    assert set(repair.MODES) == {"lfm25", "gemma4", "gemma4-thinking"}
 
 
 def test_best_prefers_a_decided_verdict_then_the_latest_failure():

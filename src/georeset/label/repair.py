@@ -14,7 +14,7 @@ chance on the benchmark's cut items (ADR 0004).
 
 shard      (GPU job) plan one round's shard from the Hub, run it, stage its results in a pull request
 residual   (GPU job) label again what no staged result decides
-benchmark  (GPU job) label the benchmark's cut LFM2.5 items again and score them against its labels
+benchmark  (GPU job) score a round's modes on the benchmark, before any run
 """
 
 import asyncio
@@ -93,6 +93,19 @@ ROUNDS = {
         template=config.GEMMA_DIRECT_TEMPLATE,
         engine=config.gemma_engine_kwargs(),
         sampling=config.GEMMA_DIRECT_SAMPLING,
+        markers=GEMMA,
+    ),
+}
+# Every mode the benchmark can score: the repair's rounds, and Gemma as its round ran (thinking, sampled).
+MODES = {
+    **ROUNDS,
+    "gemma4-thinking": Round(
+        name=attach.GEMMA,
+        model=config.GEMMA_ID,
+        revision=config.GEMMA_REVISION,
+        template=config.GEMMA_TEMPLATE,
+        engine=config.gemma_engine_kwargs(),
+        sampling=config.GEMMA_SAMPLING,
         markers=GEMMA,
     ),
 }
@@ -304,32 +317,36 @@ def work_on_gpu(rnd: Round, todo_path: Path, out: Path, log: Log = untracked) ->
         engine.shutdown()
 
 
-def benchmark_todo(items: pl.DataFrame, predictions: Iterable[Mapping[str, Any]]) -> pl.DataFrame:
-    """Rows of ``TODO`` (with ``expected``) for the benchmark items whose LFM2.5 answer ran out of tokens."""
-    cut = [(p["item_id"], p["expected"]) for p in predictions if p["truncated"]]
-    frame = pl.DataFrame(cut, schema={"item_id": pl.String, "expected": pl.String}, orient="row")
-    joined = frame.join(
-        items.select("item_id", "language", text="sentence"), on="item_id", maintain_order="left"
+def benchmark_rows(items: pl.DataFrame, predictions: Iterable[Mapping[str, Any]]) -> pl.DataFrame:
+    """Every benchmark item as a row of ``TODO``, with its ``expected`` label and ``cut`` (LFM2.5 ran out)."""
+    cut = {p["item_id"] for p in predictions if p["truncated"]}
+    return items.select(
+        text_sha256="item_id", text="sentence", expected="label", cut=pl.col("item_id").is_in(list(cut))
     )
-    return joined.with_columns(text_sha256=pl.col("item_id"))
 
 
 def benchmark_report(rows: pl.DataFrame, results: pl.DataFrame) -> dict[str, Any]:
-    """How the repaired answers compare with the benchmark's labels: count, accuracy, balanced accuracy."""
-    joined = rows.join(results.select("text_sha256", "decision"), on="text_sha256")
+    """How a round's answers compare with the benchmark's labels: on every item, and on LFM2.5's cut ones."""
+    joined = rows.join(results.select("text_sha256", "decision", "failure"), on="text_sha256")
+    return {"all": _scores(joined), "cut": _scores(joined.filter("cut"))}
+
+
+def _scores(joined: pl.DataFrame) -> dict[str, Any]:
+    """Count, unanswered and cut-off shares, accuracy, balanced accuracy (unanswered counts as wrong)."""
     right = pl.col("decision") == pl.col("expected")
-    recall = joined.group_by("expected").agg(right.mean()).filter(pl.col("expected").is_in(["yes", "no"]))
+    recall = joined.group_by("expected").agg(right.mean()).sort("expected")
     return {
         "items": joined.height,
-        "failed": joined.filter(pl.col("decision") == str(Decision.FAILED)).height,
+        "no_answer_rate": joined.select((pl.col("decision") == str(Decision.FAILED)).mean()).item(),
+        "truncated_rate": joined.select(pl.col("failure").eq_missing("truncated").mean()).item(),
         "accuracy": joined.select(right.mean()).item(),
         "balanced_accuracy": recall["decision"].mean(),
         "by_label": dict(recall.iter_rows()),
     }
 
 
-def benchmark(scratch: Path) -> dict[str, Any]:  # pragma: no cover
-    """Label the benchmark's cut LFM2.5 items again as the repair would; report how they score (GPU job)."""
+def benchmark(keys: Sequence[str], scratch: Path, *, cut_only: bool) -> dict[str, Any]:  # pragma: no cover
+    """Label the benchmark (or LFM2.5's cut items) in each mode of ``keys``; report the scores (GPU job)."""
     files = hub.list_files(BENCHMARK, hub.Revision(BENCHMARK_REVISION))
     runs = sorted(f for f in files if f.endswith(f"/{BENCHMARK_RUN}.json"))
     items = pl.read_csv(hub.download(BENCHMARK, "data/train.csv", BENCHMARK_REVISION, scratch))
@@ -339,7 +356,10 @@ def benchmark(scratch: Path) -> dict[str, Any]:  # pragma: no cover
         predictions.extend(
             json.loads(hub.download(BENCHMARK, name, BENCHMARK_REVISION, scratch).read_text())["predictions"]
         )
-    rows = benchmark_todo(items, predictions)
+    rows = benchmark_rows(items, predictions).filter(pl.col("cut") | (not cut_only))
     rows.select(TODO.names()).write_parquet(scratch / "todo.parquet")
-    work_on_gpu(ROUNDS["lfm25"], scratch / "todo.parquet", scratch / "results.parquet")
-    return benchmark_report(rows, pl.read_parquet(scratch / "results.parquet"))
+    reports = {}
+    for key in keys:
+        work_on_gpu(MODES[key], scratch / "todo.parquet", scratch / f"{key}.parquet")
+        reports[key] = benchmark_report(rows, pl.read_parquet(scratch / f"{key}.parquet"))
+    return reports

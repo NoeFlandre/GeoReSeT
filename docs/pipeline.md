@@ -86,7 +86,8 @@ files again) and commits its result files to a staging pull request of the datas
 
 ```bash
 georeset repair-open                                   # the staging pull request's number
-bash scripts/g5k/repair_benchmark_job.sh               # GPU job: LFM2.5's sampled retry scored on the benchmark
+MODES="gemma4 gemma4-thinking" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
+MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
 ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
 PR=<n> ROUNDS=gemma4 bash scripts/g5k/repair_residual_job.sh       # GPU job, after the shards: what none decided
 PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging

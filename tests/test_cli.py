@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -195,7 +196,9 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
     monkeypatch.setattr(cli.repair, "shard", lambda *a: calls.append(("shard", *a)))
-    monkeypatch.setattr(cli.repair, "benchmark", lambda scratch: {"items": 2})
+    monkeypatch.setattr(
+        cli.repair, "benchmark", lambda modes, scratch, cut_only: {"modes": modes, "cut": cut_only}
+    )
     assert runner.invoke(cli.app, ["repair-open"]).output == "9\n"
     args = [
         "repair-shard",
@@ -212,7 +215,10 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     ]
     assert runner.invoke(cli.app, args).exit_code == 0
     assert calls == [("open", cli.REPO), ("shard", "gemma4", 1, 4, 9, tmp_path)]
-    assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output
+    scored = runner.invoke(
+        cli.app, ["repair-benchmark", "--mode", "gemma4", "--mode", "gemma4-thinking", "--cut-only"]
+    )
+    assert json.loads(scored.output) == {"modes": ["gemma4", "gemma4-thinking"], "cut": True}
 
 
 def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):

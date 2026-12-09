@@ -42,6 +42,16 @@ def engine_kwargs() -> dict[str, object]:
 
 GEMMA_ID = "google/gemma-4-E4B-it"
 GEMMA_REVISION = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
+# Gemma's round: thinking, sampled as its model card says. Special tokens are kept: they mark where the
+# thinking ends.
+GEMMA_TEMPLATE = {"enable_thinking": True}
+GEMMA_SAMPLING = {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "max_new_tokens": MAX_NEW_TOKENS,
+    "skip_special_tokens": False,
+}
 # The mode the benchmark scored Gemma in, which the label repair uses: greedy, without thinking.
 GEMMA_DIRECT_TEMPLATE: dict[str, object] = {}
 GEMMA_DIRECT_SAMPLING = {"temperature": 0.0, "max_new_tokens": MAX_NEW_TOKENS, "skip_special_tokens": False}

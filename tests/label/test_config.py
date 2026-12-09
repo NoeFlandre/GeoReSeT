@@ -30,6 +30,17 @@ def test_gemma_is_pinned_to_the_revision_of_its_round():
     assert kwargs["max_running_requests"] == config.MAX_RUNNING_REQUESTS
 
 
+def test_gemma_s_round_thought_and_sampled_and_kept_its_markers():
+    assert config.GEMMA_SAMPLING == {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 64,
+        "max_new_tokens": 4096,
+        "skip_special_tokens": False,
+    }
+    assert config.GEMMA_TEMPLATE == {"enable_thinking": True}
+
+
 def test_gemma_repairs_in_its_benchmarked_mode_greedy_without_thinking():
     assert config.GEMMA_DIRECT_SAMPLING == {
         "temperature": 0.0,
