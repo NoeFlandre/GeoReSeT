@@ -245,7 +245,7 @@ Every row of `data/` and `unlabelled/` has the four translation columns (see [En
 
 ## Methodology
 
-1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/).
+1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/). The extracts are kept on the Hub as [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33) (revision `9424ac4`): each file's SHA-256 matches the input recorded in `sources/description/manifests/`.
 2. **Text.** Three kinds of text attached to a polygon:
    * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
    * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
