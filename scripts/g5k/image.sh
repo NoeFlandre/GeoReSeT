@@ -7,6 +7,8 @@
 #   IMAGE_REPO     the image's name, cr.hf.co/<owner>/<repo>
 #   CODE           the git checkout the job runs; its commit names the image (CI tags each image with the
 #                  full SHA of the main commit it was built from)
+#   IMAGE_PATHS    optional, for a repository holding several packages: the paths (space-separated, relative
+#                  to CODE) whose last commit names the image, as CI tags it; the whole checkout by default
 #   IMAGE_FLAVOUR  optional, for a repository with more than one image: the tag prefix
 #                  (`label` -> label-<sha>)
 #   IMAGE_TAG      optional, a tag to run instead of the checkout's commit
@@ -69,6 +71,12 @@ image_pull() {
   echo "$sif"
 }
 
+# image_commit CODE [PATH...]: the full SHA of the last commit of the checkout CODE that touched a PATH (any
+# path by default, which is its HEAD). A commit elsewhere in the checkout then needs no new image.
+image_commit() {
+  git -C "$1" log -1 --format=%H -- "${@:2}"
+}
+
 in_image() {
   local options=(--bind /etc/ssh:/etc/ssh:ro)
   if command -v nvidia-smi > /dev/null; then options+=(--nv); fi
@@ -83,7 +91,8 @@ if ! grep -qw avx2 /proc/cpuinfo; then
 fi
 image_name="${IMAGE_REPO:?set IMAGE_REPO before sourcing image.sh}"
 image_name="${image_name#cr.hf.co/}"
-image_commit="$(git -C "${CODE:?set CODE before sourcing image.sh}" rev-parse HEAD)"
+# shellcheck disable=SC2086  # IMAGE_PATHS is a list of paths
+image_commit="$(image_commit "${CODE:?set CODE before sourcing image.sh}" ${IMAGE_PATHS:-})"
 image_tag="${IMAGE_TAG:-${IMAGE_FLAVOUR:+$IMAGE_FLAVOUR-}$image_commit}"
 image_hex="$(image_digest "$image_name" "$image_tag")" || true
 if [ -z "$image_hex" ]; then

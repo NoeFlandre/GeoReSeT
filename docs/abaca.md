@@ -29,7 +29,8 @@ main, tagged with the commit SHA. `scripts/g5k/image.sh`, a shell helper that `g
 rest in the job:
 
 - **Pin:** it finds the tag of the commit checked out on the frontend (`IMAGE_FLAVOUR`, when set,
-  prefixes it, as `label-<sha>`) and resolves it to its digest, so a job runs the code it was
+  prefixes it, as `label-<sha>`; in a repository with several packages, `IMAGE_PATHS` makes it the last
+  commit that touched the package, which is the one CI tags) and resolves it to its digest, so a job runs the code it was
   submitted with, and the digest goes to the job as `GEORESET_IMAGE`. The dataset cards print it
   next to the code link.
 - **Pull once per node:** Apptainer pulls the image into `/tmp/georeset-images`, never the home.
