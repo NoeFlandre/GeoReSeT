@@ -96,7 +96,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.0" }
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
 
 [tool.georeset-common.files]
 "mkdocs.base.yml" = "mkdocs.base.yml"
