@@ -2,7 +2,7 @@
 
 Sizes are small and seeded; scale with ``PERF_SCALE`` (default 1). Each
 benchmark first checks its output so an optimisation cannot pass by changing
-results. Run with ``just bench``.
+results. Run with ``make bench``.
 """
 
 from __future__ import annotations

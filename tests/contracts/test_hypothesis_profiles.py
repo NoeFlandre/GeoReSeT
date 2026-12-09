@@ -8,7 +8,7 @@ from hypothesis import settings
 
 from tests import conftest
 
-WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "quality.yml"
+WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
 
 
 def test_ci_and_mutation_profiles_are_deterministic() -> None:
@@ -34,5 +34,5 @@ def test_profile_selection(monkeypatch) -> None:
 def test_the_workflow_selects_a_profile_for_every_test_job() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
 
-    assert workflow.count("HYPOTHESIS_PROFILE: ci") == 2
+    assert workflow.count("HYPOTHESIS_PROFILE: ci") == 1
     assert workflow.count("HYPOTHESIS_PROFILE: mutation") == 3

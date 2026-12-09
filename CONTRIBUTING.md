@@ -8,7 +8,7 @@ in CI. [docs/development.md](docs/development.md) has the full detail.
 
 ```bash
 uv sync --locked
-uv run pre-commit install
+uvx pre-commit install
 ```
 
 The tests never read a real PBF root. They never contact Hugging Face.
@@ -17,13 +17,13 @@ The tests never read a real PBF root. They never contact Hugging Face.
 
 | Gate | Run locally | Rule |
 | --- | --- | --- |
-| Format and lint | `just lint` | Ruff format and check have no errors |
-| Types | `just typecheck` | `ty` with error-on-warning, over `src/` and `scripts/` |
-| Tests and coverage | `just test` | The full suite passes. Total coverage is 90% or more |
-| Complexity (CRAP) | `just risk` | Each function scores less than 6. `scripts/crap-allowlist.json` lists the only exceptions. The list expires |
-| Mutation | `just mutation-scope <changed-lines file>` ([how](docs/development.md)) | The tests kill each mutant on the lines that you change |
-| Docs | `uv run mkdocs build --strict` | The build gives no warnings |
-| All gates except mutation | `just check` | It also runs pre-commit and the build |
+| Lint | `make lint` | Ruff, typos, zizmor, shellcheck, vulture, duplicates and deptry have no findings outside the frozen debt in `pyproject.toml` |
+| Types | `make type` | `ty` with every rule an error, over `src/`, `tests/` and `scripts/` |
+| Tests and coverage | `make test` | The full suite passes with warnings as errors. Total coverage meets `fail_under` in `pyproject.toml` |
+| Complexity (CRAP) | `make crap` | Each function, nested ones included, scores less than 6 |
+| Mutation | `make mutation-scope SCOPE_FILE=<changed-lines file>` ([how](docs/development.md)) | The tests kill each mutant on the lines that you change |
+| Docs | `make docs` | The build gives no warnings |
+| All gates except mutation | `make check` | It also runs the audit, the build and the CLI smoke test |
 
 Write the failing test first. Then make the change. Use one issue for each
 commit. Add the reference (`Closes #NN`) to the commit or to the pull request.

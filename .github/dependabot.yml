@@ -1,4 +1,4 @@
-# Weekly, grouped updates for every pinned ecosystem. Actions and the Docker
+# Weekly, grouped updates for every pinned ecosystem, after a week's cooldown. Actions and the Docker
 # base images are pinned by SHA or digest; uv.lock pins Python packages.
 version: 2
 updates:
@@ -6,6 +6,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
@@ -13,6 +15,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       docker:
         patterns: ["*"]
@@ -20,6 +24,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       python:
         patterns: ["*"]
@@ -27,6 +33,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       pre-commit:
         patterns: ["*"]

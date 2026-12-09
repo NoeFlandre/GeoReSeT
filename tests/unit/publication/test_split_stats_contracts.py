@@ -140,7 +140,7 @@ def test_no_unsupported_rows_yields_nothing() -> None:
 
 
 def test_mismatched_column_lengths_are_rejected() -> None:
-    """Two columns of different lengths mean the batch was mis-assembled.
+    """Two columns of different lengths mean the batch was misassembled.
 
     ``zip`` would silently stop at the shorter one and under-count the
     unsupported languages, so the pairing is strict.

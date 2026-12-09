@@ -1,6 +1,6 @@
 """Micro-benchmarks for the per-feature transform.
 
-Run with ``just bench``. The default test run does not collect this directory.
+Run with ``make bench``. The default test run does not collect this directory.
 """
 
 from __future__ import annotations

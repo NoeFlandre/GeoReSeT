@@ -29,9 +29,19 @@ from tests.helpers.messages import exactly
 
 @pytest.fixture
 def logger_factory():
+    """Build run loggers and close every one at teardown, so no log file handle leaks."""
     from osm_polygon_description_tag.runtime.logging import RunLogger
 
-    return RunLogger
+    created: list[RunLogger] = []
+
+    def build(*args, **kwargs) -> RunLogger:
+        logger = RunLogger(*args, **kwargs)
+        created.append(logger)
+        return logger
+
+    yield build
+    for logger in created:
+        logger.close()
 
 
 def test_observer_receives_redacted_event_and_cannot_break_logging(
@@ -514,7 +524,7 @@ def test_run_logger_close_is_idempotent_and_safe(tmp_path: Path, logger_factory)
     logger.event("after_close", level="INFO")
     assert list(logger.drain()) == []
     logger.close()
-    log = (data_root / "logs" / RunLogger.ACTIVE_NAME).read_text(encoding="utf-8")
+    log = (data_root / "logs" / logging_module.RunLogger.ACTIVE_NAME).read_text(encoding="utf-8")
     assert '"event": "after_close"' in log
 
 

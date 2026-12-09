@@ -44,9 +44,9 @@ def test_every_over_budget_function_fails_the_crap_gate(
 
 
 def test_the_quality_gate_has_no_allowlist_configuration() -> None:
-    justfile = (PROJECT_ROOT / "justfile").read_text(encoding="utf-8")
+    makefile = (PROJECT_ROOT / "Makefile").read_text(encoding="utf-8")
     source = (PROJECT_ROOT / "scripts" / "quality_metrics.py").read_text(encoding="utf-8")
 
-    assert "--allowlist" not in justfile
+    assert "--allowlist" not in makefile
     assert "--allowlist" not in source
     assert not (PROJECT_ROOT / "scripts" / "crap-allowlist.json").exists()

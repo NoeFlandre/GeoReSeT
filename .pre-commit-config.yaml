@@ -1,31 +1,44 @@
+# The same lint and type checks as `make lint` and the type check, with the versions pinned in uv.lock.
+# Install once with `uvx pre-commit install`.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      - id: trailing-whitespace
-      - id: end-of-file-fixer
-      - id: check-yaml
-      - id: check-toml
       - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
       - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
   - repo: local
     hooks:
-      # Ruff runs from the locked environment, so pre-commit and CI use the
-      # exact version in uv.lock instead of a second pin that can drift.
       - id: ruff-format
         name: ruff format
         entry: uv run ruff format
         language: system
-        types_or: [python, pyi]
+        types: [python]
       - id: ruff-check
         name: ruff check
         entry: uv run ruff check --fix
         language: system
-        types_or: [python, pyi]
+        types: [python]
+      - id: typos
+        name: typos
+        entry: uv run typos --force-exclude
+        language: system
+        types: [text]
+      - id: zizmor
+        name: zizmor
+        entry: make workflows
+        language: system
+        files: ^\.github/workflows/
+        pass_filenames: false
       - id: ty
         name: ty
-        entry: uv run ty check
+        entry: make type
         language: system
+        types: [python]
         pass_filenames: false
       - id: contract-tests
         name: contract tests

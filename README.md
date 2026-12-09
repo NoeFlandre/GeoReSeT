@@ -16,7 +16,7 @@ publishes the result as the Hugging Face dataset
 
 - Python 3.12 through [uv](https://docs.astral.sh/uv/)
 - [`osmium-tool`](https://osmcode.org/osmium-tool/) (`brew install osmium-tool`, or `apt install osmium-tool`)
-- [`just`](https://just.systems/) for the recipes (optional)
+- `make` for the named workflows (optional)
 - To publish only: the Hugging Face `hf` CLI, logged in with write access
 
 ## Install
@@ -44,7 +44,7 @@ uv run osm-polygon-description-tag generate-card  # write stats.json and README.
 uv run osm-polygon-description-tag publish-plan   # dry run: print the upload plan
 ```
 
-None of these commands uploads data. The command `just run-and-publish` builds
+None of these commands uploads data. The command `make run-and-publish` builds
 and publishes in one command. You can resume it. It publishes only to the
 maintainer's dataset, and it needs write access to that dataset. To stop the
 workflow, press Ctrl-C. To resume it, run the same command again.
@@ -80,12 +80,12 @@ The Docker image runs as a non-root user. It contains the locked environment
 and `osmium-tool`.
 
 ```bash
-just docker-build
-just docker-help
-just docker-run /path/to/data-root   # PBFs are read from /path/to/data-root/raw
+make docker-build
+make docker-help
+make docker-run DATA_ROOT=/path/to/data-root   # PBFs are read from /path/to/data-root/raw
 ```
 
-If you do not use `just`, use Compose. `DATA_ROOT` is the data root on the
+If you do not use `make`, use Compose. `DATA_ROOT` is the data root on the
 host. Put the PBF files in its `raw/` directory.
 
 ```bash
@@ -101,6 +101,18 @@ safely. The tool gets `HF_TOKEN` only at runtime, from the environment or from
 an optional `.env` file that git ignores. The tool never copies the token into
 the image. Refer to the
 [Docker guide](docs/development.md#docker-reproducibility).
+
+## Development
+
+The project follows the same rules as every GeoReSeT repository: `uv`, Ruff, ty, test-driven changes, and one completion gate that CI also runs:
+
+```bash
+uv sync --locked
+uvx pre-commit install
+make check
+```
+
+The [development guide](docs/development.md) describes the gates, including the mutation gate, and [tech debt](docs/tech-debt.md) lists the known weaknesses and how each goes away.
 
 ## Documentation
 

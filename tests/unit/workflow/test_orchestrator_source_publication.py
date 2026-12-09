@@ -380,7 +380,7 @@ def test_publish_source_retains_deduplicated_note_when_state_write_fails(
     assert outcome.note == "deduplicated artifact requires upload"
 
 
-def test_run_and_publish_executes_stages_in_order_and_finishes_tracker(  # noqa: C901, PLR0915 - long test; TODO(#62) split it
+def test_run_and_publish_executes_stages_in_order_and_finishes_tracker(  # noqa: PLR0915 - long test; TODO(#62) split it
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:

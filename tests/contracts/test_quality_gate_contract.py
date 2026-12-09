@@ -37,20 +37,20 @@ def test_quality_tools_are_locked_as_development_dependencies() -> None:
 
 
 def test_local_and_ci_coverage_commands_explicitly_measure_branches() -> None:
-    commands = [
-        line for line in (PROJECT_ROOT / "justfile").read_text().splitlines() if "--cov=" in line
-    ]
+    makefile = (PROJECT_ROOT / "Makefile").read_text()
+    commands = [line for line in makefile.splitlines() if "--cov=" in line]
     assert commands
     assert all("--cov-branch" in command for command in commands)
-    workflow = (PROJECT_ROOT / ".github/workflows/quality.yml").read_text()
-    assert "--cov-branch" in workflow
+    workflow = (PROJECT_ROOT / ".github/workflows/ci.yml").read_text()
+    assert "run: make check" in workflow
+    assert "\ntest:" in makefile
 
 
 def test_mutation_recipes_do_not_force_tmpdir_inside_the_repository() -> None:
     """Negative project-root tests need the caller's external temporary root."""
-    justfile = (PROJECT_ROOT / "justfile").read_text(encoding="utf-8")
+    makefile = (PROJECT_ROOT / "Makefile").read_text(encoding="utf-8")
 
-    assert 'TMPDIR="$PWD/data-root/.tmp"' not in justfile
+    assert "TMPDIR=" not in makefile
 
 
 def test_crap_report_is_deterministic_and_uses_the_documented_formula(tmp_path: Path) -> None:
@@ -535,7 +535,7 @@ def test_coverage_association_module_names_match_the_installed_package() -> None
     assert name == "osm_polygon_description_tag.workflow.grid_policy"
 
 
-def test_static_cast_pragmas_are_attached_to_mutatable_statement_lines() -> None:
+def test_static_cast_pragmas_are_attached_to_mutable_statement_lines() -> None:
     """Every documented static cast must be excluded by mutmut itself.
 
     A pragma on a multiline call argument is not attached to a statement node
@@ -565,38 +565,36 @@ def test_static_cast_pragmas_are_attached_to_mutatable_statement_lines() -> None
 
 def test_quality_recipes_and_required_mutation_gate_are_publicly_wired() -> None:
     project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    justfile = (PROJECT_ROOT / "justfile").read_text(encoding="utf-8")
-    workflow = (PROJECT_ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
+    makefile = (PROJECT_ROOT / "Makefile").read_text(encoding="utf-8")
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
-    assert "risk:" in justfile
-    assert "mutation:" in justfile
-    assert "mutation-scope" in justfile
-    assert "mutation-shard" in justfile
-    assert "run_mutation_gate" in justfile
-    assert "uv run python -m scripts.run_mutation_gate" in justfile
-    assert "--changed-lines-file" in justfile
-    assert "--max-crap-score 6" in justfile
-    assert "--pattern" not in justfile
+    assert "\ncheck: lint type test crap " in makefile
+    assert "\ncrap:" in makefile
+    assert "\nmutate:" in makefile
+    assert "\nmutation-scope:" in makefile
+    assert "\nmutation-shard:" in makefile
+    assert "uv run python -m scripts.run_mutation_gate" in makefile
+    assert "--changed-lines-file" in makefile
+    assert "--max-crap-score 6" in makefile
+    assert "--pattern" not in makefile
     # Gate logic in scripts/ is measured like the package (#77).
-    assert "--cov=osm_polygon_description_tag --cov=scripts" in justfile
-    assert justfile.count("radon cc src/osm_polygon_description_tag scripts") == 2
-    assert "--allowlist" not in justfile
-    assert "--cov=scripts" in workflow
-    assert "planning.x*__mutmut_*" not in justfile
-    assert "all source modules" in justfile
+    assert "--cov=osm_polygon_description_tag --cov=scripts" in makefile
+    assert makefile.count("radon cc src/osm_polygon_description_tag scripts") == 1
+    assert "--allowlist" not in makefile
+    assert "planning.x*__mutmut_*" not in makefile
+    assert "all-source mutation gate" in makefile
     assert "branches:" in workflow
     assert "main" in workflow
     assert "github.event_name == 'pull_request'" in workflow
     assert "github.event_name == 'push'" in workflow
-    assert "just mutation-scope" in workflow
+    assert "make mutation-scope" in workflow
     assert "--unified=0" in workflow
     assert "scripts/**/*.py" in workflow
     assert "mutation-scope:" in workflow
     assert "mutation-all:" in workflow
-    assert "run: just risk" in workflow
-    assert "just mutation-shard" in workflow
+    assert "run: make check" in workflow
+    assert "make mutation-shard" in workflow
     assert "mutation-score" in workflow
-    assert "reports/crap.json" in workflow
     assert "actions/upload-artifact" in workflow
     assert project["tool"]["mutmut"]["pytest_add_cli_args_test_selection"] == ["tests"]
 

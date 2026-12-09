@@ -142,7 +142,7 @@ a concurrent data change. The JSON report records these items:
 The regeneration writes a file only when its bytes change. A second run over
 unchanged artifacts is a no-op. It gives the same plan identity.
 
-The equivalent recipes are `just release-stats-dry-run` and `just
+The equivalent targets are `make release-stats-dry-run` and `make
 release-stats`.
 
 ### `publish`

@@ -392,7 +392,7 @@ def test_several_recorded_attempts_are_never_resumed_automatically(
     assert awaiting_collection(_remote(), "angola-latest.parquet") is False
 
 
-def test_unparseable_intent_is_not_resumed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unparsable_intent_is_not_resumed(monkeypatch: pytest.MonkeyPatch) -> None:
     _stub_ssh(monkeypatch, "{not json")
 
     assert awaiting_collection(_remote(), "angola-latest.parquet") is False

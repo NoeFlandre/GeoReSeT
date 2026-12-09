@@ -18,6 +18,9 @@ PUBLIC_PAGES = (
 def test_mkdocs_site_has_public_navigation_and_tooling() -> None:
     config_path = ROOT / "mkdocs.yml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    # The look and the strict build come from the base every GeoReSeT site shares.
+    assert config.pop("INHERIT") == "mkdocs.base.yml"
+    config = {**yaml.safe_load((ROOT / "mkdocs.base.yml").read_text(encoding="utf-8")), **config}
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     dev_dependencies = project["dependency-groups"]["dev"]
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -61,21 +62,30 @@ def test_the_whole_repository_probe_runs_tests_that_exist_and_reach_the_canary()
         assert "osm_polygon_description_tag.dataset.text" in smoke.read_text(encoding="utf-8")
 
 
+def _dry_run(target: str, *variables: str) -> str:
+    """The commands `make` would run for target, without running them."""
+    result = subprocess.run(  # noqa: S603 - fixed arguments, the repository's own Makefile
+        ["make", "--no-print-directory", "--dry-run", target, *variables],  # noqa: S607
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout
+
+
 def test_sharded_mutation_gate_keeps_the_full_strictness() -> None:
     """Sharding may split which modules are mutated, never how strict the gate is."""
-    justfile = (PROJECT_ROOT / "justfile").read_text(encoding="utf-8")
-    workflow = (PROJECT_ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
-    shard_recipe = justfile.split("mutation-shard scope_file mutate_file:", 1)[1].split("\n\n", 1)[
-        0
-    ]
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    shard_recipe = _dry_run("mutation-shard", "SCOPE_FILE=scope.txt", "MUTATE_FILE=mutate.txt")
 
     assert "--only-mutate-file" in shard_recipe
     assert "--minimum-score 100" in shard_recipe
     assert "--changed-lines-file" not in shard_recipe
     # Mutation runs over the superset that carries the probe's canary; scoring
     # stays on the shard's own files so the shards remain a clean partition.
-    assert '--only-mutate-file "{{mutate_file}}"' in shard_recipe
-    assert '--scope-file "{{scope_file}}"' in shard_recipe
+    assert '--only-mutate-file "mutate.txt"' in shard_recipe
+    assert '--scope-file "scope.txt"' in shard_recipe
 
     shard_count = int(workflow.split('MUTATION_SHARD_COUNT: "', 1)[1].split('"', 1)[0])
     matrix = workflow.split("shard: [", 1)[1].split("]", 1)[0]
@@ -92,13 +102,12 @@ def test_scoped_mutation_selects_tests_from_the_coverage_map() -> None:
     which costs 2m37s to record. It is also the sounder rule: a mutant killable
     only by a test the branch did not touch survives the file-based one.
     """
-    justfile = (PROJECT_ROOT / "justfile").read_text(encoding="utf-8")
-    header, _, body = justfile.partition("mutation-scope scope_file:")
-    scope_recipe = body.split("\n\n", 1)[0]
-    del header
+    makefile = (PROJECT_ROOT / "Makefile").read_text(encoding="utf-8")
+    scope_recipe = _dry_run("mutation-scope", "SCOPE_FILE=scope.txt")
 
-    # The map has to be recorded before the recipe reads it.
-    assert scope_recipe.splitlines()[0].strip() == "mutation-contexts"
+    # The map has to be recorded before the gate reads it.
+    assert "\nmutation-scope: mutation-contexts\n" in makefile
+    assert scope_recipe.index("--cov-context=test") < scope_recipe.index("--changed-lines-file")
     assert "--coverage-file" in scope_recipe
     assert "--changed-lines-file" in scope_recipe
     assert "--test-selection-file" not in scope_recipe
@@ -229,7 +238,7 @@ def test_direct_gate_run_still_rejects_a_deletion_only_diff(
 
 def test_the_scope_step_asks_the_gate_parser_before_running_the_gate() -> None:
     """A non-empty diff is not a reason to run the gate; the parser decides."""
-    workflow = (PROJECT_ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
     assert "--check-changed-scope" in workflow
     assert '[ -s "$RUNNER_TEMP/mutation-scope.txt" ]' not in workflow
@@ -668,7 +677,7 @@ def test_a_changed_canary_keeps_only_its_changed_lines(tmp_path: Path) -> None:
 
 
 def test_the_canary_the_gates_share_is_the_one_the_probe_tests_import() -> None:
-    workflow = (PROJECT_ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
+    workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
     assert f'CANARY = "{run_mutation_gate.PROBE_CANARY}"' in workflow
 

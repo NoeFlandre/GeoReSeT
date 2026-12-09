@@ -2,7 +2,7 @@
 
 The quality workflow checks each reported function against a strict CRAP score
 limit of less than 6. A score of exactly 6 fails. The check has no allowlist.
-After the tests, run `just risk` to refresh the full coverage and CRAP reports.
+After the tests, run `make crap` to refresh the CRAP reports from that coverage.
 
 The production and script review merged shared implementations for these items:
 numeric coercion, in-memory DuckDB setup, geography count labels, and report

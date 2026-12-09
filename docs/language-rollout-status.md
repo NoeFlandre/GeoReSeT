@@ -195,7 +195,7 @@ confirm that the mutant that it targets is not generated again.
 The second trap is the test selection of the gate. The per-test coverage
 contexts override the recorded association of mutmut. Thus a *stale* context
 file hides newly added tests from the selection. The tests never run. The
-mutants that they kill stay as survivors. After you add tests, run `just
+mutants that they kill stay as survivors. After you add tests, run `make
 mutation-contexts` again. When test ids change, delete
 `mutants/mutmut-stats.json` and `mutants/mutmut-recorded-tests.json`. If you do
 not, a renamed parametrisation stops the clean preflight of the run with `not
@@ -252,7 +252,7 @@ each of their mutants.
 Per-test coverage contexts give the same association exactly. Mutmut mutates
 function bodies. A test that never executes a line of a function cannot observe
 the mutation of that function. Thus the covering tests are exactly the tests
-that can kill its mutants. `just mutation` now records that map first (`just
+that can kill its mutants. `make mutate` now records that map first (`make
 mutation-contexts`). The gate uses it.
 
 Measured effect on a full sweep:
@@ -297,7 +297,7 @@ files. Delete them. Then mutmut generates them again.
 Convergence from 624 survivors took eight passes on an SSD scratch copy. Repeat
 the sequence that finally worked exactly:
 
-1. Run the suite. Then run `just mutation-contexts` again. It runs across
+1. Run the suite. Then run `make mutation-contexts` again. It runs across
    processes: 5m04s changed to 2m37s here. Every shard waits for it.
 2. Delete `mutants/mutmut-stats.json` and `mutants/mutmut-recorded-tests.json`.
 3. Run the gate.

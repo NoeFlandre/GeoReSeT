@@ -13,8 +13,9 @@ The project uses these tools:
 - Ruff for formatting and linting
 - ty for static typing
 - pytest for tests
-- pre-commit for local hooks
-- Just for named workflows
+- pre-commit for local hooks (`uvx pre-commit install`)
+- typos, zizmor, vulture, pylint and deptry for the shared GeoReSeT gates
+- Make for named workflows, with the same target names as every GeoReSeT repository
 - Typer for the CLI
 - Rich and tqdm for the interactive stderr presentation
 - GitHub Actions for CI
@@ -22,29 +23,35 @@ The project uses these tools:
 ## Local gates
 
 ```bash
-just format
-just lint
-just typecheck
-just test
-just test-integration
-just build
-just risk
-just mutation
-uv run mkdocs build --strict
-just check
+make format
+make lint
+make type
+make test
+make test-integration
+make build
+make crap
+make mutate
+make docs
+make check
 ```
 
-`just check` runs the locked dependency check, pre-commit, Ruff, ty, the full
-pytest coverage gate, and the package build. It never reads the real PBF root.
+`make check` runs what the CI quality job runs: the lint stage (the locked
+dependency check, the files shared with GeoReSeT-common, typos, zizmor,
+shellcheck, vulture, duplicates, deptry and Ruff), ty, the full pytest coverage
+gate, CRAP, the dependency audit, the package build, the strict docs build and
+the CLI smoke test. The GeoReSeT-common tools run through `uvx` on Python 3.13,
+because this project stays on 3.12. Today's findings of the shared gates are
+listed per file under "Frozen debt" in `pyproject.toml`; see
+[tech debt](tech-debt.md). It never reads the real PBF root.
 It never contacts Hugging Face.
 
-`just risk` writes ignored reports under `reports/`. It combines the pytest
-coverage with the Radon cyclomatic complexity. It calculates the deterministic
+`make crap` writes ignored reports under `reports/`. It combines the pytest
+coverage of `make test` with the Radon cyclomatic complexity. It calculates the deterministic
 CRAP score (`complexity² × (1 − coverage)³ + complexity`) for each source
 function. The budget for the repository is strict: each function must stay
 below 6.
 
-`just mutation` checks the generated mutants across all source modules. It
+`make mutate` checks the generated mutants across all source modules. It
 uses a short deterministic triage pass. Then it runs again each survivor,
 timeout, and untested mutant against its complete mutmut association. The gate
 requires that the tests kill 100% of the generated mutants. No status can stay
@@ -71,7 +78,7 @@ source of truth:
    `mutants/mutmut-recorded-tests.json` to the scratch directory. Then the run
    resumes. It does not start from zero. Mutmut generates the mutant sources
    itself.
-3. In the scratch directory, run `just mutation-contexts` and the gate.
+3. In the scratch directory, run `make mutation-contexts` and the gate.
 4. Copy the `.py.meta` files back. Delete the scratch copy.
 
 Keep `TMPDIR` outside the copied tree. Several tests go up from a temporary
@@ -112,7 +119,7 @@ stale context file hides the new tests from the selection. The new tests do not
 run, and the mutants that they kill stay as survivors. After you add or rename
 tests, do these steps before you run the gate:
 
-1. Run `just mutation-contexts` again.
+1. Run `make mutation-contexts` again.
 2. Delete `mutants/mutmut-stats.json` and `mutants/mutmut-recorded-tests.json`.
 
 The rename of a parametrised case is the most important. The stale recording
@@ -169,10 +176,10 @@ with `--build-arg UV_IMAGE=...@sha256:...`.
 Build the image and run the safe container checks:
 
 ```bash
-just docker-build
-just docker-help
-just docker-test
-just docker-check
+make docker-build
+make docker-help
+make docker-test
+make docker-check
 ```
 
 The single production command builds or reuses the runtime image. It mounts the
@@ -180,7 +187,7 @@ external generated-data root at `/data`. It mounts the `/source` source
 directory read-only:
 
 ```bash
-just docker-run "/path/to/data-root"
+make docker-run DATA_ROOT="/path/to/data-root"
 ```
 
 ### Environment that the image uses
@@ -265,17 +272,22 @@ dataset metadata.
 GitHub Actions does these steps:
 
 1. It installs the locked uv environment.
-2. It runs pre-commit, Ruff, and ty.
-3. It runs pytest with at least 90% coverage.
-4. It runs the strict MkDocs build and a wheel-content check.
+2. It runs `make check`.
+3. It installs the built wheel in a clean environment, with the newest and the
+   lowest declared dependencies, and checks its contents.
+4. It builds and scans the container image.
+5. On pull requests it runs the mutation gate on the changed lines; on `main` it
+   runs the all-source gate in eight shards.
+6. The `check` job fails unless every other job passed or was skipped. Require it
+   in branch protection.
 
 CI has no Hugging Face credentials. It cannot publish the dataset.
 
 ## Benchmarks
 
-`just bench` runs the synthetic, seeded micro-benchmarks in `benchmarks/`
+`make bench` runs the synthetic, seeded micro-benchmarks in `benchmarks/`
 (transform, H3 density-map rendering, CLI import time). To make them larger
-locally, set `PERF_SCALE`. `just bench-save` and `just bench-compare` keep a
+locally, set `PERF_SCALE`. `make bench-save` and `make bench-compare` keep a
 local baseline. They fail on a mean regression of more than 50%. The advisory
 `benchmarks` job of CI measures the base and the head on the same runner.
 

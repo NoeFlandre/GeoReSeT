@@ -327,7 +327,7 @@ def test_an_unrecognised_usage_policy_shape_is_never_read_as_approval(
     assert any(message in note for note in notes)
 
 
-def test_an_unparseable_quota_report_is_unknown_rather_than_clear() -> None:
+def test_an_unparsable_quota_report_is_unknown_rather_than_clear() -> None:
     assert parse_home_quota("no quota information here") == (
         None,
         ("home quota output could not be parsed",),

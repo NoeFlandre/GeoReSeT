@@ -82,19 +82,19 @@ def test_dockerignore_excludes_data_secrets_and_local_deliverables() -> None:
         assert pattern in dockerignore
 
 
-def test_justfile_exposes_one_safe_resumable_container_command() -> None:
-    justfile = _read("justfile")
+def test_makefile_exposes_one_safe_resumable_container_command() -> None:
+    makefile = _read("Makefile")
 
     for recipe in ("docker-build:", "docker-help:", "docker-test:", "docker-check:"):
-        assert recipe in justfile
-    assert "docker-run data_root: docker-build" in justfile
-    assert '--user "$(id -u):$(id -g)"' in justfile
-    assert "dst=/source,readonly" in justfile
-    assert "run-and-publish" in justfile
-    assert "--source-root /source" in justfile
-    assert "--data-root /data" in justfile
-    assert 'repo_id := "NoeFlandre/osm-polygon-description-tag"' in justfile
-    assert "--confirm-repo {{repo_id}}" in justfile
+        assert recipe in makefile
+    assert "docker-run: docker-build" in makefile
+    assert '--user "$$(id -u):$$(id -g)"' in makefile
+    assert "dst=/source,readonly" in makefile
+    assert "run-and-publish" in makefile
+    assert "--source-root /source" in makefile
+    assert "--data-root /data" in makefile
+    assert "REPO_ID := NoeFlandre/osm-polygon-description-tag" in makefile
+    assert "--confirm-repo $(REPO_ID)" in makefile
 
 
 def test_docs_describe_the_container_boundary_and_resume_contract() -> None:
@@ -116,7 +116,7 @@ def test_docs_describe_the_container_boundary_and_resume_contract() -> None:
 
 
 def test_quality_ci_builds_and_smoke_tests_the_runtime_image() -> None:
-    workflow = _read(".github/workflows/quality.yml")
+    workflow = _read(".github/workflows/ci.yml")
 
     assert "docker build" in workflow
     assert "--target runtime" in workflow
@@ -127,7 +127,7 @@ def test_quality_ci_builds_and_smoke_tests_the_runtime_image() -> None:
 
 def test_quality_ci_keeps_the_fixable_vulnerability_gate_and_updates_bookworm_pcre2() -> None:
     dockerfile = _read("Dockerfile")
-    workflow = _read(".github/workflows/quality.yml")
+    workflow = _read(".github/workflows/ci.yml")
 
     assert "apt-get install -y --no-install-recommends libpcre2-8-0 osmium-tool" in dockerfile
     assert "severity: HIGH,CRITICAL" in workflow
