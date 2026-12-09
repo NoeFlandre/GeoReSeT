@@ -1,38 +1,47 @@
-minimum_pre_commit_version: "4.5.0"
-default_install_hook_types: [pre-commit, pre-push]
-
-# Tier 1 runs on the commit, Tier 2 on the push. Neither runs the whole suite:
-# the pull-request gate does that on every commit, so paying for it again
-# locally buys waiting, not safety. Both tiers stay strict about what they do
-# cover -- nothing here is allowed to pass a failure through.
+# The same lint and type checks as `make lint` and the type check, with the versions pinned in uv.lock.
+# Install once with `uvx pre-commit install`.
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
   - repo: local
     hooks:
-      - id: ruff-check
-        name: Ruff lint
-        entry: uv run --locked ruff check --fix
-        language: system
-        types: [python]
       - id: ruff-format
-        name: Ruff format
-        entry: uv run --locked ruff format
+        name: ruff format
+        entry: uv run ruff format
         language: system
         types: [python]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: typos
+        name: typos
+        entry: uv run typos --force-exclude
+        language: system
+        types: [text]
+      - id: zizmor
+        name: zizmor
+        entry: make workflows
+        language: system
+        files: ^\.github/workflows/
+        pass_filenames: false
       - id: ty
         name: ty
-        entry: uv run --locked ty check src tests scripts
+        entry: make type
         language: system
+        types: [python]
         pass_filenames: false
-        stages: [pre-commit]
       - id: focused-tests
-        name: focused tests
-        entry: just focused
+        name: focused tests (only those the diff can break)
+        entry: make focused
         language: system
         pass_filenames: false
-        stages: [pre-commit]
-      - id: bounded-tests
-        name: bounded tests
-        entry: just qa-push
-        language: system
-        pass_filenames: false
-        stages: [pre-push]
+        always_run: true

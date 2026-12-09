@@ -77,7 +77,7 @@ def test_requested_python_tools_are_direct_dependencies() -> None:
 
     for package in ("rich", "tqdm", "typer"):
         assert re.search(rf"(?m)^{package}[<>=]", runtime)
-    for package in ("mutmut", "pre-commit", "pytest", "radon", "ruff", "ty"):
+    for package in ("mutmut", "pytest", "ruff", "ty", "typos", "vulture", "zizmor"):
         assert re.search(rf"(?m)^{package}[<>=]", development)
 
 
@@ -96,7 +96,7 @@ def test_mutation_gate_covers_the_whole_package_and_behavior_suite() -> None:
         "LICENSE",
         "README.md",
         "docs",
-        "justfile",
+        "Makefile",
         "mkdocs.yml",
         "scripts",
     } <= set(config["also_copy"])
@@ -104,7 +104,7 @@ def test_mutation_gate_covers_the_whole_package_and_behavior_suite() -> None:
 
 def test_github_actions_are_read_only_and_sha_pinned() -> None:
     """Workflows get read-only tokens, no secrets, and SHA-pinned actions."""
-    for name in ("quality.yml", "mutation-sweep.yml"):
+    for name in ("ci.yml", "mutation-sweep.yml"):
         workflow = (ROOT / ".github" / "workflows" / name).read_text()
 
         assert "contents: read" in workflow, name

@@ -32,58 +32,58 @@ def test_every_job_has_a_timeout(workflow: str, job_id: str, job: dict[str, Any]
 
 
 def test_the_aggregate_check_waits_for_every_other_quality_job() -> None:
-    jobs = _load("quality.yml")["jobs"]
+    jobs = _load("ci.yml")["jobs"]
 
-    assert set(jobs["ci-ok"]["needs"]) == set(jobs) - {"ci-ok"}
+    assert set(jobs["check"]["needs"]) == set(jobs) - {"check"}
 
 
 def test_the_aggregate_check_runs_even_when_a_needed_job_fails() -> None:
-    assert _load("quality.yml")["jobs"]["ci-ok"]["if"] == "always()"
+    assert _load("ci.yml")["jobs"]["check"]["if"] == "always()"
 
 
 def test_the_aggregate_check_accepts_only_success_and_skipped() -> None:
-    script = _load("quality.yml")["jobs"]["ci-ok"]["steps"][0]["run"]
+    script = _load("ci.yml")["jobs"]["check"]["steps"][0]["run"]
 
     assert "success|skipped) ;;" in script
     assert "exit 1" in script
 
 
 def test_advisory_benchmarks_do_not_block_the_aggregate_check() -> None:
-    job = _load("quality.yml")["jobs"]["ci-ok"]
+    job = _load("ci.yml")["jobs"]["check"]
     results = job["steps"][0]["env"]["RESULTS"]
 
     assert "benchmarks" in job["needs"]
     assert "needs.benchmarks.result" not in results
-    for required_job in ("scope", "quality", "docs", "docker", "mutation"):
+    for required_job in ("scope", "quality", "docker", "mutation"):
         assert f"needs.{required_job}.result" in results
 
 
 def test_performance_job_saves_a_base_measurement_and_compares_medians() -> None:
-    job = _load("quality.yml")["jobs"]["benchmarks"]
+    job = _load("ci.yml")["jobs"]["benchmarks"]
     base = next(step for step in job["steps"] if step.get("name") == "Time the base")
     compare = next(step for step in job["steps"] if step.get("name") == "Time the head against it")
-    justfile = (WORKFLOWS.parent.parent / "justfile").read_text(encoding="utf-8")
+    makefile = (WORKFLOWS.parent.parent / "Makefile").read_text(encoding="utf-8")
 
     assert "--benchmark-save=base" in base["run"]
     assert "--benchmark-json=" in base["run"]
-    assert "just bench-compare" in compare["run"]
+    assert "make bench-compare" in compare["run"]
     assert job.get("continue-on-error") is not True
-    assert "OSM_POLY_BENCHMARK_ACCEPTANCE=1" in justfile
-    assert "--benchmark-compare-fail=median:25%" in justfile
-    assert "--benchmark-json=" in justfile
+    assert "OSM_POLY_BENCHMARK_ACCEPTANCE=1" in makefile
+    assert "--benchmark-compare-fail=median:25%" in makefile
+    assert "--benchmark-json=" in makefile
 
 
-def test_the_docs_build_gates_pull_requests() -> None:
-    workflow = _load("quality.yml")
-    steps = workflow["jobs"]["docs"]["steps"]
+def test_the_pull_request_gate_is_make_check() -> None:
+    workflow = _load("ci.yml")
+    steps = workflow["jobs"]["quality"]["steps"]
     triggers = {key: value for key, value in workflow.items() if key in ("on", True)}
 
     assert "pull_request" in next(iter(triggers.values()))  # PyYAML reads bare `on` as True
-    assert any("mkdocs build --strict" in step.get("run", "") for step in steps)
+    assert any(step.get("run") == "make check" for step in steps)
 
 
 def test_mutation_shards_start_beside_the_quality_gate_and_skip_pushes() -> None:
-    mutation = _load("quality.yml")["jobs"]["mutation"]
+    mutation = _load("ci.yml")["jobs"]["mutation"]
 
     assert mutation["needs"] == "scope"
     assert "github.event_name == 'pull_request'" in mutation["if"]

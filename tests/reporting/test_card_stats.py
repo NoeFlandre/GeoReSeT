@@ -219,7 +219,7 @@ def test_only_the_exact_lowercase_empty_status_counts_as_empty() -> None:
 
     assert stats.website_text_empty_count == 1
     assert stats.contact_website_text_empty_count == 1
-    # The two mis-cased values are unknown statuses, so they are failures.
+    # The two miscased values are unknown statuses, so they are failures.
     assert stats.website_text_failure_count == 2
 
 

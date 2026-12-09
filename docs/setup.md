@@ -23,17 +23,17 @@ git clone https://github.com/NoeFlandre/osm-polygon-website-tag.git
 cd osm-polygon-website-tag
 
 # Creates the locked .venv.
-just sync
+make sync
 
 # Optional local settings; never commit a populated .env.
 cp .env.example .env
 
-# Install both Git hooks and run the repository checks.
-just install-hooks
-just check
+# Install the Git hooks and run the repository checks.
+uvx pre-commit install
+make check
 ```
 
-If `uv` cannot find Python 3.12, run `uv python install 3.12` one time. Then run `just sync` again.
+If `uv` cannot find Python 3.12, run `uv python install 3.12` one time. Then run `make sync` again.
 
 ## First local run
 
@@ -53,8 +53,8 @@ After an interruption, repeat the command with the same roots and the same run I
 The multi-stage image uses the Python 3.12 image that a digest pins, and the `uv.lock` setup. It runs as an unprivileged `app` user. Its default command is the harmless CLI help. The smoke test reads no PBF and uses no credentials:
 
 ```bash
-just docker-build
-just docker-smoke
+make docker-build
+make docker-smoke
 ```
 
 ### Data layout
@@ -118,33 +118,27 @@ To refresh the base images that a digest pins is a dependency-maintenance change
 
 | Task | Command |
 | --- | --- |
-| Locked environment | `just sync` |
-| Full quality suite (fast) | `just check` |
-| Completion QA gauntlet | `just qa-gauntlet` |
-| Unit tests | `just unit` |
-| Acceptance tests | `just acceptance` |
-| Architecture checks | `just architecture` |
-| Lint and formatting check | `just lint` and `just format-check` |
-| Type check | `just typecheck` |
-| Pre-commit hooks | `just pre-commit` |
-| Pre-push hook | `just pre-push` |
-| Tier 1 focused tests | `just focused [base]` |
-| Tier 2 pre-push gate | `just qa-push [base]` |
-| Tier 3 pull-request gate | `just qa-pr` |
-| Tier 4 merge gate | `just qa-merge` |
-| Tier 4 release gate | `just release-verify <run-dir>` |
-| Build distributions | `just build` |
-| Coverage gate | `just coverage` |
-| CRAP complexity gate | `just crap` |
-| Full mutation sweep | `just mutation` |
-| Changed-module mutation gate | `just mutation-scope <base>` |
-| Completion QA gate | `just qa-gauntlet` |
-| CI quality gates | `just qa-pr` plus one `just mutation-module <filter>` shard per changed module |
-| Strict docs build | `uv run --locked mkdocs build --strict --site-dir /tmp/osm-polygon-website-tag-site` |
+| Locked environment | `make sync` |
+| Everything CI runs | `make check` |
+| Lint and formatting check | `make lint` |
+| Type check | `make type` |
+| Git hooks | `uvx pre-commit install` |
+| Tier 1 focused tests | `make focused [BASE=<base>]` |
+| Tier 2 pre-push gate | `make lint type focused` |
+| Tier 3 pull-request gate | `make check` |
+| Tier 4 merge gate | `make check docker-smoke` |
+| Tier 4 release gate | `make release-verify RUN_DIR=<run-dir>` |
+| Build distributions | `make build` |
+| Tests and coverage gate | `make test` |
+| CRAP complexity gate | `make crap` |
+| Full mutation sweep | `make mutate` |
+| Changed-module mutation gate | `make mutation-scope BASE=<base>` |
+| CI quality gates | `make check` plus one `make mutation-module FILTERS=<filters>` shard per changed module |
+| Strict docs build | `make docs` |
 
 All Python tools run in the locked `uv` environment. If a hook fails, run the named recipe directly. Fix the reported problem and try again. Do not bypass the hooks with `--no-verify`.
 
-The completion QA gate `just qa-gauntlet` runs these checks in this order: baseline lock checks, Ruff, `ty`, unit tests, acceptance tests, architecture tests, CRAP scoring (maximum 6), mutations, smoke test, and diff review. The command uses `just quality` for the CRAP and mutation reports. It uses `just check` for the fast core quality baseline. This way, all project-wide safeguards stay in place.
+`make check` runs the GeoReSeT gates in this order: the lock check, the shared files, typos, zizmor, shellcheck, vulture, pylint duplicates, deptry, Ruff, `ty`, the whole suite with coverage, CRAP scoring (maximum 6), `pip-audit`, the build and the docs.
 
 ## Tiered quality gates
 
@@ -152,27 +146,27 @@ Each tier catches one class of mistake at the cheapest moment. Each tier adds a 
 
 | Tier | When | What runs | Budget |
 | --- | --- | --- | --- |
-| 1 | `git commit` | Ruff lint and format on the commit, `ty`, and `just focused` (only the tests that the diff can break) | seconds |
-| 2 | `git push` | `just qa-push`: Ruff, `ty`, and the same bounded selection | under a minute |
-| 3 | pull request | `just qa-pr`: lock baseline, Ruff, `ty`, one instrumented run of the whole suite (package and quality scripts), CRAP strictly below 6. In parallel: the container smoke test and one mutation shard for each changed function | minutes |
-| 4 | merge / release | `just qa-merge` locally, and `just release-verify <run-dir>` before publication | minutes |
+| 1 | `git commit` | Ruff lint and format on the commit, `ty`, and `make focused` (only the tests that the diff can break) | seconds |
+| 2 | `git push` | `make lint type focused`: Ruff, `ty`, and the same bounded selection | under a minute |
+| 3 | pull request | `make check`: lock baseline, Ruff, `ty`, one instrumented run of the whole suite (package and quality scripts), CRAP strictly below 6. In parallel: the container smoke test and one mutation shard for each changed function | minutes |
+| 4 | merge / release | `make check docker-smoke` locally, and `make release-verify RUN_DIR=<run-dir>` before publication | minutes |
 | 5 | nightly 03:00 UTC or manual | the exhaustive mutation sweep, in shards for each package area | hours |
 
-`scripts/quality/select_tests.py` makes the test selection for tiers 1 and 2. A changed module selects its mirrored test *package*. It does not guess a file name. The reason is that test files do not always mirror a module one to one. For example, `test_basemap_private.py` covers `geographic/basemap.py`. A change to `pyproject.toml`, `uv.lock`, `justfile`, `.pre-commit-config.yaml` or `tests/conftest.py` defeats the selection. The selector reports `BROAD`. The hook then falls back to the structural tests. Tier 3 runs the full suite.
+`scripts/quality/select_tests.py` makes the test selection for tiers 1 and 2. A changed module selects its mirrored test *package*. It does not guess a file name. The reason is that test files do not always mirror a module one to one. For example, `test_basemap_private.py` covers `geographic/basemap.py`. A change to `pyproject.toml`, `uv.lock`, `Makefile`, `.pre-commit-config.yaml` or `tests/conftest.py` defeats the selection. The selector reports `BROAD`. The hook then falls back to the structural tests. Tier 3 runs the full suite.
 
 **Tier 2 does not run the full suite.** This is on purpose. It is not a gap. The pull-request gate runs the full suite on each commit. If tier 2 runs it again on each push, you wait longer and you get no more safety.
 
-**Tier 4 is never sampled or selected away.** `just release-verify` computes the card again. It verifies each shard. It proves the publication plan and does not upload. Publication still needs an explicit `--confirm-repo`. The remote data-identity checks refuse a release when the local data does not match the data on the Hub.
+**Tier 4 is never sampled or selected away.** `make release-verify` computes the card again. It verifies each shard. It proves the publication plan and does not upload. Publication still needs an explicit `--confirm-repo`. The remote data-identity checks refuse a release when the local data does not match the data on the Hub.
 
-When these tiers started, we removed two duplications. First, the pull-request gate ran the whole suite one time plainly and one time with coverage. Second, both the quality job and a separate Docker job built the container image. For this reason, `crap` does not depend on `coverage` now. `qa-pr` puts them in sequence, so the suite is instrumented exactly one time. The Quality workflow also cancels superseded pull-request runs. Before, such a run left a matrix of twenty-five mutation jobs for a commit that nobody waited for. In the branch protection, require only the `ci-ok` check. It waits for each other Quality job. It accepts a skipped job.
+When these tiers started, we removed two duplications. First, the pull-request gate ran the whole suite one time plainly and one time with coverage. Second, both the quality job and a separate Docker job built the container image. For this reason, `crap` does not depend on `coverage` now. `make check` puts them in sequence, so the suite is instrumented exactly one time. The CI workflow also cancels superseded pull-request runs. Before, such a run left a matrix of twenty-five mutation jobs for a commit that nobody waited for. In the branch protection, require only the `check` check. It waits for each other CI job. It accepts a skipped job.
 
 ## Mutation testing
 
-A full sweep is about fourteen thousand mutants. It takes several hours. A hosted CI runner does not always survive this. CI first runs `just qa-pr` for the gates that are not mutation gates. Then it resolves the changed and relevant filters in sorted order. It runs one `just mutation-module <filters>` job for each shard.
+A full sweep is about fourteen thousand mutants. It takes several hours. A hosted CI runner does not always survive this. CI first runs `make check` for the gates that are not mutation gates. Then it resolves the changed and relevant filters in sorted order. It runs one `make mutation-module <filters>` job for each shard.
 
-A module is the unit of *selection*, but it is a poor unit of *work*. `reporting/card_stats.py` alone has 819 mutants. It ran for 88 minutes while each other shard was complete long before. So the matrix was as slow as its worst module. For this reason, `mutation_scope.py` expands a whole-module scope into its individual functions. It groups them in shards of at most `SHARD_FUNCTIONS`. Each mutmut mutant belongs to a function. The tool does not mutate module-level code. So the filters for each function cover exactly what the whole-module filter covered. If the tool cannot list the functions of a module, the module keeps its `.*` filter. The tool does not narrow it silently. A changed test file mirrors its source module. So, if you weaken a test, the tool checks that module again. Run the full `just mutation` sweep locally before a release or after a broad refactoring.
+A module is the unit of *selection*, but it is a poor unit of *work*. `reporting/card_stats.py` alone has 819 mutants. It ran for 88 minutes while each other shard was complete long before. So the matrix was as slow as its worst module. For this reason, `mutation_scope.py` expands a whole-module scope into its individual functions. It groups them in shards of at most `SHARD_FUNCTIONS`. Each mutmut mutant belongs to a function. The tool does not mutate module-level code. So the filters for each function cover exactly what the whole-module filter covered. If the tool cannot list the functions of a module, the module keeps its `.*` filter. The tool does not narrow it silently. A changed test file mirrors its source module. So, if you weaken a test, the tool checks that module again. Run the full `make mutate` sweep locally before a release or after a broad refactoring.
 
-Both paths end in `just mutation-gate`. It fails on any unverified mutant that [`docs/quality/mutation-baseline.txt`](https://github.com/NoeFlandre/osm-polygon-website-tag/blob/main/docs/quality/mutation-baseline.txt) does not record. That baseline is a backlog. It is not a licence. The gate searched the results with ripgrep, and the CI image does not have ripgrep. So the gate never failed, and the backlog grew without notice. To shrink the backlog, pick a module. Write the tests that kill its mutants. Delete the lines that they cover. To regenerate the baseline from a full sweep, use `scripts/quality/mutation_baseline.py`.
+Both paths end in `make mutation-gate`. It fails on any unverified mutant that [`docs/quality/mutation-baseline.txt`](https://github.com/NoeFlandre/osm-polygon-website-tag/blob/main/docs/quality/mutation-baseline.txt) does not record. That baseline is a backlog. It is not a licence. The gate searched the results with ripgrep, and the CI image does not have ripgrep. So the gate never failed, and the backlog grew without notice. To shrink the backlog, pick a module. Write the tests that kill its mutants. Delete the lines that they cover. To regenerate the baseline from a full sweep, use `scripts/quality/mutation_baseline.py`.
 
 The nightly sweep (`.github/workflows/mutation-sweep.yml`) runs one job for each package area and then merges the results. It fails in three cases. An area whose filter matches no mutable function fails its job with a message that names the area. An area that produces no result file fails the merge job. A survivor that the committed baseline does not record fails the merge job. The merge job always uploads two artifacts: `mutation-baseline-candidate`, the regenerated baseline, and `mutation-baseline-diff`, the unified diff from the committed baseline to it. A reviewer reads the diff and commits the change deliberately. The workflow never rewrites the baseline by itself. `tests/quality/test_mutation_workflow.py` checks these contracts without running mutmut.
 
@@ -198,6 +192,6 @@ Read [Operations and resume](operations.md#run-language-detection-on-grid5000) f
 
 ## Troubleshooting
 
-- `pytest` cannot import the package: run `just sync` again. The project has a `src/` layout. The package is imported from the installed environment.
+- `pytest` cannot import the package: run `make sync` again. The project has a `src/` layout. The package is imported from the installed environment.
 - `ty` reports a typing problem in a third-party package: keep the diagnostic narrow. Do not disable the unresolved-import check for the whole repository.
 - `just` is missing: install it with `brew install just`.

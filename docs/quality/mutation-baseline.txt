@@ -9,7 +9,7 @@
 # unrecorded module to surface its own backlog the first time it is scoped.
 #
 # Regenerate from a full sweep:
-#   just mutation-clean
+#   make mutation-clean
 #   uv run --locked python scripts/quality/mutation_runner.py run --max-children 2
 #   uv run --locked mutmut results --all true > results.txt
 #   uv run --locked python scripts/quality/mutation_baseline.py --results results.txt
@@ -36,24 +36,18 @@
 # (module constants for case-insensitive names and codec aliases, partition for
 # the scheme check, and dropping a redundant lower() after SplitResult.hostname),
 # not by excluding them from scoring.
-# Recorded mutants: 155
+# Recorded mutants: 149
 # No current-run survivor is classified as equivalent by this note beyond the
 # groups described above.
 osm_polygon_website_tag.application.cli.x__register_commands__mutmut_1
 osm_polygon_website_tag.pipeline.analyze.x__analysis_summary__mutmut_10
-osm_polygon_website_tag.pipeline.analyze.x__analysis_summary__mutmut_29
-osm_polygon_website_tag.pipeline.analyze.x__analysis_summary__mutmut_32
 osm_polygon_website_tag.pipeline.analyze.x__analysis_summary__mutmut_4
 osm_polygon_website_tag.pipeline.analyze.x__analysis_summary__mutmut_5
 osm_polygon_website_tag.pipeline.analyze.x__analysis_summary__mutmut_9
 osm_polygon_website_tag.pipeline.analyze.x__public_columns__mutmut_4
-osm_polygon_website_tag.pipeline.analyze.x__write_arrow_table__mutmut_17
-osm_polygon_website_tag.pipeline.analyze.x__write_arrow_table__mutmut_19
 osm_polygon_website_tag.pipeline.analyze.x__write_class_count__mutmut_1
 osm_polygon_website_tag.pipeline.analyze.x__write_class_count__mutmut_2
-osm_polygon_website_tag.pipeline.analyze.x__write_language_table__mutmut_9
 osm_polygon_website_tag.pipeline.analyze.x__write_sentence_table__mutmut_15
-osm_polygon_website_tag.pipeline.analyze.x__write_sentence_table__mutmut_4
 osm_polygon_website_tag.pipeline.analyze.x_analyze_results__mutmut_29
 osm_polygon_website_tag.pipeline.analyze.x_analyze_results__mutmut_31
 osm_polygon_website_tag.pipeline.analyze.x_analyze_results__mutmut_33

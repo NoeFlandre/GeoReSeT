@@ -57,7 +57,7 @@ from osm_polygon_website_tag.storage.parquet import parquet_row_count
 # Prefix used for the per-invocation, run-owned analysis staging directory.
 # Every call to ``analyze_results`` creates a freshly-named subdirectory
 # of ``<run_dir>/staging/`` carrying this prefix; only that unique
-# directory is removed during cleanup, so a leftover, mis-named, or
+# directory is removed during cleanup, so a leftover, misnamed, or
 # diagnostic sibling directory is never touched.
 _ANALYSIS_STAGING_PREFIX = "analysis-"
 
@@ -144,7 +144,7 @@ def analyze_results(run_dir: Path | str) -> AnalysisSummary:
     so an interrupted or failed invocation never blocks a later retry.
 
     Pre-existing subdirectories of ``<run_dir>/staging/`` -- including
-    any diagnostic or mis-named directory left by an older interrupted
+    any diagnostic or misnamed directory left by an older interrupted
     run -- are never inspected, reused, or deleted. The DuckDB spill
     directory and the existing all-old-or-all-new promotion contract
     are preserved.
@@ -514,8 +514,7 @@ def _analysis_summary(
 
 def _write_arrow_table(path: Path, rows: list[dict[str, object]], schema: pa.Schema) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    table = pa.Table.from_pylist(rows, schema=schema) if rows else schema.empty_table()
-    pq.write_table(table, path, compression="snappy")
+    pq.write_table(pa.Table.from_pylist(rows, schema=schema), path)
 
 
 def _write_cells_per_group(

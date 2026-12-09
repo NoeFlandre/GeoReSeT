@@ -15,14 +15,14 @@ The tests are hermetic. They make no real network calls. They write nothing outs
 
 | Tier | Run | What it runs |
 | --- | --- | --- |
-| 1 | `just focused` | Only the tests that the current diff can break |
-| 2 | `just qa-push` | Ruff, `ty`, then the focused tests (the pre-push hook) |
-| 3 | `just qa-pr` | Lock check, Ruff, `ty`, the full suite with coverage (at least 75%), the CRAP gate (each function below 6), `uv build` and `pip-audit` |
-| 4 | `just qa-merge` | `qa-pr` and the container smoke test |
+| 1 | `make focused` | Only the tests that the current diff can break |
+| 2 | `make lint type focused` | Ruff, `ty`, then the focused tests (the pre-push hook) |
+| 3 | `make check` | Lock check, Ruff, typos, zizmor, shellcheck, vulture, pylint duplicates, deptry, `ty`, the full suite with coverage, the CRAP gate (each function below 6), `pip-audit`, `uv build` and the docs |
+| 4 | `make check docker-smoke` | `make check` and the container smoke test |
 
-CI runs mutation testing in parallel with `qa-pr`. It tests only the functions that a change touches. To reproduce it, run `just mutation-scope`. Your tests must kill each mutant on the changed code. One exception exists: a mutant that is already in [`docs/quality/mutation-baseline.txt`](docs/quality/mutation-baseline.txt). Do not add new names to that file. Remove only the names that your tests kill.
+The code moved to the GeoReSeT rule set on 2026-12-09. The findings of the code written before are frozen per file ("Frozen debt" in `pyproject.toml`): new code gets no entry, and a fix deletes the entry it makes obsolete.
 
-When you change `docs/`, also run `uv run --locked mkdocs build --strict`.
+CI runs mutation testing in parallel with `make check`. It tests only the functions that a change touches. To reproduce it, run `make mutation-scope`. Your tests must kill each mutant on the changed code. One exception exists: a mutant that is already in [`docs/quality/mutation-baseline.txt`](docs/quality/mutation-baseline.txt). Do not add new names to that file. Remove only the names that your tests kill.
 
 Property tests (`tests/**/test_*properties.py`, Hypothesis) get their budget from `HYPOTHESIS_PROFILE`:
 
@@ -59,3 +59,7 @@ Do not open a public issue. Read [SECURITY.md](SECURITY.md).
 
 See [Shared SaT capabilities](docs/sat-capabilities.md) for ownership, offline pins,
 cross-repository drift checks, and the reviewed update procedure.
+
+## Code of conduct
+
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).

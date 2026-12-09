@@ -20,7 +20,7 @@ class _EncodingProbe(str):
         return super().encode(encoding, errors)
 
 
-def _patch_existing_refresh_dependencies(  # noqa: C901 - too long or branchy; split with the fixture work
+def _patch_existing_refresh_dependencies(
     monkeypatch: pytest.MonkeyPatch,
     *,
     text_population: object,
@@ -167,6 +167,30 @@ def test_refresh_missing_readme_forwards_trusted_bundle_inputs(
             "updated_yaml": b"rebuilt-yaml",
         },
     )
+
+
+def test_refresh_missing_readme_and_yaml_renders_without_a_yaml_source(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle = SimpleNamespace(readme=b"readme", dataset_yaml=b"yaml", summary=None, geometry=None)
+    calls: dict[str, Any] = {}
+
+    def render_card(_root: Path, **kwargs: object) -> object:
+        calls["render"] = kwargs
+        return bundle
+
+    def promote(_root: Path, **kwargs: object) -> None:
+        calls["promote"] = kwargs
+
+    monkeypatch.setattr(card_artifacts, "render_card_bundle", render_card)
+    monkeypatch.setattr(card_artifacts, "_validate_trusted_card_identity", lambda *_a, **_k: None)
+    monkeypatch.setattr(card_artifacts, "promote_release_card_artifacts", promote)
+
+    card_artifacts.refresh_card_for_release(tmp_path, source_names=None)
+
+    assert calls["render"] == {"source_names": None, "_yaml_source": None}
+    assert calls["promote"]["original_yaml"] is None
 
 
 def test_refresh_existing_readme_updates_all_release_inputs(

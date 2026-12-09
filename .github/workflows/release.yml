@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   # A tag alone proves nothing: refuse to publish a commit that is not on main
-  # or whose Quality run (its `ci-ok` gate) has not passed.
+  # or whose CI run (its `check` gate) has not passed.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -30,6 +30,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Require the tagged commit to be on main
@@ -44,7 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Only the ci-ok job of a push run of quality.yml on main counts; see
+          # Only the check job of a push run of ci.yml on main counts; see
           # scripts/quality/release_gate.py. The merge's push run may still be
           # finishing when the tag lands, so wait (up to 20 minutes) while the
           # gate is absent or in progress, and fail closed on timeout.
@@ -52,7 +53,7 @@ jobs:
           checks_file="${RUNNER_TEMP}/quality-check-runs.json"
           for _ in $(seq 1 40); do
             gh api --paginate \
-              "repos/${GITHUB_REPOSITORY}/actions/workflows/quality.yml/runs?head_sha=${GITHUB_SHA}&event=push&branch=main&per_page=100" \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${GITHUB_SHA}&event=push&branch=main&per_page=100" \
               --jq '.workflow_runs[]' | jq -s '.' > "${runs_file}"
             gh api --paginate \
               "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?per_page=100" \
@@ -78,9 +79,11 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Check the tag matches the package version
         run: |

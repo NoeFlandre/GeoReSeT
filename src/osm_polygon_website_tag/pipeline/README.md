@@ -174,7 +174,7 @@ exceptions, and on `BaseException` (including `KeyboardInterrupt`). The
 cleanup logic intentionally targets only the directory created by the
 current invocation -- it never inspects, reuses, or recursively deletes
 unrelated subdirectories of `<run_dir>/staging/`. A pre-existing
-diagnostic or mis-named directory (for example the legacy fixed name
+diagnostic or misnamed directory (for example the legacy fixed name
 `analysis-build`) is left untouched, and a later retry is safe to call
 without manual cleanup. Cleanup failures are suppressed so they never mask
 the original analysis exception; a leftover per-invocation tree cannot

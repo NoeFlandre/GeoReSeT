@@ -142,8 +142,8 @@ def test_nightly_publishes_the_baseline_diff_and_still_fails_on_growth() -> None
 
 
 def test_pull_request_gate_does_not_run_the_full_mutation_sweep() -> None:
-    justfile = (_ROOT / "justfile").read_text(encoding="utf-8")
-    recipe = re.search(r"^qa-pr:(?P<deps>.*)$", justfile, re.MULTILINE)
+    makefile = (_ROOT / "Makefile").read_text(encoding="utf-8")
+    recipe = re.search(r"^check:(?P<deps>.*)$", makefile, re.MULTILINE)
 
     assert recipe is not None
     assert "mutation" not in recipe.group("deps")

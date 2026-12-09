@@ -31,13 +31,13 @@ See also the [glossary](docs/glossary.md).
 
 ## Install
 
-The project uses Python 3.12, [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and [`just`](https://just.systems/man/en/packages.html). Both links cover Linux, macOS and Windows (on macOS: `brew install uv just`). Start from a fresh clone:
+The project uses Python 3.12, [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and `make`. The link covers Linux, macOS and Windows (on macOS: `brew install uv`). Start from a fresh clone:
 
 ```bash
 git clone https://github.com/NoeFlandre/osm-polygon-website-tag
 cd osm-polygon-website-tag
-just sync
-just check
+make sync
+make check
 ```
 
 ## Usage
@@ -148,19 +148,16 @@ Useful commands:
 
 | Task | Command |
 | --- | --- |
-| Full quality suite (fast) | `just check` |
-| Completion QA gauntlet | `just qa-gauntlet` |
-| Tests | `just test` |
-| Unit tests | `just unit` |
-| Acceptance tests | `just acceptance` |
-| Architecture checks | `just architecture` |
-| Lint and format | `just lint` / `just format-check` |
-| Type checking | `just typecheck` |
-| Hooks | `just pre-commit` / `just pre-push` |
-| Documentation | `uv run --locked mkdocs build --strict` |
-| Container smoke test | `just docker-smoke` |
+| Everything CI runs | `make check` |
+| Tests with coverage | `make test` |
+| Lint | `make lint` |
+| Type checking | `make type` |
+| Only the tests the diff can break | `make focused` |
+| Documentation | `make docs` |
+| Container smoke test | `make docker-smoke` |
+| Git hooks | `uvx pre-commit install` |
 
-Ruff, `ty`, pytest, pre-commit, Just, Docker, and GitHub Actions make the workflow reproducible and reviewable. The detailed [CLI reference](docs/cli.md) and the [architecture guide](docs/architecture.md) explain the implementation boundaries. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the gates that a pull request must pass. Read [SECURITY.md](SECURITY.md) to report a vulnerability.
+Ruff, `ty`, pytest, pre-commit, Make, Docker, and GitHub Actions make the workflow reproducible and reviewable. The detailed [CLI reference](docs/cli.md) and the [architecture guide](docs/architecture.md) explain the implementation boundaries. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the gates that a pull request must pass. Read [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License and data boundaries
 

@@ -81,7 +81,7 @@ def test_structural_tests_run_whenever_anything_testable_changed() -> None:
 
 def test_configuration_changes_defeat_selection() -> None:
     """A dependency or fixture change can break anything, so say so."""
-    for broad in ("pyproject.toml", "uv.lock", "justfile", "tests/conftest.py"):
+    for broad in ("pyproject.toml", "uv.lock", "Makefile", "tests/conftest.py"):
         assert _select([broad]) == [BROAD_SENTINEL], broad
 
 

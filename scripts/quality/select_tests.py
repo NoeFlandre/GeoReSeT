@@ -30,7 +30,7 @@ TESTS_ROOT = Path("tests")
 BROAD_PATHS = frozenset(
     {
         ".pre-commit-config.yaml",
-        "justfile",
+        "Makefile",
         "pyproject.toml",
         "tests/conftest.py",
         "uv.lock",

@@ -25,7 +25,7 @@ HEADER = (
     "# tests that kill its mutants, and delete the lines they cover.",
     "#",
     "# Regenerate from a full sweep:",
-    "#   just mutation-clean",
+    "#   make mutation-clean",
     "#   uv run --locked python scripts/quality/mutation_runner.py run --max-children 2",
     "#   uv run --locked mutmut results --all true > results.txt",
     "#   uv run --locked python scripts/quality/mutation_baseline.py --results results.txt",

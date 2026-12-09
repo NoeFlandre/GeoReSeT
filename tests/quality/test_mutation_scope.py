@@ -55,7 +55,7 @@ def test_filters_are_deduplicated_and_sorted() -> None:
 
 
 def test_no_package_change_produces_no_filters() -> None:
-    assert mutation_scope.module_filters(["docs/operations.md", "justfile"], root=_ROOT) == []
+    assert mutation_scope.module_filters(["docs/operations.md", "Makefile"], root=_ROOT) == []
 
 
 def test_module_filters_recheck_the_module_a_changed_test_mirrors() -> None:

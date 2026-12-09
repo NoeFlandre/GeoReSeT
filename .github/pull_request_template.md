@@ -5,6 +5,6 @@
 ## Checklist
 
 - [ ] A test that fails without this change came first
-- [ ] `just qa-pr` passes locally
-- [ ] Mutants on the changed code are killed (`just mutation-scope`); no new baseline entries
+- [ ] `make check` passes locally
+- [ ] Mutants on the changed code are killed (`make mutation-scope`); no new baseline entries
 - [ ] Docs updated where behaviour or commands changed

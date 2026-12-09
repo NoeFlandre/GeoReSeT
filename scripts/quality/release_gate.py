@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Decide whether a tagged commit has a passing Quality gate on main (#145).
 
-A release must not publish on a successful ``ci-ok`` alone: that check name is
+A release must not publish on a successful ``check`` alone: that check name is
 shared by every Quality run, including pull request and manual ones. The gate
-accepts only the ``ci-ok`` job of a push run of ``quality.yml`` on ``main`` for
+accepts only the ``check`` job of a push run of ``ci.yml`` on ``main`` for
 the exact commit. The rest of that run's conclusion is advisory and is ignored,
 so an advisory benchmark failure never blocks a release.
 
@@ -23,8 +23,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-QUALITY_WORKFLOW_PATH = ".github/workflows/quality.yml"
-GATE_CHECK_NAME = "ci-ok"
+QUALITY_WORKFLOW_PATH = ".github/workflows/ci.yml"
+GATE_CHECK_NAME = "check"
 GATE_APP_SLUG = "github-actions"
 
 PASSED = "passed"
@@ -42,7 +42,7 @@ def _workflow_file(path: object) -> object:
 
 
 def _is_qualifying_run(sha: str, run: Record) -> bool:
-    """Return True when ``run`` is a push run of quality.yml on main for ``sha``."""
+    """Return True when ``run`` is a push run of ci.yml on main for ``sha``."""
     return (
         _workflow_file(run.get("path")) == QUALITY_WORKFLOW_PATH
         and run.get("event") == "push"
@@ -52,7 +52,7 @@ def _is_qualifying_run(sha: str, run: Record) -> bool:
 
 
 def _is_gate_check(run: Record, check: Record) -> bool:
-    """Return True when ``check`` is the ``ci-ok`` job of ``run``'s check suite."""
+    """Return True when ``check`` is the ``check`` job of ``run``'s check suite."""
     return (
         check.get("name") == GATE_CHECK_NAME
         and (check.get("check_suite") or {}).get("id") == run.get("check_suite_id")
@@ -69,7 +69,7 @@ def qualifying_run(sha: str, runs: Sequence[Record]) -> Record | None:
 
 
 def gate_check(run: Record, check_runs: Sequence[Record]) -> Record | None:
-    """Return the newest ``ci-ok`` check that belongs to the run's check suite."""
+    """Return the newest ``check`` check that belongs to the run's check suite."""
     matches = [check for check in check_runs if _is_gate_check(run, check)]
     if not matches:
         return None

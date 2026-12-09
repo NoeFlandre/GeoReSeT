@@ -1,4 +1,7 @@
-name: Quality
+# `make check` on every pull request, beside the benchmarks, the container checks and the mutation shards of the
+# changed functions. The `check` job at the end passes only if every other job passed or was skipped: it is the one
+# required status check.
+name: CI
 
 on:
   push:
@@ -9,7 +12,7 @@ on:
 # A superseded run has nothing left to prove, and its mutation matrix alone is
 # twenty-five jobs. Cancel it rather than pay for it twice.
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -28,12 +31,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           # The mutation gate diffs against a base ref to find changed modules.
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.11.32"
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -43,22 +48,24 @@ jobs:
       - name: Resolve the mutation base
         id: mutation-base
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            printf 'ref=origin/%s\n' "${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$GITHUB_BASE_REF"
+            printf 'ref=origin/%s\n' "$GITHUB_BASE_REF" >> "$GITHUB_OUTPUT"
           else
             printf 'ref=HEAD^\n' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Resolve the mutation scope
         id: mutation-scope
+        env:
+          MUTATION_BASE: ${{ steps.mutation-base.outputs.ref }}
         run: |
           set -euo pipefail
           filters="$(uv run --locked python scripts/quality/mutation_scope.py \
-            --base "${{ steps.mutation-base.outputs.ref }}" --json)"
+            --base "$MUTATION_BASE" --json)"
           printf 'filters=%s\n' "$filters" >> "$GITHUB_OUTPUT"
           printf 'Mutation matrix: %s\n' "$filters"
-          base_ref="${{ steps.mutation-base.outputs.ref }}"
+          base_ref="$MUTATION_BASE"
           if git diff --quiet "${base_ref}...HEAD" -- src/; then
             source_changed=false
           else
@@ -78,23 +85,22 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.11.32"
           enable-cache: true
           cache-dependency-glob: uv.lock
 
-      - name: Install Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.50.0"
 
       - name: Sync locked environment
         run: uv sync --locked
 
-      - name: Run the tiered gate
-        run: just qa-pr
+      - name: make check
+        run: make check
 
   # The benchmark result is advisory, but its own check remains visible.
   # Only source changes pay for the same-runner base/head comparison.
@@ -109,19 +115,17 @@ jobs:
       - name: Check out the base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.11.32"
           enable-cache: true
           cache-dependency-glob: uv.lock
 
-      - name: Install Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.50.0"
 
       - name: Time the base
         run: |
@@ -140,27 +144,7 @@ jobs:
         run: |
           git checkout --force "${{ github.event.pull_request.head.sha }}"
           uv sync --locked
-          just bench-compare
-
-  # A broken docs page used to surface only after the merge, on the Pages build.
-  docs:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Sync locked environment
-        run: uv sync --locked
-
-      - name: Build documentation
-        run: uv run --locked mkdocs build --strict --site-dir site
+          make bench-compare
 
   docker:
     runs-on: ubuntu-latest
@@ -168,6 +152,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Build immutable runtime image
         run: docker build --pull --target runtime --tag osm-polygon-website-tag:ci .
@@ -212,17 +198,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.11.32"
           enable-cache: true
           cache-dependency-glob: uv.lock
 
-      - name: Install Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.50.0"
 
       - name: Sync locked environment
         run: uv sync --locked
@@ -230,21 +215,21 @@ jobs:
       - name: Run scoped mutation gate
         env:
           MUTATION_FILTERS: ${{ matrix.shard.filters }}
-        run: just mutation-module "$MUTATION_FILTERS"
+        run: make mutation-module FILTERS="$MUTATION_FILTERS"
 
   # The one check to require in branch protection: its name never changes, while
   # the mutation shards' names differ with every pull request. A skipped job
   # (no mutation scope, or a push to main) is fine; a failed or cancelled one is not.
-  ci-ok:
+  check:
     if: always()
-    needs: [scope, quality, docs, docker, mutation, benchmarks]
+    needs: [scope, quality, docker, mutation, benchmarks]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every gate to have passed or been skipped
         env:
           RESULTS: >-
-            ${{ needs.scope.result }} ${{ needs.quality.result }} ${{ needs.docs.result }}
+            ${{ needs.scope.result }} ${{ needs.quality.result }}
             ${{ needs.docker.result }} ${{ needs.mutation.result }}
         run: |
           for result in $RESULTS; do

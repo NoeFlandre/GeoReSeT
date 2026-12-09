@@ -44,5 +44,5 @@ def test_every_runtime_and_dev_dependency_has_an_upper_bound() -> None:
 def test_pre_release_tools_stay_on_their_tested_series() -> None:
     dev = _project()["dependency-groups"]["dev"]
 
-    assert "ty>=0.0.65,<0.1" in dev
-    assert "ruff>=0.16.0,<0.17" in dev
+    assert "ty>=1.3.0,<2" in dev
+    assert "ruff>=0.17.5,<0.18" in dev

@@ -15,7 +15,7 @@ This file gives the conventions for automated coding agents in this repository. 
 
 - Only `uv` manages Python. Do not call `pip` directly.
 - The project uses a `src/` layout. The tests import the installed package (`osm_polygon_website_tag`). They do not use relative paths from `src/`.
-- Use the root Just recipes as the standard command interface. The recipes call Python tools through `uv run --locked`. This way, the locked `.venv` is always in use.
+- Use the root Make targets as the standard command interface. The recipes call Python tools through `uv run --locked`. This way, the locked `.venv` is always in use.
 - Generated runs, model caches and bundles stay under the data root (`OSM_POLY_DATA_DIR`, default `./data`). The production PBFs are immutable read-only inputs. The operator supplies them with `--source-root`. Do not use that source tree as an output location.
 
 ## Quality gates
@@ -23,12 +23,10 @@ This file gives the conventions for automated coding agents in this repository. 
 Before you report that the work is done, you MUST run these commands. They MUST pass.
 
 ```bash
-just check
-just pre-commit
-just pre-push
+make check
 ```
 
-The underlying gates are Ruff lint/format, ty, pytest, and `uv build`. GitHub Actions runs `just qa-pr` (baseline, Ruff, ty, the instrumented pytest suite with coverage, the CRAP gate, `uv build`, and `pip-audit`). It also runs the scoped mutation matrix, the docs build and the container smoke test. `ci-ok` is the one check that summarizes them. If you skip a check on purpose, say so in the final report.
+`make check` runs the GeoReSeT gates: the lock check, Ruff with every rule, typos, zizmor, shellcheck, vulture, pylint duplicates, deptry, ty, the instrumented pytest suite with coverage, the CRAP gate, `pip-audit`, `uv build` and the strict docs build. GitHub Actions runs it, plus the scoped mutation matrix, the benchmarks and the container smoke test. `check` is the one job that summarizes them. Findings of the code written before 2026-12-09 are frozen per file ("Frozen debt" in `pyproject.toml`): never add an entry; delete the ones your change fixes. If you skip a check on purpose, say so in the final report.
 
 ## Style
 

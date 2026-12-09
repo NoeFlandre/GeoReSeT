@@ -12,7 +12,7 @@ from scripts.quality import release_gate
 
 SHA = "a" * 40
 OTHER_SHA = "b" * 40
-QUALITY = ".github/workflows/quality.yml"
+QUALITY = ".github/workflows/ci.yml"
 
 
 def _run(
@@ -41,7 +41,7 @@ def _check(
     check_id: int,
     *,
     suite_id: int,
-    name: str = "ci-ok",
+    name: str = "check",
     slug: str = "github-actions",
     status: str = "completed",
     conclusion: str | None = "success",
@@ -174,6 +174,6 @@ def test_the_release_verify_job_uses_the_gate_and_reads_actions() -> None:
     script = "\n".join(step.get("run", "") for step in verify["steps"])
 
     assert "scripts/quality/release_gate.py" in script
-    assert "actions/workflows/quality.yml/runs" in script
+    assert "actions/workflows/ci.yml/runs" in script
     assert verify["permissions"]["actions"] == "read"
     assert verify["permissions"]["contents"] == "read"

@@ -56,127 +56,35 @@ Repository = "https://github.com/NoeFlandre/osm-polygon-website-tag.git"
 HuggingFace = "https://huggingface.co/datasets/NoeFlandre/osm-polygon-website-tag"
 
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/osm_polygon_website_tag"]
+# The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
+[tool.georeset-common.files]
+"mkdocs.base.yml" = "mkdocs.base.yml"
 
 [dependency-groups]
 dev = [
-    "pytest>=8,<10",
-    "pytest-cov>=5,<8",
-    "pre-commit>=4.5,<5",
-    # ruff and ty change their rules between releases: bound them to the
-    # tested series, and let Dependabot propose the next one.
-    "ruff>=0.16.0,<0.17",
-    "ty>=0.0.65,<0.1",
-    "mkdocs-material>=9.6,<10",
-    "mutmut>=3,<4",
-    "radon>=6,<7",
-    "pytest-xdist>=3,<4",
+    # Every tool is bounded to its tested series; Dependabot proposes the next one.
+    "deptry>=0.25.1,<0.26",
     "hypothesis>=6,<7",
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7.7,<10",
+    "mkdocstrings[python]>=1.0.8,<2",
+    "mutmut>=3.8.0,<4",
+    "pylint>=4.1.4,<5",
+    "pytest>=9.1.1,<10",
     "pytest-benchmark>=5.3,<6",
+    "pytest-cov>=7.1.0,<8",
+    "pytest-xdist>=3,<4",
     # The workflow contract tests read the GitHub Actions YAML.
     "pyyaml>=6,<7",
+    "ruff>=0.17.5,<0.18",
+    "ty>=1.3.0,<2",
+    "typos>=1.53.0,<2",
+    "vulture>=2.16,<3",
+    "zizmor>=1.33.1,<2",
 ]
-
-[tool.ruff]
-target-version = "py312"
-line-length = 100
-src = ["src", "tests"]
-
-[tool.ruff.lint]
-select = [
-    "E",    # pycodestyle errors
-    "W",    # pycodestyle warnings
-    "F",    # pyflakes
-    "I",    # isort
-    "B",    # flake8-bugbear
-    "UP",   # pyupgrade
-    "N",    # pep8-naming
-    "S",    # flake8-bandit (security)
-    "C4",   # flake8-comprehensions
-    "RET",  # flake8-return
-    "SIM",  # flake8-simplify
-    "PTH",  # use pathlib
-    "ERA",  # eradicate commented-out code
-    "RUF",  # ruff-specific
-    "BLE",  # blind except
-    "PGH",  # blanket noqa / type: ignore
-    "PLW",  # pylint warnings
-    "PLE",  # pylint errors
-    "PERF", # performance anti-patterns
-    "PIE",  # misc anti-patterns
-    "T20",  # print
-    "TRY300", # return inside try
-    "DTZ",  # naive datetimes
-    "ARG",  # unused arguments
-    "C90",  # mccabe complexity
-    "PLR0912", # too many branches
-    "PLR0913", # too many arguments
-    "PLR0915", # too many statements
-    "FBT001", # boolean positional argument
-    "FBT002", # boolean default positional argument
-    "ANN001", # missing argument annotation
-    "ANN201", # missing public return annotation
-    "ANN202", # missing private return annotation
-    "ANN204", # missing special-method return annotation
-    # TRY004 is left out: the wrong-type checks validate untrusted file and
-    # model contents, where ValueError is the contract the CLI maps to exit 3.
-]
-ignore = [
-    "E501",  # line length handled by formatter; some long dict literals are clearer on one line
-]
-
-[tool.ruff.lint.pylint]
-# Typer commands take many options, so the CLI package is exempt below. The rest of the
-# package is held to this bound; the listed modules predate it.
-max-args = 6
-
-[tool.ruff.lint.per-file-ignores]
-# Test fakes and lambdas mirror real signatures, so unused arguments are intentional.
-"tests/**/*.py" = ["S101", "S105", "S106", "S603", "S607", "E501", "PTH107", "S108", "B018", "ARG", "FBT", "ANN", "PLR0913"]
-# The quality scripts are CLIs that print their reports.
-"scripts/**/*.py" = ["T201"]
-"src/osm_polygon_website_tag/application/cli/__init__.py" = ["E501", "FBT001", "FBT002"]
-"src/osm_polygon_website_tag/application/cli/grid5000.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/application/cli/publish.py" = ["FBT001", "FBT002"]
-"src/osm_polygon_website_tag/application/cli/run.py" = ["PLR0913", "FBT001", "FBT002"]
-# shapely's transform() passes a z argument that the projection closures ignore.
-"src/osm_polygon_website_tag/domain/geometry.py" = ["ARG001"]
-# Signatures that predate the argument-count and boolean-flag rules. New modules
-# are held to them; shrink this list as each function is reshaped.
-"src/osm_polygon_website_tag/application/source_processing.py" = ["FBT001", "PLR0913"]
-"src/osm_polygon_website_tag/application/workflow.py" = ["FBT001", "PLR0913"]
-"src/osm_polygon_website_tag/contracts/polygon_schema.py" = ["FBT001"]
-"src/osm_polygon_website_tag/pipeline/detect_languages.py" = ["FBT001", "PLR0913"]
-"src/osm_polygon_website_tag/pipeline/enrich.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/pipeline/extraction_handler.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/pipeline/extraction_records.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/pipeline/grid5000.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/pipeline/grid5000_sentences.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/pipeline/partition_aggregate.py" = ["FBT001", "PLR0913"]
-"src/osm_polygon_website_tag/pipeline/sentence_run.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/publishing/card_artifacts.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/publishing/incremental.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/publishing/release.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/reporting/card_metadata.py" = ["FBT001"]
-"src/osm_polygon_website_tag/reporting/geographic/aggregation.py" = ["FBT001"]
-"src/osm_polygon_website_tag/reporting/geographic/h3_geometry.py" = ["FBT001"]
-"src/osm_polygon_website_tag/reporting/geographic/models.py" = ["FBT001"]
-"src/osm_polygon_website_tag/reporting/geographic/polygon_density.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/reporting/verification/language.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/reporting/verification/receipt.py" = ["FBT001", "FBT002", "PLR0913"]
-"src/osm_polygon_website_tag/reporting/verification/sentence.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/reporting/verification/text.py" = ["FBT001", "PLR0913"]
-"src/osm_polygon_website_tag/reporting/verify.py" = ["FBT001"]
-"src/osm_polygon_website_tag/runtime/run_state.py" = ["PLR0913"]
-"src/osm_polygon_website_tag/web/web_fetch.py" = ["PLR0913"]
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
 
 [tool.pytest.ini_options]
 minversion = "8"
@@ -188,10 +96,21 @@ addopts = [
     "-m",
     "not benchmark and not benchmark_stress",
 ]
+filterwarnings = ["error"]  # a warning is a bug to fix, or to silence here with its reason
 markers = [
     "benchmark: opt-in performance benchmarks; excluded from ordinary test runs",
     "benchmark_stress: additional 1,024-row performance acceptance cases",
 ]
+
+
+[tool.coverage.run]
+branch = true
+source = ["osm_polygon_website_tag", "scripts"]
+
+[tool.coverage.report]
+fail_under = 96  # today's level (97 %); it only goes up (docs/tech-debt.md)
+show_missing = true
+skip_covered = true
 
 [tool.mutmut]
 source_paths = [
@@ -207,7 +126,7 @@ also_copy = [
     "LICENSE",
     "README.md",
     "docs",
-    "justfile",
+    "Makefile",
     "mkdocs.yml",
     "scripts",
 ]
@@ -217,3 +136,651 @@ mutate_only_covered_lines = true
 # cannot inspect during mutmut's dependency tracing.
 max_stack_depth = -1
 timeout_constant = 2.0
+
+[tool.ty.rules]
+all = "error"
+# A falsy string means "absent", as None does: kept on purpose.
+truthiness-test-of-none-union = "ignore"
+
+# Frozen debt: the ty rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). Fix a file, then
+# delete its override; never add one (docs/tech-debt.md).
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/mutation_checkpoint.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/mutation_gate.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/mutation_runner.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/mutation_scope.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/release_gate.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/application/inventory.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/application/progress.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/application/resume_planner.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/application/source_processing.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/application/workflow.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/contracts/polygon_schema.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/domain/geometry.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/pipeline/analyze.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/pipeline/checkpoint_storage.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/pipeline/extraction_handler.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/pipeline/grid5000_bundle.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/pipeline/sat.py"]
+[tool.ty.overrides.rules]
+renamed-rule-in-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/pipeline/sat_capabilities.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/publishing/release.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/publishing/trackio.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/reporting/card_metadata.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/reporting/geographic/h3_geometry.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/reporting/text_population.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/reporting/verification/analysis.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/reporting/verify.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/web/content_type.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/web/politeness.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/web/text_extract.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+redundant-condition-strict = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_website_tag/web/web_fetch.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/acceptance/test_web_fetch_to_text.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/application/test_cli.py"]
+[tool.ty.overrides.rules]
+renamed-rule-in-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/application/test_cli_bounded_options.py"]
+[tool.ty.overrides.rules]
+renamed-rule-in-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/application/test_progress.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/application/workflow_helpers.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/architecture/test_boundaries.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/architecture/test_dependency_policy.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/architecture/test_docs.py"]
+[tool.ty.overrides.rules]
+renamed-rule-in-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/architecture/test_tooling.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/architecture/test_version_source.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/contracts/test_timestamp_equivalence.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+renamed-rule-in-ignore-comment = "ignore"
+unused-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/fixtures/loopback_http.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_checkpoint_storage.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_detect_languages.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_enrich.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_grid5000.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_sat.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_sentences.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_split_sentences.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/publishing/test_card_artifacts.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/publishing/test_remote_identity.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/reporting/geographic/test_models.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/reporting/test_card_stats.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unused-ignore-comment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/reporting/test_text_population.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/reporting/verification/test_analysis.py"]
+[tool.ty.overrides.rules]
+possibly-unresolved-reference = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/web/test_politeness.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/web/test_web_fetch.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[tool.vulture]
+paths = ["src", "tests", "scripts"]
+min_confidence = 60
+# Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09). Delete a
+# name once it is used or removed; never add one (docs/tech-debt.md).
+ignore_names = [
+    "REFERENCE_VERSION", "__getattr__", "_add_text_stats", "_create_connection", "_global_options",
+    "_isolate_matplotlib_caches", "_iter_unique_text_path_rows", "_never_reach_hugging_face",
+    "_no_ambient_config", "_record_one_fetch", "_regional_public_shards", "_resolve_pending",
+    "_set_unique_polygon_text_count", "_skip_robots_for_transport_unit_tests", "_text_polygon_parquets",
+    "_update_density_yaml", "attempt_count", "both_count", "cell_canonical", "cell_observation",
+    "components_per_multipolygon", "contact_website_conflict_group_count", "daemon_threads",
+    "dataset_yaml_sha256", "do_GET", "duplicate_extra_row_count", "duplicate_within_shard_count",
+    "duration_seconds", "enrichment_pending", "enrichment_status_counts", "exact_hostnames_contact_website",
+    "exact_hostnames_website", "exc_info", "extract_qid", "extracted_count", "flush_count", "get_reusable",
+    "github_repo", "handle_endtag", "handle_starttag", "height_m", "histogram", "http_open", "https_open",
+    "input_row_count", "isolated_mutation_workspace", "isolated_mutmut_state", "log_message",
+    "map_contract_version", "map_sha256", "model_config", "module_filters", "neither_count", "newurl",
+    "normalize_category", "offline_remote_reconciliation", "only_mutate", "osm_primary_tag",
+    "output_counts_by_source", "output_row_count", "per_osm_primary_tag", "per_source", "phase",
+    "polygon_sha256", "population_scope", "producers_send_counted_progress", "pytest_runtest_logfinish",
+    "pytest_runtest_logstart", "pytest_runtest_makereport", "pytestmark", "readme_sha256", "redirect_request",
+    "requested_url", "return_value", "rings_per_row", "sequence", "side_effect", "skipped_count",
+    "source_count", "staging_paths", "static_text_enrichment", "stats_sha256", "text_population_scope",
+    "total_area_m2", "uploaded_count", "vertices_per_row", "website_count", "website_only_count", "width_m",
+    "wikidata_count", "wikidata_only_count", "z",
+]
+
+[tool.pylint.similarities]
+min-similarity-lines = 4
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+
+[tool.pylint.main]
+# Frozen debt: the files that repeated code when the repository moved to the GeoReSeT rule set (2026-12-09).
+# Remove a file once its repeats are shared; never add one (docs/tech-debt.md).
+ignore-paths = [
+    'src/osm_polygon_website_tag/application/cli/languages.py',
+    'src/osm_polygon_website_tag/application/cli/sentences.py',
+    'src/osm_polygon_website_tag/application/workflow.py',
+    'src/osm_polygon_website_tag/contracts/comparison_schema.py',
+    'src/osm_polygon_website_tag/contracts/polygon_schema.py',
+    'src/osm_polygon_website_tag/contracts/rejection_schema.py',
+    'src/osm_polygon_website_tag/contracts/text_schema.py',
+    'src/osm_polygon_website_tag/pipeline/detect_languages.py',
+    'src/osm_polygon_website_tag/pipeline/enrich.py',
+    'src/osm_polygon_website_tag/pipeline/grid5000.py',
+    'src/osm_polygon_website_tag/pipeline/grid5000_bundle.py',
+    'src/osm_polygon_website_tag/pipeline/grid5000_sentences.py',
+    'src/osm_polygon_website_tag/pipeline/language_detection_checkpoint.py',
+    'src/osm_polygon_website_tag/pipeline/public_schema_migration.py',
+    'src/osm_polygon_website_tag/pipeline/sentence_checkpoint.py',
+    'src/osm_polygon_website_tag/pipeline/split_sentences.py',
+    'src/osm_polygon_website_tag/publishing/card_artifacts.py',
+    'src/osm_polygon_website_tag/publishing/release.py',
+    'src/osm_polygon_website_tag/publishing/remote_identity.py',
+    'src/osm_polygon_website_tag/reporting/card.py',
+    'src/osm_polygon_website_tag/reporting/card_metadata.py',
+    'src/osm_polygon_website_tag/reporting/card_stats.py',
+    'src/osm_polygon_website_tag/reporting/finalize.py',
+    'src/osm_polygon_website_tag/reporting/text_population.py',
+    'src/osm_polygon_website_tag/reporting/verification/analysis.py',
+    'src/osm_polygon_website_tag/reporting/verification/receipt.py',
+    'src/osm_polygon_website_tag/reporting/verification/text.py',
+    'src/osm_polygon_website_tag/reporting/verify.py',
+    'src/osm_polygon_website_tag/runtime/run_state.py',
+    'tests/fixtures/card.py',
+    'tests/fixtures/polygon_shards.py',
+]
+
+[tool.deptry.per_rule_ignores]
+# wtpsplit is resolved by name at runtime (pipeline/sat.py), so deptry does not see it imported.
+DEP002 = ["wtpsplit"]
+# `_duckdb` is the module where duckdb ships FunctionNullHandling.
+DEP003 = ["_duckdb"]
+
+
+[tool.typos.files]
+# Natural Earth country names in many languages, kept as published.
+extend-exclude = ["src/osm_polygon_website_tag/reporting/geographic/ne_110m_admin_0_countries.geojson"]
+
+[tool.typos.default.extend-words]
+# OSM XML node references (<nd ref=...>), the bytes of "café" cut before the accent in decoding tests, language
+# codes (als, tha, yor) and a Grid'5000 cluster.
+nd = "nd"
+caf = "caf"
+als = "als"
+tha = "tha"
+yor = "yor"
+grat = "grat"
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # booleans passed positionally to library calls
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6.
+max-complexity = 5
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.per-file-ignores]
+# Test fakes and lambdas mirror real signatures, so unused arguments are intentional.
+"tests/**" = ["D", "ANN", "S101", "S105", "S106", "S108", "S603", "S607", "PLR2004", "INP001", "SLF001", "ARG", "FBT", "PTH107", "B018"]
+# The quality scripts are CLIs that print their reports.
+"scripts/**" = ["T201", "INP001"]
+# shapely's transform() passes a z argument that the projection closures ignore.
+"src/osm_polygon_website_tag/domain/geometry.py" = ["ARG001", "ANN401", "D202", "PLR2004"]  # frozen: ANN401, D202, PLR2004
+# Frozen debt: the rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). New files get no
+# entry. Fix a file, then delete its line; never add one (docs/tech-debt.md).
+"scripts/quality/crap_report.py" = ["ANN401", "EXE001", "TC003"]
+"scripts/quality/mutation_baseline.py" = ["EXE001", "TC003"]
+"scripts/quality/mutation_checkpoint.py" = ["EXE001", "TC006"]
+"scripts/quality/mutation_gate.py" = ["E501", "EXE001", "TC003"]
+"scripts/quality/mutation_runner.py" = ["ANN401", "EXE001", "PLC0415", "PLR2004", "SLF001", "TC003", "TC006"]
+"scripts/quality/mutation_scope.py" = ["D205", "EXE001", "TC003"]
+"scripts/quality/release_gate.py" = ["D103", "EXE001"]
+"scripts/quality/select_tests.py" = ["EXE001"]
+"scripts/quality/wtpsplit_languages.py" = ["D103", "EXE001", "TC003"]
+"src/osm_polygon_website_tag/application/cli/__init__.py" = ["ANN401", "E501", "FBT001", "FBT002"]
+"src/osm_polygon_website_tag/application/cli/__main__.py" = ["D100"]
+"src/osm_polygon_website_tag/application/cli/_common.py" = ["ANN401"]
+"src/osm_polygon_website_tag/application/cli/grid5000.py" = ["PLR0917"]
+"src/osm_polygon_website_tag/application/cli/languages.py" = ["ANN401", "TC003"]
+"src/osm_polygon_website_tag/application/cli/publish.py" = ["FBT002"]
+"src/osm_polygon_website_tag/application/cli/run.py" = ["FBT002", "PLR0917", "TC003"]
+"src/osm_polygon_website_tag/application/cli/sentences.py" = ["TC003"]
+"src/osm_polygon_website_tag/application/grid5000_runner.py" = ["TC003"]
+"src/osm_polygon_website_tag/application/grid5000_runner_base.py" = ["TC003"]
+"src/osm_polygon_website_tag/application/grid5000_sentence_runner.py" = ["TC003"]
+"src/osm_polygon_website_tag/application/inventory.py" = ["ANN401", "TC003"]
+"src/osm_polygon_website_tag/application/progress.py" = ["D102", "PYI034", "SLOT000", "TC003"]
+"src/osm_polygon_website_tag/application/resume_planner.py" = ["TC003", "TC006"]
+"src/osm_polygon_website_tag/application/source_processing.py" = ["FBT001", "TC001", "TC003"]
+"src/osm_polygon_website_tag/application/workflow.py" = ["FBT001", "TC001", "TC003"]
+"src/osm_polygon_website_tag/contracts/arrow.py" = ["ANN401"]
+"src/osm_polygon_website_tag/contracts/comparison_schema.py" = ["E501"]
+"src/osm_polygon_website_tag/contracts/polygon_schema.py" = ["E501", "FBT001"]
+"src/osm_polygon_website_tag/contracts/text_schema.py" = ["D301"]
+"src/osm_polygon_website_tag/domain/wikidata.py" = ["D301"]
+"src/osm_polygon_website_tag/pipeline/analyze.py" = ["D205", "TC002"]
+"src/osm_polygon_website_tag/pipeline/area_work.py" = ["D102", "TC001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/checkpoint_storage.py" = ["TC003"]
+"src/osm_polygon_website_tag/pipeline/deduplicate.py" = ["TC003"]
+"src/osm_polygon_website_tag/pipeline/detect_languages.py" = ["FBT001", "TC003", "TRY004"]
+"src/osm_polygon_website_tag/pipeline/enrich.py" = ["PLC0415", "PYI034"]
+"src/osm_polygon_website_tag/pipeline/enrichment_checkpoint.py" = ["TC002"]
+"src/osm_polygon_website_tag/pipeline/extraction.py" = ["SLF001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/extraction_handler.py" = ["ANN401", "PLR0917", "TC003", "TC006"]
+"src/osm_polygon_website_tag/pipeline/extraction_records.py" = ["TC003"]
+"src/osm_polygon_website_tag/pipeline/glotlid.py" = ["ANN401", "D102", "TC003"]
+"src/osm_polygon_website_tag/pipeline/grid5000.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/grid5000_bundle.py" = ["TC003", "TRY004"]
+"src/osm_polygon_website_tag/pipeline/grid5000_sentences.py" = ["TC001", "TC003", "TRY004"]
+"src/osm_polygon_website_tag/pipeline/language_detection_checkpoint.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/model_identity.py" = ["TC003"]
+"src/osm_polygon_website_tag/pipeline/partition_aggregate.py" = ["FBT001", "TC002"]
+"src/osm_polygon_website_tag/pipeline/sat.py" = ["ANN401", "PLC0415", "TC003", "TRY004"]
+"src/osm_polygon_website_tag/pipeline/sentence_checkpoint.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/sentence_run.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/sentences.py" = ["D102", "TC001", "TC003", "TRY004"]
+"src/osm_polygon_website_tag/pipeline/split_sentences.py" = ["TC003"]
+"src/osm_polygon_website_tag/pipeline/stage_sync.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/pipeline/time_budget.py" = ["TC003"]
+"src/osm_polygon_website_tag/publishing/card_artifacts.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/publishing/hf_token.py" = ["PLC0415"]
+"src/osm_polygon_website_tag/publishing/incremental.py" = ["D101", "D205", "PLC0415", "PLR0917", "TC003", "TRY004"]
+"src/osm_polygon_website_tag/publishing/publish.py" = ["D205", "D209", "PLC0415"]
+"src/osm_polygon_website_tag/publishing/release.py" = ["D102", "PLC0415", "PLR2004", "TC003"]
+"src/osm_polygon_website_tag/publishing/remote_identity.py" = ["ANN401", "PLC0415", "TRY301"]
+"src/osm_polygon_website_tag/publishing/trackio.py" = ["ANN401", "TC003"]
+"src/osm_polygon_website_tag/reporting/artifact_inventory.py" = ["SLF001", "TC003"]
+"src/osm_polygon_website_tag/reporting/card.py" = ["TC001", "TC003"]
+"src/osm_polygon_website_tag/reporting/card_metadata.py" = ["FBT001", "TC001", "TC003"]
+"src/osm_polygon_website_tag/reporting/card_patching.py" = ["TC001"]
+"src/osm_polygon_website_tag/reporting/card_rendering.py" = ["E501", "ISC004", "TC001", "TC002", "TC003", "TRY004"]
+"src/osm_polygon_website_tag/reporting/card_stats.py" = ["ANN401", "TC001", "TC003"]
+"src/osm_polygon_website_tag/reporting/file_hashing.py" = ["TC003"]
+"src/osm_polygon_website_tag/reporting/finalize.py" = ["ANN401", "TC003"]
+"src/osm_polygon_website_tag/reporting/geographic/aggregation.py" = ["FBT001", "TC003"]
+"src/osm_polygon_website_tag/reporting/geographic/basemap.py" = ["ANN401", "ICN001", "PLC0415"]
+"src/osm_polygon_website_tag/reporting/geographic/h3_geometry.py" = ["FBT001", "PLR2004", "TC003"]
+"src/osm_polygon_website_tag/reporting/geographic/inputs.py" = ["ANN401", "TC003"]
+"src/osm_polygon_website_tag/reporting/geographic/models.py" = ["FBT001", "TC003"]
+"src/osm_polygon_website_tag/reporting/geographic/polygon_density.py" = ["TC003"]
+"src/osm_polygon_website_tag/reporting/geographic/rendering.py" = ["ANN401", "ICN001", "PLC0414", "PLC0415", "TC001"]
+"src/osm_polygon_website_tag/reporting/geometry_stats.py" = ["ANN401", "E501", "PLR2004", "TC003", "TC006"]
+"src/osm_polygon_website_tag/reporting/text_population.py" = ["TC002", "TC003"]
+"src/osm_polygon_website_tag/reporting/verification/analysis.py" = ["TC001"]
+"src/osm_polygon_website_tag/reporting/verification/language.py" = ["PLR0917", "TC002", "TC003"]
+"src/osm_polygon_website_tag/reporting/verification/receipt.py" = ["ANN401", "FBT001", "FBT002", "PLR0917"]
+"src/osm_polygon_website_tag/reporting/verification/rows.py" = ["PLR0917", "TC003"]
+"src/osm_polygon_website_tag/reporting/verification/sentence.py" = ["TC002", "TC003"]
+"src/osm_polygon_website_tag/reporting/verification/shard_scan.py" = ["TC003"]
+"src/osm_polygon_website_tag/reporting/verification/shards.py" = ["PLR0917", "PLR2004", "TC001", "TC003"]
+"src/osm_polygon_website_tag/reporting/verification/text.py" = ["FBT001", "TC003"]
+"src/osm_polygon_website_tag/reporting/verify.py" = ["ANN401", "FBT001", "TC001"]
+"src/osm_polygon_website_tag/runtime/run_state.py" = ["ANN401", "D205", "D209", "TC003", "TC006", "TRY004"]
+"src/osm_polygon_website_tag/runtime/safety.py" = ["D205"]
+"src/osm_polygon_website_tag/storage/batch_sink.py" = ["D102", "PYI034", "PYI036", "TC003"]
+"src/osm_polygon_website_tag/storage/candidate_ledger.py" = ["D102", "PLR0917", "TC003"]
+"src/osm_polygon_website_tag/storage/digest.py" = ["ANN401", "TC003"]
+"src/osm_polygon_website_tag/storage/duckdb_engine.py" = ["TC003"]
+"src/osm_polygon_website_tag/storage/parquet.py" = ["TC003"]
+"src/osm_polygon_website_tag/web/encoding_labels.py" = ["PLR2004"]
+"src/osm_polygon_website_tag/web/politeness.py" = ["TC003"]
+"src/osm_polygon_website_tag/web/text_cache.py" = ["D102", "TC003"]
+"src/osm_polygon_website_tag/web/text_extract.py" = ["D205", "D209", "PLC0415", "PLR2004", "TC003"]
+"src/osm_polygon_website_tag/web/web_fetch.py" = ["ANN401", "PLR0917", "PLR2004"]
+"tests/acceptance/conftest.py" = ["I001"]
+"tests/acceptance/test_acceptance_3source.py" = ["PLC0415", "TC003"]
+"tests/acceptance/test_web_fetch_to_text.py" = ["I001", "TC001", "TC003"]
+"tests/application/conftest.py" = ["I001", "TC003"]
+"tests/application/guard_support.py" = ["TC002", "TC003"]
+"tests/application/test_cli.py" = ["I001", "ISC004", "PLC0415", "PLR0917", "PT011", "TC003", "TC006"]
+"tests/application/test_cli_adapter_contracts.py" = ["PLR0402", "TC006"]
+"tests/application/test_counted_guard.py" = ["I001"]
+"tests/application/test_grid5000_runner.py" = ["TC003"]
+"tests/application/test_inventory.py" = ["C901", "TC003", "TC006"]
+"tests/application/test_progress.py" = ["PLC0415"]
+"tests/application/test_source_processing_scans.py" = ["C901", "PLR0917", "PT011", "TC006"]
+"tests/application/test_source_processing_transactions.py" = ["PT018", "TC006"]
+"tests/application/test_source_processing_uploads.py" = ["PT011"]
+"tests/application/test_status_batches.py" = ["TC003"]
+"tests/application/test_workflow_language.py" = ["I001", "PLC0415", "TC003", "TC006"]
+"tests/application/test_workflow_persistence.py" = ["I001"]
+"tests/application/test_workflow_recovery.py" = ["I001"]
+"tests/application/test_workflow_resume.py" = ["I001", "TC001", "TC006"]
+"tests/application/test_workflow_setup.py" = ["C901", "I001", "PLC0415", "PLR0917", "TC001", "TC006"]
+"tests/application/workflow_helpers.py" = ["I001", "TC001", "TC003"]
+"tests/architecture/test_boundaries.py" = ["C901"]
+"tests/architecture/test_docker.py" = ["PLC0415"]
+"tests/architecture/test_docs.py" = ["PLC0415"]
+"tests/architecture/test_tooling.py" = ["C901"]
+"tests/architecture/test_version_source.py" = ["PT018"]
+"tests/benchmarks/test_followup_paths.py" = ["ISC004", "TC002", "TC003"]
+"tests/benchmarks/test_hot_paths.py" = ["E501", "TC002"]
+"tests/conftest.py" = ["C901", "PLC0415", "TC003"]
+"tests/contracts/test_comparison_rejection_schema.py" = ["PLC0415"]
+"tests/contracts/test_sentence_schema.py" = ["PLC0415"]
+"tests/contracts/test_timestamp_equivalence.py" = ["E501", "TC003"]
+"tests/domain/test_tags.py" = ["TC003"]
+"tests/fixtures/call_recording.py" = ["TC003"]
+"tests/fixtures/card.py" = ["TC003", "TRY004"]
+"tests/fixtures/extraction.py" = ["TC003"]
+"tests/fixtures/loopback_http.py" = ["A002", "C901", "TC003"]
+"tests/fixtures/polygon_shards.py" = ["C901", "PLR0911", "TC003", "TC006"]
+"tests/fixtures/test_polygon_shards.py" = ["TC003"]
+"tests/pipeline/conftest.py" = ["I001", "TC003"]
+"tests/pipeline/test_analyze.py" = ["A002", "E501", "PLC0415", "TC003", "TC006"]
+"tests/pipeline/test_checkpoint_storage.py" = ["PLR0402", "PYI034"]
+"tests/pipeline/test_deduplicate.py" = ["A002", "I001", "PT011", "TC003", "TC006"]
+"tests/pipeline/test_detect_languages.py" = ["I001", "PLC0415", "TC003", "TC006"]
+"tests/pipeline/test_enrich.py" = ["C901", "I001", "PLR0402", "PYI034", "TC003", "TC006"]
+"tests/pipeline/test_enrich_extract_fetched.py" = ["TC002", "TC003"]
+"tests/pipeline/test_enrichment_checkpoint.py" = ["I001", "PLR0402", "TC003"]
+"tests/pipeline/test_extraction_helpers.py" = ["I001", "TC003", "TC006"]
+"tests/pipeline/test_extraction_orchestration.py" = ["TC003"]
+"tests/pipeline/test_extraction_pipeline.py" = ["I001", "PLC0415", "PT011", "TC003", "TC006"]
+"tests/pipeline/test_extraction_recovery.py" = ["I001", "TC003"]
+"tests/pipeline/test_extraction_resume.py" = ["I001", "PLC0415", "TC003"]
+"tests/pipeline/test_glotlid.py" = ["PLR0402", "PT006", "PT011", "TC003"]
+"tests/pipeline/test_grid5000.py" = ["I001", "TC003", "TC006"]
+"tests/pipeline/test_grid5000_bundle.py" = ["TC003"]
+"tests/pipeline/test_grid5000_sentences.py" = ["I001", "PT011", "TC003"]
+"tests/pipeline/test_language_detection_checkpoint.py" = ["I001", "TC003"]
+"tests/pipeline/test_model_identity.py" = ["C901", "PLR0402", "PYI034", "TC003"]
+"tests/pipeline/test_partition_aggregate.py" = ["I001", "PLC0415"]
+"tests/pipeline/test_public_schema_migration.py" = ["TC003"]
+"tests/pipeline/test_sat.py" = ["PLC0415", "TC003"]
+"tests/pipeline/test_sat_capabilities.py" = ["PLC0415"]
+"tests/pipeline/test_sentence_checkpoint.py" = ["PLR0402", "TC003"]
+"tests/pipeline/test_sentence_languages.py" = ["I001"]
+"tests/pipeline/test_sentence_run.py" = ["TC003"]
+"tests/pipeline/test_sentences.py" = ["I001", "TC003"]
+"tests/pipeline/test_split_sentences.py" = ["I001", "PLR0402", "TC003"]
+"tests/pipeline/test_time_budget.py" = ["PT011"]
+"tests/publishing/conftest.py" = ["I001", "TC003"]
+"tests/publishing/receipt_helpers.py" = ["TC002", "TC003"]
+"tests/publishing/test_card_artifacts.py" = ["C901", "PLR0402", "PT011", "SLOT000", "TC006"]
+"tests/publishing/test_hf_token.py" = ["PLC0415"]
+"tests/publishing/test_incremental.py" = ["E501", "PLC0415"]
+"tests/publishing/test_publish.py" = ["I001", "PLC0415", "PT011", "TC003"]
+"tests/publishing/test_release.py" = ["I001", "PLC0415", "PLR0402", "PT011", "TC006"]
+"tests/publishing/test_remote_identity.py" = ["C901", "FURB171", "I001", "PLR0402", "TC003"]
+"tests/publishing/test_trackio.py" = ["TC003", "TC006"]
+"tests/quality/test_crap_report.py" = ["I001", "PLC0415", "TC002"]
+"tests/quality/test_mutation_checkpoint.py" = ["I001", "PLC0415", "TC003"]
+"tests/quality/test_mutation_gate.py" = ["I001", "PLC0415", "TC002"]
+"tests/quality/test_mutation_runner.py" = ["C901", "I001", "PLC0415", "PLR0402", "TC006"]
+"tests/quality/test_mutation_scope.py" = ["I001"]
+"tests/quality/test_mutation_workflow.py" = ["I001"]
+"tests/quality/test_release_gate.py" = ["I001"]
+"tests/quality/test_select_tests.py" = ["I001", "TC002"]
+"tests/reporting/geographic/conftest.py" = ["TC003"]
+"tests/reporting/geographic/test_aggregation.py" = ["C901", "PT006", "PT011"]
+"tests/reporting/geographic/test_basemap.py" = ["TC003", "TC006"]
+"tests/reporting/geographic/test_h3_geometry.py" = ["TC006"]
+"tests/reporting/geographic/test_models.py" = ["TC006"]
+"tests/reporting/geographic/test_rendering.py" = ["A002", "ISC004", "PLC0415", "PT018", "TC002", "TC003", "TC006"]
+"tests/reporting/geographic/test_rendering_lazy.py" = ["E501", "TC006"]
+"tests/reporting/test_artifact_inventory.py" = ["PYI034", "TC002", "TC003"]
+"tests/reporting/test_card_contract.py" = ["E501", "I001", "PLC0415", "PLR0402", "PT011", "TC003"]
+"tests/reporting/test_card_core.py" = ["E501", "I001", "TC002", "TC003"]
+"tests/reporting/test_card_language.py" = ["I001", "PLC0415", "PLR0402", "TC003"]
+"tests/reporting/test_card_metadata.py" = ["FLY002", "I001", "TC003"]
+"tests/reporting/test_card_population.py" = ["I001", "PLC0415", "TC003"]
+"tests/reporting/test_card_stats.py" = ["I001", "PLR0917", "TC003"]
+"tests/reporting/test_file_hashing.py" = ["TC003"]
+"tests/reporting/test_finalize.py" = ["C901", "I001", "PLC0415", "TC006"]
+"tests/reporting/test_geometry_stats.py" = ["I001", "PLC0415", "TC003", "TC006"]
+"tests/reporting/test_language_verification.py" = ["E501", "PT011", "TC006"]
+"tests/reporting/test_repair.py" = ["I001", "PLC0415", "TC003"]
+"tests/reporting/test_sentence_verification.py" = ["I001", "TC002", "TC003"]
+"tests/reporting/test_text_population.py" = ["I001", "PLC0415"]
+"tests/reporting/test_verify.py" = ["I001", "ISC004", "PLC0415"]
+"tests/reporting/verification/test_receipt.py" = ["PLR0917", "TC006"]
+"tests/reporting/verification/test_rows.py" = ["TC003"]
+"tests/reporting/verification/test_shards.py" = ["PLC0415", "TC003"]
+"tests/reporting/verification/test_text.py" = ["I001", "TC003"]
+"tests/runtime/test_config.py" = ["TC002"]
+"tests/runtime/test_paths.py" = ["PT011", "TC003"]
+"tests/runtime/test_run_state.py" = ["PT011", "TC006"]
+"tests/storage/test_atomic.py" = ["PT011", "TC003"]
+"tests/storage/test_bounded_storage.py" = ["E501", "PT011", "TC003", "TC006"]
+"tests/storage/test_digest.py" = ["PYI034", "TC002"]
+"tests/storage/test_duckdb_engine.py" = ["E501", "I001", "TC006"]
+"tests/storage/test_parquet.py" = ["TC003"]
+"tests/web/conftest.py" = ["I001"]
+"tests/web/test_robots_cache.py" = ["I001", "PT011", "TC001", "TC003"]
+"tests/web/test_robots_policy.py" = ["C901", "I001", "PLR0917", "PT018", "TC001", "TC003"]
+"tests/web/test_text_cache.py" = ["PT011"]
+"tests/web/test_text_extract.py" = ["C901", "E501"]
+"tests/web/test_web_fetch.py" = ["C901", "PLC0415", "PT011", "PYI034", "TC003"]
+"tests/web/test_web_fetch_loopback.py" = ["I001", "TC001"]
+"tests/web/test_web_fetch_transport.py" = ["I001", "PLC0207", "TC001"]

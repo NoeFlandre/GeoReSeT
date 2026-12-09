@@ -57,3 +57,5 @@ data/
 uv.lock.local
 site/
 .hypothesis/
+coverage.json
+.coverage

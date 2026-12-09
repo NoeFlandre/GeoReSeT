@@ -19,11 +19,11 @@ def test_contributing_and_security_exist_and_are_linked_from_the_readme() -> Non
 
 def test_contributing_names_every_gate_tier() -> None:
     contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
-    justfile = (ROOT / "justfile").read_text(encoding="utf-8")
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
 
-    for recipe in ("focused", "qa-push", "qa-pr", "qa-merge", "mutation-scope"):
-        assert f"just {recipe}" in contributing
-        assert f"\n{recipe}" in justfile
+    for target in ("focused", "check", "mutation-scope"):
+        assert f"make {target}" in contributing
+        assert f"\n{target}:" in makefile
 
 
 def test_security_points_to_private_reporting() -> None:
@@ -38,4 +38,4 @@ def test_issue_forms_and_pr_template_are_valid() -> None:
         assert form["name"]
         assert form["body"]
     template = (ROOT / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
-    assert "just qa-pr" in template
+    assert "make check" in template

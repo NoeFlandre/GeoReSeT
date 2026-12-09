@@ -176,7 +176,7 @@ uv run --locked osm-polygon-website-tag release-stats \
 
 The release is bound to the canonical `NoeFlandre/osm-polygon-website-tag` dataset. The command refuses any `--repo-id` override. `--confirm-repo` must match the canonical value before any network call. The command needs a complete run and its completion receipt. The JSON report records these items: the deterministic source and data manifest digest, the verified remote revision, each released file with its SHA-256 and size, and whether apply mode uploaded or found an exact remote no-op. The command writes `stats.json` again only when its bytes change. So a second apply over an unchanged remote is a no-op.
 
-Equivalent recipes: `just release-stats-dry-run '<run-dir>'` and `just release-stats '<run-dir>'`.
+Equivalent recipes: `make release-stats-dry-run RUN_DIR=<run-dir>` and `make release-stats RUN_DIR=<run-dir>`.
 
 ## Trackio metrics dashboard
 

@@ -8,11 +8,11 @@ is filtered out by :mod:`osm_polygon_website_tag.domain.tags` before any object
 is considered for inclusion in the public dataset, so an empty value
 should never reach these functions.
 
-Classes:
-    - ``canonical_qid``  a single QID matching ``^Q\\d+$`` (case-insensitive)
-    - ``multiple``        several values separated by ``;``, ``,``,
-                          whitespace, or newline
-    - ``malformed``       the value is non-empty but not a canonical QID
+The value classes:
+
+- ``canonical_qid``: a single QID matching ``^Q\\d+$`` (case-insensitive)
+- ``multiple``: several values separated by ``;``, ``,``, whitespace, or newline
+- ``malformed``: the value is non-empty but not a canonical QID
 """
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+INHERIT: mkdocs.base.yml
 site_name: OSM Polygon Website Tag
 site_description: A reproducible pipeline for OSM polygons with website tags.
 site_url: https://noeflandre.github.io/osm-polygon-website-tag/
@@ -10,31 +11,17 @@ exclude_docs: |
   # docs/superpowers/ is a gitignored, local-only agent scratch directory.
   superpowers/
 
-theme:
-  name: material
-  features:
-    - navigation.sections
-    - navigation.top
-    - search.highlight
-
-plugins:
-  - search
-
-markdown_extensions:
-  - admonition
-  - attr_list
-  - pymdownx.details
-  - pymdownx.superfences
-
 nav:
-  - Shared SaT capabilities: sat-capabilities.md
   - Home: index.md
   - Getting started: setup.md
   - CLI reference: cli.md
   - Operations and resume: operations.md
   - Architecture: architecture.md
   - Data and remotes: data-and-remotes.md
+  - Shared SaT capabilities: sat-capabilities.md
   - Glossary: glossary.md
+  - Reference: reference.md
+  - Tech debt: tech-debt.md
   - Quality:
       - Duplication review: quality/duplication-review.md
   - Archive:

@@ -1219,6 +1219,35 @@ def test_write_cell_tables_writes_every_table_under_its_contract(
     ]
 
 
+def test_analysis_summary_counts_a_missing_count_row_as_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from osm_polygon_website_tag.pipeline import analyze as module
+
+    class _NoRow:
+        def fetchone(self) -> None:
+            return None
+
+    class _Connection:
+        def execute(self, _sql: str) -> _NoRow:
+            return _NoRow()
+
+    monkeypatch.setattr(module, "_directory_row_count", lambda _path: 0)
+    monkeypatch.setattr(module, "parquet_row_count", lambda _path: 0)
+
+    summary = module._analysis_summary(
+        _Connection(),  # ty: ignore[invalid-argument-type]
+        tmp_path,
+        tmp_path,
+        tmp_path,
+        cells_obs={},
+        cells_canon={},
+    )
+
+    assert summary.observation_count == 0
+    assert summary.canonical_count == 0
+
+
 def test_analysis_summary_reports_absent_cells_as_zero(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
