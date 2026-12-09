@@ -55,6 +55,11 @@ broken release raises `ContractError` and nothing is sent.
 * **Dataset card** (`make card`, `georeset_common.card_check`): the card on the Hub must keep its promises about the
   dataset's files. Every config's `data_files` pattern matches a file, and every column a field table names
   is held by a Parquet file (one footer read per table). The Card workflow runs it every night.
+* **Card structure and legends** (`georeset_common.skeleton`): `src/georeset/publish/templates/card.skeleton`
+  freezes the full card's headings and table columns. A test renders the full card against it, and `make card`
+  compares the live card with it. Only generated numbers change between releases. A new section, heading or
+  column rewrites the skeleton in the same pull request, with the reason. `card.render` also refuses a table or
+  figure without an intro paragraph before it and a `*Table: …*` or `*Figure: …*` caption after it.
 * **CRAP** (`georeset_common.crap`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
   Every function must stay under 6.
 * **Speed**: polars throughout, list columns exploded before joins, streaming scans for large text columns,

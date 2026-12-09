@@ -1,0 +1,31 @@
+# GeoReSeT Corpus
+## Quick start
+## Sentences
+| Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFMN) | Relevant (Gemma) | No answer (LFMN) | No answer (Gemma) |
+| Continent | Sentences | Linked polygons |
+| N% | N% | Median | N% | N% |
+### Fields
+| Field | Type | Description |
+### Labels
+| Field | Type | Description |
+### Languages
+### Unlabelled sentences
+| Source | `failed` | `unsplit` |
+## Principal components
+### How it is computed
+### Multilingual: all relevant sentences
+| Axis | Variance |
+### English: original and translated
+| Axis | Variance |
+## English translations
+| `translation` | Sentences |
+| Check | Sentences | Share of translated |
+## EUNIS labels
+## WorldCover labels
+## Files
+## Methodology
+## Considerations for using the data
+## License
+## Changelog
+| Hub tag | Date | Change | Latest code release |
+## Citation
