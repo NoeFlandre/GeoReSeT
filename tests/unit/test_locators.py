@@ -183,4 +183,4 @@ def test_registry_declares_join_keys_and_a_source_per_dataset():
         for key, _ in spec.join_keys:
             assert key in spec.card_keys
     assert SPECS[WIKI].text_license
-    assert not SPECS[WEBSITE].text_license
+    assert SPECS[WEBSITE].text_license

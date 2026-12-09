@@ -120,7 +120,7 @@ def _generations_config(f: CardFacts) -> str:
 
 def _front_matter(f: CardFacts, status: str) -> str:
     return f"""---
-license: odbl
+license: {SPECS[f.dataset].licenses}
 pretty_name: {f.dataset} (land-use labels)
 language: [multilingual]
 task_categories: [text-classification]

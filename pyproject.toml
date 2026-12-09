@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "Resumable multi-site Grid'5000 pipeline labelling OSM polygon sentences for land-use relevance with LFM2.5-2.6B + DSpark."
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
-license = { text = "MIT" }
-authors = [{ name = "Noe Flandre", email = "noe.flandre@inria.fr" }]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Noé Flandre", email = "noe.flandre@inria.fr" }]
 dependencies = [
     "typer>=0.15",
     "pyarrow>=18",

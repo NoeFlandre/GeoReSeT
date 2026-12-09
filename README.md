@@ -73,3 +73,9 @@ make gauntlet   # ruff, ty, unit/property/Gherkin/architecture tests, CRAP, muta
 Documentation: https://noeflandre.github.io/filter-osm-datasets-llms-landuse/ (the MkDocs sources are in `docs/`).
 It has the architecture, the output schema, the benchmark parity, the sizing, the
 Grid'5000 operations, the ADRs, the known weaknesses and the [glossary](docs/glossary.md).
+
+## License
+
+The code is released under the [MIT License](LICENSE). The labels are ODbL, like the
+OpenStreetMap-derived input. The mirrored input text keeps its own licenses (CC BY-SA 4.0 for
+Wikipedia and Wikivoyage, the source site's terms for website text), given on each dataset card.

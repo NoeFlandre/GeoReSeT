@@ -28,7 +28,8 @@ class DatasetSpec:
     card_using: str  # SQL join condition between the input and labels on the card
     card_keys: str  # the join keys, as the card words them
     placement: str  # completes "holding the yes/no sentences ..." on the card's map
-    text_license: str | None = None
+    text_license: str | None = None  # the input text's terms, when the ODbL does not cover it
+    licenses: str = "odbl"  # Hub license ids on the card: the labels' and the mirrored input's
     planning_locator: PlanningFactory | None = None  # orders the plan geographically
     map_locator: MapFactory | None = None  # draws the published yes-share map
 
@@ -56,6 +57,7 @@ SPECS = {
             "Wikipedia and Wikivoyage text is CC BY-SA 4.0; attribution columns are kept "
             "in the mirrored input."
         ),
+        licenses="[odbl, cc-by-sa-4.0, cc0-1.0]",
         planning_locator=wiki_planning,
         map_locator=wiki_map,
     ),
@@ -69,6 +71,11 @@ SPECS = {
         "USING (polygon_id)",
         "polygon_id, field (website | contact_website), sentence_index",
         "of the polygons whose `lat`/`lon` falls in it",
+        text_license=(
+            "The website text is not covered by the ODbL: it is third-party content, and its "
+            "rights stay with each source site."
+        ),
+        licenses="[odbl, other]",
         planning_locator=website_planning,
         map_locator=website_map,
     ),

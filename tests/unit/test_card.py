@@ -67,6 +67,23 @@ def test_wiki_card_states_cc_by_sa():
     assert "CC BY-SA" in render_card(facts(dataset="osm-polygon-wikidata-and-wikipedia"))
 
 
+@pytest.mark.parametrize(
+    ("dataset", "licenses"),
+    [
+        ("osm-polygon-description-tag", "odbl"),
+        ("osm-polygon-wikidata-and-wikipedia", "[odbl, cc-by-sa-4.0, cc0-1.0]"),
+        ("osm-polygon-website-tag", "[odbl, other]"),
+    ],
+)
+def test_card_declares_the_licenses_of_its_input(dataset, licenses):
+    """The labels are ODbL, but the mirrored input text keeps its own licenses."""
+    assert render_card(facts(dataset=dataset)).startswith(f"---\nlicense: {licenses}\n")
+
+
+def test_website_card_says_the_text_is_not_odbl():
+    assert "not covered by the ODbL" in render_card(facts(dataset="osm-polygon-website-tag"))
+
+
 def test_card_numbers_come_from_the_facts_and_percentages_are_exact():
     card = render_card(facts())
     assert "| `yes` | 10 | 50.0% |" in card
