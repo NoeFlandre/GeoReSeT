@@ -113,3 +113,41 @@ def test_point_codes_read_the_pixel_under_each_point(raster_path: Path) -> None:
 
 def test_point_codes_with_no_points_inside_returns_nones(raster_path: Path) -> None:
     assert point_codes([0.0], [0.0], raster_path) == [None]
+
+
+def test_label_table_has_the_layout_of_the_corpus_polygon_labels() -> None:
+    from georeset_corpus_assessment.labelling import Label, label_table  # noqa: PLC0415
+
+    labels = [
+        Label(codes=(10, 30), shares=(0.25, 0.75), method="polygon"),
+        Label(codes=(30,), shares=(1.0,), method="centroid"),
+        Label(reason="all_nodata"),
+        Label(reason="bounding_box_no_overlap"),
+    ]
+    table = label_table(["way/1", "way/2", "way/3", "relation/4"], labels, "wc", {10: "Trees", 30: "Grass"})
+    assert table.columns == [
+        "polygon_id",
+        "overlaps_raster",
+        "wc_code",
+        "wc_shares",
+        "max_wc_share_code",
+        "max_wc_share_label",
+        "label_method",
+        "unlabelled_reason",
+    ]
+    assert table["overlaps_raster"].to_list() == [True, True, True, False]
+    assert table["wc_code"].to_list() == [[10, 30], [30], None, None]
+    assert table["wc_shares"].to_list() == [[0.25, 0.75], [1.0], None, None]
+    assert table["max_wc_share_code"].to_list() == [30, 30, None, None]
+    assert table["max_wc_share_label"].to_list() == ["Grass", "Grass", None, None]
+    assert table["label_method"].to_list() == ["polygon", "centroid", None, None]
+    assert table["unlabelled_reason"].to_list() == [None, None, "all_nodata", "bounding_box_no_overlap"]
+
+
+def test_label_table_breaks_a_tie_on_the_lowest_code() -> None:
+    from georeset_corpus_assessment.labelling import Label, label_table  # noqa: PLC0415
+
+    table = label_table(
+        ["way/1"], [Label(codes=(20, 40), shares=(0.5, 0.5), method="polygon")], "x", {20: "a", 40: "b"}
+    )
+    assert table["max_x_share_code"].to_list() == [20]

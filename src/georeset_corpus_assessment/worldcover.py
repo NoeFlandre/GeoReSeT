@@ -12,8 +12,9 @@ from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 import polars as pl
+from huggingface_hub import CommitOperationAdd
 
-from georeset_corpus_assessment.labelling import Label, label_polygon, point_codes
+from georeset_corpus_assessment.labelling import Label, label_polygon, label_table, point_codes
 from georeset_corpus_assessment.pool import GOLD_MIN_SHARE
 
 if TYPE_CHECKING:
@@ -41,6 +42,8 @@ BUCKET = "https://esa-worldcover.s3.eu-central-1.amazonaws.com"
 TILE_DEGREES = 3
 TILE_PIXELS = 36_000
 NORTH, WEST, SOUTH, EAST = 84, -180, -60, 180
+# The corpus' folder of WorldCover labels, one row per polygon (as polygons/eunis for EUNIS).
+CORPUS_FOLDER = "polygons/worldcover"
 # Larger windows are read at a coarser scale, so a huge polygon stays a few reads.
 MAX_PIXELS = 4_000_000
 
@@ -135,6 +138,35 @@ def label_wkb(wkbs: Sequence[bytes], raster_path: Path | str, workers: int = 1) 
     path = str(raster_path)
     chunks = [(list(wkbs[part]), path) for part in _parts(len(wkbs), workers)]
     return _map_chunks(_label_chunk, chunks, workers)
+
+
+def tile_key() -> pl.Expr:
+    """Return the 3-degree map tile under each row's ``lat`` and ``lon``, as one sortable number.
+
+    A tile is named by its lower-left corner, so a point on a tile's south or west edge is in it.
+    """
+    row = (pl.col("lat") // TILE_DEGREES).cast(pl.Int64)
+    column = ((pl.col("lon") - WEST) // TILE_DEGREES).cast(pl.Int64)
+    return (row * 1_000 + column).alias("tile")
+
+
+def label_corpus(shapes: pl.DataFrame, raster_path: Path | str, workers: int = 1) -> pl.DataFrame:
+    """Label the corpus' polygons (``polygon_id``, ``lat``, ``lon``, WKB ``geometry``), in their order.
+
+    The polygons are read tile by tile, so each process reads each map tile over HTTP once, then put
+    back in the order of ``shapes``. The table has the layout of ``polygons/eunis``.
+    """
+    ordered = shapes.with_row_index("row").sort(tile_key(), "lat", "lon")
+    labels = label_wkb(ordered["geometry"].to_list(), raster_path, workers)
+    names = {code: name for code, _, name in CLASSES}
+    table = label_table(ordered["polygon_id"].to_list(), labels, "worldcover", names)
+    return table.with_columns(ordered["row"]).sort("row").drop("row")
+
+
+def corpus_uploads(folder: Path) -> list[CommitOperationAdd]:
+    """Return the upload of each labelled part in ``folder`` to ``CORPUS_FOLDER``, in name order."""
+    parts = sorted(folder.glob("train-*.parquet"))
+    return [CommitOperationAdd(f"{CORPUS_FOLDER}/{path.name}", str(path)) for path in parts]
 
 
 def label_points(

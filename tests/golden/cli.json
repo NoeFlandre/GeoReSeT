@@ -269,6 +269,54 @@
     "type": "<path>"
    }
   },
+  "label-corpus-worldcover": {
+   "handler": "_label_corpus_worldcover",
+   "help": "WorldCover labels of one file of the corpus' polygons",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "part": {
+    "default": "None",
+    "flags": [
+     "--part"
+    ],
+    "help": "A file of polygons/shapes/, as named on the Hub",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "revision": {
+    "default": "None",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "workers": {
+    "default": "64",
+    "flags": [
+     "--workers"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
   "landscape": {
    "handler": "_landscape",
    "help": "Score the photo evals per landscape-score bin and publish, one commit",
@@ -735,6 +783,32 @@
     "metavar": null,
     "repeated": false,
     "required": false,
+    "type": "<str>"
+   }
+  },
+  "publish-corpus-worldcover": {
+   "handler": "_publish_corpus_worldcover",
+   "help": "Push the corpus' WorldCover labels in one commit",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "revision": {
+    "default": "None",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit the labels were read from",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
     "type": "<str>"
    }
   },

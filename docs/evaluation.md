@@ -14,6 +14,11 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
 | EUNIS, photo captions | `prepare-photos`, then `photo-root` per captioner | the EUNIS pixel under the photo |
 | WorldCover, photo captions | `prepare-photos-worldcover`, then `photo-root` | the WorldCover pixel under the photo |
 
+The corpus publishes the polygons' labels of both maps, one row per polygon, for anyone to use:
+`polygons/eunis/` and `polygons/worldcover/`. `georeset-assess label-corpus-worldcover` writes the
+WorldCover ones with the same code and VRT as the WorldCover pools (`worldcover.label_corpus`), in the layout
+of the EUNIS ones (`labelling.label_table`), and `publish-corpus-worldcover` pushes them in one commit.
+
 ## Pipeline
 
 1. **Pool** (`georeset-assess prepare --round <round> --landuse yes|no`): English

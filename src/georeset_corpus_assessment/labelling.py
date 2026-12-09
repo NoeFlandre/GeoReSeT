@@ -12,9 +12,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+import polars as pl
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
     from rasterio.coords import BoundingBox
@@ -123,6 +124,51 @@ def label_polygon(
     if label.method is not None or label.reason == "all_nodata":
         return label
     return centroid_label(geometry.centroid, src, nodata)
+
+
+def label_table(
+    polygon_ids: Sequence[str], labels: Sequence[Label], prefix: str, names: Mapping[int, str]
+) -> pl.DataFrame:
+    """Return one row per polygon, in the layout of the corpus' ``polygons/<prefix>`` folder.
+
+    ``<prefix>_code`` and ``<prefix>_shares`` list the classes and their shares,
+    ``max_<prefix>_share_code`` and ``_label`` name the largest one (the lowest code on a tie),
+    with ``names`` giving each code's name. ``label_method`` says how the label was read,
+    ``unlabelled_reason`` why there is none.
+    """
+    schema = {
+        "overlaps_raster": pl.Boolean,
+        f"{prefix}_code": pl.List(pl.UInt16),
+        f"{prefix}_shares": pl.List(pl.Float64),
+        f"max_{prefix}_share_code": pl.UInt16,
+        f"max_{prefix}_share_label": pl.String,
+        "label_method": pl.String,
+        "unlabelled_reason": pl.String,
+    }
+    rows = [_row(label, names) for label in labels]
+    table = pl.DataFrame(rows, schema=schema, orient="row")
+    return table.insert_column(0, pl.Series("polygon_id", list(polygon_ids), dtype=pl.String))
+
+
+def _row(label: Label, names: Mapping[int, str]) -> tuple[object, ...]:
+    """Return one polygon's row of ``label_table``, after ``polygon_id``."""
+    code = _dominant(label)
+    return (
+        label.reason != "bounding_box_no_overlap",
+        list(label.codes) or None,
+        list(label.shares) or None,
+        code,
+        None if code is None else names[code],
+        label.method,
+        label.reason,
+    )
+
+
+def _dominant(label: Label) -> int | None:
+    """Return the class with the largest share, the lowest code on a tie; None without a label."""
+    if not label.codes:
+        return None
+    return min(zip(label.codes, label.shares, strict=True), key=lambda pair: (-pair[1], pair[0]))[0]
 
 
 def point_codes(

@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 import shutil
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 import polars as pl
 import typer
 
 from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.cli.hub_io import eunis_legend, read_source, source_files
+from georeset_corpus_assessment.cli.hub_io import eunis_legend, hub_token, read_source, source_files
 from georeset_corpus_assessment.cli.options import ROUNDS, TASKS, Folder, Root, Round, Workers, choice
 from georeset_corpus_assessment.photos import (
     CAPTIONERS,
@@ -52,6 +52,9 @@ from georeset_corpus_assessment.publish import (
 from georeset_corpus_assessment.record import RECORD_FILE, write_record
 from georeset_corpus_assessment.sampling import matched_order, round_robin
 from georeset_corpus_assessment.worldcover import (
+    CORPUS_FOLDER,
+    corpus_uploads,
+    label_corpus,
     label_points,
     label_wkb,
     tile_corner,
@@ -273,6 +276,64 @@ def _write_worldcover_vrt(folder: Path) -> Path:  # pragma: no cover
         encoding="utf-8",
     )
     return raster
+
+
+SHAPES_FOLDER = "polygons/shapes/"
+
+
+@app.command("label-corpus-worldcover", help="WorldCover labels of one file of the corpus' polygons")
+def _label_corpus_worldcover(
+    part: Annotated[str, typer.Option(help="A file of polygons/shapes/, as named on the Hub")],
+    revision: Annotated[str, typer.Option(help="The corpus commit to read")],
+    out: Folder,
+    workers: Workers = 64,
+) -> None:  # pragma: no cover
+    target = out / PurePosixPath(part).name
+    if target.is_file():
+        print(f"{target.name} done already")  # noqa: T201
+        return
+    shapes = read_source([part], ["polygon_id", "lat", "lon", "geometry"], revision)
+    raster = out / "worldcover.vrt"
+    if not raster.is_file():
+        _write_worldcover_vrt(out)
+    table = label_corpus(shapes, raster, workers)
+    table.write_parquet(out / f".{target.name}")
+    (out / f".{target.name}").rename(target)
+    labelled = table["max_worldcover_share_code"].is_not_null().sum()
+    print(f"{target.name}: {table.height:,} polygons, {labelled:,} labelled")  # noqa: T201
+
+
+@app.command("publish-corpus-worldcover", help="Push the corpus' WorldCover labels in one commit")
+def _publish_corpus_worldcover(
+    out: Folder,
+    revision: Annotated[str, typer.Option(help="The corpus commit the labels were read from")],
+) -> None:  # pragma: no cover
+    # The commit goes on the head, once its polygons are checked to be those the labels were read from.
+    from huggingface_hub import HfApi  # noqa: PLC0415
+
+    api = HfApi(token=hub_token())
+    head = api.dataset_info(settings.SOURCE_DATASET).sha
+
+    def shapes_at(commit: str | None) -> dict[str, str | None]:
+        tree = api.list_repo_tree(
+            settings.SOURCE_DATASET, SHAPES_FOLDER, repo_type="dataset", revision=commit
+        )
+        return {item.path: getattr(getattr(item, "lfs", None), "sha256", None) for item in tree}
+
+    shapes = shapes_at(revision)
+    if shapes != shapes_at(head):
+        raise typer.BadParameter(f"{SHAPES_FOLDER} changed since {revision}: label the head again")
+    uploads = corpus_uploads(out)
+    if [PurePosixPath(u.path_in_repo).name for u in uploads] != sorted(PurePosixPath(p).name for p in shapes):
+        raise typer.BadParameter(f"{out} must hold one labelled file per file of {SHAPES_FOLDER}")
+    info = api.create_commit(
+        settings.SOURCE_DATASET,
+        repo_type="dataset",
+        operations=uploads,
+        commit_message=f"Add {CORPUS_FOLDER}: ESA WorldCover 2021 labels of every polygon",
+        parent_commit=head,
+    )
+    print(info.commit_url)  # noqa: T201
 
 
 @app.command("prepare-photos-worldcover", help="Build the WorldCover photo pool and order")

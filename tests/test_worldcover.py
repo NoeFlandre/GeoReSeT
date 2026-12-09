@@ -136,3 +136,50 @@ def test_worldcover_folder_names_the_no_pool_apart() -> None:
 
     assert worldcover_folder("yes", "gemma4-e4b-p2fb4856") == "worldcover/sentences/yes/gemma"
     assert worldcover_folder("no", "lfm25-dspark-p2fb4856") == "worldcover/sentences/no/lfm"
+
+
+def test_label_corpus_keeps_the_shapes_order_and_names_each_class(tmp_path: Path) -> None:
+    import polars as pl  # noqa: PLC0415
+
+    from georeset_corpus_assessment.worldcover import label_corpus  # noqa: PLC0415
+
+    west, east = write_tile(tmp_path / "a.tif", 45, 3), write_tile(tmp_path / "b.tif", 45, 6)
+    path = tmp_path / "map.vrt"
+    path.write_text(vrt([(45, 3, str(west)), (45, 6, str(east))], tile_pixels=PIXELS))
+    polygons = [box(7.6, 45.5, 8.8, 47.5), box(3.2, 45.5, 4.3, 47.5), box(-50, 10, -49, 11)]
+    shapes = pl.DataFrame(
+        {
+            "polygon_id": ["way/east", "way/west", "way/sea"],
+            "lat": [46.5, 46.5, 10.5],
+            "lon": [8.2, 3.7, -49.5],
+            "geometry": [p.wkb for p in polygons],
+        }
+    )
+    table = label_corpus(shapes, path, workers=2)
+    assert table["polygon_id"].to_list() == ["way/east", "way/west", "way/sea"]
+    assert table["max_worldcover_share_label"].to_list() == ["Grassland", "Tree cover", None]
+    assert table["unlabelled_reason"].to_list() == [None, None, "all_nodata"]
+
+
+def test_tile_key_groups_points_by_three_degree_tile() -> None:
+    import polars as pl  # noqa: PLC0415
+
+    from georeset_corpus_assessment.worldcover import tile_key  # noqa: PLC0415
+
+    frame = pl.DataFrame({"lat": [47.9, 45.0, 44.99, -0.5], "lon": [3.0, 5.9, 3.1, -0.5]})
+    keys = frame.select(tile_key()).to_series().to_list()
+    assert keys[0] == keys[1]
+    assert len(set(keys)) == 3
+
+
+def test_corpus_uploads_put_each_part_under_the_worldcover_folder(tmp_path: Path) -> None:
+    from georeset_corpus_assessment.worldcover import CORPUS_FOLDER, corpus_uploads  # noqa: PLC0415
+
+    for name in ("train-00001-of-00002.parquet", "train-00000-of-00002.parquet", "notes.txt"):
+        (tmp_path / name).write_bytes(b"x")
+    uploads = corpus_uploads(tmp_path)
+    assert CORPUS_FOLDER == "polygons/worldcover"
+    assert [u.path_in_repo for u in uploads] == [
+        "polygons/worldcover/train-00000-of-00002.parquet",
+        "polygons/worldcover/train-00001-of-00002.parquet",
+    ]
