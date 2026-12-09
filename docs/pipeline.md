@@ -121,6 +121,7 @@ variance, with no axis names or axis reports.
 with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) and the settings of the benchmark
 that chose it ([`llms-xx-to-en-translation`](https://github.com/NoeFlandre/llms-xx-to-en-translation): greedy,
 float16, output budget 3× the source tokens in [32, 2048] capped at 1,020 decoder positions, its failure checks, GlotLID v4).
+The budget and the checks are kept in `translate/checks.py`, unchanged from the benchmark.
 Everything runs on Grid'5000; working files live in a private Hub bucket, deleted at the end.
 
 ```
