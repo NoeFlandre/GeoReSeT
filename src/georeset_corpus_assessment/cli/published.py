@@ -15,6 +15,7 @@ from georeset_corpus_assessment.breakdown import (
 from georeset_corpus_assessment.cli.files import published_record, read_shapes
 from georeset_corpus_assessment.cli.hub_io import commit_to_hub, load_legends, snapshot_head, uploads_of
 from georeset_corpus_assessment.cli.options import Pending, Snapshot
+from georeset_corpus_assessment.geometry import load_land
 from georeset_corpus_assessment.landscape import (
     landscape,
     photo_scores,
@@ -39,7 +40,6 @@ from georeset_corpus_assessment.root_card import (
     publish_root_card,
 )
 from georeset_corpus_assessment.shared import shared_ids, shared_scores, write_shared
-from georeset_corpus_assessment.worldmap import load_land
 
 app = typer.Typer()
 

@@ -3,13 +3,11 @@ from pathlib import Path
 import h3
 import polars as pl
 
-from georeset_corpus_assessment.worldmap import (
+from georeset_corpus_assessment.geometry import (
     antimeridian_copies,
     bounds,
+    copies,
     count_limits,
-    draw,
-    draw_polygons,
-    draw_split,
     frame,
     hexagons,
     land_rings,
@@ -17,6 +15,7 @@ from georeset_corpus_assessment.worldmap import (
     outline,
     polygon_rings,
 )
+from georeset_corpus_assessment.worldmap import draw, draw_polygons, draw_split
 
 LAND = [[(0.0, 40.0), (15.0, 40.0), (15.0, 50.0), (0.0, 40.0)]]
 
@@ -126,3 +125,11 @@ def test_every_map_has_the_same_size(tmp_path: Path) -> None:
 def test_count_limits_start_at_one_even_when_every_cell_holds_one() -> None:
     assert count_limits([1, 1, 1]) == (1, 2)
     assert count_limits([1, 3, 8]) == (1, 8)
+
+
+def test_copies_keep_each_rings_value_on_both_sides_of_the_antimeridian() -> None:
+    fiji = [(179.0, -17.0), (-179.0, -17.0), (-179.0, -18.0), (179.0, -18.0)]
+    inland = [(10.0, 45.0), (11.0, 45.0), (11.0, 46.0)]
+    pairs = copies([fiji, inland], [3.0, 5.0])
+    assert [value for _, value in pairs] == [3.0, 3.0, 5.0]
+    assert pairs[2][0] == inland

@@ -27,6 +27,7 @@ from georeset_corpus_assessment.cli.files import knn_pool, read_shapes
 from georeset_corpus_assessment.cli.hub_io import commit_to_hub, hub_token, kept_rows, source_files
 from georeset_corpus_assessment.cli.options import Root, Snapshot
 from georeset_corpus_assessment.comparison import Variant
+from georeset_corpus_assessment.geometry import load_land
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.publish import (
     KNN_DIR,
@@ -47,7 +48,6 @@ from georeset_corpus_assessment.translated_card import (
     splice,
     translation_section,
 )
-from georeset_corpus_assessment.worldmap import load_land
 
 if TYPE_CHECKING:
     from collections.abc import Callable

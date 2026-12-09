@@ -44,8 +44,8 @@ if TYPE_CHECKING:
     from shapely.geometry.base import BaseGeometry
 
     from georeset_corpus_assessment.card import KnnResults, PlaceResults
+    from georeset_corpus_assessment.geometry import Ring
     from georeset_corpus_assessment.legend import Legend
-    from georeset_corpus_assessment.worldmap import Ring
 
 PREDICTIONS = "predictions.parquet"
 MAP = "assets/worldmap.png"
