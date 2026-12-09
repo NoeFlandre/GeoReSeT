@@ -11,6 +11,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/da
 - **v2.4:** vectors for the about 18M relevant texts that had none.
 - **v2.5:** principal-component maps rebuilt on the text-keyed vectors, at H3 resolution 4.
 - **v2.6:** layout pass: `embeddings`, `embeddings_en`, `unlabelled` and each round's `raw/` resharded to `train-NNNNN-of-MMMMM` files of 300 MB (vectors, `unlabelled`) or 1 GB (`raw/`); config `polygons` renamed `shapes`.
+- **v3.0:** one config per kind of table (`sentences`, `unlabelled`, `labels_<model>`, `shapes`, `eunis`, `embeddings`, `embeddings_en`); the 99 source and language configs removed, since `language` and `source` are columns and folders.
 - **Card:** both labelling rounds side by side, the explorer Space linked, the pipeline drawing, languages counted by ISO code.
 - **Explorer:** the [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space and its data repository.
 

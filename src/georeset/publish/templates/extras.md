@@ -1,8 +1,6 @@
 <!-- files -->
 
 $shares_path/train-*.parquet     one row per polygon, with its EUNIS label and class shares (see [EUNIS labels](#eunis-labels))
-<!-- configs -->
-, `$shares_name`
 <!-- section -->
 
 ## EUNIS labels
