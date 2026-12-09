@@ -189,6 +189,42 @@ def test_results_read_the_staged_outputs_kind_by_kind_but_not_the_rereads(tmp_pa
     assert rr._results(tmp_path, kinds).collect()["text_sha256"].to_list() == ["a", "c"]
 
 
+def test_results_of_a_round_with_nothing_staged_are_none(tmp_path):
+    assert rr.raw_rows(rr._results(tmp_path, ("lfm25",))).collect().height == 0
+
+
+def test_failed_outputs_keep_the_last_output_of_each_failed_text_whatever_the_failure():
+    generations = pl.LazyFrame(
+        {
+            "text_sha256": ["a", "a", "b", "c"],
+            "raw_output": ["<think>x", "<think>y", "yes", "<think>z"],
+            "finish_reason": ["length", "length", "stop", "length"],
+            "truncated": [True, True, False, True],
+            "generated_tokens": [10, 12, 3, 9],
+            "created_at": [
+                "2026-01-02T00:00:00Z",
+                "2026-01-01T00:00:00Z",
+                "2026-01-01T00:00:00Z",
+                "2026-01-01T00:00:00Z",
+            ],
+        }
+    )
+    failed = pl.Series(["a", "b"])
+    assert rr.failed_outputs(generations, failed).collect().sort("text_sha256").rows() == [
+        ("a", "<think>x", "length", True, 10),
+        ("b", "yes", "stop", False, 3),
+    ]
+
+
+def test_new_raw_holds_the_earlier_outputs_and_the_repairs_which_win():
+    def raw(shas: list[str], output: str) -> pl.DataFrame:
+        return pl.DataFrame({"text_sha256": shas, "raw_output": [output] * len(shas)})
+
+    repaired, earlier = raw(["b", "c"], "repair"), raw(["a", "b"], "earlier")
+    assert rr.new_raw(repaired, earlier).rows() == [("a", "earlier"), ("b", "repair"), ("c", "repair")]
+    assert rr.new_raw(repaired, None).equals(repaired)
+
+
 def test_count_is_the_folders_parquet_files_and_at_least_one():
     published = frozenset({"data/w/fr/train-0.parquet", "data/w/fr/train-1.parquet", "data/w/fr/x.json"})
     assert (rr._count(published, "data/w/fr"), rr._count(published, "data/w/de")) == (2, 1)
