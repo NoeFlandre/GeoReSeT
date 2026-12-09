@@ -10,12 +10,14 @@ class FakeEngine:
         self.replies = replies
         self.delays = delays or {}
         self.calls = []
+        self.samplings = []
         self.in_flight = 0
         self.peak = 0
 
-    async def generate(self, input_ids):
+    async def generate(self, input_ids, sampling=None):
         key = tuple(input_ids)
         self.calls.append(key)
+        self.samplings.append(sampling)
         self.in_flight += 1
         self.peak = max(self.peak, self.in_flight)
         try:

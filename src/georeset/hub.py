@@ -8,7 +8,7 @@ import contextlib
 import shutil
 import threading
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from http import HTTPStatus
 from pathlib import Path
 from typing import NewType, Protocol
@@ -17,7 +17,14 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common import retry
 from georeset_common.log import say
-from huggingface_hub import CommitOperation, HfApi, SpaceHardware, hf_hub_download, snapshot_download
+from huggingface_hub import (
+    CommitOperation,
+    CommitOperationAdd,
+    HfApi,
+    SpaceHardware,
+    hf_hub_download,
+    snapshot_download,
+)
 from huggingface_hub.errors import EntryNotFoundError
 
 from georeset import contracts
@@ -294,6 +301,16 @@ def commit_to_pr(repo: str, pr: int, operations: Sequence[CommitOperation], mess
         again=_commit_again,
     )
     say(f"committed {message!r} to {repo} pull request {pr}")
+
+
+def open_pull_request(repo: str, title: str) -> int:
+    """Open an empty pull request on the dataset ``repo``; returns its number."""
+    return int(HfApi().create_pull_request(repo, title=title, repo_type="dataset").num)
+
+
+def add_to_pr(repo: str, pr: int, files: Mapping[str, Path], message: str) -> None:
+    """One commit of ``files`` (path in the repo -> local file) to pull request ``pr`` of the dataset."""
+    commit_to_pr(repo, pr, [CommitOperationAdd(name, path) for name, path in files.items()], message)
 
 
 def _commit_again(error: BaseException) -> bool:
