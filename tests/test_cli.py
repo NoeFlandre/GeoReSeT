@@ -244,3 +244,14 @@ def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
     args = ["leftovers-shard", "--round", "gemma4", "--pr", "9", "--index", "1", "--count", "4"]
     assert runner.invoke(cli.app, [*args, "--scratch", str(tmp_path)]).exit_code == 0
     assert calls == [("plan", 9, tmp_path), ("shard", "gemma4", 1, 4, 9, tmp_path)]
+
+
+def test_benchmark_fold_command_calls_its_job(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        cli.benchmark, "run", lambda *a: calls.append(a) or ["benchmarks/relevance/runs.parquet"]
+    )
+    result = CliRunner().invoke(cli.app, ["benchmark-fold", "--pr", "26", "--scratch", "s"])
+    assert result.exit_code == 0, result.output
+    assert calls == [(26, Path("s"))]
+    assert "benchmarks/relevance/runs.parquet" in result.output
