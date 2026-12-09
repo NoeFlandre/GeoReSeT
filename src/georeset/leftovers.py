@@ -129,7 +129,7 @@ def rows(unsplit: pl.DataFrame, split: Split, identify: Identify, known: Collect
 
 
 def texts(new: pl.LazyFrame, edits: pl.LazyFrame) -> pl.LazyFrame:
-    """The distinct texts both rounds label: of the new rows, and the new texts of the edits kept."""
+    """The distinct texts the rounds label: of the new rows, and the new texts of the edits kept."""
     every = pl.concat([new.select("text"), edits.filter("kept").select("text")])
     distinct = every.unique("text", keep="first", maintain_order=True)
     return distinct.with_columns(text_sha256=pl.col("text").map_elements(sha256_text, return_dtype=pl.String))
