@@ -52,8 +52,9 @@ Its name is the model slug and the prompt's sha256, e.g. `lfm25-dspark-p2fb4856`
 ```
 labels/rounds.json                         the registry: each round's configuration and code commits
 labels/<round>/decisions.parquet           id, text_sha256, decision (yes / no / failed), failure, answer
-labels/<round>/raw/train-*.parquet         text_sha256, raw_output, finish_reason, truncated (+ LFM2.5 group, Gemma generated_tokens)
+labels/<round>/raw/train-*.parquet         text_sha256, raw_output, finish_reason, truncated, generated_tokens
 labels/<round>/agreement.json              the parser's agreement with the round's decisions
+labels/agreement.json                      the two rounds' agreement, where both decide
 labels/<round>/embeddings/                 the relevant sentences' vectors
 labels/<round>/embeddings_en/              the English translations' vectors, one per distinct text_en
 ```
@@ -92,8 +93,11 @@ PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's 
 `repair-residual` labels again, in both rounds, the texts that no staged verdict decides. `repair-assemble`
 (`georeset.repair_release`) then moves LFM2.5's failed rows from `unlabelled/` into `data/`, so `unlabelled/` keeps only
 the texts the splitter left whole, gives each round's `decisions.parquet` a row per sentence and an `answer` column
-(`reasoned`, `direct` or `forced`), appends the new outputs to each round's `raw/`, and opens the release's pull
-request on the Hub.
+(`reasoned`, `direct` or `forced`), rewrites each round's `raw/` with one output per text in the same columns
+(LFM2.5's `generated_tokens` from its upstream generations; a forced output holds the whole generation, the
+cut reasoning closed and then the answer), parses every output again for `agreement.json`, records each
+round's GPU-hours in `rounds.json` (first to last output of each job, summed; null where unknown), and opens the
+release's pull request on the Hub.
 
 ## What places talk about
 

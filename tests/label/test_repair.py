@@ -11,14 +11,17 @@ from .fakes import FakeEngine, completion
 
 
 class Encoder:
-    """Stand-in tokenizer: each distinct rendered text (prompt + what follows it) becomes one token id."""
+    """Stand-in tokenizer: each rendered prompt is one token id, each word of what follows it one more."""
 
     def __init__(self):
         self.ids = {}
 
     def __call__(self, prompts, after=None):
         tails = after if after is not None else [""] * len(prompts)
-        return [[self.ids.setdefault(p + t, len(self.ids))] for p, t in zip(prompts, tails, strict=True)]
+        return [
+            [self.ids.setdefault(p + t, len(self.ids)), *[0] * len(t.split())]
+            for p, t in zip(prompts, tails, strict=True)
+        ]
 
     def key(self, text, tail=""):
         return tuple(self([prompt.render(prompt.text(), text)], [tail])[0])
@@ -103,7 +106,7 @@ def test_open_reasoning_is_closed_and_the_model_only_answers():
         "text_sha256": sha256_text("Forest."),
         "raw_output": "I weigh it</think>yes",
         "finish_reason": "stop",
-        "generated_tokens": 1,
+        "generated_tokens": 3 + 1,  # the reasoning (closed), then the answer
         "decision": "yes",
         "failure": None,
         "answer": "forced",
@@ -125,6 +128,7 @@ def test_a_text_is_labelled_and_forced_only_if_its_reasoning_runs_out():
     forest, lake = resolve(engine, [row("Forest."), row("Lake.")], rnd, encode)
     assert (forest["decision"], forest["answer"]) == ("no", "direct")
     assert (lake["decision"], lake["answer"], lake["raw_output"]) == ("yes", "forced", cut + "<channel|>yes")
+    assert lake["generated_tokens"] == 2 + 3  # two words of reasoning, three of answer
     assert engine.samplings == [None, None, config.FORCED_SAMPLING]
 
 

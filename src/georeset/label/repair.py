@@ -180,14 +180,22 @@ class _Run:
         return {i: (g, _verdict(g, self.rnd.markers)) for i, g in zip(fresh, labelled, strict=True)}
 
     async def close(self, outputs: Outputs) -> Outputs:
-        """Each reasoning left open, closed for the model, and the answer it then gives."""
+        """Each reasoning left open, closed for the model, and the answer it then gives.
+
+        The output is the whole generation: the reasoning, closed, then the answer, with the tokens of both.
+        """
         close = self.rnd.markers.close
         heads = {i: head + close for i, head in _left_open(self.rows, outputs).items()}
-        ids = self.encode([self.prompts[i] for i in heads], list(heads.values()))
+        prompts = [self.prompts[i] for i in heads]
+        ids = self.encode(prompts, list(heads.values()))
+        reasoning = [len(full) - len(bare) for full, bare in zip(ids, self.encode(prompts), strict=True)]
         forced = await self._label(list(heads), ids, self.rnd.forced)
         return {
-            i: (replace(g, raw_output=head + g.raw_output), _forced(g, self.rnd.markers))
-            for (i, head), g in zip(heads.items(), forced, strict=True)
+            i: (
+                replace(g, raw_output=head + g.raw_output, generated_tokens=tokens + g.generated_tokens),
+                _forced(g, self.rnd.markers),
+            )
+            for (i, head), g, tokens in zip(heads.items(), forced, reasoning, strict=True)
         }
 
     async def _label(
@@ -363,11 +371,11 @@ def _generations(
     return [
         _generation_rows(repo, rev, name, scratch, wanted)
         for repo, rev in GENERATIONS.items()
-        for name in mine(_parquet_files(repo, rev, "generations/"), index, count)
+        for name in mine(parquet_files(repo, rev, "generations/"), index, count)
     ]
 
 
-def _parquet_files(repo: str, rev: str, folder: str) -> list[str]:  # pragma: no cover
+def parquet_files(repo: str, rev: str, folder: str) -> list[str]:  # pragma: no cover
     """The Parquet files under ``folder`` of the dataset ``repo`` at ``rev``, sorted."""
     files = hub.list_files(repo, hub.Revision(rev))
     return sorted(f for f in files if f.startswith(folder) and f.endswith(".parquet"))
@@ -387,7 +395,7 @@ def _generation_rows(
 
 def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path) -> None:  # pragma: no cover
     """Gemma's outputs in this shard's raw files, read again: those not answered after thinking."""
-    files = _parquet_files(REPO, corpus, f"labels/{ROUNDS['gemma4'].name}/raw/")
+    files = parquet_files(REPO, corpus, f"labels/{ROUNDS['gemma4'].name}/raw/")
     parts = [pl.DataFrame(schema=REREAD)]
     for name in mine(files, index, count):
         hub.PACER.wait()

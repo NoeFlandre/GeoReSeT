@@ -62,26 +62,106 @@ def test_moved_rows_go_to_the_end_of_their_region():
     assert rr.merged(folder, moved).collect()["id"].to_list() == ["1", "2", "8", "3", "9"]
 
 
-def test_raw_rows_take_the_columns_of_the_round_and_lfm_s_upstream_group():
+def test_raw_rows_are_the_last_output_of_each_text_cut_off_only_when_it_still_failed_so():
     results = pl.LazyFrame(
         {
-            "text_sha256": ["a", "a"],
-            "raw_output": ["x", "y"],
-            "finish_reason": ["stop"] * 2,
-            "generated_tokens": [1, 2],
+            "text_sha256": ["a", "a", "b"],
+            "raw_output": ["x", "y</think>no", "long"],
+            "finish_reason": ["stop", "stop", "length"],
+            "generated_tokens": [1, 9, 4096],
+            "decision": ["failed", "no", "failed"],
+            "failure": ["no_label", None, "truncated"],
+            "answer": [None, "forced", None],
         }
     )
-    groups = pl.LazyFrame({"text_sha256": ["a"], "group": ["wiki"]})
-    lfm = ["group", "text_sha256", "raw_output", "finish_reason", "truncated"]
-    assert rr.raw_rows(results, lfm, groups).collect().rows() == [("wiki", "a", "y", "stop", False)]
-    gemma = ["text_sha256", "raw_output", "finish_reason", "truncated", "generated_tokens"]
-    assert rr.raw_rows(results, gemma, groups).collect().rows() == [("a", "y", "stop", False, 2)]
+    assert rr.raw_rows(results).collect().rows() == [
+        ("a", "y</think>no", "stop", False, 9),
+        ("b", "long", "length", True, 4096),
+    ]
 
 
-def test_raw_files_are_renumbered_for_the_added_one():
-    assert rr.renamed(["r/train-00000-of-00002.parquet", "r/train-00001-of-00002.parquet"], 1) == {
-        "r/train-00000-of-00002.parquet": "r/train-00000-of-00003.parquet",
-        "r/train-00001-of-00002.parquet": "r/train-00001-of-00003.parquet",
+def test_rewritten_raw_drops_the_repaired_texts_and_takes_lfm_s_tokens_from_upstream():
+    old = pl.LazyFrame(
+        {
+            "group": ["wiki"] * 3,
+            "text_sha256": ["a", "b", "c"],
+            "raw_output": ["</think>yes", "</think>no", "</think>?"],
+            "finish_reason": ["stop"] * 3,
+            "truncated": [False] * 3,
+        }
+    )
+    upstream = pl.LazyFrame(
+        {
+            "text_sha256": ["a", "a", "a", "b"],
+            "raw_output": ["cut", "</think>yes", "</think>yes", "</think>no"],
+            "generated_tokens": [4096, 12, 12, 7],
+        }
+    )
+    tokens = rr.output_tokens(upstream)
+    rows = rr.rewritten(old, pl.LazyFrame({"text_sha256": ["c"]}), tokens).collect()
+    assert rows.columns == rr.RAW
+    assert rows.select("text_sha256", "generated_tokens").rows() == [("a", 12), ("b", 7)]
+
+
+def test_rewritten_raw_keeps_gemma_s_own_tokens():
+    old = pl.LazyFrame(
+        {
+            "text_sha256": ["a"],
+            "raw_output": ["no"],
+            "finish_reason": ["stop"],
+            "truncated": [False],
+            "generated_tokens": [2],
+        }
+    )
+    replaced = pl.LazyFrame(schema={"text_sha256": pl.String})
+    assert rr.rewritten(old, replaced).collect().rows() == [("a", "no", "stop", False, 2)]
+
+
+def test_gpu_hours_sum_each_job_s_first_to_last_output_across_files():
+    generations = pl.LazyFrame(
+        {
+            "site": ["nancy", "nancy", "nancy", "lyon"],
+            "oar_job_id": ["1", "1", "2", "1"],
+            "created_at": [
+                "2026-01-01T00:00:00+00:00",
+                "2026-01-01T02:00:00+00:00",
+                "2026-01-01T05:00:00+00:00",
+                "2026-01-01T00:30:00+00:00",
+            ],
+        }
+    )
+    first, second = rr.job_spans(generations[:2]), rr.job_spans(generations[2:])
+    assert rr.gpu_hours(pl.concat([first, second])) == 2.0
+
+
+def test_agreement_counts_rows_against_their_text_parsed_again():
+    decisions = pl.LazyFrame(
+        {
+            "id": ["1", "2", "3", "4"],
+            "text_sha256": ["a", "a", "b", "c"],
+            "decision": ["yes", "yes", "no", "no"],
+        }
+    )
+    parsed = pl.LazyFrame({"text_sha256": ["a", "b"], "decision": ["yes", "failed"]})
+    assert rr.agreement(decisions, parsed) == {
+        "rows": 4,
+        "parsed": 3,
+        "agree": 2,
+        "disagree": 1,
+        "missing": 1,
+    }
+
+
+def test_models_agreement_compares_the_rounds_where_both_decide():
+    lfm = pl.LazyFrame({"id": ["1", "2", "3", "4"], "decision": ["yes", "no", "failed", "yes"]})
+    gemma = pl.LazyFrame({"id": ["1", "2", "3", "4"], "decision": ["yes", "yes", "no", "failed"]})
+    assert rr.models_agreement(lfm, gemma) == {
+        "rows": 4,
+        "both_decided": 2,
+        "agree": 1,
+        "disagree": 1,
+        "lfm_failed": 1,
+        "gemma_failed": 1,
     }
 
 
@@ -125,18 +205,7 @@ def test_decisions_hold_a_moved_row_once_even_when_the_round_had_it():
     assert rr.decisions(old, moved, empty).collect()["id"].to_list() == ["4"]
 
 
-def test_deletes_are_the_stale_files_of_rewritten_folders_and_the_renamed_ones(tmp_path):
-    published = frozenset(
-        {
-            "data/w/fr/train-0.parquet",
-            "data/w/fr/x.parquet",
-            "data/w/de/a.parquet",
-            "raw/train-0-of-1.parquet",
-        }
-    )
+def test_deletes_are_the_files_of_rewritten_folders_not_written_again(tmp_path):
+    published = frozenset({"data/w/fr/train-0.parquet", "data/w/fr/x.parquet", "data/w/de/a.parquet"})
     adds = {"data/w/fr/train-0.parquet": tmp_path}
-    copies = {"raw/train-0-of-1.parquet": "raw/train-0-of-2.parquet", "raw/same": "raw/same"}
-    assert rr.deletes(published, ["data/w/fr"], adds, copies) == [
-        "data/w/fr/x.parquet",
-        "raw/train-0-of-1.parquet",
-    ]
+    assert rr.deletes(published, ["data/w/fr"], adds) == ["data/w/fr/x.parquet"]
