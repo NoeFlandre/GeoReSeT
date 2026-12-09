@@ -1,6 +1,17 @@
 import pytest
 
-from georeset.label.parse import Decision, Failure, ParseMode, parse_answer, parse_generation
+from georeset.label.parse import (
+    GEMMA,
+    LFM,
+    Answer,
+    Decision,
+    Failure,
+    ParseMode,
+    Verdict,
+    parse_answer,
+    parse_forced,
+    parse_generation,
+)
 
 
 @pytest.mark.parametrize(
@@ -55,3 +66,40 @@ def test_rubric_mentions_in_reasoning_never_decide():
 
 def test_label_inside_word_is_not_a_label():
     assert parse_answer("nobody knows").failure is Failure.NO_LABEL
+
+
+@pytest.mark.parametrize(
+    ("raw", "decision", "answer"),
+    [
+        ("<|channel>thought\nthe rubric says yes or no<channel|>no", Decision.NO, Answer.REASONED),
+        ("no", Decision.NO, Answer.DIRECT),
+        ("\nYes.", Decision.YES, Answer.DIRECT),
+    ],
+)
+def test_gemma_answers_with_or_without_thinking(raw, decision, answer):
+    verdict = parse_generation(raw, truncated=False, markers=GEMMA)
+    assert (verdict.decision, verdict.answer, verdict.failure) == (decision, answer, None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "failure"),
+    [
+        ("<|channel>thought\nstill weighing yes against no", Failure.UNCLOSED_THINK),
+        ("izangizangizang", Failure.NO_LABEL),
+        ("", Failure.EMPTY),
+    ],
+)
+def test_gemma_failures(raw, failure):
+    verdict = parse_generation(raw, truncated=False, markers=GEMMA)
+    assert (verdict.decision, verdict.answer, verdict.failure) == (Decision.FAILED, None, failure)
+
+
+def test_lfm_answers_are_always_reasoned_since_its_template_opens_the_thinking():
+    assert parse_generation("x</think>yes", truncated=False).answer is Answer.REASONED
+    assert parse_generation("no", truncated=False, markers=LFM).failure is Failure.UNCLOSED_THINK
+
+
+def test_a_forced_answer_is_read_like_any_answer_and_marked_forced():
+    assert parse_forced("yes") == Verdict(Decision.YES, ParseMode.EXACT, answer=Answer.FORCED)
+    assert parse_forced("The answer is no").answer is Answer.FORCED
+    assert parse_forced("maybe") == Verdict(Decision.FAILED, failure=Failure.NO_LABEL)

@@ -6,6 +6,7 @@ from typing import Any
 MAX_RECORDED_TOKEN_COUNT = 2_147_483_647
 # finish_reason of a row decided by rule instead of by the model (a letterless text).
 RULE_NO_LETTERS = "rule:no_letters"
+INPUT_TOO_LONG = "input_too_long"  # finish_reason of a prompt that did not fit the context
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +109,7 @@ def input_too_long_failure(
         raw_output=f"luf_failure:input_too_long:{failure}",
         prompt_tokens=input_tokens,
         generated_tokens=0,
-        finish_reason="input_too_long",
+        finish_reason=INPUT_TOO_LONG,
         truncated=False,
         verify_steps=None,
         accepted_drafts=None,
