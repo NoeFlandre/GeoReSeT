@@ -170,6 +170,11 @@ Follow progress (refreshes every minute; Ctrl-C to leave, the run goes on):
 ssh -t -J <login>@access.grid5000.fr <login>@<site>.grid5000.fr 'TERM=xterm-256color watch -t -n 60 python3 georeset/src/georeset_photos/g5k/status.py georeset-work/status.json'
 ```
 
+Each worker also logs its batches (shards, photos, photos per second) to the shared Trackio Space
+[NoeFlandre/GeoReSeT-trackio](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-trackio), project
+`GeoReSeT-geotagged-photos`, one run per job. `GEORESET_TRACKIO=` (empty) turns it off; tracking never
+changes a caption or fails a job.
+
 Stop everything: `oardel` the `gdisp` jobs on Nancy, then the `gcap-*` and `gprep` jobs on each site
 (`oarstat -u`). Shards claimed by a stopped worker go back to the queue at the next start.
 

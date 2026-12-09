@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common import retry
+from georeset_common.tracking import tracked, untracked
 from PIL import Image
 
 from georeset_photos import embed, hub, shards
@@ -46,8 +47,11 @@ from georeset_photos.log import say
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from georeset_common.tracking import Log
+
     from georeset_photos.hub import HubFs
 
+TRACKIO_PROJECT = "GeoReSeT-geotagged-photos"  # the Trackio project of the caption workers
 MODEL, MODEL_REVISION = (Path(__file__).parent / "model.txt").read_text().strip().split("@")
 PROMPT_DIR = Path(__file__).parent / "prompts"
 TEMPERATURE = 1.0
@@ -313,12 +317,16 @@ def _release(site: WorkSite, job: str, batch: Batch) -> None:
         site.release(job, item)
 
 
-def _finish(site: WorkSite, job: str, captioner: Captioner, batch: Batch, settings: Settings) -> int:
+def _finish(
+    site: WorkSite, job: str, captioner: Captioner, batch: Batch, settings: Settings, *, log: Log
+) -> int:
     start = time.monotonic()
     for (item, _), table in zip(batch, caption_batch(captioner, batch, settings), strict=True):
         site.complete(job, item, lambda path, table=table: pq.write_table(table, path, compression="zstd"))
     photos, seconds = _photos(batch), time.monotonic() - start
-    say(f"{len(batch)} shards, {photos} photos in {seconds:.0f} s ({photos / max(seconds, 1e-9):.1f}/s)")
+    rate = photos / max(seconds, 1e-9)
+    say(f"{len(batch)} shards, {photos} photos in {seconds:.0f} s ({rate:.1f}/s)")
+    log({"shards": len(batch), "photos": photos, "photos_per_s": rate})
     return len(batch)
 
 
@@ -384,10 +392,11 @@ def work(
     idle_s: float = IDLE_S,
     poll_s: float = POLL_S,
     sleep: Callable[[float], None] = time.sleep,
+    log: Log = untracked,
 ) -> int:
     """Caption the shards of the site's queue until it stays empty for `idle_s` or the deadline passes.
 
-    Returns the shards captioned.
+    Logs each batch's shards, photos and photos per second with `log`. Returns the shards captioned.
     """
     done = 0
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -395,7 +404,7 @@ def work(
         batch = feed.first()
         while batch:
             feed.ahead()
-            done += _finish(site, job, captioner, batch, settings)
+            done += _finish(site, job, captioner, batch, settings, log=log)
             batch = feed.next()
     return done
 
@@ -565,14 +574,22 @@ def main(
     drop_weights(model_dir)
     site = WorkSite(work_dir)
     _, fs = hub.connect()
-    done = work(
-        site,
-        job,
-        captioner,
-        fs,
-        settings,
-        photos_per_batch=sizes.photos_per_batch,
-        deadline=deadline,
-        idle_s=IDLE_S,
-    )
+    config = {
+        "model": model,
+        "prompt_version": prompt_version,
+        "code_commit": code_commit,
+        "gpu_memory_gb": gpu_memory_gb,
+    }
+    with tracked(TRACKIO_PROJECT, f"caption {model} job {job}", config) as log:
+        done = work(
+            site,
+            job,
+            captioner,
+            fs,
+            settings,
+            photos_per_batch=sizes.photos_per_batch,
+            deadline=deadline,
+            idle_s=IDLE_S,
+            log=log,
+        )
     say(f"job {job}: {done} shards captioned")

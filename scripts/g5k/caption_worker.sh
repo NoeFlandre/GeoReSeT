@@ -27,6 +27,7 @@ GPU_GB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i 0 
 
 HF_TOKEN="${HF_TOKEN:-$(cat "${HF_TOKEN_PATH:-$HOME/.hf_token}")}"
 export HF_TOKEN
+export GEORESET_TRACKIO="${GEORESET_TRACKIO-NoeFlandre/GeoReSeT-trackio}"  # progress on Trackio; empty: none
 export HF_HOME="$LOCAL/hf" HF_HUB_DISABLE_PROGRESS_BARS=1
 export VLLM_CACHE_ROOT="$LOCAL/vllm" TORCHINDUCTOR_CACHE_DIR="$LOCAL/inductor" TRITON_CACHE_DIR="$LOCAL/triton"
 export XDG_CACHE_HOME="$LOCAL/xdg" PYTHONPATH="$CODE/src"

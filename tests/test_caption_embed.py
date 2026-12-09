@@ -92,10 +92,12 @@ def test_the_queue_worker_embeds_each_claimed_caption_shard_into_its_outbox(tmp_
     fake = FakeHub(hub_root, {"captions/LFM3-VL-2B/flickr/shard-00000.parquet": shard})
     site = WorkSite(tmp_path / "work")
     site.enqueue(["flickr/shard-00000.parquet"])
+    logged = []
     done = caption_embed.work_queue(
-        site, "7", FakeEncoder(), fake, model="LFM3-VL-2B", idle_s=0, sleep=lambda s: None
+        site, "7", FakeEncoder(), fake, model="LFM3-VL-2B", idle_s=0, sleep=lambda s: None, log=logged.append
     )
     assert done == 1
+    assert logged == [{"shards": 1, "captions": 1}]
     out = pq.read_table(site.outbox_file("flickr/shard-00000.parquet"))
     assert out.column("photo_id").to_pylist() == ["1"]
     assert out.schema.field("embedding").type == caption_embed.SCHEMA.field("embedding").type
