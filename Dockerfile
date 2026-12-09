@@ -12,14 +12,22 @@ COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:$PATH
 
-# The locked dependencies, a layer that changes only with uv.lock. Git fetches GeoReSeT-common (a git source).
-FROM base AS deps
+# The locked dependencies of the image, as a pylock.toml (which keeps each package's index). This stage
+# runs again whenever pyproject.toml changes (a lint setting, the version), but its output changes only with
+# the dependencies.
+FROM base AS lock
 ARG GROUPS="--group embed --group maps --group card --group explorer --group location"
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv sync --frozen --no-dev --no-install-project $GROUPS
+    uv export --frozen --no-dev --no-emit-project --no-header $GROUPS -o /pylock.toml
+
+# The dependencies installed from that file, a layer that BuildKit keys on its content: it is rebuilt only
+# when a dependency changes. Git fetches GeoReSeT-common (a git source).
+FROM base AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+COPY --from=lock /pylock.toml /pylock.toml
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv venv /opt/venv && uv pip install --python /opt/venv -r /pylock.toml
 
 # The package itself, as a wheel: a small layer of its own on each commit.
 FROM base AS wheel
