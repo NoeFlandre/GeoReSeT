@@ -320,7 +320,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
-| v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts | v2.0.0 |
+| v3.2 | 2026-12-09 | Every table and figure introduced by a sentence and captioned; the embedding step says which texts it counts; where the translations' extra source languages come from | v2.0.0 |
 | v3.1 | 2026-12-09 | Both models' no-answer shares side by side; the language chart titled, captioned and counted by label; the continent table introduced; languages counted by ISO code, not script; why GlotLID and Lingua | v2.0.0 |
 | v3.0 | 2026-12-09 | One config per kind of table: `all` renamed `sentences`, the source and language configs removed (load their `data/` folder with `data_files`), `labels_lfm25` and `labels_gemma4` added; no file moved. Pin `revision="v2.7"` for the old names | v2.0.0 |
 | v2.7 | 2026-12-09 | A STAC Collection of the corpus's area and dates, `stac/collection.json` | v2.0.0 |

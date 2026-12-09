@@ -358,6 +358,8 @@ def _translation():
         flags=pl.DataFrame({"flag": ["truncated"], "sentences": [1], "share": [1 / 7]}),
         distinct=6,
         languages=2,
+        redetected=1,
+        redetected_sentences=3,
         model="facebook/nllb-200-3.3B",
         revision="1a07f7d195896b2114afcb79b7b57ab512e7b43e",
         threshold=0.9,
@@ -365,6 +367,15 @@ def _translation():
 
 
 TRANSLATED_SNAPSHOT = Path(__file__).parents[1] / "data" / "card_translated_snapshot.md"
+
+
+def test_translation_says_where_its_extra_source_languages_come_from():
+    text = card.render(replace(_context(), translation=_translation()))
+    assert (
+        "6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` "
+        "sentences that GlotLID v4 read as another language than their page's (see Source language below)"
+        in text
+    )
 
 
 def test_translated_card_matches_snapshot():
@@ -383,7 +394,7 @@ def test_translated_card_states_what_was_translated():
         "English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English"
         in text
     )
-    assert "(6 distinct texts from 2 source languages, each translated once)" in text
+    assert "(6 distinct texts from 2 source languages, each translated once; " in text
     assert "| `nllb` | 7 |" in text
     assert "| truncated | 1 | 14.3% |" in text
     assert "probability ≥ 0.9" in text

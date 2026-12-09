@@ -220,6 +220,25 @@ def test_by_source_counts_languages_not_their_scripts_or_the_undetermined_one():
     assert languages == {"wikipedia": 1, "website": 1, "total": 2}
 
 
+def test_redetected_languages_are_only_website_sentences_read_as_another_language():
+    rows = pl.LazyFrame(
+        {
+            "source": ["website", "website", "wikipedia", "website", "website"],
+            "language": ["hin_Deva", "hin_Deva", "cmn_Hani", "fra_Latn", "fra_Latn"],
+            "translation_language": ["mri_Latn", "hin_Deva", "zho_Hant", "zho_Hans", None],
+        }
+    )
+    assert stats.redetected_languages(rows) == (1, 1)  # zho is also a wikipedia row's own language
+
+
+def test_redetected_languages_without_translated_rows():
+    rows = pl.LazyFrame(
+        {"source": ["website"], "language": ["eng_Latn"], "translation_language": [None]},
+        schema={"source": pl.String, "language": pl.String, "translation_language": pl.String},
+    )
+    assert stats.redetected_languages(rows) == (0, 0)
+
+
 def test_translation_languages_counts_languages_not_their_scripts():
     rows = pl.LazyFrame({"translation_language": ["zho_Hans", "zho_Hant", "fra_Latn", None]})
     assert stats.translation_languages(rows) == 2

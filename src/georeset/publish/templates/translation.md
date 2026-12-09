@@ -18,7 +18,7 @@ english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en
 
 ## English translations
 
-$translated sentences were translated into English with [`facebook/nllb-200-3.3B`]($model_url) ($distinct distinct texts from $languages source languages, each translated once); the others are English already or were left out:
+$translated sentences were translated into English with [`facebook/nllb-200-3.3B`]($model_url) ($distinct distinct texts from $languages source languages, each translated once; $redetected of them only in $redetected_sentences `website` sentences that GlotLID v4 read as another language than their page's (see Source language below)); the others are English already or were left out:
 
 $kinds
 

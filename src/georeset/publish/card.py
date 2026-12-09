@@ -177,6 +177,10 @@ class Translation:
     flags: pl.DataFrame  # flag, sentences, share (of the translated sentences)
     distinct: int  # texts sent to the model
     languages: int  # NLLB source languages
+    redetected: (
+        int  # of those, only in website sentences GlotLID v4 read as another language than their page's
+    )
+    redetected_sentences: int  # the sentences translated from those
     model: str
     revision: str
     threshold: float
@@ -410,6 +414,8 @@ def _translation_values(ctx: Context, translation: Translation) -> dict[str, str
         "original": fmt(_kind(translation, "original")),
         "distinct": fmt(translation.distinct),
         "languages": fmt(translation.languages),
+        "redetected": fmt(translation.redetected),
+        "redetected_sentences": fmt(translation.redetected_sentences),
         "threshold": f"{translation.threshold:g}",
         "model_url": f"https://huggingface.co/{translation.model}",
         "model_tree": f"https://huggingface.co/{translation.model}/tree/{translation.revision}",
