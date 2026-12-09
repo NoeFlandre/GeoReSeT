@@ -57,7 +57,7 @@ app = typer.Typer()
 SOURCES_FILE = "sources.parquet"
 
 
-def finish(root: Path, *, publish: bool) -> None:  # pragma: no cover
+def finish(root: Path, *, publish: bool) -> None:
     """Score the collected run, publish it unless held, and mark the root."""
     _finalize(root)
     if publish:
@@ -75,7 +75,7 @@ def _fetch(root: Root) -> None:  # pragma: no cover
 
 
 @app.command("finalize", help="Score and write the card")
-def _finalize(root: Root) -> None:  # pragma: no cover
+def _finalize(root: Root) -> None:
     legend = load_legend(pl.read_parquet(root / "legend.parquet"))
     record = RunRecord.read(root)
     pool = record.pool or knn_pool(root, ["id"]).height
@@ -106,7 +106,7 @@ def _finalize(root: Root) -> None:  # pragma: no cover
     print(metrics)  # noqa: T201
 
 
-def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:  # pragma: no cover
+def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:
     """Return each text's source: a photo's platform, or a sentence's corpus source.
 
     Sentence sources are read from the corpus once and kept in the run root.
@@ -119,7 +119,7 @@ def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:  # 
     return pl.read_parquet(path)
 
 
-def _corpus_sources(ids: pl.Series, revision: str) -> pl.DataFrame:  # pragma: no cover
+def _corpus_sources(ids: pl.Series, revision: str) -> pl.DataFrame:
     """Look up the corpus source of each sentence id, one corpus file at a time."""
     return pl.concat(
         kept_rows(name, revision, "id", ids).select("id", "source")
@@ -129,7 +129,7 @@ def _corpus_sources(ids: pl.Series, revision: str) -> pl.DataFrame:  # pragma: n
 
 def _knn_and_places(
     root: Path,
-) -> tuple[KnnResults | None, PlaceResults | None]:  # pragma: no cover
+) -> tuple[KnnResults | None, PlaceResults | None]:
     knn, places = root / KNN_DIR, root / PLACES_DIR
     return (
         _read(knn, lambda m, s: KnnResults(m, s, pl.read_parquet(knn / "regions.parquet"))),
@@ -137,7 +137,7 @@ def _knn_and_places(
     )
 
 
-def variant_of(root: Path) -> Variant:  # pragma: no cover
+def variant_of(root: Path) -> Variant:
     """Return what the root card reads from a finalized run root."""
     record = json.loads((root / "final" / "summary.json").read_text(encoding="utf-8"))
     run = RunRecord.read(root)
@@ -183,7 +183,7 @@ def _translated_card(
         raise RuntimeError(message)
 
 
-def _languages_of(roots: list[Path]) -> dict[str, pl.DataFrame]:  # pragma: no cover
+def _languages_of(roots: list[Path]) -> dict[str, pl.DataFrame]:
     """Return the runs' scores per source language, by Hub folder, where kept."""
     found = {}
     for root in roots:
@@ -233,7 +233,7 @@ def _splice_card(section: str) -> bool:  # pragma: no cover
     return True
 
 
-def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict[str, Any]], T]) -> T | None:  # pragma: no cover
+def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict[str, Any]], T]) -> T | None:
     if not (folder / "metrics.parquet").exists():
         return None
     summary = json.loads((folder / "summary.json").read_text())
@@ -241,7 +241,7 @@ def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict[str, Any]], T]) ->
 
 
 @app.command("publish", help="Upload one pool to the Hub")
-def _publish(root: Root) -> None:  # pragma: no cover
+def _publish(root: Root) -> None:
     record = RunRecord.read(root)
     commit_to_hub(
         operations(root / "final", experiment_folders(root), prefix=record.prefix),
@@ -249,6 +249,6 @@ def _publish(root: Root) -> None:  # pragma: no cover
     )
 
 
-def experiment_folders(root: Path) -> list[Path]:  # pragma: no cover
+def experiment_folders(root: Path) -> list[Path]:
     """Return the run's experiment folders that exist: nearest neighbours, places."""
     return [folder for folder in (root / KNN_DIR, root / PLACES_DIR) if folder.is_dir()]

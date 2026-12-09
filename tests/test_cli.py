@@ -18,10 +18,14 @@ from typer.core import TyperCommand, TyperGroup, TyperOption
 from typer.testing import CliRunner
 
 from georeset_corpus_assessment import cli
+from georeset_corpus_assessment.card import LANGUAGES
+from georeset_corpus_assessment.cli import runs
 from georeset_corpus_assessment.cli.hub_io import hub_token, uploads_of
 from georeset_corpus_assessment.cli.runs import variant_of
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.pipeline import Generation, build_rows
+from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR
+from georeset_corpus_assessment.record import RunRecord
 from georeset_corpus_assessment.workqueue import result_name
 from support import CONFIG, make_order
 from test_golden import check_golden
@@ -139,6 +143,95 @@ def test_finalize_writes_the_card_the_root_card_reads(
     level_one = variant.breakdown.by_source.filter(pl.col("level") == 1)
     assert level_one["texts"].sum() == 1000
     check_golden(f"variant_{name}.txt", f"{described}\n{variant.prefix}\n")
+
+
+@pytest.mark.parametrize(("publish", "marker"), [(True, "PUBLISHED"), (False, "COLLECTED")])
+def test_finish_scores_the_run_publishes_it_unless_held_and_marks_the_root(
+    tmp_path: Path, legend_table: pl.DataFrame, monkeypatch: pytest.MonkeyPatch, *, publish: bool, marker: str
+) -> None:
+    root = _root(tmp_path, legend_table, {"landuse": "no", "round": "gemma4-e4b-p2fb4856"})
+    (root / KNN_DIR).mkdir()
+    pl.DataFrame({"id": ["a"]}).write_parquet(root / KNN_DIR / "regions.parquet")
+    commits: list[tuple[list[str], str]] = []
+    monkeypatch.setattr(
+        runs, "commit_to_hub", lambda ops, message: commits.append(([op.path_in_repo for op in ops], message))
+    )
+
+    runs.finish(root, publish=publish)
+
+    assert (root / "final" / "metrics.parquet").exists()
+    assert [path.name for path in root.iterdir() if path.name.isupper()] == [marker]
+    if publish:
+        ((paths, message),) = commits
+        prefix = RunRecord.read(root).prefix
+        assert message == RunRecord.read(root).commit_message
+        assert all(path.startswith(prefix) for path in paths)
+        assert f"{prefix}{KNN_DIR}/regions.parquet" in paths
+    else:
+        assert commits == []
+
+
+def test_experiment_folders_are_the_ones_the_run_made(tmp_path: Path) -> None:
+    (tmp_path / PLACES_DIR).mkdir()
+
+    assert runs.experiment_folders(tmp_path) == [tmp_path / PLACES_DIR]
+
+
+def test_an_experiment_is_read_only_when_it_has_metrics(tmp_path: Path) -> None:
+    assert runs._read(tmp_path, lambda metrics, summary: (metrics, summary)) is None
+
+    pl.DataFrame({"k": [1]}).write_parquet(tmp_path / "metrics.parquet")
+    (tmp_path / "summary.json").write_text('{"test_cells": 3}', encoding="utf-8")
+
+    read = runs._read(tmp_path, lambda metrics, summary: (metrics.height, summary))
+    assert read == (1, {"test_cells": 3})
+
+
+def test_sentence_sources_are_read_from_the_corpus_once_and_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corpus = {
+        "data/a.parquet": pl.DataFrame({"id": ["s1", "s9"], "source": ["wikipedia", "website"], "x": [1, 2]}),
+        "data/b.parquet": pl.DataFrame({"id": ["s2"], "source": ["website"], "x": [3]}),
+    }
+    reads: list[str] = []
+
+    def kept_rows(name: str, _revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:
+        reads.append(name)
+        return corpus[name].filter(pl.col(key).is_in(wanted.implode()))
+
+    monkeypatch.setattr(runs, "source_files", lambda _prefix, _revision: list(corpus))
+    monkeypatch.setattr(runs, "kept_rows", kept_rows)
+    record = RunRecord(landuse="yes")
+    ids = pl.Series(["s1", "s2"])
+
+    first = runs._sources(tmp_path, record, ids)
+    again = runs._sources(tmp_path, record, ids)
+
+    assert first.to_dicts() == [{"id": "s1", "source": "wikipedia"}, {"id": "s2", "source": "website"}]
+    assert again.equals(first)
+    assert reads == list(corpus)
+
+
+def test_photo_sources_are_their_platforms(tmp_path: Path) -> None:
+    record = RunRecord(landuse="photos", unit="photo")
+
+    sources = runs._sources(tmp_path, record, pl.Series(["flickr/1", "mapillary/2"]))
+
+    assert sources["source"].to_list() == ["flickr", "mapillary"]
+
+
+def test_languages_are_kept_by_hub_folder_for_the_roots_that_scored_them(tmp_path: Path) -> None:
+    scored, unscored = tmp_path / "a", tmp_path / "b"
+    for root, folder in ((scored, "eunis/sentences/translated/lfm"), (unscored, "eunis/sentences/yes/lfm")):
+        (root / "final").mkdir(parents=True)
+        (root / "variant.json").write_text(json.dumps({"landuse": "yes", "folder": folder}), encoding="utf-8")
+    pl.DataFrame({"language": ["fr"]}).write_parquet(scored / "final" / LANGUAGES)
+
+    found = runs._languages_of([scored, unscored])
+
+    assert list(found) == ["eunis/sentences/translated/lfm"]
+    assert found["eunis/sentences/translated/lfm"]["language"].to_list() == ["fr"]
 
 
 def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None:
