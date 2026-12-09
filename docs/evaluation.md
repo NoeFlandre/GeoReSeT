@@ -363,3 +363,24 @@ georeset-assess card-translated --root <root> [--root <root> ...] --snapshot <di
 
 Workers are named after their run (`gr-w-<cluster>.<root>`), so the controllers of
 runs going on at the same time each see and cancel only their own.
+
+## E0: text on top of AlphaEarth
+
+Does the corpus text add to AlphaEarth Foundations satellite embeddings for predicting
+the EUNIS level-1 habitats of OSM places in Europe? (issue #134; code in
+`alphaearth/`.) The first step picks the places (`alphaearth.places`):
+
+```bash
+# One download of the corpus (data/, polygons/shapes/, polygons/eunis/ and both rounds'
+# decisions); writes places.parquet and places.json (inputs, counts per rule, splits)
+georeset-assess aef-places --root <root> [--revision <corpus commit>] [--size 150000]
+```
+
+A place is a polygon with a level-1 EUNIS gold (classes at 0.1 of the polygon or more,
+`NODATA` left out), at least one relevant English sentence (`original` or `nllb`,
+either round `yes`) from a document of that polygon only, and an area of 100 km² or
+less; 150,000 of them are kept by the seeded round-robin over H3 resolution-5 cells
+(seed 42). Each seed (42, 43, 44) splits them by resolution-2 parent: the Assessment's
+test area (20% of the parents), then 10% of the rest for validation, the rest for
+training. The command prints how many polygons each rule leaves, and the places of
+each split per seed.

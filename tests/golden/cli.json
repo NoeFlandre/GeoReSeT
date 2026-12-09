@@ -56,6 +56,43 @@
     "type": "<path>"
    }
   },
+  "aef-places": {
+   "handler": "_aef_places",
+   "help": "E0: the places, their level-1 gold and region splits (CPU)",
+   "revision": {
+    "default": "2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "size": {
+    "default": "150000",
+    "flags": [
+     "--size"
+    ],
+    "help": "Places to keep",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
   "card-translated": {
    "english": {
     "default": "None",

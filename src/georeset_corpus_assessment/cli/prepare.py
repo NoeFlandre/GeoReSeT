@@ -30,6 +30,7 @@ from georeset_corpus_assessment.photos import (
 )
 from georeset_corpus_assessment.pool import (
     NLLB,
+    ONE_POLYGON,
     ORIGINAL,
     add_cells,
     attach_gold,
@@ -149,9 +150,7 @@ def _prepare_translated(
     decisions = _local(source, settings.LABELLING_ROUNDS[round_], DECISION_COLUMNS)
     landuse = landuse_ids(decisions.collect(), "yes")
     columns = [*SENTENCE_COLUMNS, *TRANSLATION_COLUMNS]
-    sentences = (
-        _local(source, "data/*/*/*.parquet", columns).filter(pl.col("polygon_ids").list.len() == 1).collect()
-    )
+    sentences = _local(source, "data/*/*/*.parquet", columns).filter(ONE_POLYGON).collect()
     pools = {kind: select_sentences(sentences, landuse, kind) for kind in (NLLB, ORIGINAL)}
     run = Translation(source, round_, task, translated, matched, workers, oversample)
     prepare = _eunis_runs if task == "eunis" else _worldcover_runs

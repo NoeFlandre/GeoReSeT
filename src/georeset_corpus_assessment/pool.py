@@ -11,6 +11,9 @@ H3_RESOLUTION = 5
 # in English, or machine-translated into English by NLLB-200.
 ORIGINAL = "original"
 NLLB = "nllb"
+# The pool's single-polygon rule: a sentence whose document is linked to one polygon only, so
+# that its polygon's gold is the place it is about.
+ONE_POLYGON = pl.col("polygon_ids").list.len() == 1
 
 
 def landuse_ids(decisions: pl.DataFrame, decision: str) -> pl.DataFrame:
@@ -29,7 +32,7 @@ def select_sentences(
     ``language``.
     """
     kept = sentences.join(landuse, on="id", how="semi").filter(
-        (pl.col("translation") == translation) & (pl.col("polygon_ids").list.len() == 1),
+        (pl.col("translation") == translation) & ONE_POLYGON,
     )
     source = (
         []

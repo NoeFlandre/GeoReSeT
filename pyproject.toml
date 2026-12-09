@@ -253,6 +253,7 @@ source_modules = [
     "georeset_corpus_assessment.geometry", "georeset_corpus_assessment.worldmap",
     "georeset_corpus_assessment.landscape_figure",
     "georeset_corpus_assessment.quality_figures", "georeset_corpus_assessment.quality_report",
+    "georeset_corpus_assessment.alphaearth.places",
 ]
 forbidden_modules = [
     "georeset_corpus_assessment.hub", "georeset_corpus_assessment.controller",

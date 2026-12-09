@@ -1,0 +1,7 @@
+"""Experiment E0: does the corpus text add to AlphaEarth satellite embeddings?
+
+The EUNIS level-1 habitats of OSM places in Europe are predicted from frozen features (AlphaEarth
+vectors, the places' English sentences, or both) with a linear probe and a small MLP.
+
+- ``places``: the places kept, their level-1 gold and their region splits (``aef-places``).
+"""
