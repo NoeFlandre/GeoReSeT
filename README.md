@@ -1,5 +1,10 @@
 # llms-xx-to-en-translation
 
+> **Archived (2026-12-09).** This benchmark is now part of [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus):
+> the budget and failure checks the corpus reuses are in `src/georeset/translate/checks.py`, and the results are in the
+> [Corpus dataset](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/benchmarks/translation) under
+> `benchmarks/translation/`. This repository is read-only and kept as the code behind those results.
+
 Reproducible benchmark that ranks open translation models on X→English, to find the best model for the
 GeoReSeT corpus (about 71.5M non-English sentences of short, place-name-dense text from Wikipedia, websites,
 Wikivoyage and OpenStreetMap descriptions).
