@@ -384,3 +384,24 @@ less; 150,000 of them are kept by the seeded round-robin over H3 resolution-5 ce
 test area (20% of the parents), then 10% of the rest for validation, the rest for
 training. The command prints how many polygons each rule leaves, and the places of
 each split per seed.
+
+The second step reads one AlphaEarth vector per place from the 2021 annual layer
+(`alphaearth.aef`), over HTTPS from the Source Cooperative mirror of the AEF COGs (no
+credentials; `--source` takes another URL or a local copy laid out the same way):
+
+```bash
+# Needs the labelling extra (rasterio, shapely). Downloads aef_index.parquet into <root>
+# once, the corpus' polygons/shapes/ at the revision of places.json, then reads zone by zone
+georeset-assess aef-sample --root <root> [--source <AEF annual URL or folder>] [--workers 16]
+```
+
+Each place takes the pixels whose centres lie inside its polygon (the pixel under its
+centroid when none does, `method = centroid`; a seeded sample of 10,000 when more do,
+`method = sampled`), dequantised as `(v / 127.5) ** 2 * sign(v)` with `-128` as NoData.
+The pixels' unit vectors are summed and the sum re-normalised; `coherence` is the length
+of their mean. A polygon over two UTM zones takes each zone's pixels from that zone's
+tiles. Places with more than half their pixels NoData are dropped. Each zone is written
+as `aef_2021/part-<zone>.parquet` (`polygon_id, aef, n_pixels, method, coherence,
+nodata_share`) with its counts in `part-<zone>.json`; a rerun skips the zones written.
+With `GEORESET_TRACKIO` set, each zone logs `places_done`, `places_per_s`,
+`centroid_share` and `nodata_share` to the Trackio project `GeoReSeT-AlphaEarth`.

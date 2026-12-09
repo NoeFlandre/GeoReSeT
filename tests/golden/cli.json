@@ -93,6 +93,43 @@
     "type": "<int>"
    }
   },
+  "aef-sample": {
+   "handler": "_aef_sample",
+   "help": "E0: one AlphaEarth 2021 vector per place, zone by zone (CPU, network)",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "source": {
+    "default": "https://data.source.coop/tge-labs/aef/v1/annual",
+    "flags": [
+     "--source"
+    ],
+    "help": "The AEF annual folder: an HTTPS URL or a local copy",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "workers": {
+    "default": "16",
+    "flags": [
+     "--workers"
+    ],
+    "help": "Processes reading the tiles",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
   "card-translated": {
    "english": {
     "default": "None",

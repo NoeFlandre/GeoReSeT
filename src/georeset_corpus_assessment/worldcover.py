@@ -7,18 +7,17 @@ public map tiles (no download); gold is every class at 0.1 or more, as for EUNIS
 
 from __future__ import annotations
 
-import multiprocessing
-from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING
 
 import polars as pl
 from huggingface_hub import CommitOperationAdd
 
+from georeset_corpus_assessment.chunks import map_chunks, parts
 from georeset_corpus_assessment.labelling import Label, label_polygon, label_table, point_codes
 from georeset_corpus_assessment.pool import GOLD_MIN_SHARE
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     from shapely.geometry.base import BaseGeometry
@@ -136,8 +135,8 @@ def with_gold(order: pl.DataFrame, labels: Sequence[Label], limit: int) -> pl.Da
 def label_wkb(wkbs: Sequence[bytes], raster_path: Path | str, workers: int = 1) -> list[Label]:
     """Label polygons given as WKB, in order, split over ``workers`` processes."""
     path = str(raster_path)
-    chunks = [(list(wkbs[part]), path) for part in _parts(len(wkbs), workers)]
-    return _map_chunks(_label_chunk, chunks, workers)
+    chunks = [(list(wkbs[part]), path) for part in parts(len(wkbs), workers)]
+    return map_chunks(_label_chunk, chunks, workers)
 
 
 def tile_key() -> pl.Expr:
@@ -177,30 +176,8 @@ def label_points(
 ) -> list[int | None]:
     """Return the class under each WGS84 point, in order, over ``workers`` processes."""
     path = str(raster_path)
-    chunks = [(list(lons[part]), list(lats[part]), path) for part in _parts(len(lons), workers)]
-    return _map_chunks(_point_chunk, chunks, workers)
-
-
-def _parts(count: int, workers: int) -> list[slice]:
-    """Split ``count`` items into one contiguous slice per worker, keeping order."""
-    size = max(1, -(-count // workers))
-    return [slice(start, start + size) for start in range(0, count, size)]
-
-
-def _map_chunks[C, T](work: Callable[[C], list[T]], chunks: list[C], workers: int) -> list[T]:
-    """Run ``work`` on each chunk, in this process or over ``workers`` processes.
-
-    The processes start from a fork server, not a fork of this process: polars and GDAL hold threads, which a
-    fork can deadlock.
-    """
-    if workers == 1:
-        return _flatten(map(work, chunks))
-    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("forkserver")) as pool:
-        return _flatten(pool.map(work, chunks))
-
-
-def _flatten[T](parts: Iterable[list[T]]) -> list[T]:
-    return [item for part in parts for item in part]
+    chunks = [(list(lons[part]), list(lats[part]), path) for part in parts(len(lons), workers)]
+    return map_chunks(_point_chunk, chunks, workers)
 
 
 def _point_chunk(chunk: tuple[list[float], list[float], str]) -> list[int | None]:
