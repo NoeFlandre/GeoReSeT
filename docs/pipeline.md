@@ -152,6 +152,16 @@ texts, to the shared Trackio Space
 `GeoReSeT-Corpus`, one run per job. `GEORESET_TRACKIO=` (empty) turns it off; tracking never changes an
 output or fails a job.
 
+## Fold the relevance benchmark
+
+`georeset benchmark-fold --pr <n>` writes the land-use relevance benchmark, which chose the labelling models,
+into `benchmarks/relevance/` of a dataset pull request, in one commit. The source is
+`NoeFlandre/benchmark-llms-landuse-relevance` plus the world map of its human gold set, both pinned at their
+current revisions. Its 4,435 run files (one JSON per model run and language) become `runs.parquet` and
+`predictions.parquet`, and the 25,500 gold sentences become `items.parquet`. Its summary tables, audits and figures are
+copied unchanged into `reports/`. Before anything is sent, every run file is rebuilt from the tables and
+compared with its source. It needs about 2 GB of scratch, so the cloud VM is enough.
+
 ## Reshard a folder
 
 `georeset reshard --folder <folder>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet` files

@@ -201,3 +201,14 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     assert runner.invoke(cli.app, args).exit_code == 0
     assert calls == [("open", cli.REPO), ("shard", 1, 4, 9, tmp_path)]
     assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output
+
+
+def test_benchmark_fold_command_calls_its_job(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        cli.benchmark, "run", lambda *a: calls.append(a) or ["benchmarks/relevance/runs.parquet"]
+    )
+    result = CliRunner().invoke(cli.app, ["benchmark-fold", "--pr", "26", "--scratch", "s"])
+    assert result.exit_code == 0, result.output
+    assert calls == [(26, Path("s"))]
+    assert "benchmarks/relevance/runs.parquet" in result.output
