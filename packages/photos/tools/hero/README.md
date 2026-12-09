@@ -4,7 +4,7 @@
 [rough.js](https://roughjs.com) and the Patrick Hand font (SIL OFL), embedded, in a "field notebook" style. It writes
 `dataset/assets/pipeline.png`; `python -m georeset_photos card` uploads it with the card, at
 `assets/pipeline.png`. Its style is shared with the hero image of
-[GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment), so the two cards read as a set.
+[`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment), so the two cards read as a set.
 
 ```bash
 cd tools/hero

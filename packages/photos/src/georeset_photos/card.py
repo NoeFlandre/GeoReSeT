@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 CARD_DIR = Path("dataset")
-CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
+CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"
 HERO = "assets/pipeline.png"  # drawn by tools/hero
@@ -298,7 +298,7 @@ def caption_text_stats(lengths: pl.DataFrame) -> dict[str, str]:
 
 def code_reference() -> str:
     """The card's link to the code, with the container image the job ran from when it ran in one."""
-    link = f"[NoeFlandre/GeoReSeT-geotagged-photos]({CODE_URL})"
+    link = f"[`packages/photos`]({CODE_URL})"
     image = os.environ.get(IMAGE_ENV)
     return f"{link}, run from the container image `{image}`" if image else link
 

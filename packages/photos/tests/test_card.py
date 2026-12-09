@@ -372,7 +372,7 @@ def test_the_card_links_the_assessment_and_ends_with_its_citation():
 def test_code_names_the_repository_outside_an_image(monkeypatch):
     monkeypatch.delenv("GEORESET_IMAGE", raising=False)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
-    assert text == f"[NoeFlandre/GeoReSeT-geotagged-photos]({card.CODE_URL})"
+    assert text == f"[`packages/photos`]({card.CODE_URL})"
 
 
 def test_code_names_the_image_a_job_ran_from(monkeypatch):

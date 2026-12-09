@@ -1,8 +1,8 @@
 INHERIT: mkdocs.base.yml
 site_name: GeoReSeT geotagged photos
 site_description: Recover the geotagged photos behind the GeoReSeT corpus and describe each one.
-site_url: https://noeflandre.github.io/GeoReSeT-geotagged-photos/
-repo_url: https://github.com/NoeFlandre/GeoReSeT-geotagged-photos
+site_url: https://noeflandre.github.io/GeoReSeT/photos/
+repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos
 nav:
   - Home: index.md
   - How it's built: pipeline.md

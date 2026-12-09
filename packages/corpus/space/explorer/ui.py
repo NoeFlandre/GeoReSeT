@@ -17,7 +17,7 @@ from explorer.corpus import Cell, Corpus
 
 DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 ASSESSMENT = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
-CODE = "https://github.com/NoeFlandre/GeoReSeT-Corpus"
+CODE = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
 EXAMPLES = (
     "vineyards on terraced hillsides",
     "mangroves along a tidal coast",

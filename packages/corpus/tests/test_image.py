@@ -1,4 +1,5 @@
-"""The runtime image (Dockerfile, image.yml): a commit that changes no dependency reuses the dependency layer.
+"""The runtime images (Dockerfile, the root image.yml): a commit that changes no dependency reuses the
+dependency layer.
 
 The layer holding the virtual environment is 4.4 GB (jobs) and 10 GB with CUDA (label): rebuilding it costs CI
 minutes, and every Grid'5000 node pulls it again.
@@ -27,7 +28,7 @@ def test_the_dependencies_install_from_the_exported_lock_not_from_pyproject() ->
 
 
 def test_ci_caches_every_stage_of_the_image() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "image.yml").read_text()
+    workflow = (ROOT.parents[1] / ".github" / "workflows" / "image.yml").read_text()  # the monorepo's
 
     cache_to = workflow.split("cache-to:")[1].split("- name:")[0]
 

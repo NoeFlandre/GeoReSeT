@@ -313,7 +313,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
 ## Changelog
 
-Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases) when it was written:
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT/releases) when it was written:
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|

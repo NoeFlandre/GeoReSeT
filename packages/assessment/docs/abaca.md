@@ -1,6 +1,6 @@
 # Grid'5000 abaca helper
 
-`georeset_common.abaca`, from [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common), is the one
+`georeset_common.abaca`, from [`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common), is the one
 helper for abaca jobs in the GeoReSeT repos. It is stdlib only. Run it on a Grid'5000 frontend or inside a
 job, never on a laptop. This page is written by `python -m georeset_common.sync`: edit it in GeoReSeT-common.
 

@@ -17,9 +17,9 @@ project requirements.
 | No warnings | pytest `filterwarnings = ["error"]` | A warning fails the tests |
 | No duplicated code (DRY) | Pylint `duplicate-code` | Zero duplicates of 4+ similar lines |
 | Spelling | [typos](https://github.com/crate-ci/typos) | Zero typos in code, docs and comments; real words it does not know listed in `pyproject.toml` |
-| Workflows | [zizmor](https://docs.zizmor.sh) | Least-privilege permissions, no persisted checkout credentials, pinned actions |
+| Workflows | [zizmor](https://docs.zizmor.sh) (`make workflows` at the root) | Least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Test coverage | Coverage.py, branch coverage | 100% |
-| Function risk (CRAP) | `georeset_common.crap` ([GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common)) | Every function CRAP < 6 |
+| Function risk (CRAP) | `georeset_common.crap` ([`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common)) | Every function CRAP < 6 |
 | Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md` and `mkdocs.base.yml` match the pinned GeoReSeT-common |
 | Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
 | Documentation builds | MkDocs Material | `mkdocs build --strict` passes |

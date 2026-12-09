@@ -1,4 +1,4 @@
-"""The runtime image (Dockerfile, image.yml): a commit that changes no dependency reuses the dependency layer.
+"""The runtime image (Dockerfile): a commit that changes no dependency reuses the dependency layer.
 
 The layer holding the virtual environment is several GB: rebuilding it costs CI minutes, and every Grid'5000
 node pulls it again.
@@ -24,11 +24,3 @@ def test_the_dependencies_install_from_the_exported_lock_not_from_pyproject() ->
     assert "-r /pylock.toml" in dockerfile["deps"]
     assert "pyproject.toml" not in dockerfile["deps"]
     assert "uv.lock" not in dockerfile["deps"]
-
-
-def test_ci_caches_every_stage_of_the_image() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "image.yml").read_text()
-
-    cache_to = workflow.split("cache-to:")[1].split("- name:")[0]
-
-    assert "mode=max" in cache_to

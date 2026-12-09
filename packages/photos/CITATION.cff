@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: Flandre
     given-names: Noé
-repository-code: "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
+repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 license: MIT
 version: "1.0.0"

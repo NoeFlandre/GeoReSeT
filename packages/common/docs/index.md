@@ -1,9 +1,9 @@
 # GeoReSeT-common
 
 The code and tooling that the GeoReSeT repositories share, written once and pinned by tag in each of
-[GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus),
-[GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment) and
-[GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
+[`packages/corpus`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus),
+[`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment) and
+[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
 
 - **Runtime**, stdlib only, so the jobs' images gain no dependency: `retry` (the Hub retry policy),
   `abaca` (the [Grid'5000 helper](abaca.md)) and `sync` (the shared non-Python files).

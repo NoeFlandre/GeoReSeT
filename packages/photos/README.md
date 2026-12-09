@@ -1,13 +1,13 @@
 # GeoReSeT geotagged photos
 
-[![CI](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/actions/workflows/ci.yml?query=branch%3Amain)
-[![Release](https://img.shields.io/github/v/release/NoeFlandre/GeoReSeT-geotagged-photos)](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/releases)
-[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT-geotagged-photos?color=blue)](LICENSE)
+[![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/tag/NoeFlandre/GeoReSeT?filter=photos-v*&label=release)](https://github.com/NoeFlandre/GeoReSeT/releases)
+[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT?color=blue)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
 [![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-GeoReSeT--geotagged--photos-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
-[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT-geotagged-photos/)
-[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/actions/workflows/ci.yml?query=branch%3Amain)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
+[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT/photos/)
+[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
+[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](../../CODE_OF_CONDUCT.md)
 
 ![How the dataset is made](dataset/assets/pipeline.png)
 
@@ -49,26 +49,16 @@ make card      # the dataset card on the Hub against the Hub files
 
 Quality requirements, thresholds and the layout of the code are in [docs/development.md](docs/development.md).
 
-How to report a problem, set up and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
+How to report a problem, set up and send a pull request: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Part of GeoReSeT
 
-GeoReSeT collects, filters and evaluates geolocated text and photos that describe the Earth's surface.
-It has three repositories, each with its dataset on the Hugging Face Hub:
-
-| Repository | Dataset | What it does |
-|---|---|---|
-| [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus) | [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) | Builds the corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use relevance by two LLMs, translated to English and embedded. |
-| [GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos) | [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) | Recovers geotagged photos from public platforms and describes each one: two captions, their embeddings and a landscape score. |
-| [GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment) | [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) | Evaluates both: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or WorldCover land cover of a place from its sentences or its photo captions. |
-
-The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
-All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each repository's `docs/status.md` says what is
-done and what is next; open items are GitHub issues labelled `pending`.
+This package is one of the four in the [GeoReSeT monorepo](../../README.md), which explains how they fit
+together.
 
 ## Citation
 
-If you use this code or its dataset, please cite it; see [`CITATION.cff`](CITATION.cff) (GitHub shows it under "Cite this repository").
+If you use this code or its dataset, please cite it; see [`CITATION.cff`](CITATION.cff).
 
 ## License
 

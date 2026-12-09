@@ -28,9 +28,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
-Repository = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
-Issues = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/issues"
+Homepage = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
+Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
+Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
 Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 
 # The files shared with the other GeoReSeT repositories, written by `python -m georeset_common.sync`.

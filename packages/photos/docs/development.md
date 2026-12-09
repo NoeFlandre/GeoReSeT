@@ -15,13 +15,13 @@ make card      # the dataset card on the Hub against the Hub files
 | Dead code | vulture, twice | unused code, then code that only the tests use |
 | Duplicates | pylint duplicate-code | no copied blocks of 4 lines or more |
 | Spelling | typos (`make spelling`) | no typo in code, docs or comments; licence and cluster names listed in `pyproject.toml` |
-| Workflows | zizmor (`make workflows`) | least-privilege permissions, no persisted checkout credentials, pinned actions |
+| Workflows | zizmor (`make workflows` at the root) | least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Tests | pytest, warnings as errors | 100% branch coverage, no network |
 | Properties | Hypothesis (`tests/test_properties.py`) | rules that hold for any input: every cell the map shows keeps a photo of each of its platforms, the cap keeps exactly its quota, counts and caption means cover every photo |
 | End to end | `tests/test_end_to_end.py`, `space/tests/test_smoke.py` | every explorer step on a tiny dataset through to a dry-run publish, and every cell the Space then shows lists a photo; the Space's page is served and a click on a cell reaches its panel through Gradio |
 | Differential | `space/tests/test_differential.py` | the Space's pooled place means and PCA colours, rewritten for speed, match the code they replaced on random inputs |
 | Risk | `georeset_common.crap` | CRAP score below 6 for every function, the Space's too |
-| Shared files | `georeset_common.sync --check` (`make shared`) | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's encoder match the pinned [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common) |
+| Shared files | `georeset_common.sync --check` (`make shared`) | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's encoder match the pinned [`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common) |
 | Data | `contracts.py`, at run time | before any commit, and before the explorer sample is sent: photos named and unique, licensed, stored photos on the globe, landscape scores in [0, 1] |
 | Mutation | mutmut, nightly (`.github/workflows/mutation.yml`) | the share of mutants the tests catch stays at or above `MUTATION_FLOOR` (Makefile), which only goes up; `georeset_common.mutation` |
 | Dataset card | nightly (`.github/workflows/card.yml`) | every config of the card matches files on the Hub, every column its field tables name is in a Parquet file, and its headings and table columns match `dataset/card.skeleton`; `georeset_common.card_check` |
@@ -29,7 +29,7 @@ make card      # the dataset card on the Hub against the Hub files
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 
-How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/blob/main/CONTRIBUTING.md).
+How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https://github.com/NoeFlandre/GeoReSeT/blob/main/CONTRIBUTING.md).
 
 ## Layout
 

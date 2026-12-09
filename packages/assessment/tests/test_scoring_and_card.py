@@ -283,7 +283,7 @@ def test_code_reference_is_the_repository_outside_an_image(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("GEORESET_IMAGE", raising=False)
-    assert card.code_reference() == f"[GeoReSeT-Corpus-Assessment]({card.CODE_URL})"
+    assert card.code_reference() == f"[`packages/assessment`]({card.CODE_URL})"
 
 
 def test_code_reference_names_the_image_a_job_ran_from(

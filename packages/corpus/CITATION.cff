@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: Flandre
     given-names: Noé
-repository-code: "https://github.com/NoeFlandre/GeoReSeT-Corpus"
+repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
 url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 license: MIT
 version: "2.0.0"

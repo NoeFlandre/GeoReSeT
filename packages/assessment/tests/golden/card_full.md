@@ -166,4 +166,4 @@ Files: `knn_places/predictions.parquet` (classes per test place and k, with its 
 - Experiment 1 uses one prompt, no examples and no tuning.
 - Source texts keep their own licences (ODbL, CC-BY-SA 4.0 and others).
 
-Code: [GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment).
+Code: [`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment).

@@ -17,7 +17,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/da
 
 ## Next, in order
 
-1. Drop translation vectors flagged as outliers or wrong language from `embeddings_en`, then rebuild the PCA inputs ([#5](https://github.com/NoeFlandre/GeoReSeT-Corpus/issues/5)).
-2. Remove `embed_missing`, `translation_drop` and their job scripts once #5 has run ([#10](https://github.com/NoeFlandre/GeoReSeT-Corpus/issues/10)).
+1. Drop translation vectors flagged as outliers or wrong language from `embeddings_en`, then rebuild the PCA inputs ([#5](https://github.com/NoeFlandre/GeoReSeT/issues/5)).
+2. Remove `embed_missing`, `translation_drop` and their job scripts once #5 has run ([#10](https://github.com/NoeFlandre/GeoReSeT/issues/10)).
 
-Not planned: retrying Gemma's 4,652,060 failed rows. Nearly all are unclosed thinking that stopped on its own, so a larger token budget would not recover them ([#8](https://github.com/NoeFlandre/GeoReSeT-Corpus/issues/8)).
+Not planned: retrying Gemma's 4,652,060 failed rows. Nearly all are unclosed thinking that stopped on its own, so a larger token budget would not recover them ([#8](https://github.com/NoeFlandre/GeoReSeT/issues/8)).

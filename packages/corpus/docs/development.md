@@ -19,10 +19,10 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Dead code | vulture | on src and tests; then on src alone, which finds code only tests use |
 | Duplicate code | pylint | 4 similar lines or more |
 | Spelling | typos | no typo in code, docs or comments; language codes and foreign words listed in `pyproject.toml` |
-| Workflows | zizmor | least-privilege permissions, no persisted checkout credentials, pinned actions |
+| Workflows | zizmor (`make workflows` at the root) | least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Tests | pytest | 100% branch coverage; any warning fails |
 | CRAP | `georeset_common.crap` | every function under 6 |
-| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's `encoder.py` match the pinned [GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common) |
+| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's `encoder.py` match the pinned [`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common) |
 | Docs | mkdocs | `--strict` |
 
 Every push to the Hub (`hub.publish`, `hub.propose`, `reshard`, the explorer's data) first runs
@@ -72,7 +72,8 @@ Job scripts (`scripts/g5k/`) name no machine path. The Hub token comes from `HF_
 
 | Variable | Default | Used by |
 | --- | --- | --- |
-| `GEORESET_SRC` | `~/georeset-src` | `site_setup.sh`: the clone a site runs |
+| `GEORESET_REPO` | `~/georeset-repo` | `site_setup.sh`: the clone of the GeoReSeT repository a site runs |
+| `GEORESET_SRC` | `~/georeset-src` | `site_setup.sh`: a link to the clone's `packages/corpus` |
 | `DROP_OUT` | `~/georeset-drop/dropped.parquet` | `translation_drop_job.sh`: the flagged English keys |
 | `ORIGIN`, `BRANCH`, `REPO_URL` | `nancy.grid5000.fr`, `main`, this repository | `site_setup.sh` |
 

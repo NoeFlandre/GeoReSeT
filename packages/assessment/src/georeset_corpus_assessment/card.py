@@ -72,7 +72,7 @@ EVALS = (
 )
 # What a sentence pool's land-use decision means, in the pool's name.
 MEANING = {"yes": "describes land use", "no": "does not"}
-CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment"
+CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from,
 # pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"
@@ -80,7 +80,7 @@ IMAGE_ENV = "GEORESET_IMAGE"
 
 def code_reference() -> str:
     """Return the card's link to the code, with the job's container image if any."""
-    link = f"[GeoReSeT-Corpus-Assessment]({CODE_URL})"
+    link = f"[`packages/assessment`]({CODE_URL})"
     image = os.environ.get(IMAGE_ENV)
     return f"{link}, run from the container image `{image}`" if image else link
 

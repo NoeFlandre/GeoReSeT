@@ -4,8 +4,8 @@
 [rough.js](https://roughjs.com) and the Patrick Hand font (SIL OFL), embedded, in a "field notebook" style. It writes
 `src/georeset/publish/assets/hero.png`, which ships with the package; every card build copies it to `assets/hero.png`.
 Its style is shared with the hero images of
-[GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment) and
-[GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos), so the three cards read as a set.
+[`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment) and
+[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos), so the three cards read as a set.
 
 ```bash
 cd tools/hero

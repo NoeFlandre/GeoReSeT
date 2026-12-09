@@ -6,17 +6,20 @@
 set -euo pipefail
 ORIGIN="${ORIGIN:-nancy.grid5000.fr}"
 BRANCH="${BRANCH:-main}"
-REPO_URL="${REPO_URL:-https://github.com/NoeFlandre/GeoReSeT-Corpus.git}"
+REPO_URL="${REPO_URL:-https://github.com/NoeFlandre/GeoReSeT.git}"
 SITE_TMP="/tmp/georeset-site"
-SRC="${GEORESET_SRC:-$HOME/georeset-src}"  # the clone this site runs
+REPO="${GEORESET_REPO:-$HOME/georeset-repo}"  # the clone this site runs
+SRC="${GEORESET_SRC:-$HOME/georeset-src}"     # a link to its packages/corpus, the folder the job lines run from
 mkdir -p "$SITE_TMP"
-if [ -d "$SRC/.git" ]; then
-  git -C "$SRC" fetch -q origin "$BRANCH"
-  git -C "$SRC" checkout -q "$BRANCH"
-  git -C "$SRC" reset -q --hard "origin/$BRANCH"
+if [ -d "$REPO/.git" ]; then
+  git -C "$REPO" fetch -q origin "$BRANCH"
+  git -C "$REPO" checkout -q "$BRANCH"
+  git -C "$REPO" reset -q --hard "origin/$BRANCH"
 else
-  git clone -q --branch "$BRANCH" "$REPO_URL" "$SRC"
+  git clone -q --branch "$BRANCH" "$REPO_URL" "$REPO"
 fi
+# An old checkout of GeoReSeT-Corpus holds only code: it is replaced by the link.
+[ -L "$SRC" ] || { rm -rf "$SRC" && ln -s "$REPO/packages/corpus" "$SRC"; }
 for part in model queue hold; do
   rsync -a --delete "$ORIGIN:georeset-embed/$part/" "$SITE_TMP/$part/"
 done

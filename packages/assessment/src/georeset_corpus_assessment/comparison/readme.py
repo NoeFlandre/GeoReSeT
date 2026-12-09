@@ -115,11 +115,11 @@ One folder per run, each with its own card. Each config holds one kind of table 
 
 ## License
 
-Results and code are released for research; the code is MIT ([GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/{settings.SOURCE_DATASET}) and the [photo dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}). To have a text removed, open a discussion on this repository.
+Results and code are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/{settings.SOURCE_DATASET}) and the [photo dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}). To have a text removed, open a discussion on this repository.
 
 ## Changelog
 
-Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment/releases) when it was written.
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT/releases) when it was written.
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|

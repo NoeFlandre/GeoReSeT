@@ -61,7 +61,7 @@ How the dataset is made, from photo links to the tables published here:
 
 [**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): browse the photos on a map
 and compare their captions. [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
-how well the captions recover the habitat and land cover under each photo. [**Code**](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
+how well the captions recover the habitat and land cover under each photo. [**Code**](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
 
 > **TL;DR.** {stored} geotagged outdoor photos from eight platforms (Flickr, Mapillary, Wikimedia, an iNaturalist
 > landscape subset and four camera-trap collections), each with its coordinates and license, a SigLIP2 image
@@ -512,7 +512,7 @@ Code: {code}
 
 ## Changelog
 
-Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/releases) when it was written:
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT/releases) when it was written:
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|

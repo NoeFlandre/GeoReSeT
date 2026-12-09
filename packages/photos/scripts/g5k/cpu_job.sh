@@ -15,7 +15,7 @@ BASE="/tmp/georeset-cpu-${OAR_JOB_ID:-$$}"
 trap 'rm -rf "$BASE"' EXIT
 mkdir -p "$BASE/work"
 export HF_HOME="$BASE/hf" HF_HUB_DISABLE_PROGRESS_BARS=1 HF_XET_HIGH_PERFORMANCE=1 PHOTOS_WORK="$BASE/work"
-IMAGE_REPO=cr.hf.co/noeflandre/georeset-geotagged-photos
+IMAGE_REPO=cr.hf.co/noeflandre/georeset-geotagged-photos IMAGE_PATHS=". ../common"  # the image of the last commit that touched this package or common
 source "$CODE/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"
 export HF_TOKEN

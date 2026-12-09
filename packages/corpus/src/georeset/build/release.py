@@ -7,7 +7,7 @@ from georeset import hub
 
 REPO = "NoeFlandre/GeoReSeT-Corpus"
 TRACKIO_PROJECT = "GeoReSeT-Corpus"  # the Trackio project of the GPU workers (georeset_common.tracking)
-CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-Corpus"
+CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"
 EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Corpus-Explorer"  # the Space to map and search the corpus

@@ -1,13 +1,13 @@
 # GeoReSeT-common
 
-[![CI](https://github.com/NoeFlandre/GeoReSeT-common/actions/workflows/ci.yml/badge.svg)](https://github.com/NoeFlandre/GeoReSeT-common/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-mkdocs-blue)](https://noeflandre.github.io/GeoReSeT-common/)
+[![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-mkdocs-blue)](https://noeflandre.github.io/GeoReSeT/common/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-The code and tooling that the GeoReSeT repositories share, written once:
-[GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus),
-[GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment) and
-[GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos).
+The code and tooling that the GeoReSeT packages share, written once:
+[`packages/corpus`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus),
+[`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment) and
+[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
 It supports Python 3.11 and later.
 
 | Module | What it does | Dependencies |
@@ -24,7 +24,7 @@ It supports Python 3.11 and later.
 
 ## Use
 
-Each repository pins a release tag as a uv git dependency, and the `[tools]` extra in its dev group:
+Each package of the monorepo depends on it by path, and takes the `[tools]` extra in its dev group:
 
 ```toml
 [project]
@@ -34,7 +34,7 @@ dependencies = ["georeset-common"]
 dev = ["georeset-common[tools]"]
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.9.1" }
+georeset-common = { path = "../common", editable = true }
 
 [tool.georeset-common.files]
 "scripts/g5k/image.sh" = "image.sh"
@@ -42,18 +42,18 @@ georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag =
 "mkdocs.base.yml" = "mkdocs.base.yml"
 ```
 
-Then `uv run python -m georeset_common.sync` writes the shared files, and CI runs it with `--check`.
-To change shared code, change it here, release a new tag, then bump the tag in each repository.
+Then `uv run python -m georeset_common.sync` writes the shared files, and CI runs it with `--check`. A change to
+common lands in the same pull request as the changes it needs in the packages, and CI then checks every package.
 
 ## Development
 
 ```bash
 uv sync
-make check   # ruff, typos, zizmor, ty, vulture, pylint duplicates, deptry, pytest at 100% coverage, CRAP < 6, docs
+make check   # ruff, typos, ty, vulture, pylint duplicates, deptry, pytest at 100% coverage, CRAP < 6, docs
 make mutate  # mutation testing, run every night by the Mutation workflow
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [development notes](docs/development.md).
+See [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [development notes](docs/development.md).
 
 ## License
 

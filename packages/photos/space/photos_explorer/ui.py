@@ -21,7 +21,7 @@ from photos_explorer.corpus import Cell, Corpus, resolution_for_zoom
 
 DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 SAMPLE = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer"
-CODE = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
+CODE = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 EXAMPLES = (
     "rice terraces on a hillside",
     "snow-covered mountain peaks",

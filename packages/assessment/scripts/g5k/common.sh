@@ -14,7 +14,7 @@ CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # start_image: pull the image CI built for CODE's commit (image.sh), for the commands below, and export the
 # Hub token (HF_TOKEN, else the file HF_TOKEN_PATH, default ~/.hf_token). Jobs only.
 start_image() {
-  IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus-assessment
+  IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus-assessment IMAGE_PATHS=". ../common"  # the image of the last commit that touched this package or common
   source "$CODE/scripts/g5k/image.sh"
   HF_TOKEN="$(hub_token)"
   export HF_TOKEN
