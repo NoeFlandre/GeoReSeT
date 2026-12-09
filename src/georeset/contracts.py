@@ -106,15 +106,18 @@ def _values(files: list[Path], columns: list[str]) -> list[str]:
     # pragma: no mutate end
 
 
-def problems(folder: Path) -> list[str]:
-    """Every broken contract of the release in ``folder``, as ``<table>: <problem>``; empty when it holds."""
+def problems(folder: Path, *, per_file: bool = False) -> list[str]:
+    """Every broken contract of the release in ``folder``, as ``<table>: <problem>``; empty when it holds.
+
+    A table is the files of one folder, or with ``per_file`` each file on its own (the explorer's data).
+    """
     tables: defaultdict[Path, list[Path]] = defaultdict(list)
     for file in sorted(folder.rglob("*.parquet")):
-        tables[file.parent].append(file)
+        tables[file if per_file else file.parent].append(file)
     return [f"{table.relative_to(folder)}: {p}" for table, files in tables.items() for p in _table(files)]
 
 
-def enforce(folder: Path) -> None:
-    """Raise ``ContractError`` with every problem of the release in ``folder``, if it has any."""
-    if found := problems(folder):
+def enforce(folder: Path, *, per_file: bool = False) -> None:
+    """Raise ``ContractError`` with every problem of the release in ``folder`` (see ``problems``), if any."""
+    if found := problems(folder, per_file=per_file):
         raise ContractError("the release breaks its data contracts, nothing was pushed:\n" + "\n".join(found))
