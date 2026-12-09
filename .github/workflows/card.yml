@@ -1,6 +1,7 @@
-# Every night, check that both dataset cards on the Hub still match their datasets' files: each config finds
-# files, each column a field table documents exists, and their headings and table columns match the frozen
-# skeletons (georeset_common.card_check). It reads one Parquet footer per table.
+# Every night, check that the V1 dataset card on the Hub still matches the dataset's files: each config finds
+# files, each column a field table documents exists, and its headings and table columns match the frozen
+# skeleton (georeset_common.card_check). It reads one Parquet footer per table. The V2 dataset moved to
+# GeoReSeT-Corpus, whose card owner checks its card.
 name: Card
 
 on:

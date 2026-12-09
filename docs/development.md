@@ -248,7 +248,7 @@ Only the generated numbers can change freely. If you add a section, a heading or
 uv run python -m georeset_common.skeleton write README.md src/osm_polygon_wikidata_only/hf/card_skeletons/<dataset>.skeleton
 ```
 
-Each change that a reader of a card can see gets a row in the `CHANGELOG` of `hf/minimal_card.py`. `make card`, which the Card workflow runs every night, checks the two cards on the Hub against their files and their skeletons.
+Each change that a reader of a card can see gets a row in the `CHANGELOG` of `hf/minimal_card.py`. `make card`, which the Card workflow runs every night, checks the V1 card on the Hub against its files and its skeleton. The V2 dataset moved to GeoReSeT-Corpus (`sources/`): its Hub repository is a moved stub, and the Corpus card owner checks its card.
 
 ## Read-only operator audit
 

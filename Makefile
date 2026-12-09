@@ -205,11 +205,10 @@ acceptance-tests: quality-runtime
 
 SKELETONS := src/osm_polygon_wikidata_only/hf/card_skeletons
 
-card:  ## Both Hub cards' promises about their files, and their frozen structure ($(SKELETONS)); nightly in Card
+# The V2 dataset moved to GeoReSeT-Corpus (sources/), whose card owner checks its card.
+card:  ## The V1 Hub card's promises about its files, and its frozen structure ($(SKELETONS)); nightly in Card
 	uv run python -m georeset_common.card_check NoeFlandre/osm-polygon-wikidata-only \
 		--skeleton $(SKELETONS)/osm-polygon-wikidata-only.skeleton
-	uv run python -m georeset_common.card_check NoeFlandre/osm-polygon-wikidata-and-wikipedia \
-		--skeleton $(SKELETONS)/osm-polygon-wikidata-and-wikipedia.skeleton
 
 release-stats-dry-run: quality-runtime  ## Recompute and validate both cards and reports of DATA_ROOT, no upload
 	uv run osm-polygon-wikidata-only release-stats --data-root "$(DATA_ROOT)" \
