@@ -4,13 +4,14 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from georeset_photos import download
 
 
-def _item(url: str = "https://example.org/a.jpg") -> dict:
+def _item(url: str = "https://example.org/a.jpg") -> dict[str, Any]:
     return {"platform": "flickr", "photo_id": "1", "fetch_url": url}
 
 

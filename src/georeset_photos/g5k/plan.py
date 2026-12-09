@@ -21,7 +21,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import islice
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from georeset_photos.g5k.policy import POOLS, Limits, Pool, default_walltime, must_cancel, queue_for
 
@@ -49,7 +49,8 @@ class SiteView:
         return sum(not job.waiting for job in self.workers())
 
     def _part(self, name: str) -> list[str]:
-        return (self.snapshot or {}).get(name) or []
+        part = (self.snapshot or {}).get(name) or []
+        return cast("list[str]", part)  # pragma: no mutate (types only)
 
     def queue(self) -> list[str]:
         """The items in the site's queue."""
@@ -61,7 +62,9 @@ class SiteView:
 
     def claims(self) -> dict[str, list[str]]:
         """The items each job has claimed."""
-        return (self.snapshot or {}).get("claimed") or {}
+        claims = (self.snapshot or {}).get("claimed") or {}
+        claims = (self.snapshot or {}).get("claimed") or {}
+        return cast("dict[str, list[str]]", claims)  # pragma: no mutate (types only)
 
     def claimed(self) -> set[str]:
         """Every claimed item."""
@@ -180,7 +183,8 @@ def _cancel(sites: dict[str, SiteView], useful: int, now: datetime) -> dict[str,
 
 
 def _ready(view: SiteView, fingerprint: str) -> bool:
-    return view.snapshot is not None and view.snapshot.get("ready") == fingerprint
+    ready = view.snapshot is not None and view.snapshot.get("ready") == fingerprint
+    return cast("bool", ready)  # pragma: no mutate (types only)
 
 
 def _per_queue(sites: dict[str, SiteView]) -> Counter[str]:

@@ -38,7 +38,7 @@ def summarise(cells: Iterable[tuple[str, int]], cap: int = CAP) -> dict[str, dic
     Its photos, its cells, the photos per cell (max, median, 90th percentile), the cells above the cap and
     the photos above it.
     """
-    per_cell: dict[str, Counter] = defaultdict(Counter)
+    per_cell: dict[str, Counter[int]] = defaultdict(Counter)
     for platform, cell in cells:
         per_cell[platform][cell] += 1
     summary = {}

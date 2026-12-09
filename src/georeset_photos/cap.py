@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import h3.api.basic_int as h3_int
 import pyarrow as pa
@@ -54,15 +54,16 @@ def select_drops(
     return dropped
 
 
-def located(row: dict) -> bool:
+def located(row: dict[str, Any]) -> bool:
     """True for a stored photo with coordinates."""
-    return row["status"] == "ok" and row["lat"] is not None and row["lon"] is not None
+    located = row["status"] == "ok" and row["lat"] is not None and row["lon"] is not None
+    return cast("bool", located)  # pragma: no mutate (types only)
 
 
 LOCATED_COLUMNS = ["status", "lat", "lon"]  # what `located` reads
 
 
-def located_rows(api: hub.HubApi, fs: hub.HubFs, columns: list[str]) -> list[dict]:
+def located_rows(api: hub.HubApi, fs: hub.HubFs, columns: list[str]) -> list[dict[str, Any]]:
     """`columns` of the index rows that are stored photos with coordinates, read part by part from the Hub."""
     read = list(dict.fromkeys([*columns, *LOCATED_COLUMNS]))
     return [

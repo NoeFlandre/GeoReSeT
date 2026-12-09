@@ -139,7 +139,7 @@ class WorkSite:
 
     def _give_back(self, job: str) -> list[str]:
         """Queue again the shards claimed by `job`, except those whose caption is in the outbox."""
-        requeued = []
+        requeued: list[str] = []
         for item in _items(self.root / "claimed" / job):
             if self.outbox_file(item).exists():
                 self._claim_path(job, item).unlink()
@@ -151,7 +151,7 @@ class WorkSite:
 
     def reclaim(self, live: set[str]) -> list[str]:
         """Give the shards claimed by jobs not in `live` back to the queue; returns them."""
-        requeued = []
+        requeued: list[str] = []
         for job in _dirs(self.root / "claimed"):
             if job.name not in live:
                 requeued += self._give_back(job.name)

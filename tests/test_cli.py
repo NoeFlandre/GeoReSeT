@@ -2,6 +2,7 @@ import importlib
 import runpy
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.main import get_command
@@ -26,9 +27,9 @@ def command_names() -> list[str]:
     ]
 
 
-def spy(monkeypatch, module: str, attr: str = "main") -> list[dict]:
+def spy(monkeypatch, module: str, attr: str = "main") -> list[dict[str, Any]]:
     """Replace a step's function with one that records its keyword arguments."""
-    calls: list[dict] = []
+    calls: list[dict[str, Any]] = []
     monkeypatch.setattr(
         importlib.import_module(f"georeset_photos.{module}"), attr, lambda **kwargs: calls.append(kwargs)
     )

@@ -12,6 +12,7 @@ import shlex
 import sys
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import cast
 
 from georeset_photos.g5k.policy import Pool, queue_kind
 from georeset_photos.log import say
@@ -139,7 +140,8 @@ def dispatcher_command(after: str | None = None) -> list[str]:
 def submitted_id(output: str) -> str | None:
     """The id of the job that `oarsub` printed, or None when it refused the job."""
     match = re.search(r"OAR_JOB_ID=(\d+)", output)
-    return match.group(1) if match else None
+    found = match.group(1) if match else None
+    return cast("str | None", found)  # pragma: no mutate (types only)
 
 
 def main() -> None:

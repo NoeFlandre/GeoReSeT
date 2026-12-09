@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import override
 
 import httpx2
 import polars as pl
@@ -226,6 +227,7 @@ class _FlakyHub(FakeHub):
         self.error = error
         self.attempts = 0
 
+    @override
     def create_commit(self, repo_id, operations, *, commit_message, repo_type=None, revision=None):
         self.attempts += 1
         if self.attempts <= self.refusals:
@@ -333,6 +335,7 @@ def test_list_files_asks_the_hub_only_for_the_folder_of_the_prefix(hub_root):
     asked = []
 
     class Api(FakeHub):
+        @override
         def list_repo_tree(
             self, repo_id, *, path_in_repo=None, recursive=False, repo_type=None, revision=None
         ):
@@ -350,6 +353,7 @@ def test_list_files_asks_the_hub_only_for_the_folder_of_the_prefix(hub_root):
 
 def test_list_files_of_a_folder_that_is_not_on_the_hub_is_empty(hub_root):
     class Api(FakeHub):
+        @override
         def list_repo_tree(
             self, repo_id, *, path_in_repo=None, recursive=False, repo_type=None, revision=None
         ):

@@ -13,7 +13,7 @@ Needs the subset from georeset_photos.landscape (PHOTOS_WORK/landscape/).
 from __future__ import annotations
 
 from pathlib import Path
-from typing import IO, TYPE_CHECKING
+from typing import IO, TYPE_CHECKING, cast
 
 import numpy as np
 import polars as pl
@@ -161,7 +161,9 @@ def main() -> None:  # pragma: no cover
     )
 
     def open_file(path: str) -> IO[bytes]:
-        return fs.open(f"datasets/{SOURCE_REPO}/{path}", "rb")
+        opened = fs.open(f"datasets/{SOURCE_REPO}/{path}", "rb")
+        opened = fs.open(f"datasets/{SOURCE_REPO}/{path}", "rb")
+        return cast("IO[bytes]", opened)  # pragma: no mutate (types only)
 
     subset_ids = set(subset["photo_id"].unique().to_list())
     copied = run(api, fs, subset_ids, files, open_file=open_file, work=work_root())

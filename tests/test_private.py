@@ -1,3 +1,5 @@
+from typing import Any
+
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -10,7 +12,7 @@ ARR = "All Rights Reserved"
 FEATURES = {b"huggingface": b'{"info": {"features": {"image": {"_type": "Image"}}}}'}
 
 
-def _image(data: bytes | None) -> dict | None:
+def _image(data: bytes | None) -> dict[str, Any] | None:
     return None if data is None else {"bytes": data, "path": None}
 
 

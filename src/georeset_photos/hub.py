@@ -11,7 +11,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, BinaryIO, NewType, Protocol
+from typing import TYPE_CHECKING, Any, BinaryIO, NewType, Protocol, cast
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -412,7 +412,9 @@ def keyed_statuses(table: pa.Table) -> Iterator[tuple[tuple[str, str], str]]:
     """Each row's `(platform, photo_id)` key with its `status`."""
     columns = (table[name].to_pylist() for name in ("platform", "photo_id", "status"))
     for platform, photo_id, status in zip(*columns, strict=True):
-        yield (platform, photo_id), status
+        keyed = ((platform, photo_id), status)
+        keyed = ((platform, photo_id), status)
+        yield cast("tuple[tuple[str, str], str]", keyed)  # pragma: no mutate (types only)
 
 
 def stored_photos(api: HubApi, fs: HubFs, source: str) -> tuple[set[tuple[str, str]], list[str]]:

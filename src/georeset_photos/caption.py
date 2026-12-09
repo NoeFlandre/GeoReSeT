@@ -403,12 +403,16 @@ def work(
 class Engine(Protocol):  # pragma: no mutate block (signatures only)
     """The part of a vLLM engine (vllm.LLM) the captioner uses."""
 
-    def generate(self, inputs: list, params: list, *, use_tqdm: bool) -> Sequence[Any]:
+    def generate(self, inputs: list[Any], params: list[Any], *, use_tqdm: bool) -> Sequence[Any]:
         """One request output per input."""
 
 
 def generate_completions(
-    llm: Engine, inputs: list, seeds: list[int], max_new_tokens: int, sampling: dict | None = None
+    llm: Engine,
+    inputs: list[Any],
+    seeds: list[int],
+    max_new_tokens: int,
+    sampling: dict[str, Any] | None = None,
 ) -> list[Completion]:
     """One completion per input, each sampled with its own seed. `llm` is a vLLM engine (see load_engine)."""
     from vllm import SamplingParams
@@ -490,7 +494,7 @@ def settings_for(
     )
 
 
-def captioner_classes() -> dict[str, type]:
+def captioner_classes() -> dict[str, Callable[[str, Path, Tuning], Captioner]]:
     """The captioner of each model name. Every captioner serves its model under the budgets of this module."""
     return {"gemma": VllmCaptioner, "lfm": LfmCaptioner}
 

@@ -269,7 +269,7 @@ make card      # the dataset card on the Hub against the Hub files
 | Check | Tool | What it enforces |
 |---|---|---|
 | Format and lint | ruff, every rule (`select = ["ALL"]`) | one style; Google docstrings; complexity at most 5 per function; Hub downloads only through `hub.py` |
-| Types | ty, warnings as errors | every signature typed, no `Any` in a signature |
+| Types | ty, every rule an error | every signature typed, `Any` only for raw JSON and Hub rows |
 | Architecture | import-linter (`make imports`) | layers (command line, Hub client, shared basics), no import cycle, `huggingface_hub` only in `hub.py` (and the Space and caption publishers), torch, transformers and vLLM only in the GPU steps |
 | Dependencies | deptry (`make deps`) | every import declared, every declared dependency used |
 | Dead code | vulture, twice | unused code, then code that only the tests use |

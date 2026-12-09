@@ -11,7 +11,7 @@ Run `georeset-photos private --part K/N` for each part, then `georeset-photos pr
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import polars as pl
 
@@ -101,7 +101,7 @@ def _stage(table: pa.Table, path: str, work: Path, staged: list[tuple[Path, Path
             path,
         )
     )
-    return closed.num_rows
+    return cast("int", closed.num_rows)  # pragma: no mutate (types only)
 
 
 def _commit(api: HubApi, closed_api: HubApi, staged: list[tuple[Path, Path, str]]) -> None:

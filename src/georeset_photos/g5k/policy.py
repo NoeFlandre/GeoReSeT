@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
+from typing import cast
 from zoneinfo import ZoneInfo
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -60,7 +61,7 @@ class Limits:
 
     def cap(self, kind: str) -> int:
         """The cap of queue `kind`: "abaca", "besteffort" or "default"."""
-        return getattr(self, kind)
+        return cast("int", getattr(self, kind))  # pragma: no mutate (types only)
 
 
 POOLS: tuple[Pool, ...] = (

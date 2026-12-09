@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import io
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import polars as pl
@@ -101,7 +101,8 @@ def edge_score(image: bytes) -> float | None:
 
 
 def _bytes(image: dict[str, Any] | None) -> bytes | None:
-    return None if image is None else image["bytes"]
+    data = None if image is None else image["bytes"]
+    return cast("bytes | None", data)  # pragma: no mutate (types only)
 
 
 def _measured(data: bytes | None) -> tuple[int, int, float | None] | None:
@@ -190,7 +191,8 @@ def pack(flags: pl.DataFrame, work: Path) -> list[tuple[Path, str]]:
 def _groups(rows: pl.DataFrame) -> list[pl.DataFrame]:
     """`rows` (sorted by shard number) cut between shards into groups of at most PACK_ROWS rows."""
     sizes = rows.group_by("number", maintain_order=True).len()
-    groups, start, current = [], 0, 0
+    groups: list[pl.DataFrame] = []
+    start, current = 0, 0
     for size in sizes["len"].to_list():
         if current and current + size > PACK_ROWS:
             groups.append(rows.slice(start, current))

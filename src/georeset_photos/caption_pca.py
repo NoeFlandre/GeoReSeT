@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import heapq
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -39,7 +39,7 @@ MODEL_NAMES = {layout.GEMMA: "Gemma 4 E4B", layout.LFM: "LFM3-VL-2B"}
 ASSET_STEMS = {layout.GEMMA: "captions_gemma_pca_{source}", layout.LFM: "captions_lfm_pca_{source}"}
 
 
-def with_metadata(report: dict, source: str, model: str) -> dict:
+def with_metadata(report: dict[str, Any], source: str, model: str) -> dict[str, Any]:
     """The caption report with its source, model, cell resolution and full count."""
     return {
         **report,
@@ -100,7 +100,7 @@ class Extremes:
             self.high[k] = heapq.nlargest(EXTREMES, self.high[k] + top)
             self.low[k] = heapq.nsmallest(EXTREMES, self.low[k] + bottom)
 
-    def report(self, shares: np.ndarray) -> dict:
+    def report(self, shares: np.ndarray) -> dict[str, Any]:
         """The variance share of each axis and the captions at both of its ends."""
         return {
             "variance": [round(float(v), 4) for v in shares],

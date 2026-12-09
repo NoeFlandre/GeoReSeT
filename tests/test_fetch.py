@@ -1,3 +1,5 @@
+from typing import Any, override
+
 import pyarrow.parquet as pq
 from fakes import FakeHub
 from hypothesis import given
@@ -8,7 +10,7 @@ from georeset_photos import fetch, schema
 from georeset_photos.hub import CommitBuffer
 
 
-def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict:
+def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict[str, Any]:
     base = {
         "origin": "raw",
         "platform": "flickr",
@@ -31,7 +33,7 @@ def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict:
     return {**base, **extra}
 
 
-def _row(platform: str, photo_id: str) -> dict:
+def _row(platform: str, photo_id: str) -> dict[str, Any]:
     return {
         "origin": "raw",
         "platform": platform,
@@ -222,6 +224,7 @@ class _RecordingBuffer(CommitBuffer):
         super().__init__(hub, "recording")
         self.events = events
 
+    @override
     def add(self, local, repo_path):
         self.events.append(("staged", repo_path))
         super().add(local, repo_path)

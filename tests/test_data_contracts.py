@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 import pytest
@@ -16,7 +17,7 @@ PHOTOS = {
 }
 
 
-def _table(path: Path, columns: dict) -> Path:
+def _table(path: Path, columns: dict[str, Any]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     pl.DataFrame(columns).write_parquet(path)
     return path

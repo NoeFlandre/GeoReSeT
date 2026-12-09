@@ -87,7 +87,9 @@ def _stage_pieces(
     Returns the staged pieces, the photos of each piece and the repo path of each photo's new home.
     """
     photo_ids = table["photo_id"].to_pylist()
-    pieces, photos_of_piece, homes = [], [], []
+    pieces: list[tuple[Path, str]] = []
+    photos_of_piece: list[tuple[str, set[str]]] = []
+    homes: list[tuple[str, str]] = []
     for start, length in split_offsets(table["bytes"].to_pylist(), budget):
         repo_path = hub.repo_path(source, next(numbers))
         piece = table.slice(start, length)
@@ -265,7 +267,8 @@ def _groups(
                 staged += _staged_bytes(entry)
                 if staged >= commit_bytes:
                     yield group
-                    group, staged = [], 0
+                    group = []
+                    staged = 0
     if group:
         yield group
 

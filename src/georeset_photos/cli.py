@@ -19,7 +19,7 @@ Exit status:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, cast
 
 import typer
 
@@ -62,7 +62,8 @@ def _one_of(choices: tuple[str, ...]) -> Callable[[str], str]:
 
 
 def _choice(choices: tuple[str, ...], help_text: str | None = None) -> typer.models.OptionInfo:
-    return typer.Option(parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+    option = typer.Option(parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+    return cast("typer.models.OptionInfo", option)  # pragma: no mutate (types only)
 
 
 def _part(text: str | Part) -> Part:

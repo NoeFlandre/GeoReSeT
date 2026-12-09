@@ -9,7 +9,7 @@ at every Detail size and for every platform there, lists a photo when it is clic
 
 import io
 import shutil
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast, override
 
 import numpy as np
 import polars as pl
@@ -49,8 +49,9 @@ class DryRunHub(FakeHub):
 
     def __init__(self, root):
         super().__init__(root)
-        self.sent: list[dict] = []
+        self.sent: list[dict[str, Any]] = []
 
+    @override
     def list_repo_files(self, repo_id, *, repo_type=None, revision=None):
         self.revisions.append(revision)
         return super().list_repo_files(repo_id, repo_type=repo_type)

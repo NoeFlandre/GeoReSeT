@@ -1,6 +1,7 @@
 import io
 import json
-from typing import TYPE_CHECKING, cast
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
 
 import h3
 import numpy as np
@@ -160,12 +161,12 @@ REV = Revision("abc123")
 COUNTS = pl.DataFrame({"resolution": [3], "cell": ["x"], "platform": ["flickr"], "photos": [1]})
 
 
-def image_struct(data: bytes) -> dict:
+def image_struct(data: bytes) -> dict[str, Any]:
     return {"bytes": data, "path": None}
 
 
 @pytest.fixture
-def repo(hub_root, write_table, monkeypatch):
+def repo(hub_root: Path, write_table, monkeypatch):
     shard = "flickr/shard-00000.parquet"
     keys = {"platform": ["flickr", "flickr"], "photo_id": ["1", "2"]}
     write_table(

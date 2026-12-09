@@ -2,6 +2,7 @@ import hashlib
 import io
 import sys
 import types
+from typing import Any
 
 import pyarrow.parquet as pq
 import pytest
@@ -407,7 +408,7 @@ def test_generate_completions_uses_the_sampling_given_by_the_captioner(monkeypat
     assert llm.params[0].settings["repetition_penalty"] == 1.1
 
 
-def _row_of(model: str) -> dict:
+def _row_of(model: str) -> dict[str, Any]:
     settings = caption.settings_for(model, "caption-v1", "abc")
     return settings.row("flickr", "1", 7, 8, caption.Completion(text="x", n_tokens=1, finish_reason="stop"))
 

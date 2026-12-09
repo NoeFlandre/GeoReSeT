@@ -247,7 +247,7 @@ def run(
 def load_thresholds(path: Path = THRESHOLDS_PATH) -> dict[str, tuple[float, ...]]:
     """The thresholds of each source, lowest first: {"flickr": (t1, t2, t3), ...}."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    thresholds = {}
+    thresholds: dict[str, tuple[float, ...]] = {}
     for source, values in data["thresholds"].items():
         if len(values) != THRESHOLDS_PER_SOURCE:
             raise ValueError(f"{source}: expected {THRESHOLDS_PER_SOURCE} thresholds, got {len(values)}")

@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import polars as pl
 import pyarrow as pa
@@ -145,7 +145,8 @@ def fetch_photo(token: str, photo_id: str, pacer: hub.Pacer) -> dict[str, Any] |
 def _expiry(url: str | None) -> str | None:
     """The expiry of a signed link as hex Unix time (its oe parameter), as the other shards store it."""
     match = _EXPIRES.search(url or "")
-    return match.group(1) if match else None
+    found = match.group(1) if match else None
+    return cast("str | None", found)  # pragma: no mutate (types only)
 
 
 def row_of(source: dict[str, Any], photo_id: str, result: dict[str, Any]) -> dict[str, Any]:

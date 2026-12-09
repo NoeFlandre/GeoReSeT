@@ -1,7 +1,7 @@
 import pytest
 from fakes import FakeHub
 from tables import manifest
-from typer.testing import CliRunner
+from typer.testing import CliRunner, Result
 
 from georeset_photos import cli, fetch, verify
 
@@ -24,7 +24,7 @@ def dataset(tmp_path, monkeypatch, hub_root):
     return hub
 
 
-def _run(*args: str):
+def _run(*args: str) -> Result:
     return CliRunner().invoke(cli.app, list(args), catch_exceptions=False)
 
 

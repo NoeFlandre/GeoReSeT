@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 from itertools import pairwise
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import polars as pl
@@ -198,7 +198,9 @@ def _new_images(
     ):
         key = (platform, photo_id)
         if key in keep and key not in tiles and image is not None:
-            yield key, image["bytes"]
+            tile = (key, image["bytes"])
+            tile = (key, image["bytes"])
+            yield cast("tuple[tuple[str, str], bytes]", tile)  # pragma: no mutate (types only)
 
 
 def _add_tiles(tiles: dict[Key, Image.Image], table: pa.Table, keep: set[Key]) -> None:

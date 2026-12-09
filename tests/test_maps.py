@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import h3.api.basic_int as h3_int
 import numpy as np
@@ -268,7 +269,7 @@ def test_subset_uploads_passes_each_subset_its_label_and_typed_photos(hub_root, 
         hub_root / "data/flickr/shard-00001.parquet", {"photo_id": ["1"], "lat": [48.85], "lon": [2.35]}
     )
     api = FakeHub(hub_root, {"data/flickr/shard-00001.parquet": shard})
-    seen: list[tuple] = []
+    seen: list[tuple[Any, ...]] = []
 
     def record(_api, _fs, name, photos, prefix, label):
         ids = photos["photo_id"].to_list()
