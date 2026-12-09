@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from georeset_common import tracking
-from georeset_common.tracking import SPACE_VARIABLE, tracked
+from georeset_common.tracking import SPACE_VARIABLE, tracked, untracked
 
 SPACE = "me/GeoReSeT-trackio"
 
@@ -121,3 +121,7 @@ def test_the_environment_is_read_by_default(monkeypatch) -> None:
 
     assert fake.calls == []
     assert tracking.SPACE_VARIABLE == "GEORESET_TRACKIO"
+
+
+def test_untracked_logs_nothing() -> None:
+    assert untracked({"rows": 1.0}) is None

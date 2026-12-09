@@ -8,12 +8,15 @@ Tracking never changes what a job writes and never fails it: if Trackio cannot s
 untracked; if a later call fails, logging stops. Each case is one line on standard error. Log once per
 batch or shard, not per row: Trackio sends what it is given.
 
-Usage::
+Usage, with the job's loop taking ``log`` and defaulting to ``untracked``, so its tests need no Trackio::
 
-    with tracked("GeoReSeT-Corpus", "label lfm25 shard 12", {"model": model}) as log:
+    def label(batches, log: Log = untracked) -> None:
         for batch in batches:
             ...
             log({"rows": done, "rows_per_s": rate})
+
+    with tracked("GeoReSeT-Corpus", "label lfm25 shard 12", {"model": model}) as log:
+        label(batches, log)
 """
 
 from __future__ import annotations
@@ -59,7 +62,7 @@ def tracked(
     """Yield a ``log(metrics)`` for one run of ``project``, a no-op unless ``GEORESET_TRACKIO`` is set."""
     space = (os.environ if environ is None else environ).get(SPACE_VARIABLE)
     if not space:
-        yield _untracked
+        yield untracked
         return
     run = _Run(backend or _trackio())
     run.start(project=project, name=name, space_id=space, config=dict(config or {}))
@@ -100,8 +103,8 @@ class _Run:
             _warn(f"{step} failed", error)
 
 
-def _untracked(metrics: Mapping[str, float]) -> None:
-    """Log nothing: the job did not ask for Trackio."""
+def untracked(metrics: Mapping[str, float]) -> None:
+    """Log nothing: the default ``log`` of a function that a tracked job passes its own ``log``."""
 
 
 def _warn(what: str, error: Exception) -> None:
