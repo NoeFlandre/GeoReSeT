@@ -2,6 +2,11 @@
 
 # OSM Polygon Description Tag
 
+> **Archived (2026-12-09).** The dataset this pipeline built is now part of [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus), as
+> [`sources/description/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/sources/description) in the Corpus dataset. This repository is read-only and kept as the
+> code behind that data; its full git history is also in the Corpus dataset as
+> [`provenance/code/osm-polygon-description-tag.bundle`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code).
+
 This tool extracts OpenStreetMap polygons with complete tags, full GeoParquet
 geometry, and geodesic area. It can publish the result to Hugging Face. You
 can resume the publication.
