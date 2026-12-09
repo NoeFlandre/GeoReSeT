@@ -45,6 +45,9 @@ from georeset.label.worker import AsyncEngine, Item, label
 
 # A failed generation whose reasoning was left open: closed for the model, it can still answer.
 OPEN = frozenset({Failure.TRUNCATED, Failure.UNCLOSED_THINK})
+DECIDED = pl.col("decision").is_in([str(Decision.YES), str(Decision.NO)])
+# The staged result kinds of each round, oldest first: a later failure replaces an earlier one.
+KINDS = {"lfm25": ("lfm25", "lfm25-residual"), "gemma4": ("gemma4-reread", "gemma4", "gemma4-residual")}
 TODO = pl.Schema({"text_sha256": pl.String, "text": pl.String, "reasoning": pl.String})
 REREAD = pl.Schema(dict.fromkeys(("text_sha256", "decision", "failure", "answer"), pl.String))
 RESULT = pl.Schema(
@@ -177,14 +180,22 @@ class _Run:
         return {i: (g, _verdict(g, self.rnd.markers)) for i, g in zip(fresh, labelled, strict=True)}
 
     async def close(self, outputs: Outputs) -> Outputs:
-        """Each reasoning left open, closed for the model, and the answer it then gives."""
+        """Each reasoning left open, closed for the model, and the answer it then gives.
+
+        The output is the whole generation: the reasoning, closed, then the answer, with the tokens of both.
+        """
         close = self.rnd.markers.close
         heads = {i: head + close for i, head in _left_open(self.rows, outputs).items()}
-        ids = self.encode([self.prompts[i] for i in heads], list(heads.values()))
+        prompts = [self.prompts[i] for i in heads]
+        ids = self.encode(prompts, list(heads.values()))
+        reasoning = [len(full) - len(bare) for full, bare in zip(ids, self.encode(prompts), strict=True)]
         forced = await self._label(list(heads), ids, self.rnd.forced)
         return {
-            i: (replace(g, raw_output=head + g.raw_output), _forced(g, self.rnd.markers))
-            for (i, head), g in zip(heads.items(), forced, strict=True)
+            i: (
+                replace(g, raw_output=head + g.raw_output, generated_tokens=tokens + g.generated_tokens),
+                _forced(g, self.rnd.markers),
+            )
+            for (i, head), g, tokens in zip(heads.items(), forced, reasoning, strict=True)
         }
 
     async def _label(
@@ -254,6 +265,18 @@ BENCHMARK = "NoeFlandre/benchmark-llms-landuse-relevance"
 BENCHMARK_RUN = "LiquidAI__LFM2.5-2.6B+DSpark-throughput-b16"
 
 
+def best(results: pl.LazyFrame) -> pl.LazyFrame:
+    """One verdict per text across shards and retries: a decided one, else the latest failure."""
+    ranked = results.with_row_index("order").sort(DECIDED, "order", descending=[True, True])
+    return ranked.unique("text_sha256", keep="first").select("text_sha256", "decision", "failure", "answer")
+
+
+def undecided(texts: pl.LazyFrame, verdicts: pl.LazyFrame) -> pl.LazyFrame:
+    """The ``texts`` (``text_sha256``, ``text``) that no verdict decides: what a residual run labels again."""
+    decided = verdicts.filter(DECIDED).select("text_sha256")
+    return texts.join(decided, on="text_sha256", how="anti").unique("text_sha256", keep="first")
+
+
 def staged_name(kind: str, index: int, count: int) -> str:
     """Where shard ``index`` of ``count`` stages one kind of result in the staging pull request."""
     return f"{STAGING}/{kind}/shard-{index:05d}-of-{count:05d}.parquet"
@@ -302,6 +325,44 @@ def shard(index: int, count: int, pr: int, scratch: Path) -> None:  # pragma: no
     )
 
 
+def residual(pr: int, scratch: Path) -> None:  # pragma: no cover
+    """One GPU job, once every shard is staged: label again what no staged verdict decides, in both rounds."""
+    revision = hub.Revision(f"refs/pr/{pr}")
+    hub.snapshot(REPO, revision, scratch / "staged", [f"{STAGING}/*"])
+    corpus = hub.revision_of(REPO, RELEASE)
+    hub.snapshot(REPO, corpus, scratch / "corpus", ["unlabelled/*", "data/*"])
+    failed = failed_texts(pl.scan_parquet(scratch / "corpus" / "unlabelled" / "*.parquet")).select(
+        "text_sha256", "text"
+    )
+    reread_failed = staged(scratch / "staged", ("gemma4-reread",)).filter(~DECIDED).select("text_sha256")
+    texts = pl.scan_parquet(scratch / "corpus" / "data" / "*" / "*" / "*.parquet").select("text")
+    data_texts = texts.with_columns(
+        text_sha256=pl.col("text").map_elements(sha256_text, return_dtype=pl.String)
+    )
+    gemma_texts = pl.concat(
+        [failed, data_texts.join(reread_failed, on="text_sha256", how="semi").select("text_sha256", "text")]
+    )
+    out = scratch / "out"
+    files = {}
+    with tracked(TRACKIO_PROJECT, "repair residual", {"pr": pr}) as log:
+        for key, texts_of in (("lfm25", failed), ("gemma4", gemma_texts)):
+            verdicts = staged(scratch / "staged", KINDS[key])
+            todo(undecided(texts_of, verdicts)).collect().write_parquet(scratch / f"{key}.parquet")
+            work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)
+            files[staged_name(f"{key}-residual", 0, 1)] = out / f"{key}.parquet"
+    hub.add_to_pr(REPO, pr, files, "Repair residual")
+
+
+def staged(folder: Path, kinds: Sequence[str]) -> pl.LazyFrame:
+    """The staged verdicts of ``kinds`` (in that order, the shards of each in name order), one per text."""
+    parts = [
+        pl.scan_parquet(path)
+        for kind in kinds
+        for path in sorted((folder / STAGING / kind).glob("*.parquet"))
+    ]
+    return best(pl.concat([part.select("text_sha256", "decision", "failure", "answer") for part in parts]))
+
+
 def _generations(
     index: int, count: int, scratch: Path, failed: pl.LazyFrame
 ) -> list[pl.LazyFrame]:  # pragma: no cover
@@ -310,11 +371,11 @@ def _generations(
     return [
         _generation_rows(repo, rev, name, scratch, wanted)
         for repo, rev in GENERATIONS.items()
-        for name in mine(_parquet_files(repo, rev, "generations/"), index, count)
+        for name in mine(parquet_files(repo, rev, "generations/"), index, count)
     ]
 
 
-def _parquet_files(repo: str, rev: str, folder: str) -> list[str]:  # pragma: no cover
+def parquet_files(repo: str, rev: str, folder: str) -> list[str]:  # pragma: no cover
     """The Parquet files under ``folder`` of the dataset ``repo`` at ``rev``, sorted."""
     files = hub.list_files(repo, hub.Revision(rev))
     return sorted(f for f in files if f.startswith(folder) and f.endswith(".parquet"))
@@ -334,7 +395,7 @@ def _generation_rows(
 
 def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path) -> None:  # pragma: no cover
     """Gemma's outputs in this shard's raw files, read again: those not answered after thinking."""
-    files = _parquet_files(REPO, corpus, f"labels/{ROUNDS['gemma4'].name}/raw/")
+    files = parquet_files(REPO, corpus, f"labels/{ROUNDS['gemma4'].name}/raw/")
     parts = [pl.DataFrame(schema=REREAD)]
     for name in mine(files, index, count):
         hub.PACER.wait()

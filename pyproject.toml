@@ -254,7 +254,7 @@ name = "Layers: the command line on top, the Hub and the bucket at the bottom"
 type = "layers"
 layers = [
     "georeset.cli",
-    "georeset.embedding | georeset.explorer | georeset.pca | georeset.reshard",
+    "georeset.embedding | georeset.explorer | georeset.pca | georeset.repair_release | georeset.reshard",
     "georeset.next_release | georeset.translation_drop",
     "georeset.publish",
     "georeset.label | georeset.translate",
@@ -284,6 +284,7 @@ type = "forbidden"
 source_modules = [
     "georeset.cli", "georeset.embedding", "georeset.explorer", "georeset.pca", "georeset.next_release",
     "georeset.translate", "georeset.workqueue", "georeset.build", "georeset.sources", "georeset.normalize",
+    "georeset.repair_release",
 ]
 forbidden_modules = ["huggingface_hub"]
 allow_indirect_imports = true

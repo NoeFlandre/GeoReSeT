@@ -193,3 +193,15 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     assert runner.invoke(cli.app, args).exit_code == 0
     assert calls == [("open", cli.REPO), ("shard", 1, 4, 9, tmp_path)]
     assert '"items": 2' in runner.invoke(cli.app, ["repair-benchmark"]).output
+
+
+def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.repair, "residual", lambda *a: calls.append(("residual", *a)))
+    monkeypatch.setattr(
+        cli.repair_release, "assemble", lambda *a: calls.append(("assemble", *a)) or "https://pr"
+    )
+    assert runner.invoke(cli.app, ["repair-residual", "--pr", "9", "--scratch", str(tmp_path)]).exit_code == 0
+    assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
+    assert assemble.output == "https://pr\n"
+    assert calls == [("residual", 9, tmp_path), ("assemble", 9, tmp_path)]
