@@ -130,10 +130,10 @@ Labels follow GlotLID: ISO 639-3 + ISO 15924 script. How the language was found 
 
 Why two detectors: descriptions are a few words long, and Lingua was chosen for its documented suitability on short text; GlotLID v3 only settles the ones Lingua leaves `uncertain`. Websites are whole pages, and GlotLID gives the card's label (ISO 639-3 + script) directly. Neither detector was benchmarked on this corpus (see [`osm-polygon-description-tag`](https://github.com/NoeFlandre/osm-polygon-description-tag/blob/main/docs/language-detection.md#limitations)).
 
-Only text in the 85 languages of the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter was split and labelled.
-Labels are finer than that: individual languages of a macrolanguage (`nob_Latn` and `nno_Latn` for Norwegian, `cmn_Hani` and `yue_Hani` for Chinese)
-stay distinct, and so do scripts (`srp_Cyrl` and `srp_Latn`, or romanised `ben_Latn`). Counts of languages on this card ignore the script,
-so its $languages hold $labels labels. Other languages appear only in `unlabelled`, as `unsplit`.
+The corpus covers **$languages**: every language the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter supports,
+with Chinese, Norwegian and Kurdish each split into its two languages (`cmn`/`yue`, `nob`/`nno`, `kmr`/`ckb`).
+The `language` label also names the script, so a few languages have two labels (`srp_Cyrl`/`srp_Latn`, romanised `ben_Latn`…): $labels labels in all.
+Text in other languages is not split or labelled and stays in `unlabelled`, as `unsplit`.
 
 ### Unlabelled sentences
 
@@ -167,7 +167,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    * `description` and `description:*` tags: [`osm-polygon-description-tag`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-description-tag) ([code](https://github.com/NoeFlandre/osm-polygon-description-tag));
    * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`osm-polygon-wikidata-and-wikipedia`](https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-and-wikipedia) ([code](https://github.com/NoeFlandre/osm-polygon-wikidata-only)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
-4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm) in its 85 languages; text in other languages is left whole (`unsplit`).
+4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); text in languages it does not support is left whole (`unsplit`).
 5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmark-llms-landuse-relevance`](https://huggingface.co/datasets/NoeFlandre/benchmark-llms-landuse-relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
