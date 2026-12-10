@@ -217,7 +217,7 @@ embeddings_en/train-*.parquet              English translations of the relevant 
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
-sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged (README inside)
+sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
 explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
@@ -241,6 +241,9 @@ Every row of `data/` has the four translation columns (see [English translations
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
    | Folder | `labels/lfm25-dspark-p2fb4856/` | `labels/gemma4-e4b-p2fb4856/` |
+   | Code | [`filter-osm-datasets-llms-landuse`](https://huggingface.co/datasets/me/data/tree/main/provenance/code) (archived) | [`src/georeset/label/` @ `30271d9`](https://github.com/NoeFlandre/GeoReSeT-Corpus/tree/30271d9356be0c1797a1ed10fa54f01037d49e3b/src/georeset/label) |
+   | GPU-hours | about 4,500 | not recorded |
+   | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
    | Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |
@@ -248,8 +251,7 @@ Every row of `data/` has the four translation columns (see [English translations
 
    *Table: the two labelling rounds side by side; shares are of the 96,675,303 labelled sentences.*
 
-   On the 92,023,243 sentences both models labelled, they agree on 83.8%. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)):
-   * [`me/up` @ `abc1234`](https://huggingface.co/datasets/me/up/tree/abc1234def)
+   On the 92,023,243 sentences both models labelled, they agree on 83.8%.
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, Wikipedia / Wikivoyage edit-link prefixes (`[ edit ]`) stripped, and rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
 
 7. **English translations.** NLLB-200 3.3B ([revision `1a07f7d`](https://huggingface.co/facebook/nllb-200-3.3B/tree/1a07f7d195896b2114afcb79b7b57ab512e7b43e)) through CTranslate2 on [Grid'5000](https://www.grid5000.fr) GPUs, with the settings of the [`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation) benchmark ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code); see [English translations](#english-translations)). Code: https://github.com/me/code

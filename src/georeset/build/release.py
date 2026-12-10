@@ -1,8 +1,6 @@
-"""A published release of the corpus: its repository, its folders, and the pins its card keeps."""
+"""A published release of the corpus: its repository and its folders."""
 
-import json
 import os
-import re
 from pathlib import Path
 
 from georeset import hub
@@ -14,7 +12,6 @@ CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-Corpus"
 IMAGE_ENV = "GEORESET_IMAGE"
 EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Corpus-Explorer"  # the Space to map and search the corpus
 CORPUS_FOLDERS = ("data", "polygons")
-_PINNED = re.compile(r"huggingface\.co/datasets/([\w.-]+/[\w.-]+)/tree/([0-9a-f]{40})")
 
 
 def code_reference() -> str:
@@ -23,14 +20,7 @@ def code_reference() -> str:
     return f"{CODE_URL}, run from the container image `{image}`" if image else CODE_URL
 
 
-def card_revisions(card: str) -> dict[str, str]:
-    """The upstream ``repo -> commit`` pins listed in a published card."""
-    return dict(_PINNED.findall(card))
-
-
 def fetch_corpus(repo: str, rev: hub.Revision, out: Path, work: Path) -> None:
-    """Copy the corpus files of ``repo`` at ``rev`` into ``out``; keep its upstream pins for the card."""
+    """Copy the corpus files of ``repo`` at ``rev`` into ``out``, and its card into ``work/corpus/``."""
     hub.snapshot(repo, rev, out, [f"{folder}/*" for folder in CORPUS_FOLDERS])
-    card = hub.download(repo, "README.md", rev, work / "corpus").read_text()
-    work.mkdir(parents=True, exist_ok=True)  # pragma: no mutate (idempotent setup)
-    (work / "revisions.json").write_text(json.dumps(card_revisions(card), indent=2))
+    hub.download(repo, "README.md", rev, work / "corpus")

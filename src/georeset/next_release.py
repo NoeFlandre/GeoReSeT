@@ -1,6 +1,6 @@
 """The pull request that makes the next release: fetch a release with its card's context, then finalize.
 
-The context is what only the release's card keeps: the upstream pins and the translation summary.
+The context is what only the release's card keeps: the translation summary.
 """
 
 import json
@@ -11,11 +11,9 @@ from typing import Any
 from georeset import hub
 from georeset.bucket import Bucket
 from georeset.build import release as published
-from georeset.build.release import REPO, card_revisions
+from georeset.build.release import REPO
 from georeset.translate import models, route
 
-# Pinned by the cards of v1.2 to v2.3 as the origin of copied folders, not a source; since deleted.
-NOT_SOURCES = ("NoeFlandre/GeoReSeT-Corpus-Fused",)
 _DISTINCT = re.compile(r"\(([\d,]+) distinct texts from")
 
 
@@ -37,11 +35,9 @@ def _write(path: Path, value: dict[str, Any]) -> None:
 def restore_context(work: Path) -> None:
     """What the card needs that only the release's card keeps.
 
-    Read from ``work/corpus/README.md``: the labels' upstream pins and the translation summary.
+    Read from ``work/corpus/README.md``: the translation summary.
     """
     card = (work / "corpus" / "README.md").read_text()
-    pins = {repo: rev for repo, rev in card_revisions(card).items() if repo not in NOT_SOURCES}
-    _write(work / "revisions.json", pins)
     _write(work / "translation.json", translation_summary(card))
 
 

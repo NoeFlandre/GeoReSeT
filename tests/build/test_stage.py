@@ -1,4 +1,3 @@
-import json
 import threading
 from typing import cast
 
@@ -71,7 +70,7 @@ def test_tasks_pin_every_source_to_one_revision_of_the_corpus(monkeypatch):
     assert listed == [(REPO, "rev1")]
 
 
-def test_stage_runs_tasks_and_records_revisions(tmp_path, monkeypatch):
+def test_stage_runs_every_task(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "download", _fake_download)
     todo = [
         stage.Task(SOURCE, "r1", Revision("rev1"), frozenset({"sources/fake/a/r1", "sources/fake/b/r1"})),
@@ -79,7 +78,6 @@ def test_stage_runs_tasks_and_records_revisions(tmp_path, monkeypatch):
     ]
     outs = stage.stage(todo, tmp_path / "work", downloads=2, transforms=1)
     assert [pl.read_parquet(o / "links.parquet")["files"].item() for o in outs] == ["a,b", "a"]
-    assert (tmp_path / "work" / "revisions.json").read_text() == json.dumps({REPO: "rev1"}, indent=2)
 
 
 def test_write_staged_replaces_a_stale_tmp(tmp_path):
