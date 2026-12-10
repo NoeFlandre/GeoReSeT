@@ -235,3 +235,15 @@ rsync -a <other site>:geofabrik-cells/ ~/geofabrik-cells/
 oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
   "bash <repo>/scripts/g5k/geofabrik_map_job.sh"
 ```
+
+The upstream datasets kept only some of those polygons. `georeset extract --source {description,website,wiki}
+<extract>.osm.pbf <out>.parquet` applies one source's selection (`src/georeset/extract.py`, each rule pointing to
+the function it reproduces in the bundles under `provenance/code/`) to the same `osmium export`, and writes the
+kept polygons' OSM type, id, name, tags (JSON) and geometry (WKB). On Albania it gives the published
+description and wiki polygons exactly, and the website polygons plus one way that upstream's pyosmium handler
+dropped (see the module's notes).
+
+```bash
+georeset geofabrik-fetch --out pbf/ --region albania-latest
+georeset extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
+```

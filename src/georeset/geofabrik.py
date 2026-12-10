@@ -91,23 +91,33 @@ def chunks(stream: IO[bytes], size: int = CHUNK_BYTES) -> Iterator[bytes]:
         yield rest
 
 
-def parse(chunk: bytes) -> pl.DataFrame:
-    """The OSM type, id and centroid cell of each polygon in COPY rows: hex WKB, type, id, tags."""
-    rows = pl.read_csv(
+def export(pbf: Path) -> Iterator[bytes]:
+    """The output of ``export_command(pbf)`` in ``chunks``; fails once read if osmium failed."""
+    with subprocess.Popen(export_command(pbf), stdout=subprocess.PIPE) as proc:  # noqa: S603  fixed arguments
+        assert proc.stdout is not None  # noqa: S101  stdout=PIPE always sets it
+        yield from chunks(proc.stdout)
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, export_command(pbf))
+
+
+def rows(chunk: bytes) -> pl.DataFrame:
+    """COPY rows: hex WKB, OSM type, id, and tags as JSON (COPY doubles its backslashes: undone here)."""
+    return pl.read_csv(
         io.BytesIO(chunk), separator="\t", has_header=False, quote_char=None,
         schema={"wkb": pl.String, "osm_type": OSM_TYPE, "osm_id": pl.Int64, "tags": pl.String},
-    ).drop("tags")  # fmt: skip
-    lon, lat = shapely.get_coordinates(shapely.centroid(shapely.from_wkb(rows["wkb"].to_numpy()))).T
-    return rows.select("osm_type", "osm_id", cell=pl.Series(geo.h3_cells(lon, lat), dtype=pl.UInt64))
+    ).with_columns(pl.col("tags").str.replace_all("\\\\", "\\", literal=True))  # fmt: skip
+
+
+def parse(chunk: bytes) -> pl.DataFrame:
+    """The OSM type, id and centroid cell of each polygon in COPY rows (see ``rows``)."""
+    polygons = rows(chunk)
+    lon, lat = shapely.get_coordinates(shapely.centroid(shapely.from_wkb(polygons["wkb"].to_numpy()))).T
+    return polygons.select("osm_type", "osm_id", cell=pl.Series(geo.h3_cells(lon, lat), dtype=pl.UInt64))
 
 
 def count(pbf: Path, out: Path) -> int:
     """Write the cell of each polygon of ``pbf`` to ``out`` (Parquet); return the number of polygons."""
-    with subprocess.Popen(export_command(pbf), stdout=subprocess.PIPE) as proc:  # noqa: S603  fixed arguments
-        assert proc.stdout is not None  # noqa: S101  stdout=PIPE always sets it
-        frames = [parse(chunk) for chunk in chunks(proc.stdout)]
-    if proc.returncode:
-        raise subprocess.CalledProcessError(proc.returncode, export_command(pbf))
+    frames = [parse(chunk) for chunk in export(pbf)]
     cells = pl.concat(frames) if frames else pl.DataFrame(schema=SCHEMA)
     out.parent.mkdir(parents=True, exist_ok=True)
     cells.write_parquet(out)
