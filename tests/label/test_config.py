@@ -57,3 +57,12 @@ def test_lfm_asks_again_with_its_model_card_sampling():
         "repetition_penalty": 1.1,
         "max_new_tokens": 4096,
     }
+
+
+def test_gemma_s_draft_is_its_official_multi_token_prediction_assistant_pinned():
+    draft = config.GEMMA_DRAFT
+    assert draft["speculative_draft_model_path"] == "google/gemma-4-E4B-it-assistant"
+    assert draft["speculative_draft_model_revision"] == "8d0031ea8c2109e2b1e86bb9368a4539b537f80a"
+    # SGLang's Gemma 4 cookbook settings; NEXTN runs an assistant draft as FROZEN_KV_MTP.
+    assert (draft["speculative_algorithm"], draft["speculative_num_steps"]) == ("NEXTN", 5)
+    assert (draft["speculative_eagle_topk"], draft["speculative_num_draft_tokens"]) == (1, 6)

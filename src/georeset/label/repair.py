@@ -14,10 +14,12 @@ chance on the benchmark's cut items (ADR 0004).
 
 shard      (GPU job) plan one round's shard from the Hub, run it, stage its results in a pull request
 residual   (GPU job) label again what no staged result decides
-benchmark  (GPU job) score a round's modes on the benchmark, before any run
+benchmark  (GPU job) score a round's modes on the benchmark, before any run, and time them
 """
 
 import asyncio
+import dataclasses
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -101,6 +103,35 @@ ROUNDS = {
         markers=GEMMA,
     ),
 }
+
+
+DRAFTS = {config.GEMMA_ID: config.GEMMA_DRAFT}  # the multi-token-prediction draft of each model that has one
+
+
+def variant(rnd: Round, *, running: int | None, draft: bool = False) -> Round:
+    """``rnd`` with ``running`` requests at once (None: SGLang's own), and Gemma's draft if ``draft``.
+
+    Only for the speed canary (#149): neither setting changes what the answers are scored on. Only Gemma has a
+    multi-token-prediction draft (LFM2.5 already runs with its DSpark draft): any other model is a KeyError.
+    """
+    engine = {**rnd.engine, "max_running_requests": running, **(DRAFTS[rnd.model] if draft else {})}
+    return dataclasses.replace(rnd, engine={key: value for key, value in engine.items() if value is not None})
+
+
+def window(engine: Mapping[str, Any], requests: int) -> int:
+    """Requests to keep in flight: the engine's running requests, else all of them (SGLang schedules)."""
+    return int(engine.get("max_running_requests", max(requests, 1)))
+
+
+def speed(results: pl.DataFrame, seconds: float) -> dict[str, float]:
+    """Texts and generated tokens per second of a run that took ``seconds``."""
+    return {
+        "seconds": seconds,
+        "texts_per_s": results.height / seconds,
+        "generated_tokens_per_s": float(results["generated_tokens"].sum()) / seconds,
+    }
+
+
 # Every mode the benchmark can score: the repair's rounds, and Gemma greedy without thinking.
 MODES = {
     **ROUNDS,
@@ -160,7 +191,7 @@ async def resolve(
     template = prompt.text()
     ids = encode([prompt.render(template, row["text"]) for row in rows])
     items = [Item(row["text_sha256"], row["text"], ids_) for row, ids_ in zip(rows, ids, strict=True)]
-    generations = await label(engine, items, log=log)
+    generations = await label(engine, items, window(rnd.engine, len(items)), log=log)
     records = [_record(row, g, _verdict(g, rnd.markers)) for row, g in zip(rows, generations, strict=True)]
     return pl.DataFrame(records, schema=RESULT, orient="row")
 
@@ -328,7 +359,10 @@ def work_on_gpu(rnd: Round, todo_path: Path, out: Path, log: Log = untracked) ->
     encode = tokenizer.chat_encoder(rnd.model, rnd.revision, rnd.template)
     engine = SGLangEngine(rnd.engine, rnd.sampling)
     try:
-        return work(todo_path, out, engine, rnd, encode, log=log)
+        start = time.perf_counter()
+        failed = work(todo_path, out, engine, rnd, encode, log=log)
+        log({"label_seconds": time.perf_counter() - start})
+        return failed
     finally:
         engine.shutdown()
 
@@ -364,17 +398,33 @@ def _scores(joined: pl.DataFrame) -> dict[str, Any]:
     }
 
 
-def benchmark(keys: Sequence[str], scratch: Path, *, cut_only: bool) -> dict[str, Any]:  # pragma: no cover
-    """Label the benchmark (or LFM2.5's cut items) in each mode of ``keys``; report the scores (GPU job)."""
+def benchmark(
+    keys: Sequence[str],
+    scratch: Path,
+    *,
+    cut_only: bool,
+    limit: int | None = None,
+    running: int | None = config.MAX_RUNNING_REQUESTS,
+    draft: bool = False,
+) -> dict[str, Any]:  # pragma: no cover
+    """Label the benchmark (or LFM2.5's cut items) in each mode of ``keys``; report the scores (GPU job).
+
+    For the speed canary (#149): only the first ``limit`` items by hash, ``running`` requests at once
+    (None: SGLang's own), Gemma's draft if ``draft``; each report says how fast its run went.
+    """
     folder = (
         hub.snapshot(REPO, BENCHMARK_REVISION, scratch / "benchmark", [f"{BENCHMARK}/*.parquet"]) / BENCHMARK
     )
     items = pl.read_parquet(folder / "items.parquet", columns=["item_id", "sentence", "label"])
     predictions = pl.read_parquet(folder / "predictions.parquet", columns=["run", "item_id", "truncated"])
     rows = benchmark_rows(items, predictions).filter(pl.col("cut") | (not cut_only))
+    rows = rows.sort("text_sha256").head(limit) if limit else rows
     rows.select(TODO.names()).write_parquet(scratch / "todo.parquet")
     reports = {}
     for key in keys:
-        work_on_gpu(MODES[key], scratch / "todo.parquet", scratch / f"{key}.parquet")
-        reports[key] = benchmark_report(rows, pl.read_parquet(scratch / f"{key}.parquet"))
+        timing: dict[str, Any] = {}
+        rnd = variant(MODES[key], running=running, draft=draft)
+        work_on_gpu(rnd, scratch / "todo.parquet", scratch / f"{key}.parquet", timing.update)
+        results = pl.read_parquet(scratch / f"{key}.parquet")
+        reports[key] = {**benchmark_report(rows, results), "speed": speed(results, timing["label_seconds"])}
     return reports

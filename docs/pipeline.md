@@ -88,6 +88,7 @@ files again) and commits its result files to a staging pull request of the datas
 georeset repair-open                                   # the staging pull request's number
 MODES="gemma4 gemma4-direct" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
 MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
+MODES=gemma4 LIMIT=2000 RUNNING="64 128 256 0" [DRAFT=1] bash scripts/g5k/repair_benchmark_job.sh  # speed canary (#149)
 ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
 PR=<n> bash scripts/g5k/leftovers_plan_job.sh                      # GPU job: the rows, edits and texts v4.0 adds
 ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
