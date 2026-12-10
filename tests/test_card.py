@@ -478,3 +478,14 @@ def test_the_location_flag_evaluation_names_the_frozen_audit_lists_it_was_scored
     assert "scored against the location flags." not in section
     assert "frozen" in section
     assert "20,298" in section
+
+
+def test_the_inaturalist_subset_says_how_it_was_preselected_and_embedded():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    section = " ".join(
+        template[
+            template.index("### iNaturalist landscape subset") : template.index("## How it was built")
+        ].split()
+    )
+    for fact in ("`score_contrast`", "0.04", "1,000 per H3 cell", "240 px", "only platform"):
+        assert fact in section

@@ -153,7 +153,15 @@ Every link of the index, by the outcome of its download:
 unchanged into [`sources/inaturalist/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/sources/inaturalist)
 (README inside): {landscape_photos} photos, of which {landscape_stored} are stored, {landscape_refused} were refused by the host
 (HTTP 404) and {landscape_not_attempted} were not downloaded. The source lists some photos twice, once per observation;
-the dataset keeps one row per photo. The other iNaturalist photos that the source scored, and their embeddings, are in
+the dataset keeps one row per photo.
+
+iNaturalist is the only platform filtered by a landscape score before download. The source embedded up to 1,000 random
+photos per H3 cell (resolution 5) from their 240 px image with SigLIP2, scored them with its own `score_contrast`
+(three landscape prompts against eight specimen prompts), and kept those at 0.04 or above, at most the best 1,000 per
+H3 cell. Its embeddings, and so its `score_landscape`, come from that 240 px image, not from the stored one as on the
+other platforms. Every other platform keeps its photos whatever their landscape score.
+
+The other iNaturalist photos that the source scored, and their embeddings, are in
 the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/v2.2).
 
 ## How it was built
@@ -508,7 +516,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
-| v3.1 | 2026-12-10 | A "Considerations for using the data" section, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
+| v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
 | v2.1 | 2026-12-10 | An intro and a caption for every table and figure, a takedown contact and this changelog | v1.0.0 |
