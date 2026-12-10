@@ -11,11 +11,15 @@ runner = CliRunner()
 
 
 def test_stems_default_lists_polygon_files(monkeypatch):
-    files = frozenset({"polygons/b-latest.parquet", "polygons/a-latest.parquet", "x"})
-    monkeypatch.setattr(stage.hub, "revision", {cli.wiki.SOURCE.repo: "r"}.__getitem__)
-    monkeypatch.setattr(
-        stage.hub, "list_files", lambda repo, rev: {(cli.wiki.SOURCE.repo, "r"): files}[(repo, rev)]
+    files = frozenset(
+        {
+            "sources/wiki/polygons/b-latest.parquet",
+            "sources/wiki/polygons/a-latest.parquet",
+            "polygons/x.parquet",
+        }
     )
+    monkeypatch.setattr(stage.hub, "revision", {cli.REPO: "r"}.__getitem__)
+    monkeypatch.setattr(stage.hub, "list_files", lambda repo, rev: {(cli.REPO, "r"): files}[(repo, rev)])
     assert cli._stems(None) == ["a-latest", "b-latest"]
     assert cli._stems(["z-latest"]) == ["z-latest"]
 
@@ -163,7 +167,15 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
     monkeypatch.setattr(cli.repair, "shard", lambda *a: calls.append(("shard", *a)))
     monkeypatch.setattr(
-        cli.repair, "benchmark", lambda modes, scratch, cut_only: {"modes": modes, "cut": cut_only}
+        cli.repair,
+        "benchmark",
+        lambda modes, scratch, cut_only, limit, running, draft: {
+            "modes": modes,
+            "cut": cut_only,
+            "limit": limit,
+            "running": running,
+            "draft": draft,
+        },
     )
     assert runner.invoke(cli.app, ["repair-open"]).output == "9\n"
     args = [
@@ -184,7 +196,23 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     scored = runner.invoke(
         cli.app, ["repair-benchmark", "--mode", "gemma4", "--mode", "gemma4-direct", "--cut-only"]
     )
-    assert json.loads(scored.output) == {"modes": ["gemma4", "gemma4-direct"], "cut": True}
+    assert json.loads(scored.output) == {
+        "modes": ["gemma4", "gemma4-direct"],
+        "cut": True,
+        "limit": None,
+        "running": 64,
+        "draft": False,
+    }
+    canary = ["repair-benchmark", "--mode", "gemma4", "--limit", "2000", "--draft"]
+    canary += ["--max-running-requests", "0"]
+    scored = runner.invoke(cli.app, canary)
+    assert json.loads(scored.output) == {
+        "modes": ["gemma4"],
+        "cut": False,
+        "limit": 2000,
+        "running": None,  # 0: the engine's own
+        "draft": True,
+    }
 
 
 def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):

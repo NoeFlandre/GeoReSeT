@@ -56,6 +56,16 @@ GEMMA_SAMPLING = {
 GEMMA_DIRECT_TEMPLATE: dict[str, object] = {}
 GEMMA_DIRECT_SAMPLING = {"temperature": 0.0, "max_new_tokens": MAX_NEW_TOKENS, "skip_special_tokens": False}
 GEMMA_ENGINE = {"dtype": "bfloat16", "random_seed": 0}  # as its round ran
+# Gemma 4's official multi-token-prediction draft, with SGLang's settings for E4B (its Gemma 4 cookbook).
+# Not used by any run yet: the speed canary measures it (#149).
+GEMMA_DRAFT = {
+    "speculative_algorithm": "NEXTN",  # SGLang runs a Gemma 4 assistant draft as FROZEN_KV_MTP
+    "speculative_draft_model_path": "google/gemma-4-E4B-it-assistant",
+    "speculative_draft_model_revision": "8d0031ea8c2109e2b1e86bb9368a4539b537f80a",
+    "speculative_num_steps": 5,
+    "speculative_eagle_topk": 1,
+    "speculative_num_draft_tokens": 6,
+}
 
 
 def gemma_engine_kwargs() -> dict[str, object]:

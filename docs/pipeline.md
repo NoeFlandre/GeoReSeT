@@ -7,22 +7,23 @@ georeset/
   cli.py        command line
   hub.py        Hugging Face Hub I/O
   normalize/    languages, regions, OSM helpers (pure)
-  sources/      one adapter per upstream repo + shared base
+  sources/      one adapter per source dataset (mirrored in the corpus's sources/) + shared base
   build/        stage, assemble, pipeline, write; release (fetch a published release)
   publish/      stats, geo (map maths), figures (matplotlib), card rendering, stac, report
 ```
 
 ```
-upstream repos ──stage──▶ work/stage/<source>/<region>/{polygons,links,sentences}.parquet
-               ──meta───▶ work/meta/polygons.parquet, work/meta/docs/<region>.parquet
-               ──rows───▶ work/rows/data/<source>/<language>/*.parquet, work/rows/unlabelled/
-               ──shards─▶ out/data/<source>/<language>/train-*.parquet, out/unlabelled/, out/polygons/
-               ──card───▶ out/README.md, out/assets/, out/stac/collection.json
+sources/ ──stage──▶ work/stage/<source>/<region>/{polygons,links,sentences}.parquet
+         ──meta───▶ work/meta/polygons.parquet, work/meta/docs/<region>.parquet
+         ──rows───▶ work/rows/data/<source>/<language>/*.parquet, work/rows/unlabelled/
+         ──shards─▶ out/data/<source>/<language>/train-*.parquet, out/unlabelled/, out/polygons/
+         ──card───▶ out/README.md, out/assets/, out/stac/collection.json
 ```
 
 ## Stage
 
-Each source adapter (`georeset.sources.website`, `.description`, `.wiki`) turns one region of one upstream repo into three common tables:
+Each source adapter (`georeset.sources.website`, `.description`, `.wiki`) turns one region of one source dataset,
+read from the corpus's `sources/<source>/` at one pinned revision, into three common tables:
 
 * **polygons**: `polygon_id` (`way/123`), name, primary OSM tag, centroid, area, WKB geometry.
 * **links**: document → polygon. A document is a website URL, an OSM description, or a Wikipedia / Wikivoyage article.
@@ -88,6 +89,7 @@ files again) and commits its result files to a staging pull request of the datas
 georeset repair-open                                   # the staging pull request's number
 MODES="gemma4 gemma4-direct" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
 MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
+MODES=gemma4 LIMIT=2000 RUNNING="64 128 256 0" [DRAFT=1] bash scripts/g5k/repair_benchmark_job.sh  # speed canary (#149)
 ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each site's frontend, its shards
 PR=<n> bash scripts/g5k/leftovers_plan_job.sh                      # GPU job: the rows, edits and texts v4.0 adds
 ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
