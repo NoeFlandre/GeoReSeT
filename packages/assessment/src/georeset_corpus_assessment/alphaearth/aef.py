@@ -85,7 +85,7 @@ DENSIFY_DEGREES = 0.001
 # GDAL over HTTP: no directory listing on open, neighbouring ranges merged into one request, retries.
 # The files are band-interleaved, so a window pulls 64 band blocks: GDAL_NUM_THREADS fetches them in
 # parallel, over one multiplexed HTTP/2 connection, instead of one round trip after another (10 to 13
-# times faster across the Atlantic, NoeFlandre/GeoReSeT-Corpus-Assessment#136).
+# times faster across the Atlantic, #187).
 GDAL_OPTIONS = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
     "GDAL_HTTP_MULTIRANGE": "YES",

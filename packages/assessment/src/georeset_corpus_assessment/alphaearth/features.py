@@ -155,7 +155,7 @@ def _principal(values: NDArray, train: NDArray[np.bool_], dims: int) -> NDArray:
     """Project on the first ``dims`` principal components of the training rows.
 
     The eigendecomposition of the covariance (width²) is about 7 times faster than a full SVD of the
-    training rows, for the same projection to 1e-10 (#146).
+    training rows, for the same projection to 1e-10 (#191).
     """
     pca = PCA(n_components=dims, svd_solver="covariance_eigh").fit(values[train])
     return pca.transform(values)

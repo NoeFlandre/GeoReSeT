@@ -367,7 +367,7 @@ runs going on at the same time each see and cancel only their own.
 ## E0: text on top of AlphaEarth
 
 Does the corpus text add to AlphaEarth Foundations satellite embeddings for predicting
-the EUNIS level-1 habitats of OSM places in Europe? (issue #134; code in
+the EUNIS level-1 habitats of OSM places in Europe? (issue #185; code in
 `alphaearth/`.) The first step picks the places (`alphaearth.places`):
 
 ```bash

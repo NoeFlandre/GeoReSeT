@@ -410,7 +410,7 @@ def test_vectors_are_the_same_over_two_processes(grid: Grid) -> None:
 def test_the_tiles_are_read_with_the_band_blocks_fetched_in_parallel(
     grid: Grid, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Each window pulls 64 band blocks: GDAL must fetch them at once, over HTTP/2, not one by one (#136)."""
+    """Each window pulls 64 band blocks: GDAL must fetch them at once, over HTTP/2, not one by one (#187)."""
     seen: list[dict[str, object]] = []
     real_open = rasterio.open
 

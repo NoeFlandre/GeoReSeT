@@ -247,7 +247,7 @@ def test_tags_keep_the_most_frequent_of_train_and_zero_the_others() -> None:
 
 
 def test_a_split_builds_each_block_once_whatever_sets_it_reads(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Harmonics and the PCA are the costly blocks: every feature set of a split reuses them (#146)."""
+    """Harmonics and the PCA are the costly blocks: every feature set of a split reuses them (#191)."""
     calls = {"loc": 0, "pca": 0}
     harmonics, principal = features_module.spherical_harmonics, features_module._principal
 

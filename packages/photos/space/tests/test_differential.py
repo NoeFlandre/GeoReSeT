@@ -1,9 +1,9 @@
 """Differential tests: the optimised code against the code it replaced, on the same random inputs.
 
-``Places.pool`` and ``_pca_colours`` were rewritten for speed (#58): float32 matrices pooled with NumPy
-instead of ``np.add.at`` over Python lists, and the eigenvectors of the covariance instead of an SVD. The
-replaced versions are kept here, as they were, as the reference the new ones must match. The colours are
-checked from three dimensions up: the caption vectors have 1,024.
+``Places.pool`` and ``_pca_colours`` were rewritten for speed (GeoReSeT-geotagged-photos#58): float32 matrices
+pooled with NumPy instead of ``np.add.at`` over Python lists, and the eigenvectors of the covariance instead
+of an SVD. The replaced versions are kept here, as they were, as the reference the new ones must match. The
+colours are checked from three dimensions up: the caption vectors have 1,024.
 """
 
 from collections.abc import Sequence
@@ -23,7 +23,7 @@ def _unit(vectors: np.ndarray) -> np.ndarray:
 
 
 def reference_places(rows: pl.DataFrame, platforms: Sequence[str]) -> dict[str, np.ndarray]:
-    """``_places`` before #58: the unit mean caption vector of each place, with ``np.add.at``."""
+    """``_places`` before the speed-up: the unit mean caption vector of each place, with ``np.add.at``."""
     if platforms:
         rows = rows.filter(pl.col("platform").is_in(list(platforms)))
     if rows.is_empty():
@@ -39,7 +39,7 @@ def reference_places(rows: pl.DataFrame, platforms: Sequence[str]) -> dict[str, 
 
 
 def reference_pca_colours(means: np.ndarray) -> list[str]:
-    """``_pca_colours`` before #58: the axes from a full SVD of the centred rows."""
+    """``_pca_colours`` before the speed-up: the axes from a full SVD of the centred rows."""
     centred = means - means.mean(axis=0)
     _, spread, axes = np.linalg.svd(centred, full_matrices=False)
     axes = axes[:3] * (spread[:3, None] > 1e-6 * spread[0])
