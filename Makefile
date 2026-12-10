@@ -28,8 +28,10 @@ deps:  ## Every import declared, every dependency used
 dead-code:  ## Unused code. A library's API is used by the GeoReSeT repositories, so the tests count as users.
 	uv run vulture
 
+# Four processes find the same duplicates in about half the time (GitHub's runners have 4 vCPUs; -j 0 did not
+# parallelise in a container).
 duplicates:
-	uv run pylint --disable=all --enable=duplicate-code src tests
+	uv run pylint --disable=all --enable=duplicate-code --jobs=4 src tests
 
 type:
 	uv run ty check --error-on-warning src tests
