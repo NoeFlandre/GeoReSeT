@@ -6,7 +6,7 @@ import pytest
 from georeset import bucket as store
 from georeset import next_release
 
-SHA_A, SHA_B = "a" * 40, "0123456789" * 4
+SHA_A = "a" * 40
 CARD = "7 sentences were translated into English with NLLB (1,234 distinct texts from 3 source languages)."
 
 
@@ -24,16 +24,12 @@ def test_translation_summary_needs_exactly_one_count():
         next_release.translation_summary("no translation here")
 
 
-def test_restore_context_keeps_the_source_pins_only(tmp_path):
-    card = (
-        f"{CARD}\n* [`me/up` @ `aaaaaaa`](https://huggingface.co/datasets/me/up/tree/{SHA_A})\n"
-        f"Copied from [x](https://huggingface.co/datasets/{next_release.NOT_SOURCES[0]}/tree/{SHA_B})"
-    )
+def test_restore_context_keeps_the_translation_summary(tmp_path):
+    card = f"{CARD}\n* [`me/up` @ `aaaaaaa`](https://huggingface.co/datasets/me/up/tree/{SHA_A})\n"
     (tmp_path / "corpus").mkdir()
     (tmp_path / "corpus" / "README.md").write_text(card)
     next_release.restore_context(tmp_path)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["corpus", "revisions.json", "translation.json"]
-    assert (tmp_path / "revisions.json").read_text() == json.dumps({"me/up": SHA_A}, indent=2)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["corpus", "translation.json"]
     summary = next_release.translation_summary(CARD)
     assert (tmp_path / "translation.json").read_text() == json.dumps(summary, indent=2)
 

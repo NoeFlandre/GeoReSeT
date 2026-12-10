@@ -89,7 +89,6 @@ def _context():
         partitions=[("wikipedia", "fra_Latn")],
         polygons=7,
         areas=pl.DataFrame({"p10": [10.0], "p25": [25.0], "p50": [500.0], "p75": [20_000.0], "p90": [3e6]}),
-        sources={"me/up": "abc1234def"},
         code_url="https://github.com/me/code",
     )
 
@@ -105,7 +104,6 @@ def test_render_is_a_valid_card():
     assert "# GeoReSeT Corpus" in text
     assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |" in text
     assert "**total**" in text
-    assert "`me/up` @ `abc1234`" in text
     assert 'load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")' in text
     assert 'load_dataset("me/data", "labels_lfm25", split="train")' in text
     configs = "`sentences` (default), `labels_lfm25`, `shapes`"
@@ -240,13 +238,6 @@ def test_parts():
     assert card.parts("<!-- a -->\nx\n\n<!-- b -->\n y\n") == {"a": "x\n", "b": " y"}
 
 
-def test_pinned():
-    assert (
-        card.pinned("me/x", "abcdef0123")
-        == "[`me/x` @ `abcdef0`](https://huggingface.co/datasets/me/x/tree/abcdef0123)"
-    )
-
-
 def test_example_language_prefers_french_else_first():
     def example(partitions):
         ctx = _context()
@@ -257,13 +248,14 @@ def test_example_language_prefers_french_else_first():
     assert example([("s", "eng_Latn"), ("s", "deu_Latn")]) == "deu_Latn"
 
 
-def test_sources_are_listed_one_per_line():
-    ctx = _context()
-    text = card.render(replace(ctx, sources={"a/x": "1111111aaa", "b/y": "2222222bbb"}))
-    assert (
-        "   * [`a/x` @ `1111111`](https://huggingface.co/datasets/a/x/tree/1111111aaa)\n"
-        "   * [`b/y` @ `2222222`](https://huggingface.co/datasets/b/y/tree/2222222bbb)\n"
-    ) in text
+def test_both_rounds_are_cited_side_by_side_from_the_corpus_alone():
+    """Code, GPU-hours and per-source labels are rows of the rounds table; no per-source dataset is cited."""
+    text = card.render(_context())
+    assert "| Code | [`filter-osm-datasets-llms-landuse`](" in text
+    assert "| GPU-hours | about 4,500 | not recorded |" in text
+    assert "| Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |" in text
+    assert not [d for d in ("website-tag", "description-tag", "wikipedia") if f"{d}-landuse" in text]
+    assert "per source dataset" not in text
 
 
 @pytest.mark.parametrize(
@@ -704,7 +696,7 @@ def test_card_links_no_satellite_repo_and_points_code_to_the_bundles():
     text = card.render(replace(_context(), translation=_translation()))
     satellites = ("osm-polygon-", "filter-osm-datasets", "llms-xx-to-en", "benchmark-llms-landuse")
     assert not [s for s in satellites if f"github.com/NoeFlandre/{s}" in text]
-    assert text.count("[code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)") == 5
+    assert text.count("[code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)") == 4
     assert (
         "[`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation)"
         in text

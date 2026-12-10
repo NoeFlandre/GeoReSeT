@@ -179,7 +179,7 @@ polygons/shapes/train-*.parquet             polygon shapes (GeoParquet)
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
-sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged (README inside)
+sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
 explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
@@ -201,6 +201,9 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
    | Folder | `labels/lfm25-dspark-p2fb4856/` | `labels/gemma4-e4b-p2fb4856/` |
+   | Code | [`filter-osm-datasets-llms-landuse`](https://huggingface.co/datasets/me/data/tree/main/provenance/code) (archived) | [`src/georeset/label/` @ `30271d9`](https://github.com/NoeFlandre/GeoReSeT-Corpus/tree/30271d9356be0c1797a1ed10fa54f01037d49e3b/src/georeset/label) |
+   | GPU-hours | about 4,500 | not recorded |
+   | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
    | Relevant sentences | {{LFM_YES}} | {{GEMMA_YES}} |
@@ -208,8 +211,8 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
    *Table: the two labelling rounds side by side; shares are of the {{SENTENCES}} labelled sentences.*
 
-   On the {{BOTH_LABELLED}} sentences both models labelled, they agree on {{AGREEMENT}}. The LFM2.5 labels and raw outputs per source dataset, from about 4,500 GPU-hours ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)):
-   * [`me/up` @ `abc1234`](https://huggingface.co/datasets/me/up/tree/abc1234def)
+   On the {{BOTH_LABELLED}} sentences both models labelled, they agree on {{AGREEMENT}}.
+
    **Repair (v4.0).** Up to v3.5, some sentences had no usable answer. v4.0 repairs them under rules fixed before the runs ([ADR 0004](https://github.com/NoeFlandre/GeoReSeT-Corpus/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md)), each checked on the 25,500-sentence benchmark first. Gemma's failed sentences were labelled again with thinking, which scored a balanced accuracy of 0.8006 against 0.7926 without it, with no unanswered or cut-off output. LFM2.5's were not: closing its cut-off reasoning and forcing an answer scored 0.44 on the benchmark items it had cut off, and a sampled retry 0.54, both below the bar of 0.70, so they stay `failed` in its round and Gemma's decision covers them.
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, Wikipedia / Wikivoyage edit-link prefixes (`[ edit ]`) stripped, and rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
 

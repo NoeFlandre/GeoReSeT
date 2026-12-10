@@ -218,7 +218,6 @@ class Context:
     partitions: list[tuple[str, str]]
     polygons: int
     areas: pl.DataFrame
-    sources: dict[str, str]
     code_url: str
     themes: tuple[Themes, ...] = ()
     translation: Translation | None = None
@@ -304,11 +303,6 @@ def _front_matter(ctx: Context) -> str:
     }
     # JSON is valid YAML: no YAML dependency, no quoting surprises.
     return "\n".join(f"{key}: {json.dumps(value)}" for key, value in meta.items())
-
-
-def pinned(repo: str, rev: str) -> str:
-    """Markdown link to a dataset repo at one commit."""
-    return f"[`{repo}` @ `{rev[:7]}`](https://huggingface.co/datasets/{repo}/tree/{rev})"
 
 
 def parts(text: str) -> dict[str, str]:
@@ -646,7 +640,6 @@ def _render(ctx: Context) -> str:
                 "p90": ("90%", area),
             },
         ),
-        sources="\n".join(f"   * {pinned(repo, rev)}" for repo, rev in ctx.sources.items()),
         code_url=ctx.code_url,
         explorer_space=EXPLORER_SPACE,
     )
