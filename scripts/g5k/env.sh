@@ -5,7 +5,10 @@
 # A label job sets IMAGE_FLAVOUR=label first, for the SGLang image.
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="/tmp/georeset-${OAR_JOB_ID:-$$}"
-mkdir -p "$WORK"
+# Temporary files, Polars' out-of-core spills included, go to the job's scratch too: the default /var/tmp is
+# the node's small system partition, which a large job fills (the first v4.0 assembly died of it).
+export TMPDIR="$WORK/tmp" POLARS_TEMP_DIR="$WORK/polars"
+mkdir -p "$WORK" "$TMPDIR" "$POLARS_TEMP_DIR"
 trap 'rm -rf "$WORK"' EXIT
 export HF_HOME="$WORK/hf" XDG_CACHE_HOME="$WORK/xdg" HF_XET_HIGH_PERFORMANCE=1  # faster Hub downloads (#155)
 IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus CODE="$SRC"
