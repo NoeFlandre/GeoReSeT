@@ -73,10 +73,10 @@ def test_wiki_transform_orders_sections_and_builds_permalinks(write):
     assert set(s["source"]) == {"wikipedia"}
     assert set(s["language"]) == {"fra_Latn"}
     assert set(s["label"]) == {"yes"}
-    assert staged.links.rows() == [(doc, "relation/9")]
+    assert staged.links.rows() == [(doc, "relation/4")]
     assert shapely.from_wkb(staged.polygons["geometry"].item()).area == 1.0
     assert staged.polygons.drop("geometry").rows() == [
-        ("relation/9", "Forest", "landuse=forest", 1.0, 2.0, 3.0)
+        ("relation/4", "Forest", "landuse=forest", 1.0, 2.0, 3.0)
     ]
 
 
@@ -109,3 +109,26 @@ def test_bracket_only_rows_are_dropped_but_bracketed_prose_is_kept():
 def test_permalink():
     out = pl.select(wiki.permalink(pl.lit("Q2:wikivoyage:en:5:42"))).item()
     assert out == "https://en.wikivoyage.org/w/index.php?oldid=42"
+
+
+def test_wiki_polygons_and_links_take_osm_ids_back_from_libosmium_area_ids(write):
+    """The mirrored tables hold area ids (#226): 2 x way id, 2 x relation id + 1, whatever the type says."""
+    area_ids = {"osm_type": ["way", "relation", "relation"], "osm_id": [74, 31, 74283118]}
+    polygons = write(
+        "polygons",
+        area_ids
+        | {
+            "name": ["A", "B", "C"],
+            "tags": ["{}"] * 3,
+            "lat": [0.0] * 3,
+            "lon": [0.0] * 3,
+            "area_m2": [1.0] * 3,
+            "geometry": [SQUARE] * 3,
+        },
+    )
+    links = write("links", area_ids | {"document_id": ["Q1:wikipedia:en:1:1"] * 3})
+    staged = wiki.transform({"polygons": polygons, "links": links})
+    # The last is a way that assembles into two rings, which upstream typed as a relation.
+    expected = ["way/37", "relation/15", "way/37141559"]
+    assert staged.polygons["polygon_id"].to_list() == expected
+    assert sorted(staged.links["polygon_id"]) == sorted(expected)
