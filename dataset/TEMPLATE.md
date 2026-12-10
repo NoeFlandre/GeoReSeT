@@ -474,6 +474,7 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 - Some photos show people. Some coordinates and dates are wrong, as in the source (see the location flags).
 - The captions are written by machines and nobody checked them.
 - Links rot: a stored photo stays here, a missing one may be gone at the source. Signed Mapillary links have expired.
+- **Takedown.** To have a photo or its data removed, open a discussion on this repository.
 
 <details>
 <summary>Most common licenses</summary>
@@ -487,6 +488,17 @@ The licenses of the most stored photos:
 </details>
 
 Code: {code}
+
+## Changelog
+
+Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos/releases) when it was written:
+
+| Hub tag | Date | Change | Latest code release |
+|---|---|---|---|
+| v2.1 | 2026-12-10 | An intro and a caption for every table and figure, a takedown contact and this changelog | v1.0.0 |
+| v2.0 | 2026-12-08 | Images whose license does not allow sharing them are private: their row, embedding, captions, scores and flags stay here, their `image` is empty | v1.0.0 |
+
+*Table: one row per Hub tag, newest first; dates are UTC, as YYYY-MM-DD.*
 
 ## Citation
 

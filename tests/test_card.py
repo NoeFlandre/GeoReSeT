@@ -447,3 +447,18 @@ def test_template_links_the_records_of_its_evaluation_sections():
     text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
     for folder in ("meta/audits/shape360_eval", "meta/audits/location_flags_eval"):
         assert f"tree/main/{folder})" in text
+
+
+def test_the_card_says_how_to_have_a_photo_removed():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    assert "To have a photo or its data removed, open a discussion on this repository." in template
+
+
+def test_the_changelog_lists_every_hub_tag_newest_first():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    changelog = template.split("## Changelog\n", 1)[1].split("\n## ", 1)[0]
+    tags = [
+        line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
+    ]
+    assert tags == ["v2.1", "v2.0"]
+    assert template.index("## Changelog") < template.index("## Citation")
