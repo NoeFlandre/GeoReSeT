@@ -9,6 +9,7 @@ import typer
 from georeset import (
     embedding,
     explorer,
+    extract,
     geofabrik,
     hub,
     leftovers,
@@ -437,3 +438,13 @@ def geofabrik_map(
 ) -> None:
     """Draw the polygons of every Geofabrik extract per H3 cell, each OSM object once."""
     typer.echo(f"{geofabrik.draw(cells, out):,} polygons")
+
+
+@app.command("extract")
+def extract_polygons(
+    source: Annotated[extract.Source, typer.Option(help="The upstream dataset whose selection to apply.")],
+    pbf: Annotated[Path, typer.Argument(help="A Geofabrik extract (.osm.pbf).")],
+    out: Annotated[Path, typer.Argument(help="The Parquet file of the kept polygons.")],
+) -> None:
+    """Write the polygons of an extract that one upstream dataset kept (needs osmium)."""
+    typer.echo(f"{extract.extract(pbf, source, out):,} {source} polygons")

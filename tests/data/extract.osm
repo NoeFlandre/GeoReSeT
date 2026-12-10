@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- tests/test_extract.py: one object per keep or drop case of `georeset extract`, read by the real osmium.
+     Every tagged object carries a description, a website and a wikidata tag, so the source rules see the
+     same tags and only the polygon selection and the geometry checks tell the objects apart. -->
+<osm version="0.6" generator="GeoReSeT-Corpus tests">
+  <node id="1" version="1" lat="0.0" lon="0.0"/>
+  <node id="2" version="1" lat="0.0" lon="0.01"/>
+  <node id="3" version="1" lat="0.01" lon="0.01"/>
+  <node id="4" version="1" lat="0.01" lon="0.0"/>
+  <node id="5" version="1" lat="0.0" lon="0.03"/>
+  <node id="6" version="1" lat="0.0" lon="0.04"/>
+  <node id="7" version="1" lat="0.01" lon="0.04"/>
+  <node id="8" version="1" lat="0.01" lon="0.03"/>
+  <node id="11" version="1" lat="1.0" lon="179.99"/>
+  <node id="12" version="1" lat="1.0" lon="-179.99"/>
+  <node id="13" version="1" lat="1.01" lon="-179.99"/>
+  <node id="14" version="1" lat="1.01" lon="179.99"/>
+  <!-- a closed way: kept by every source; its name has a quote, a backslash, a tab and a line break -->
+  <way id="1" version="1">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+    <tag k="name" v="a &quot;b&quot; c\d&#9;e&#10;f"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </way>
+  <!-- an open way: never a polygon -->
+  <way id="2" version="1">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </way>
+  <!-- a closed way of two distinct nodes: no area -->
+  <way id="3" version="1">
+    <nd ref="1"/><nd ref="2"/><nd ref="2"/><nd ref="1"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </way>
+  <!-- area=no: a closed way that is not an area -->
+  <way id="4" version="1">
+    <nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="area" v="no"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </way>
+  <!-- a self-intersecting ring (a bow tie): libosmium cannot build the area -->
+  <way id="5" version="1">
+    <nd ref="1"/><nd ref="3"/><nd ref="2"/><nd ref="4"/><nd ref="1"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </way>
+  <!-- a ring across the antimeridian: the website source rejects it -->
+  <way id="6" version="1">
+    <nd ref="11"/><nd ref="12"/><nd ref="13"/><nd ref="14"/><nd ref="11"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </way>
+  <!-- untagged member ways: closed squares 7 and 8, open way 9 -->
+  <way id="7" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/></way>
+  <way id="8" version="1"><nd ref="5"/><nd ref="6"/><nd ref="7"/><nd ref="8"/><nd ref="5"/></way>
+  <way id="9" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/></way>
+  <!-- type=multipolygon and type=boundary with one outer ring -->
+  <relation id="1" version="1">
+    <member type="way" ref="7" role="outer"/><tag k="type" v="multipolygon"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </relation>
+  <relation id="2" version="1">
+    <member type="way" ref="7" role="outer"/><tag k="type" v="boundary"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </relation>
+  <!-- any other relation type is not an area -->
+  <relation id="3" version="1">
+    <member type="way" ref="7" role="outer"/><tag k="type" v="route"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </relation>
+  <!-- a multipolygon whose outer ring does not close: libosmium cannot build the area -->
+  <relation id="4" version="1">
+    <member type="way" ref="9" role="outer"/><tag k="type" v="multipolygon"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </relation>
+  <!-- a multipolygon of two outer rings -->
+  <relation id="5" version="1">
+    <member type="way" ref="7" role="outer"/><member type="way" ref="8" role="outer"/>
+    <tag k="type" v="multipolygon"/>
+    <tag k="description" v="d"/><tag k="website" v="https://example.org"/><tag k="wikidata" v="Q1"/>
+  </relation>
+</osm>

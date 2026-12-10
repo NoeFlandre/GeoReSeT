@@ -1,0 +1,249 @@
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import polars as pl
+import pytest
+import shapely
+from typer.testing import CliRunner
+
+from georeset import cli, extract, geofabrik
+
+FIXTURE = Path(__file__).parent / "data" / "extract.osm"
+SQUARE = shapely.box(0, 0, 0.01, 0.01)
+TWO_SQUARES = shapely.MultiPolygon([SQUARE, shapely.box(0.03, 0, 0.04, 0.01)])
+BOW_TIE = shapely.Polygon([(0, 0), (1, 1), (1, 0), (0, 1)])
+SLIVER = shapely.Polygon([(0, 0), (1, 0), (2, 0)])  # invalid, and empty once repaired
+ACROSS = shapely.box(-179.99, 1, 179.99, 1.01)  # the ring of a square that crosses the antimeridian
+HOLE_ACROSS = shapely.Polygon(  # an invalid polygon whose hole alone crosses the antimeridian
+    SQUARE.exterior.coords, [[(-179.5, -1), (179.5, -1), (179.5, 1), (-179.5, 1)]]
+)
+
+
+# --- description: a non-blank description or description:<suffix> ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("tags", "kept"),
+    [
+        ({"description": "A park"}, True),
+        ({"description": " \t\n\u3000"}, False),  # blank: Unicode whitespace only
+        ({"description": ""}, False),
+        ({"description:en": "A park"}, True),
+        ({"description:fr": " ", "description:en": "A park"}, True),
+        ({"description:en": "\u00a0"}, False),
+        ({"description:": "A park"}, False),  # no suffix
+        ({"descriptions": "A park", "note:description": "A park"}, False),
+        ({"name": "A park"}, False),
+    ],
+)
+def test_the_description_rule(tags, kept):
+    assert extract.description(tags) is kept
+
+
+# --- website: a non-blank website or contact:website -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("tags", "kept"),
+    [
+        ({"website": "https://example.org"}, True),
+        ({"contact:website": "https://example.org"}, True),
+        ({"website": " ", "contact:website": "example.org"}, True),
+        ({"website": " \u00a0\u200b\u200c\u200d\u2060\ufeff\t"}, False),  # blank, invisible characters too
+        ({"website": ""}, False),
+        ({"contact:phone": "+33 1", "url": "https://example.org"}, False),
+        ({"wikidata": "Q1"}, False),  # the website dataset publishes only polygons with a website
+    ],
+)
+def test_the_website_rule(tags, kept):
+    assert extract.website(tags) is kept
+
+
+# --- wiki: valid Wikidata ids, or a valid Wikipedia reference -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("tags", "kept"),
+    [
+        ({"wikidata": "Q42"}, True),
+        ({"wikidata": " Q42 ; Q7 "}, True),
+        ({"wikidata": "Q42;"}, False),  # an empty part makes the whole value invalid
+        ({"wikidata": "Q42;q7"}, False),
+        ({"wikidata": "Q0"}, False),
+        ({"wikidata": "  "}, False),
+        ({"wikidata": "Q42", "wikipedia": "nonsense"}, True),
+        ({"wikipedia": "en:Douglas Adams"}, True),
+        ({"wikipedia": "  ; en:Douglas_Adams"}, True),  # one valid part is enough
+        ({"wikipedia": "zh-min-nan:Tâi-oân"}, True),
+        ({"wikipedia": "pt_BR:Brasil"}, True),
+        ({"wikipedia": "Douglas Adams"}, False),  # no language
+        ({"wikipedia": "english:Douglas Adams"}, False),  # not a language code
+        ({"wikipedia": "en:"}, False),
+        ({"wikipedia": "en:%20_"}, False),  # a blank title once decoded
+        ({"wikipedia": "en::Douglas Adams"}, False),
+        ({"wikipedia": " \t"}, False),
+        ({"wikipedia:fr": "Paris"}, True),
+        ({"wikipedia:fr": " "}, False),
+        ({"wikipedia:": "Paris"}, False),
+        ({"wikipedia:français": "Paris"}, False),
+        ({"wikipedia": "https://en.wikipedia.org/wiki/Paris"}, True),
+        ({"wikipedia": "https://fr.m.wikipedia.org/wiki/Paris"}, True),
+        ({"wikipedia:fr": "https://fr.wikipedia.org/wiki/Paris"}, True),
+        ({"wikipedia:de": "https://fr.wikipedia.org/wiki/Paris"}, False),  # the languages disagree
+        ({"wikipedia": "https://example.org/wiki/Paris"}, False),
+        ({"wikipedia:fr": "https://example.org/wiki/Paris"}, True),  # read as a title, as upstream did
+        ({"wikipedia": "https://wikipedia.org/wiki/Paris"}, False),
+        ({"wikipedia": "https://en.wikipedia.org/w/index.php?title=Paris"}, False),
+        ({"wikipedia_1": "en:Paris", "wikimedia_commons": "Category:Paris"}, False),
+        ({"name": "Paris"}, False),
+    ],
+)
+def test_the_wiki_rule(tags, kept):
+    assert extract.wiki(tags) is kept
+
+
+# --- geometry and object type ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("geometry", "kept"),
+    [
+        (SQUARE, True),
+        (TWO_SQUARES, True),
+        (BOW_TIE, False),
+        (shapely.Polygon(), False),
+        (shapely.Point(0, 0), False),
+    ],
+)
+def test_the_description_shape(geometry, kept):
+    assert extract.description_shape("relation", geometry) is kept
+
+
+@pytest.mark.parametrize(
+    ("osm_type", "geometry", "kept"),
+    [
+        ("way", SQUARE, True),
+        ("way", BOW_TIE, True),  # repaired, as upstream did
+        ("way", SLIVER, False),
+        ("way", shapely.Polygon(), False),
+        ("way", ACROSS, False),
+        ("way", HOLE_ACROSS, False),
+        ("way", shapely.MultiPolygon([SQUARE, shapely.box(179.5, 0, 179.6, 1)]), True),
+        ("relation", SQUARE, False),
+    ],
+)
+def test_the_website_shape(osm_type, geometry, kept):
+    assert extract.website_shape(osm_type, geometry) is kept
+
+
+@pytest.mark.parametrize(
+    ("osm_type", "geometry", "kept"),
+    [
+        ("way", SQUARE, True),
+        ("way", TWO_SQUARES, True),
+        ("relation", TWO_SQUARES, True),
+        ("relation", shapely.MultiPolygon([SQUARE]), False),
+        ("relation", SQUARE, False),
+    ],
+)
+def test_the_wiki_shape(osm_type, geometry, kept):
+    assert extract.wiki_shape(osm_type, geometry) is kept
+
+
+# --- the driver, on osmium's COPY rows -------------------------------------------------------------------
+
+
+def _copy(tags: dict[str, str]) -> str:
+    """A tags field as ``osmium export -f pg`` writes it: JSON, its backslashes doubled."""
+    return json.dumps(tags, ensure_ascii=False, separators=(",", ":")).replace("\\", "\\\\")
+
+
+def _rows(*polygons: tuple[str, int, dict[str, str], str]) -> bytes:
+    """COPY lines: hex WKB, type, id, tags."""
+    return b"".join(
+        f"{wkb}\t{kind}\t{osm_id}\t{_copy(tags)}\n".encode() for kind, osm_id, tags, wkb in polygons
+    )
+
+
+def _hex(geometry: shapely.Geometry) -> str:
+    return str(shapely.to_wkb(shapely.MultiPolygon([geometry]), hex=True, include_srid=True))
+
+
+def _fake_osmium(monkeypatch, output: bytes, code: int = 0) -> None:
+    script = f"import sys; sys.stdout.buffer.write({output!r}); sys.exit({code})"
+    monkeypatch.setattr(geofabrik, "export_command", lambda pbf: [sys.executable, "-c", script])
+
+
+NAME = 'a "b" c\\d\te\nf'
+
+
+def test_extract_writes_the_polygons_a_source_keeps(tmp_path, monkeypatch):
+    _fake_osmium(
+        monkeypatch,
+        _rows(
+            ("way", 1, {"name": NAME, "description": "d"}, _hex(SQUARE)),
+            ("way", 2, {"name": "no description"}, _hex(SQUARE)),
+            ("way", 3, {"description": " "}, _hex(SQUARE)),
+            ("way", 4, {"description": "a bow tie"}, _hex(BOW_TIE)),
+            ("relation", 5, {"description:en": "d"}, _hex(SQUARE)),
+            ("relation", 6, {"description": "broken geometry"}, "0106000020E6"),
+        ),
+    )
+    out = tmp_path / "polygons" / "x.parquet"
+    assert extract.extract(Path("x.osm.pbf"), extract.Source.DESCRIPTION, out) == 2
+    polygons = pl.read_parquet(out)
+    assert polygons.schema == pl.Schema(extract.SCHEMA)
+    assert polygons.select("osm_type", "osm_id", "name").rows() == [("way", 1, NAME), ("relation", 5, None)]
+    assert json.loads(polygons["tags"][0]) == {"name": NAME, "description": "d"}
+    assert shapely.from_wkb(polygons["geometry"][0]).equals(SQUARE)
+
+
+def test_extract_writes_a_source_without_polygons(tmp_path, monkeypatch):
+    _fake_osmium(monkeypatch, _rows(("relation", 1, {"website": "https://example.org"}, _hex(SQUARE))))
+    out = tmp_path / "x.parquet"
+    assert extract.extract(Path("x.osm.pbf"), extract.Source.WEBSITE, out) == 0
+    assert pl.read_parquet(out).schema == pl.Schema(extract.SCHEMA)
+
+
+def test_extract_fails_when_osmium_fails(tmp_path, monkeypatch):
+    _fake_osmium(monkeypatch, b"", code=3)
+    with pytest.raises(subprocess.CalledProcessError):
+        extract.extract(Path("x.osm.pbf"), extract.Source.WIKI, tmp_path / "x.parquet")
+    assert not (tmp_path / "x.parquet").exists()
+
+
+def test_the_extract_command(tmp_path, monkeypatch):
+    _fake_osmium(monkeypatch, _rows(("way", 1, {"wikidata": "Q1"}, _hex(SQUARE))))
+    out = tmp_path / "wiki.parquet"
+    result = CliRunner().invoke(cli.app, ["extract", "--source", "wiki", "x.osm.pbf", str(out)])
+    assert result.exit_code == 0, result.output
+    assert result.output == "1 wiki polygons\n"
+    assert pl.read_parquet(out)["osm_id"].to_list() == [1]
+
+
+# --- the real osmium, on every keep and drop case of tests/data/extract.osm -----------------------------
+
+
+@pytest.mark.skipif(shutil.which("osmium") is None, reason="needs osmium-tool")
+@pytest.mark.parametrize(
+    ("source", "kept"),
+    [
+        # Open way 2, way 3 of two distinct nodes, area=no way 4, bow-tie way 5, route relation 3 and
+        # unclosed relation 4 never leave osmium.
+        (
+            extract.Source.DESCRIPTION,
+            [("way", 1), ("way", 6), ("relation", 1), ("relation", 2), ("relation", 5)],
+        ),
+        (extract.Source.WEBSITE, [("way", 1)]),  # no relation; way 6 crosses the antimeridian
+        (extract.Source.WIKI, [("way", 1), ("way", 6), ("relation", 5)]),  # relation 5 has two outer rings
+    ],
+)
+def test_extract_reads_a_real_extract(tmp_path, source, kept):
+    out = tmp_path / f"{source}.parquet"
+    extract.extract(FIXTURE, source, out)
+    polygons = pl.read_parquet(out)
+    assert polygons.select("osm_type", "osm_id").rows() == kept
+    assert polygons["name"][0] == NAME
