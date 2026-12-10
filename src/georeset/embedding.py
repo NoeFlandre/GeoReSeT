@@ -6,19 +6,23 @@ distinct ``text_en`` of those NLLB translated. Relevant means LFM2.5 said yes, a
 it gave no usable answer and Gemma said yes (``needed``).
 
     plan (CPU job)   the pull request's rows and vectors: per folder, the texts needed that have no vector
-                     (work shards in the bucket ``BUCKET``) and the vectors no text needs, with
-                     the file that holds each (``orphans.parquet``); ``plan.json`` last, the mark it is done
+                     (work shards in the bucket ``BUCKET``) and the vectors no text needs, with the file
+                     that holds each (``orphans/<folder>.parquet``); ``plan/<folder>.json`` last, the mark
+                     it is done
     work (GPU jobs)  ``georeset.workqueue``, one job per free GPU (g5k-dispatch): ``embed_shard`` with the
                      model, instruction and settings of both folders, so the new vectors share their space
     fill (CPU job)   per folder, one commit to the pull request: the files holding orphans rewritten without
                      them, the others renamed on the Hub (copied, not uploaded), the new vectors in new files
+
+Each step can take one folder: ``embeddings`` needs no translation, so it can run while ``translate`` fills
+``text_en`` for ``embeddings_en``.
 """
 
 import json
 import math
 import os
 import shutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -44,12 +48,8 @@ FOLDERS = tuple(KEY_COLUMN)
 ROWS_PER_SHARD = 50_000  # a few minutes on one GPU
 BATCH = 256
 MEMORY_GB = 16
-# What planning reads: the rows, both rounds' decisions, the vectors.
-READ = [
-    "data/*",
-    *(f"labels/{name}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA)),
-    *(f"{folder}/*" for folder in FOLDERS),
-]
+# What planning reads, besides the vectors of its folders: the rows, both rounds' decisions.
+READ = ["data/*", *(f"labels/{name}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA))]
 MESSAGE = "Vectors of the new and edited relevant sentences in {folder}; vectors no sentence uses dropped"
 
 Encode = Callable[[list[str]], np.ndarray]
@@ -176,49 +176,59 @@ def _work_shards(todo: pl.DataFrame, folder: str, scratch: Path) -> list[tuple[P
 
 def _plan_folder(
     folder: str, files: list[Path], texts: pl.DataFrame, bucket: Bucket, scratch: Path
-) -> tuple[dict[str, Any], pl.DataFrame]:
-    """Queue ``folder``'s ``texts`` with no vector in ``files``; its summary and its orphans."""
+) -> dict[str, Any]:
+    """Queue ``folder``'s ``texts`` with no vector in ``files``, record its orphans; returns its summary."""
     key = KEY_COLUMN[folder]
     existing = pl.concat([pl.DataFrame(pq.read_table(p, columns=[key])) for p in files]).rename({key: "key"})
     todo = texts.join(existing, on="key", how="anti")
     if todo.height:
-        bucket.put(_work_shards(todo, folder, scratch))
+        bucket.put(_work_shards(todo, folder, scratch / "work"))
     dropped = orphans(files, key, texts.select("key"))
+    local = scratch / f"{folder}.parquet"
+    dropped.select(pl.format(f"{folder}/{{}}", "file").alias("file"), "key").write_parquet(local)
+    bucket.put([(local, f"orphans/{folder}.parquet")])
     summary = {
         "needed": texts.height,
         "new": todo.height,
         "orphans": dropped.height,
         "files": [f"{folder}/{p.name}" for p in files],
     }
-    return summary, dropped.select(pl.lit(folder).alias("folder"), pl.format(f"{folder}/{{}}", "file"), "key")
-
-
-def _planned(bucket: Bucket, scratch: Path) -> dict[str, Any] | None:
-    """``plan.json`` when planning is done, else None."""
-    if not bucket.files("plan.json"):
-        return None
-    bucket.get([("plan.json", scratch / "plan.json")])
-    return json.loads((scratch / "plan.json").read_text())
-
-
-def plan(pr: int, scratch: Path, bucket: Bucket) -> dict[str, Any]:
-    """Queue the texts to embed and record the orphans; returns ``plan.json`` (done once)."""
-    bucket.create()
-    summary = _planned(bucket, scratch)
-    if summary is None:
-        release = scratch / "release"
-        hub.snapshot(REPO, hub.pull_request_revision(REPO, pr), release, READ)
-        texts = needed(attach.corpus(release))
-        found = {
-            f: _plan_folder(f, sorted((release / f).glob("*.parquet")), texts[f], bucket, scratch / "work")
-            for f in FOLDERS
-        }
-        summary = {folder: part for folder, (part, _) in found.items()}
-        pl.concat(dropped for _, dropped in found.values()).write_parquet(scratch / "orphans.parquet")
-        bucket.put([(scratch / "orphans.parquet", "orphans.parquet")])
-        bucket.put([(json.dumps(summary, indent=2).encode(), "plan.json")])
-    shutil.rmtree(scratch)
+    bucket.put([(json.dumps(summary, indent=2).encode(), f"plan/{folder}.json")])
     return summary
+
+
+def _planned(bucket: Bucket, folder: str, scratch: Path) -> dict[str, Any] | None:
+    """``folder``'s ``plan/<folder>.json`` when its planning is done, else None."""
+    name = f"plan/{folder}.json"
+    if not bucket.files(name):
+        return None
+    bucket.get([(name, scratch / name)])
+    return json.loads((scratch / name).read_text())
+
+
+def plan(pr: int, scratch: Path, bucket: Bucket, folders: Sequence[str] = FOLDERS) -> dict[str, Any]:
+    """Queue the texts to embed and record the orphans of ``folders``; returns each one's summary.
+
+    Done once per folder: a folder already planned is not planned again.
+    """
+    bucket.create()
+    done = {folder: _planned(bucket, folder, scratch) for folder in folders}
+    todo = [folder for folder, summary in done.items() if summary is None]
+    if todo:
+        done |= _plan_folders(pr, todo, bucket, scratch)
+    shutil.rmtree(scratch)
+    return done
+
+
+def _plan_folders(pr: int, folders: list[str], bucket: Bucket, scratch: Path) -> dict[str, Any]:
+    """Plan ``folders`` from the pull request's rows and vectors; returns each one's summary."""
+    release = scratch / "release"
+    hub.snapshot(REPO, hub.pull_request_revision(REPO, pr), release, [*READ, *(f"{f}/*" for f in folders)])
+    texts = needed(attach.corpus(release))
+    return {
+        f: _plan_folder(f, sorted((release / f).glob("*.parquet")), texts[f], bucket, scratch)
+        for f in folders
+    }
 
 
 def _column(table: pa.Table, name: str) -> pl.Series:
@@ -274,29 +284,26 @@ def fill_folder(
 def _results(scratch: Path) -> pa.Table:
     """Every embedded result shard downloaded into ``scratch``, in one table."""
     results = [pq.read_table(p) for p in sorted((scratch / "results").rglob("*.parquet"))]
-    return pa.concat_tables(results) if results else _NONE
+    return pa.concat_tables(results).drop(["folder"]) if results else _NONE
 
 
-def fill(pr: int, scratch: Path, bucket: Bucket) -> None:
-    """Commit each vector folder of pull request ``pr`` with its orphans out and its new vectors in."""
-    if bucket.files("work/"):
-        raise RuntimeError("work shards are left: embedding is not finished")
-    bucket.get(
-        [(path, scratch / path) for path in ["plan.json", "orphans.parquet", *bucket.files("results/")]]
-    )
-    summary = json.loads((scratch / "plan.json").read_text())
-    dropped = pl.read_parquet(scratch / "orphans.parquet")
-    found = _results(scratch)
-    for folder in FOLDERS:
-        new = found.filter((_column(found, "folder") == folder).to_arrow()).drop(["folder"])
-        part = dropped.filter(pl.col("folder") == folder)
-        fill_folder(pr, folder, scratch / folder, summary=summary[folder], dropped=part, new=new)
-        say(f"{folder}: {summary[folder]['new']:,} vectors in, {summary[folder]['orphans']:,} out")
+def fill(pr: int, scratch: Path, bucket: Bucket, folders: Sequence[str] = FOLDERS) -> None:
+    """Commit each of ``folders`` of pull request ``pr`` with its orphans out and its new vectors in."""
+    for folder in folders:
+        if bucket.files(f"work/{folder}/"):
+            raise RuntimeError(f"{folder}: work shards are left, embedding is not finished")
+    for folder in folders:
+        here = scratch / folder
+        names = [f"plan/{folder}.json", f"orphans/{folder}.parquet", *bucket.files(f"results/{folder}/")]
+        bucket.get([(name, here / name) for name in names])
+        summary = json.loads((here / "plan" / f"{folder}.json").read_text())
+        dropped = pl.read_parquet(here / "orphans" / f"{folder}.parquet")
+        fill_folder(pr, folder, here, summary=summary, dropped=dropped, new=_results(here))
+        say(f"{folder}: {summary['new']:,} vectors in, {summary['orphans']:,} out")
 
 
 _NONE = pa.table(
     {
-        "folder": pa.array([], pa.string()),
         "key": pa.array([], pa.string()),
         "vector": pa.array([], pa.list_(pa.float16())),
     }
