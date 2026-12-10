@@ -45,8 +45,8 @@ def _echo_card(work: Path, out: Path, repo: str = REPO) -> None:
 def _stems(regions: list[str] | None) -> list[str]:
     if regions:
         return regions
-    available = stage.hub.list_files(wiki.SOURCE.repo, stage.hub.revision(wiki.SOURCE.repo))
-    return sorted(Path(p).stem for p in available if p.startswith("polygons/"))
+    available = stage.hub.list_files(REPO, stage.hub.revision(REPO))
+    return sorted(Path(p).stem for p in available if p.startswith(wiki.SOURCE.path("polygons/")))
 
 
 @app.command("stage")

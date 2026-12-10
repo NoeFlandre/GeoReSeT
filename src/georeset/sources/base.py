@@ -1,4 +1,8 @@
-"""Source adapters: one region of one upstream repo to the common staged tables."""
+"""Source adapters: one region of one upstream dataset to the common staged tables.
+
+Each upstream dataset is mirrored in the corpus, under ``sources/<name>/`` with its original layout, together
+with the per-source LFM2.5 labels the corpus was first built from (``sources/<name>/labels/``).
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -38,12 +42,15 @@ class Staged:
 
 @dataclass(frozen=True)
 class Source:
-    """An upstream repo: which files a region needs and how to turn them into ``Staged``."""
+    """An upstream dataset: which files a region needs and how to turn them into ``Staged``."""
 
     name: str
-    repo: str
     files: Callable[[str], dict[str, str]]
     transform: Callable[[dict[str, Path]], Staged]
+
+    def path(self, relative: str) -> str:
+        """Where the corpus mirrors one file of this dataset, given by its path in the dataset."""
+        return f"sources/{self.name}/{relative}"
 
 
 def geojson_polygons(path: Path) -> pl.DataFrame:

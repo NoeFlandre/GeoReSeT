@@ -1,4 +1,7 @@
-"""``osm-polygon-description-tag-landuse``: OSM ``description*`` tags of polygons."""
+"""``sources/description/``: OSM ``description*`` tags of polygons.
+
+The ``osm-polygon-description-tag-landuse`` dataset, mirrored in the corpus.
+"""
 
 from pathlib import Path
 
@@ -67,4 +70,4 @@ def transform(paths: dict[str, Path]) -> Staged:
     )
 
 
-SOURCE = Source("description", "NoeFlandre/osm-polygon-description-tag-landuse", files, transform)
+SOURCE = Source("description", files, transform)

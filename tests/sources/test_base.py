@@ -2,7 +2,7 @@ import polars as pl
 import shapely
 from conftest import SQUARE
 
-from georeset.sources.base import SENTENCE_SCHEMA, attach_text, finish_sentences, geojson_polygons
+from georeset.sources.base import SENTENCE_SCHEMA, Source, attach_text, finish_sentences, geojson_polygons
 
 
 def test_attach_text_picks_sentence_or_full_text():
@@ -77,3 +77,12 @@ def test_geojson_polygons_are_keyed_tagged_and_converted_to_wkb(write):
         ("node/3", "C", None, 3.0, 6.0, 30.0),
     ]
     assert [shapely.from_wkb(g).area for g in polygons["geometry"]] == [1.0, 1.0]
+
+
+def test_a_source_lives_in_its_folder_of_the_corpus():
+    """Each upstream dataset, with its per-source labels, is mirrored in the corpus's ``sources/``."""
+    source = Source("wiki", lambda stem: {}, lambda paths: None)  # ty: ignore[invalid-argument-type]
+    assert (
+        source.path("labels/wikipedia/sentences/x.parquet")
+        == "sources/wiki/labels/wikipedia/sentences/x.parquet"
+    )
