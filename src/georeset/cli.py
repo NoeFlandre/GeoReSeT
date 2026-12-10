@@ -130,9 +130,20 @@ def translate_plan(
     workers: Workers = 8,
     unit: Annotated[list[str] | None, typer.Option(help="Plan only this unit (repeatable).")] = None,
     pr: Annotated[int | None, typer.Option(help="Plan this pull request's untranslated rows.")] = None,
+    staging: Annotated[
+        int | None,
+        typer.Option(help="Plan the untranslated rows repair-assemble will write from this staging PR."),
+    ] = None,
 ) -> None:
     """Route every row of the release and upload the texts to translate to the bucket (CPU job)."""
-    translation.plan_all(scratch, workers, unit, hub.pull_request_revision(REPO, pr) if pr else None)
+    source = (
+        repair_release.release_data(staging, scratch / "release")
+        if staging
+        else hub.pull_request_revision(REPO, pr)
+        if pr
+        else None
+    )
+    translation.plan_all(scratch, workers, unit, source)
 
 
 @app.command("translate-fill")

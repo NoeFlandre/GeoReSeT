@@ -32,12 +32,35 @@ def planned(bucket: Bucket) -> set[str]:
     return {Path(p).stem for p in bucket.files("plan/")}
 
 
-def plan_unit(unit: str, rev: hub.Revision, bucket: Bucket, scratch: Path, identify: plan.Identify) -> None:
+# Where planning reads the release: a commit on the Hub, or a folder holding its files (e.g. a release not
+# pushed yet, ``repair_release.release_data``).
+Source = hub.Revision | Path
+
+
+def _fetch(unit: str, source: Source, dest: Path) -> None:
+    """The files of ``unit`` in ``source``, into ``dest`` (a local folder's are linked, not moved)."""
+    if isinstance(source, Path):
+        for path in source.glob(plan.pattern(unit)):
+            target = dest / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.hardlink_to(path)
+    else:
+        hub.snapshot(REPO, source, dest, [plan.pattern(unit)])
+
+
+def _files(source: Source) -> list[str]:
+    """Every file path of the release in ``source``."""
+    if isinstance(source, Path):
+        return [path.relative_to(source).as_posix() for path in source.rglob("*.parquet")]
+    return sorted(hub.list_files(REPO, source))
+
+
+def plan_unit(unit: str, rev: Source, bucket: Bucket, scratch: Path, identify: plan.Identify) -> None:
     """Plan one unit unless already done; its summary is uploaded last, as the mark that it is done."""
     if unit in planned(bucket):
         return
     folder = scratch / unit
-    hub.snapshot(REPO, rev, folder / "in", [plan.pattern(unit)])
+    _fetch(unit, rev, folder / "in")
     unit_plan = plan.Plan()
     for path in sorted((folder / "in").rglob("*.parquet")):
         unit_plan.add(plan.rows(path), identify)
@@ -57,25 +80,24 @@ def _init_identify() -> None:  # pragma: no cover (loads GlotLID in a worker pro
     _IDENTIFY = models.GlotLid().predict
 
 
-def _plan_in_process(
-    unit: str, rev: hub.Revision, scratch: Path
-) -> None:  # pragma: no cover (worker process)
+def _plan_in_process(unit: str, rev: Source, scratch: Path) -> None:  # pragma: no cover (worker process)
     if _IDENTIFY is None:
         raise RuntimeError("the worker process was started without _init_identify")
     plan_unit(unit, rev, Bucket(), scratch, _IDENTIFY)
 
 
 def plan_all(
-    scratch: Path, workers: int, only: list[str] | None = None, rev: hub.Revision | None = None
+    scratch: Path, workers: int, only: list[str] | None = None, rev: Source | None = None
 ) -> None:  # pragma: no cover
     """Plan every unit of the release (or ``only`` those), ``workers`` at a time (Grid'5000 CPU job).
 
-    ``rev``: the commit to read, by default the release's; rows already translated are not planned again.
+    ``rev``: the commit to read, by default the release's, or a local folder; rows already translated are
+    not planned again.
     """
     rev = rev or hub.revision_of(REPO, RELEASE)  # the commit, pinned for every step
     bucket = Bucket()
     bucket.create()
-    units = only or plan.units(hub.list_files(REPO, rev))
+    units = only or plan.units(_files(rev))
     todo = [u for u in units if u not in planned(bucket)]
     with ProcessPoolExecutor(workers, initializer=_init_identify) as pool:
         list(pool.map(_plan_in_process, todo, [rev] * len(todo), [scratch] * len(todo)))
