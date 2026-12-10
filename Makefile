@@ -32,8 +32,10 @@ dead-code:  ## Unused code, then code only the tests use
 	uv run vulture
 	uv run vulture src
 
+# Four processes find the same duplicates in about half the time (GitHub's runners have 4 vCPUs; -j 0 did not
+# parallelise in a container).
 duplicates:
-	uv run pylint --disable=all --enable=duplicate-code src tests
+	uv run pylint --disable=all --enable=duplicate-code --jobs=4 src tests
 
 type:
 	uv run ty check --error-on-warning src tests
