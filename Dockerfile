@@ -54,6 +54,9 @@ RUN uv build --wheel --out-dir /dist
 
 FROM base
 ARG FLAVOUR
+# osmium-tool (jobs): the polygons of the Geofabrik extracts (georeset geofabrik-count).
+RUN [ "$FLAVOUR" != jobs ] || { apt-get update && apt-get install -y --no-install-recommends osmium-tool \
+    && rm -rf /var/lib/apt/lists/*; }
 COPY --from=deps /opt/venv /opt/venv
 RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/venv --no-deps /dist/*.whl
 # CTranslate2 (jobs) loads cuBLAS and cuDNN from the nvidia-* wheels.

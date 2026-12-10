@@ -214,3 +214,22 @@ larger than memory is fine; the node needs about twice the folder's size free in
 oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-reshard \
   "FOLDER=embeddings bash <repo>/scripts/g5k/reshard_job.sh"
 ```
+
+## Map the raw OpenStreetMap input
+
+The polygons come from the 386 Geofabrik extracts kept as
+[`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts)
+(tag `v1.0`). `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
+the Corpus extraction (`src/georeset/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
+(resolution 4, from its centroid) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
+object once, even when it is in several extracts, and draws polygons per cell in the style of the card's maps.
+The map is `assets/polygons_map.png` of that dataset. Spread the counting over sites (each job runs `WORKERS`
+shares side by side), gather the cells on one site, then draw:
+
+```bash
+oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+  "FIRST=0 WORKERS=16 SHARDS=64 bash <repo>/scripts/g5k/geofabrik_count_job.sh"
+rsync -a <other site>:geofabrik-cells/ ~/geofabrik-cells/
+oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+  "bash <repo>/scripts/g5k/geofabrik_map_job.sh"
+```
