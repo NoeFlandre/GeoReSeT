@@ -16,5 +16,7 @@ expect "$all" packages/common/src/georeset_common/files/image.sh
 expect "$all" packages/corpus/a packages/common/b
 expect "$all" .github/workflows/ci.yml
 expect "$all" Makefile packages/corpus/a
+expect '[]' upstream/osm-polygon-website-tag/README.md
+expect '["corpus"]' upstream/g5k-dispatch/x packages/corpus/a
 [ "$failures" -eq 0 ] && echo "changed-packages.sh: all tests pass"
 exit "$failures"

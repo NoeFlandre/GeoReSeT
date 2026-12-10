@@ -23,6 +23,7 @@ done and what is next; open items are GitHub issues labelled `pending`.
 
 ```
 packages/<name>/       a package: pyproject.toml, uv.lock, src, tests, docs, scripts, Makefile
+upstream/<repo>/       the retired repositories behind the datasets, frozen as they ran (see upstream/README.md)
 .github/workflows/     one set of workflows; CI checks the packages a change touches
 Makefile               make check runs every package's checks and the workflow checks
 docs/index.html        the landing page of the documentation site
@@ -52,10 +53,10 @@ report a problem and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
 The four packages were separate repositories until December 2026: `GeoReSeT-Corpus` (this repository, renamed),
 `GeoReSeT-Corpus-Assessment`, `GeoReSeT-geotagged-photos` and `GeoReSeT-common`. Their full histories were
 merged here with every commit kept, so a commit that a dataset card or a `code_commit` column names resolves at
-`https://github.com/NoeFlandre/GeoReSeT/commit/<sha>`. Every release, older ones included, is tagged `<package>-vX.Y.Z`. The code of
-the earlier satellite repositories (source fetchers, benchmarks, the first labelling pipeline) is kept as git
-bundles in the Corpus dataset, under
-[`provenance/code/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code).
+`https://github.com/NoeFlandre/GeoReSeT/commit/<sha>`. Every release, older ones included, is tagged `<package>-vX.Y.Z`.
+The ten earlier repositories behind the datasets (source fetchers, the polygon extraction, benchmarks, the gold
+set, the first labelling pipeline, translation, the iNaturalist filter) are under [`upstream/`](upstream), each
+with its full history and as it ran: [upstream/README.md](upstream/README.md) says what each one produced.
 
 ## Citation
 
