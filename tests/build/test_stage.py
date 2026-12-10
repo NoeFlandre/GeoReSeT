@@ -1,3 +1,4 @@
+import json
 import threading
 from typing import cast
 
@@ -5,6 +6,7 @@ import polars as pl
 
 from georeset import hub
 from georeset.build import stage
+from georeset.build.release import REPO
 from georeset.hub import Revision
 from georeset.sources.base import Source, Staged
 
@@ -15,11 +17,12 @@ def _transform(paths):
     return Staged(polygons=frame, links=pl.DataFrame({"files": [",".join(names)]}), sentences=frame)
 
 
-SOURCE = Source("fake", "me/fake", lambda stem: {"a": f"a/{stem}", "b": f"b/{stem}"}, _transform)
+SOURCE = Source("fake", lambda stem: {"a": f"a/{stem}", "b": f"b/{stem}"}, _transform)
 
 
 def _fake_download(repo, path, rev, dest):
-    assert (repo, rev) == ("me/fake", "rev1"), (repo, rev)
+    assert (repo, rev) == (REPO, "rev1"), (repo, rev)
+    assert path.startswith("sources/fake/"), path
     target = dest / path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(path)
@@ -30,7 +33,7 @@ def test_run_task_downloads_available_files_only(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "download", _fake_download)
     dests = []
     monkeypatch.setattr(hub, "download", lambda *a: dests.append(a[3]) or _fake_download(*a))
-    task = stage.Task(SOURCE, "r", Revision("rev1"), frozenset({"a/r"}))
+    task = stage.Task(SOURCE, "r", Revision("rev1"), frozenset({"sources/fake/a/r"}))
     out = stage.run_task(task, tmp_path, threading.Semaphore(1))
     assert out == tmp_path / "stage" / "fake" / "r"
     assert pl.read_parquet(out / "links.parquet")["files"].to_list() == ["a"]
@@ -51,33 +54,32 @@ def test_run_task_skips_done_region(tmp_path, monkeypatch):
     )
 
 
-OTHER = Source("other", "me/other", lambda stem: {"a": f"a/{stem}"}, _transform)
-REVISIONS = {"me/fake": "rev1", "me/other": "rev2"}
+OTHER = Source("other", lambda stem: {"a": f"a/{stem}"}, _transform)
 
 
-def test_tasks_pin_one_revision_per_source(monkeypatch):
+def test_tasks_pin_every_source_to_one_revision_of_the_corpus(monkeypatch):
     listed = []
-    monkeypatch.setattr(hub, "revision", REVISIONS.__getitem__)
-    monkeypatch.setattr(hub, "list_files", lambda repo, rev: listed.append((repo, rev)) or frozenset({repo}))
+    monkeypatch.setattr(hub, "revision", {REPO: "rev1"}.__getitem__)
+    monkeypatch.setattr(hub, "list_files", lambda repo, rev: listed.append((repo, rev)) or frozenset({"f"}))
     todo = stage.tasks([SOURCE, OTHER], ["r1", "r2"])
     assert [(t.source.name, t.stem, t.rev, t.available) for t in todo] == [
-        ("fake", "r1", "rev1", frozenset({"me/fake"})),
-        ("fake", "r2", "rev1", frozenset({"me/fake"})),
-        ("other", "r1", "rev2", frozenset({"me/other"})),
-        ("other", "r2", "rev2", frozenset({"me/other"})),
+        ("fake", "r1", "rev1", frozenset({"f"})),
+        ("fake", "r2", "rev1", frozenset({"f"})),
+        ("other", "r1", "rev1", frozenset({"f"})),
+        ("other", "r2", "rev1", frozenset({"f"})),
     ]
-    assert listed == [("me/fake", "rev1"), ("me/other", "rev2")]
+    assert listed == [(REPO, "rev1")]
 
 
 def test_stage_runs_tasks_and_records_revisions(tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "download", _fake_download)
     todo = [
-        stage.Task(SOURCE, "r1", Revision("rev1"), frozenset({"a/r1", "b/r1"})),
-        stage.Task(SOURCE, "r2", Revision("rev1"), frozenset({"a/r2"})),
+        stage.Task(SOURCE, "r1", Revision("rev1"), frozenset({"sources/fake/a/r1", "sources/fake/b/r1"})),
+        stage.Task(SOURCE, "r2", Revision("rev1"), frozenset({"sources/fake/a/r2"})),
     ]
     outs = stage.stage(todo, tmp_path / "work", downloads=2, transforms=1)
     assert [pl.read_parquet(o / "links.parquet")["files"].item() for o in outs] == ["a,b", "a"]
-    assert (tmp_path / "work" / "revisions.json").read_text() == '{\n  "me/fake": "rev1"\n}'
+    assert (tmp_path / "work" / "revisions.json").read_text() == json.dumps({REPO: "rev1"}, indent=2)
 
 
 def test_write_staged_replaces_a_stale_tmp(tmp_path):
@@ -110,9 +112,9 @@ def test_conversion_runs_inside_the_semaphore_but_downloads_do_not(tmp_path, mon
         return _transform(paths)
 
     monkeypatch.setattr(hub, "download", download)
-    source = Source("fake", "me/fake", SOURCE.files, transform)
+    source = Source("fake", SOURCE.files, transform)
     stage.run_task(
-        stage.Task(source, "r", Revision("rev1"), frozenset({"a/r"})),
+        stage.Task(source, "r", Revision("rev1"), frozenset({"sources/fake/a/r"})),
         tmp_path,
         cast("threading.Semaphore", Gate()),
     )

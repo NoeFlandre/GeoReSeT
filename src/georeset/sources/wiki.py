@@ -1,4 +1,7 @@
-"""``osm-polygon-wikidata-and-wikipedia-landuse``: Wikipedia and Wikivoyage articles."""
+"""``sources/wiki/``: Wikipedia and Wikivoyage articles.
+
+The ``osm-polygon-wikidata-and-wikipedia-landuse`` dataset, mirrored in the corpus.
+"""
 
 from pathlib import Path
 
@@ -75,4 +78,4 @@ def transform(paths: dict[str, Path]) -> Staged:
     )
 
 
-SOURCE = Source("wiki", "NoeFlandre/osm-polygon-wikidata-and-wikipedia-landuse", files, transform)
+SOURCE = Source("wiki", files, transform)

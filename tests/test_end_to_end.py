@@ -63,7 +63,7 @@ def _source(name: str) -> Source:
     def transform(local: dict[str, Path]) -> Staged:
         return _staged(name, local["region"].read_text())
 
-    return Source(name, f"up/{name}", lambda stem: {"region": f"{stem}.txt"}, transform)
+    return Source(name, lambda stem: {"region": f"{stem}.txt"}, transform)
 
 
 class _DryRunApi:
@@ -90,8 +90,12 @@ def dry_run(tmp_path, monkeypatch) -> _DryRunApi:
         (upstream / f"{stem}.txt").write_text(stem)
     monkeypatch.setattr(cli, "SOURCES", (_source("wiki"), _source("website")))
     monkeypatch.setattr(stage.hub, "revision", lambda repo: "0" * 40)
-    monkeypatch.setattr(stage.hub, "list_files", lambda repo, rev: frozenset(f"{s}.txt" for s in REGIONS))
-    monkeypatch.setattr(stage.hub, "download", lambda repo, path, rev, dest: upstream / path)
+    monkeypatch.setattr(
+        stage.hub,
+        "list_files",
+        lambda repo, rev: frozenset(f"sources/{n}/{s}.txt" for n in ("wiki", "website") for s in REGIONS),
+    )
+    monkeypatch.setattr(stage.hub, "download", lambda repo, path, rev, dest: upstream / Path(path).name)
     api = _DryRunApi()
     monkeypatch.setattr(hub, "HfApi", lambda: api)
     return api

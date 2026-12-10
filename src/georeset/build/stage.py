@@ -1,4 +1,4 @@
-"""Download each (source, region), convert it to staged tables, delete the download."""
+"""Download each (source, region) from the corpus's ``sources/``, convert it to staged tables, delete it."""
 
 import json
 import shutil
@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from georeset import hub
+from georeset.build.release import REPO
 from georeset.sources.base import Source, Staged
 
 TABLES = ("polygons", "links", "sentences")
@@ -17,7 +18,7 @@ TABLES = ("polygons", "links", "sentences")
 
 @dataclass(frozen=True)
 class Task:
-    """One region of one source to stage, at a fixed revision of its repository."""
+    """One region of one source to stage, at a fixed revision of the corpus."""
 
     source: Source
     stem: str
@@ -42,33 +43,37 @@ def write_staged(staged: Staged, out: Path) -> None:
     tmp.rename(out)
 
 
+def _wanted(task: Task) -> dict[str, str]:
+    """The corpus paths of the region's files, by role, that the corpus holds."""
+    paths = {role: task.source.path(p) for role, p in task.source.files(task.stem).items()}
+    return {role: p for role, p in paths.items() if p in task.available}
+
+
 def run_task(task: Task, work: Path, transforms: threading.Semaphore) -> Path:
     """Download freely, but convert under ``transforms`` to bound memory."""
     out = stage_dir(work, task.source.name, task.stem)
     if out.exists():
         return out
-    wanted = {k: p for k, p in task.source.files(task.stem).items() if p in task.available}
+    wanted = _wanted(task)
     (work / "tmp").mkdir(parents=True, exist_ok=True)  # pragma: no mutate (idempotent setup)
     with tempfile.TemporaryDirectory(dir=work / "tmp") as tmp:
-        local = {k: hub.download(task.source.repo, p, task.rev, Path(tmp)) for k, p in wanted.items()}
+        local = {k: hub.download(REPO, p, task.rev, Path(tmp)) for k, p in wanted.items()}
         with transforms:
             write_staged(task.source.transform(local), out)
     return out
 
 
 def tasks(sources: Iterable[Source], stems: Iterable[str]) -> list[Task]:
-    """One task per source and region, pinned to each source's current revision."""
-    out: list[Task] = []
-    for source in sources:
-        rev = hub.revision(source.repo)
-        available = hub.list_files(source.repo, rev)
-        out += [Task(source, stem, rev, available) for stem in stems]
-    return out
+    """One task per source and region, all pinned to the corpus's current revision."""
+    rev = hub.revision(REPO)
+    available = hub.list_files(REPO, rev)
+    regions = list(stems)
+    return [Task(source, stem, rev, available) for source in sources for stem in regions]
 
 
 def record_revisions(todo: list[Task], work: Path) -> None:
-    """Pin the upstream commits used, for the dataset card."""
-    revisions = {task.source.repo: task.rev for task in todo}
+    """Pin the corpus commit the sources were read at, for the dataset card."""
+    revisions = {REPO: todo[0].rev} if todo else {}
     work.mkdir(parents=True, exist_ok=True)  # pragma: no mutate (idempotent setup)
     (work / "revisions.json").write_text(json.dumps(revisions, indent=2))
 
