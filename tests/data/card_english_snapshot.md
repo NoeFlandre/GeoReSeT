@@ -16,7 +16,7 @@ How the corpus is made, from OpenStreetMap polygons to labelled sentences on the
 
 *Figure: the pipeline, step by step; [Methodology](#methodology) gives the details of each step.*
 
-**10 sentences in 1 languages, tied to 7 OpenStreetMap polygons in 2 regions, each labelled for land-use / land-cover relevance by two LLMs.** English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English (see [English translations](#english-translations)).
+**10 sentences in 1 languages, tied to 3 OpenStreetMap polygons (of 7 extracted) in 2 regions, each labelled for land-use / land-cover relevance by two LLMs.** English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English (see [English translations](#english-translations)).
 
 [**Corpus Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer): see where the sentences are, read them place by place, and find the ones closest to a description of a landscape, in any language. [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment): how well an LLM or a nearest-neighbour vote recovers the habitat and land cover of each place from these sentences.
 

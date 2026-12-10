@@ -615,6 +615,7 @@ def test_card_lists_the_wiki_polygon_ids_as_a_known_issue_to_be_fixed_in_v4_1():
 def test_card_says_how_many_polygons_of_shapes_have_a_sentence():
     text = card.render(_context())
     assert "3 of the 7 polygons in `shapes` have at least one sentence" in text
+    assert "tied to 3 OpenStreetMap polygons (of 7 extracted) in" in text
     assert "v4.1 adds a `has_text` column" in text
 
 

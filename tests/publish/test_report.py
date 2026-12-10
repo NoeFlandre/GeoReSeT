@@ -17,7 +17,9 @@ def test_build_card(layout):
     assert 'load_dataset("me/data"' in text
     assert f"Code: {release.CODE_URL}" in text
     assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
-    assert "**4 sentences in 2 languages, tied to 3 OpenStreetMap polygons in 2 regions" in text
+    assert (
+        "**4 sentences in 2 languages, tied to 2 OpenStreetMap polygons (of 3 extracted) in 2 regions" in text
+    )
     for name in ["map.png", *report.SENTENCE_MAPS]:
         assert (layout.out / "assets" / name).exists()
     assert (layout.out / "assets" / "languages.png").exists()
