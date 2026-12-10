@@ -112,6 +112,19 @@ def test_propose_leaves_polygons_out(tmp_path, monkeypatch):
     assert seen == [(tmp_path, jobs.REPO, jobs.PR_TITLE, ("polygons",))]
 
 
+def test_plan_unit_reads_a_local_release_without_touching_it(bucket, tmp_path, monkeypatch):
+    local = tmp_path / "release"
+    _shard(local / "data/wikipedia/fra_Latn/train-0.parquet", [("1", "Salut", "fra_Latn", "wikipedia")])
+    _shard(local / "data/wikipedia/deu_Latn/train-0.parquet", [("2", "Hallo", "deu_Latn", "wikipedia")])
+    monkeypatch.setattr(jobs.hub, "snapshot", lambda *a: pytest.fail("the Hub is not read"))
+    jobs.plan_unit("fra_Latn", local, bucket, tmp_path / "scratch", _identify)
+    assert json.loads(bucket.data["plan/fra_Latn.json"])["distinct"] == 1
+    assert sorted(p.relative_to(local).as_posix() for p in local.rglob("*.parquet")) == [
+        "data/wikipedia/deu_Latn/train-0.parquet",
+        "data/wikipedia/fra_Latn/train-0.parquet",
+    ]
+
+
 def test_plan_unit_paths_and_report(bucket, tmp_path, monkeypatch):
     seen = {"dest": [], "rows": [], "write": []}
 
@@ -222,6 +235,11 @@ def test_plan_all_plans_the_units_not_planned_yet(bucket, tmp_path, monkeypatch)
     done.clear()
     jobs.plan_all(tmp_path, 1, ["ita_Latn"], Revision("pr-sha"))
     assert done == [("ita_Latn", "pr-sha", tmp_path)]
+    done.clear()
+    local = tmp_path / "release"
+    _shard(local / "data/w/spa_Latn/a.parquet", [("1", "Hola", "spa_Latn", "w")])
+    jobs.plan_all(tmp_path, 1, rev=local)
+    assert done == [("spa_Latn", local, tmp_path), ("unlabelled", local, tmp_path)]
 
 
 def test_translate_runs_a_worker_with_the_downloaded_model(tmp_path, monkeypatch):

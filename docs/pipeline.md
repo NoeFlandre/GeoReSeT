@@ -130,6 +130,10 @@ MINUTES=330 bash scripts/g5k/embed_job.sh          # GPU jobs (6 h walltime), as
 PR=<n> bash scripts/g5k/embed_fill_job.sh         # CPU job: one commit per vector folder
 ```
 
+`STAGING=<staging PR> bash scripts/g5k/plan_job.sh` plans the same rows before that pull request exists. It
+writes `data/` as `repair-assemble` does (`repair_release.release_data`), in minutes, without the label rounds,
+so the translation runs while the assembly does; `plan_job.sh` with `PR=` then finds every unit planned.
+
 `FOLDER=embeddings` runs the plan and the fill of that folder alone. Its texts need no translation, so its
 vectors can be planned, embedded and committed while the translation runs; the last `embed_plan_job.sh` and
 `embed_fill_job.sh` then do only `embeddings_en`, since a folder already planned is not planned again.

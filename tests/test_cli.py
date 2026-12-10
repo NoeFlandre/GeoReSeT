@@ -70,6 +70,7 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
         lambda scratch, workers, unit, rev: calls.append(("plan", scratch, workers, unit, rev)),
     )
     monkeypatch.setattr(cli.hub, "pull_request_revision", lambda repo, pr: f"{repo}#{pr}")
+    monkeypatch.setattr(cli.repair_release, "release_data", lambda staging, s: s / f"data of {staging}")
     monkeypatch.setattr(cli.fill, "fill_all", lambda pr, b, o, s: calls.append(("fill", pr, b, o, s)) or 4)
     monkeypatch.setattr(cli.translation, "pending", lambda bucket: f"pending {bucket}")
     monkeypatch.setattr(cli.translation, "translate", lambda s, o, b: calls.append(("work", s, o, b)) or 3)
@@ -88,6 +89,7 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
         == 0
     )
     assert runner.invoke(cli.app, ["translate-plan", "--pr", "8"]).exit_code == 0
+    assert runner.invoke(cli.app, ["translate-plan", "--scratch", "s", "--staging", "25"]).exit_code == 0
     assert runner.invoke(cli.app, ["translate-fill", "--pr", "8"]).output == "4 files filled\n"
     assert runner.invoke(cli.app, ["translate-pending"]).output == "pending bucket\n"
     work = runner.invoke(cli.app, ["translate-work", "--scratch", "s", "--offset", "7", "--minutes", "2"])
@@ -101,6 +103,7 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
     assert calls == [
         ("plan", Path("s"), 2, ["a"], None),
         ("plan", Path("/tmp/georeset-plan"), 8, None, f"{cli.REPO}#8"),
+        ("plan", Path("s"), 8, None, Path("s/release/data of 25")),
         ("fill", 8, "bucket", Path("/tmp/georeset-out"), Path("/tmp/georeset-assemble")),
         ("work", Path("s"), 7, 120.0),
         ("assemble", Path("o"), Path("w"), Path("s")),
