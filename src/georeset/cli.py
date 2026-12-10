@@ -21,6 +21,7 @@ from georeset.bucket import Bucket
 from georeset.build import pipeline, stage
 from georeset.build.release import REPO
 from georeset.label import attach, repair
+from georeset.label import config as label_config
 from georeset.label import jobs as labelling
 from georeset.publish import report
 from georeset.sources import description, website, wiki
@@ -314,10 +315,17 @@ def repair_shard(
 def repair_benchmark(
     modes: Annotated[list[str], typer.Option("--mode", help="lfm25, gemma4 or gemma4-direct.")],
     cut_only: Annotated[bool, typer.Option(help="Only the items LFM2.5's benchmark run cut off.")] = False,
+    limit: Annotated[int | None, typer.Option(help="Only the first items by hash (speed canary).")] = None,
+    max_running_requests: Annotated[
+        int, typer.Option(help="Requests at once (speed canary); 0: SGLang's own.")
+    ] = label_config.MAX_RUNNING_REQUESTS,
+    draft: Annotated[bool, typer.Option(help="Gemma's multi-token-prediction draft (speed canary).")] = False,
     scratch: Scratch = Path("/tmp/georeset-repair-benchmark"),
 ) -> None:
-    """Score each mode on the benchmark's labels before any repair run (GPU job)."""
-    typer.echo(json.dumps(repair.benchmark(modes, scratch, cut_only=cut_only), indent=2))
+    """Score each mode on the benchmark's labels before any repair run, and time it (GPU job)."""
+    running = max_running_requests or None
+    report = repair.benchmark(modes, scratch, cut_only=cut_only, limit=limit, running=running, draft=draft)
+    typer.echo(json.dumps(report, indent=2))
 
 
 @app.command("leftovers-plan")
