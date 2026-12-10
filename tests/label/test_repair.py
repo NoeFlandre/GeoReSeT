@@ -1,6 +1,7 @@
 import asyncio
 
 import polars as pl
+import pytest
 
 from georeset.label import attach, config, prompt, repair
 from georeset.label.engine import ContextLengthExceededError
@@ -115,6 +116,49 @@ def test_the_rounds_repair_in_their_benchmarked_modes():
     gemma, lfm = repair.ROUNDS["gemma4"], repair.ROUNDS["lfm25"]
     assert (gemma.template, gemma.sampling) == (config.GEMMA_TEMPLATE, config.GEMMA_SAMPLING)
     assert lfm.sampling == config.LFM_RETRY_SAMPLING
+
+
+def test_at_most_the_engine_s_running_requests_are_in_flight():
+    encode = Encoder()
+    texts = [f"Forest {i}." for i in range(6)]
+    engine = FakeEngine({encode.key(t): completion("x</think>yes") for t in texts})
+    engine.delays = dict.fromkeys(engine.replies, 0.01)
+    rnd = repair.variant(repair.ROUNDS["lfm25"], running=2)
+    resolve(engine, [row(t) for t in texts], rnd, encode)
+    assert engine.peak == 2
+
+
+def test_with_the_engine_s_own_running_requests_every_request_is_sent_at_once():
+    assert repair.window({}, 300) == 300
+    assert repair.window({}, 0) == 1
+    assert repair.window({"max_running_requests": 64}, 300) == 64
+
+
+def test_a_variant_changes_only_the_running_requests_and_the_draft():
+    gemma = repair.ROUNDS["gemma4"]
+    faster = repair.variant(gemma, running=128, draft=True)
+    assert faster.engine == {**gemma.engine, "max_running_requests": 128, **config.GEMMA_DRAFT}
+    assert (faster.template, faster.sampling, faster.markers) == (
+        gemma.template,
+        gemma.sampling,
+        gemma.markers,
+    )
+    assert "max_running_requests" not in repair.variant(gemma, running=None).engine
+    assert repair.variant(gemma, running=64) == gemma
+
+
+def test_only_gemma_takes_the_multi_token_prediction_draft():
+    with pytest.raises(KeyError, match=r"LFM2\.5"):
+        repair.variant(repair.ROUNDS["lfm25"], running=64, draft=True)
+
+
+def test_speed_is_texts_and_generated_tokens_per_second():
+    results = pl.DataFrame({"generated_tokens": [100, 300, None]})
+    assert repair.speed(results, 2.0) == {
+        "seconds": 2.0,
+        "texts_per_s": 1.5,
+        "generated_tokens_per_s": 200.0,
+    }
 
 
 def test_rounds_are_the_published_folders():
