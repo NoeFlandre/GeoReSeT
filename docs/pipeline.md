@@ -115,14 +115,15 @@ release's pull request on the Hub.
 
 The rows `repair-assemble` adds or edits have no translation, and the vectors of the texts it edits or removes
 no longer match a sentence. Both are filled in the release's pull request with the same models and settings as
-the rest, on Grid'5000:
+the rest, on Grid'5000. The GPU jobs claim work shards from the bucket themselves, so any number of them
+can run on any sites at once:
 
 ```bash
 PR=<n> bash scripts/g5k/plan_job.sh               # CPU job: plan only the rows with no `translation`
-# GPU jobs: the dispatcher with configs/translate.yaml, as for a whole release (convert_model.sh first)
+MINUTES=330 bash scripts/g5k/translate_job.sh      # GPU jobs (6 h walltime), as many as free GPUs; convert_model.sh first
 PR=<n> bash scripts/g5k/translate_fill_job.sh     # CPU job: rewrite the data files holding them, one commit
 PR=<n> bash scripts/g5k/embed_plan_job.sh         # CPU job: the relevant texts with no vector, the vectors no text needs
-# GPU jobs: the dispatcher with configs/embed.yaml
+MINUTES=330 bash scripts/g5k/embed_job.sh          # GPU jobs (6 h walltime), as many as free GPUs
 PR=<n> bash scripts/g5k/embed_fill_job.sh         # CPU job: one commit per vector folder
 ```
 
