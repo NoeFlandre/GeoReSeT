@@ -152,6 +152,7 @@ class Corpus:
     # Column the vectors are keyed by: ``id``, or ``text_sha256`` (one vector per distinct text).
     key: str = "id"
     suffix: str = ""  # of its maps
+    coverage: str = ""  # which texts the vectors folder holds, where it differs from the maps' selection
 
 
 @dataclass(frozen=True)
@@ -358,6 +359,7 @@ def _theme_values(themes: Themes, step: int) -> dict[str, str]:
         "themes_unit": corpus.unit,
         "themes_selection": corpus.selection,
         "themes_placement": corpus.placement,
+        "themes_coverage": corpus.coverage,
         "themes_resolution": str(geo.CELL_RESOLUTION),
         "themes_folder": corpus.folder,
         "themes_key_text": key_text(corpus.key),

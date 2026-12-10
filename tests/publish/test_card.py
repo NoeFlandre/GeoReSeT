@@ -8,7 +8,7 @@ from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
 
 from georeset.build.release import EXPLORER_SPACE
-from georeset.publish import card
+from georeset.publish import card, themes
 
 
 def test_fmt_and_pct():
@@ -751,3 +751,16 @@ def test_changelog_starts_with_v4_0():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     first = next(line for line in changelog.splitlines() if line.startswith("| v"))
     assert first.startswith("| v4.0 |")
+
+
+def test_card_says_which_sentences_have_vectors_since_v4_0():
+    text = card.render(replace(_context(), themes=(_themes(themes.LANDUSE),)))
+    method = text.split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    assert "Gemma labelled relevant where LFM2.5 has no answer" in method
+    assert "the maps use v3.5's vectors" in method
+
+
+def test_pca_section_says_its_maps_predate_v4_0():
+    text = card.render(_plain_with_pca())
+    section = text[text.index("## Principal components") :].split("\n## ", 1)[0]
+    assert "computed on the vectors of v3.5" in section
