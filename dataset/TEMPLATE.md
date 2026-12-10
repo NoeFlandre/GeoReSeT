@@ -120,9 +120,7 @@ photos, so that Earth-observation catalogues and tools such as pystac-client can
 `data/<platform>/shard-NNNNN.parquet` holds about 40 MB of photos. The tables made from them are packed:
 `shards-AAAAA-BBBBB.parquet` holds the rows of photo shards AAAAA to BBBBB, and its `shard` column names the photo
 shard of each row as the index does (`<platform>/shard-NNNNN.parquet`). New rows may sit in single
-`shard-NNNNN.parquet` files until the next pack. The iNaturalist embeddings and scores cover photos that are not
-stored too, so they count parts of their own table instead (`part-NNNNN.parquet`, `parts-AAAAA-BBBBB.parquet`,
-column `part`). No file is larger than 50 MB.
+`shard-NNNNN.parquet` files until the next pack. No file is larger than 50 MB.
 
 </details>
 
@@ -153,9 +151,10 @@ Every link of the index, by the outcome of its download:
 `inaturalist` holds the landscape selection (`contrast_ge_0_04`) of
 [NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), copied
 unchanged into [`sources/inaturalist/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/sources/inaturalist)
-(README inside): {landscape_photos} photos, of which {landscape_stored} are stored and {landscape_refused} were refused by the host
-(HTTP 404). Every one of them, stored or not, has an embedding and a landscape score. The source lists some photos
-twice, once per observation: `embeddings` and `scores` keep one row per photo.
+(README inside): {landscape_photos} photos, of which {landscape_stored} are stored, {landscape_refused} were refused by the host
+(HTTP 404) and {landscape_not_attempted} were not downloaded. The source lists some photos twice, once per observation;
+the dataset keeps one row per photo. The other iNaturalist photos that the source scored, and their embeddings, are in
+the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/v2.2).
 
 ## How it was built
 
@@ -496,6 +495,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
 | v2.1 | 2026-12-10 | An intro and a caption for every table and figure, a takedown contact and this changelog | v1.0.0 |
 | v2.0 | 2026-12-08 | Images whose license does not allow sharing them are private: their row, embedding, captions, scores and flags stay here, their `image` is empty | v1.0.0 |

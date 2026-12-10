@@ -1,13 +1,13 @@
-"""Copy the SigLIP2 embeddings of the landscape subset from NoeFlandre/inat-landscape-filtering (pinned).
+"""Copy the SigLIP2 embeddings of the stored iNaturalist photos from NoeFlandre/inat-landscape-filtering.
 
-The source embeds each photo with the same model as embed (google/siglip2-base-patch16-224), stored
-as float16 and not scaled to unit length. The copy keeps one row per photo of the subset, as float32 scaled to
-unit length, in embeddings/inaturalist/part-NNNNN.parquet files of ROWS_PER_SHARD rows (under the Hub's
-preview size). It resumes: a photo already in the Hub is skipped, and new parts are numbered after the old
-ones.
+The source embeds each photo with the same model as embed (google/siglip2-base-patch16-224), from its 240 px
+image, stored as float16 and not scaled to unit length, read at the pinned UPSTREAM_REVISION. The copy keeps
+one row per stored photo of the landscape subset (status ok in the index), scaled to unit length, in the same
+packs as the other platforms:
+embeddings/inaturalist/shards-AAAAA-BBBBB.parquet, float16, with the photo's data shard in `shard`.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-embeddings
-Needs the subset from georeset_photos.landscape (PHOTOS_WORK/landscape/).
+Reads the index from the Hub, then replaces every file of embeddings/inaturalist/ in one commit.
 """
 
 from __future__ import annotations
@@ -21,25 +21,30 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common.log import say
 
-from georeset_photos import hub
+from georeset_photos import hub, packs
 from georeset_photos.config import work_root
 from georeset_photos.embed import DIM, SCHEMA, normalise
-from georeset_photos.hub import CommitBuffer, HubApi, HubFs
-from georeset_photos.landscape import SUBSET_FILE, UPSTREAM, UPSTREAM_REVISION, upstream_file
-from georeset_photos.schema import LANDSCAPE, part_name
+from georeset_photos.index import INDEX_PREFIX
+from georeset_photos.landscape import UPSTREAM, UPSTREAM_REVISION, upstream_file
+from georeset_photos.schema import LANDSCAPE
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Iterator
+
+    from georeset_photos.hub import HubApi
 
 SOURCE_PREFIX = "embeddings/siglip2-base-patch16-224/small/"
 OUT_PREFIX = f"embeddings/{LANDSCAPE}/"
-ROWS_PER_SHARD = 14_000
-COPY_COMMIT_BYTES = 500_000_000
-
-
-def part_number(path: str) -> int:
-    """Number of a part file, e.g. embeddings/inaturalist/part-00003.parquet -> 3."""
-    return int(Path(path).stem.removeprefix("part-"))
+PACK_ROWS = 26_000  # rows of one pack: about 37 MB, as the packs of the other platforms
+PACK_SCHEMA = pa.schema(
+    [
+        pa.field("platform", pa.string()),
+        pa.field("photo_id", pa.string()),
+        pa.field("embedding", pa.list_(pa.float16(), DIM)),
+        pa.field("shard", pa.string()),
+    ],
+    metadata=SCHEMA.metadata,
+)
 
 
 def float_rows(column: pa.ChunkedArray, rows: list[int], dim: int = DIM) -> np.ndarray:
@@ -50,112 +55,105 @@ def float_rows(column: pa.ChunkedArray, rows: list[int], dim: int = DIM) -> np.n
     return matrix[rows].astype(np.float32)
 
 
-def copy_source_file(table: pa.Table, remaining: set[int]) -> tuple[list[str], np.ndarray]:
-    """(photo ids, normalised float32 rows) of the photos of one source file still `remaining`.
+def stored_photos(index: pl.DataFrame) -> dict[int, str]:
+    """The data shard of each stored iNaturalist photo, by its id as the source writes it (an integer)."""
+    stored = index.filter((pl.col("platform") == LANDSCAPE) & (pl.col("status") == "ok"))
+    return dict(zip(stored["photo_id"].cast(pl.Int64).to_list(), stored["shard"].to_list(), strict=True))
+
+
+def copy_source_file(table: pa.Table, remaining: set[int]) -> tuple[list[int], np.ndarray]:
+    """(photo ids, normalised float16 rows) of the photos of one source file still `remaining`.
 
     Each photo is taken once: it is removed from `remaining`, so a second row of the same photo is skipped.
     """
-    ids = table["photo_id"].to_pylist()
     rows, copied = [], []
-    for row, photo in enumerate(ids):
+    for row, photo in enumerate(table["photo_id"].to_pylist()):
         if photo in remaining:
             remaining.discard(photo)
             rows.append(row)
-            copied.append(str(photo))
-    if not rows:
-        return [], np.zeros((0, DIM), dtype=np.float32)
-    return copied, normalise(float_rows(table["embedding"], rows))
-
-
-class _Parts:
-    """Writes copied rows as parts of ROWS_PER_SHARD rows, staged in the commit buffer."""
-
-    def __init__(self, work: Path, publish: CommitBuffer, first: int) -> None:
-        self._folder = work / "embeddings" / LANDSCAPE
-        self._publish = publish
-        self._number = first
-        self._ids: list[str] = []
-        self._matrix = np.zeros((0, DIM), dtype=np.float32)
-        self.count = 0
-
-    def add(self, ids: list[str], vectors: np.ndarray) -> None:
-        self._ids.extend(ids)
-        self._matrix = np.concatenate([self._matrix, vectors])
-        self.count += len(ids)
-        while len(self._ids) >= ROWS_PER_SHARD:
-            self._write(ROWS_PER_SHARD)
-
-    def close(self) -> None:
-        if self._ids:
-            self._write(len(self._ids))
-        self._publish.flush()
-
-    def _write(self, rows: int) -> None:
-        local = self._folder / part_name(self._number)
-        embedding = pa.FixedSizeListArray.from_arrays(
-            pa.array(self._matrix[:rows].ravel(), pa.float32()), DIM
-        )
-        table = pa.table(
-            {"platform": [LANDSCAPE] * rows, "photo_id": self._ids[:rows], "embedding": embedding},
-            schema=SCHEMA,
-        )
-        hub.write_parquet(table, local)
-        self._publish.add(local, f"{OUT_PREFIX}{part_name(self._number)}")
-        self._ids, self._matrix = self._ids[rows:], self._matrix[rows:]
-        self._number += 1
+            copied.append(photo)
+    return copied, normalise(float_rows(table["embedding"], rows)).astype(np.float16)
 
 
 def copy_files(
-    paths: Iterable[str],
-    open_file: Callable[[str], IO[bytes]],
-    remaining: set[int],
-    parts: _Parts,
-) -> None:
-    """Copy the wanted photos of each source file, in order, until none are left."""
+    paths: Iterable[str], open_file: Callable[[str], IO[bytes]], remaining: set[int]
+) -> tuple[list[int], np.ndarray]:
+    """(photo ids, rows) of the wanted photos of each source file, in order, until none are left."""
+    ids: list[int] = []
+    chunks = [np.zeros((0, DIM), dtype=np.float16)]
     for path in paths:
         if not remaining:
             break
         with open_file(path) as handle:
             photo_ids = pq.read_table(handle, columns=["photo_id"])["photo_id"].to_pylist()
-        if not remaining.intersection(photo_ids):
-            say(f"{Path(path).name}: 0 copied, {len(remaining)} left")
+        if remaining.isdisjoint(photo_ids):
             continue
         with open_file(path) as handle:
-            table = pq.read_table(handle, columns=["photo_id", "embedding"])
-        ids, vectors = copy_source_file(table, remaining)
-        parts.add(ids, vectors)
-        say(f"{Path(path).name}: {len(ids)} copied, {len(remaining)} left")
+            copied, vectors = copy_source_file(
+                pq.read_table(handle, columns=["photo_id", "embedding"]), remaining
+            )
+        ids += copied
+        chunks.append(vectors)
+        say(f"{Path(path).name}: {len(copied)} copied, {len(remaining)} left")
+    return ids, np.concatenate(chunks)
 
 
-def copied_photos(api: HubApi, fs: HubFs) -> set[int]:
-    """Photo ids of the landscape embeddings already in the Hub."""
-    tables = hub.read_each(fs, hub.list_files(api, OUT_PREFIX), ["photo_id"])
-    return {int(p) for table in tables for p in table["photo_id"].to_pylist()}
+def embedding_table(ids: list[int], vectors: np.ndarray, shard_of: dict[int, str]) -> pa.Table:
+    """The copied rows in PACK_SCHEMA, each with the data shard of its photo."""
+    embedding = pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float16()), DIM)
+    columns = {
+        "platform": [LANDSCAPE] * len(ids),
+        "photo_id": [str(photo) for photo in ids],
+        "embedding": embedding,
+        "shard": [shard_of[photo] for photo in ids],
+    }
+    return pa.table(columns, schema=PACK_SCHEMA)
+
+
+def packed(ids: list[int], vectors: np.ndarray, shard_of: dict[int, str]) -> Iterator[tuple[str, pa.Table]]:
+    """(`inaturalist/shards-AAAAA-BBBBB.parquet`, rows in PACK_SCHEMA) of each pack of the copied rows.
+
+    The packs are cut on the photo ids and shards alone, so only one pack of embeddings is built at a time.
+    """
+    keys = pa.table(
+        {"photo_id": [str(p) for p in ids], "shard": [shard_of[p] for p in ids], "row": range(len(ids))}
+    )
+    for name, part in packs.pack(keys, PACK_ROWS):
+        rows = part["row"].to_numpy()
+        yield name, embedding_table([ids[r] for r in rows], vectors[rows], shard_of)
 
 
 def run(
     api: HubApi,
-    fs: HubFs,
-    subset_ids: set[int],
+    shard_of: dict[int, str],
     source_paths: list[str],
     *,
     open_file: Callable[[str], IO[bytes]],
     work: Path,
 ) -> int:
-    """Copy the embeddings of the subset photos not yet in the Hub. Returns the number copied."""
-    remaining = subset_ids - copied_photos(api, fs)
-    existing = hub.list_files(api, OUT_PREFIX)
-    first = max((part_number(p) for p in existing), default=-1) + 1
-    parts = _Parts(work, CommitBuffer(api, "embeddings inaturalist", limit=COPY_COMMIT_BYTES), first)
-    copy_files(source_paths, open_file, remaining, parts)
-    parts.close()
-    return parts.count
+    """Copy the embeddings of the photos of `shard_of` as packs that replace the folder. Returns the rows.
+
+    The new packs and the deletion of every other file of the folder go in ONE commit.
+    """
+    ids, vectors = copy_files(source_paths, open_file, set(shard_of))
+    adds = [
+        (
+            hub.write_parquet(rows, work / OUT_PREFIX / name.removeprefix(f"{LANDSCAPE}/")),
+            f"embeddings/{name}",
+        )
+        for name, rows in packed(ids, vectors, shard_of)
+    ]
+    kept = {repo for _, repo in adds}
+    stale = [path for path in hub.list_files(api, OUT_PREFIX) if path not in kept]
+    hub.commit(api, adds, stale, "Embeddings of the stored iNaturalist photos")
+    return len(ids)
 
 
 def main() -> None:  # pragma: no cover
-    """Command line: copy the embeddings of the landscape subset."""
+    """Command line: copy the embeddings of the stored iNaturalist photos."""
     api, fs = hub.connect()
-    subset = pl.read_parquet(work_root() / "landscape" / SUBSET_FILE, columns=["photo_id"])
+    columns = ["platform", "photo_id", "status", "shard"]
+    index = pl.concat(pl.DataFrame(t) for t in hub.read_each(fs, hub.list_files(api, INDEX_PREFIX), columns))
     files = sorted(
         f
         for f in api.list_repo_files(UPSTREAM, repo_type="dataset", revision=UPSTREAM_REVISION)
@@ -166,6 +164,5 @@ def main() -> None:  # pragma: no cover
         opened = fs.open(upstream_file(path), "rb")
         return cast("IO[bytes]", opened)  # pragma: no mutate (types only)
 
-    subset_ids = set(subset["photo_id"].unique().to_list())
-    copied = run(api, fs, subset_ids, files, open_file=open_file, work=work_root())
+    copied = run(api, stored_photos(index), files, open_file=open_file, work=work_root())
     say(f"landscape embeddings: {copied} copied")

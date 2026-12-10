@@ -63,37 +63,21 @@ def test_license_table_shows_missing_licenses_as_a_dash():
     assert "| n/a | 1 |" in card.license_table(stored_without_license)
 
 
-def test_landscape_stats_count_the_subset_photos_stored_and_embedded():
+def test_landscape_stats_count_the_subset_photos_stored_refused_not_downloaded_and_embedded():
     index = pl.DataFrame(
         {
-            "platform": ["inaturalist", "inaturalist", "inaturalist", "flickr"],
-            "photo_id": ["1", "2", "3", "2"],
-            "status": ["ok", "not_attempted", "ok", "ok"],
-            "embedded": [True, False, False, False],
+            "platform": ["inaturalist", "inaturalist", "inaturalist", "inaturalist", "flickr"],
+            "photo_id": ["1", "2", "3", "4", "2"],
+            "status": ["ok", "not_attempted", "ok", "http_404", "ok"],
+            "embedded": [True, False, False, False, False],
         }
     )
     assert card.landscape_stats(index) == {
-        "landscape_photos": "3",
-        "landscape_stored": "2",
-        "landscape_refused": "0",
-        "landscape_embedded": "1",
-    }
-
-
-def test_landscape_subset_leaves_out_the_photos_not_stored_and_counts_the_refused_ones():
-    index = pl.DataFrame(
-        {
-            "platform": ["inaturalist", "inaturalist", "inaturalist", "inaturalist"],
-            "photo_id": ["1", "2", "3", "4"],
-            "status": ["ok", "http_404", "not stored", "ok"],
-            "embedded": [True, True, True, True],
-        }
-    )
-    assert card.landscape_stats(index) == {
-        "landscape_photos": "3",
+        "landscape_photos": "4",
         "landscape_stored": "2",
         "landscape_refused": "1",
-        "landscape_embedded": "2",
+        "landscape_not_attempted": "1",
+        "landscape_embedded": "1",
     }
 
 
@@ -467,5 +451,5 @@ def test_the_changelog_lists_every_hub_tag_newest_first():
     tags = [
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
-    assert tags == ["v2.2", "v2.1", "v2.0"]
+    assert tags == ["v3.0", "v2.2", "v2.1", "v2.0"]
     assert template.index("## Changelog") < template.index("## Citation")

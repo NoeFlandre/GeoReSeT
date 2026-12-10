@@ -132,17 +132,14 @@ def license_kinds(index: pl.DataFrame) -> dict[str, str]:
 
 
 def landscape_stats(index: pl.DataFrame) -> dict[str, str]:
-    """The landscape subset: its photos, stored, refused by the host (404), and embedded.
-
-    Its photos are the rows with an attempt, not the photos left out.
-    """
-    landscape = index.filter((pl.col("platform") == LANDSCAPE) & (pl.col("status") != "not stored"))
+    """The landscape subset: its photos, stored, refused by the host (404), not downloaded, and embedded."""
+    landscape = index.filter(pl.col("platform") == LANDSCAPE)
     stored = landscape["status"] == "ok"
-    refused = landscape["status"] == "http_404"
     return {
         "landscape_photos": f"{landscape.height:,}",
         "landscape_stored": f"{int(stored.sum()):,}",
-        "landscape_refused": f"{int(refused.sum()):,}",
+        "landscape_refused": f"{int((landscape['status'] == 'http_404').sum()):,}",
+        "landscape_not_attempted": f"{int((landscape['status'] == 'not_attempted').sum()):,}",
         "landscape_embedded": f"{int((stored & landscape['embedded']).sum()):,}",
     }
 

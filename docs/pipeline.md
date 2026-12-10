@@ -15,7 +15,7 @@ location              location artifacts from the index and captions (bad, coars
 
 # Image embeddings and landscape score
 embed                 SigLIP2 embedding of each stored photo                      -> embeddings/<source>/shard-NNNNN.parquet
-landscape-embeddings  the subset's embeddings, copied read only                   -> embeddings/inaturalist/part-NNNNN.parquet
+landscape-embeddings  the stored iNaturalist photos' embeddings, copied        -> embeddings/inaturalist/shards-AAAAA-BBBBB.parquet
 landscape-score       landscape score of each embedded photo (one prompt)         -> scores/<source>/shard-NNNNN.parquet
 landscape-mosaic      three thresholds per source, one mosaic each                -> assets/scores_landscape_<source>.jpg
 

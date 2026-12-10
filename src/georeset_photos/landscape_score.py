@@ -11,7 +11,7 @@ lowers the score whatever the others say, and a weak negative changes nothing. T
 metadata of each score shard and in dataset/landscape_thresholds.json.
 
 Each embedding shard gives a score shard, scores/<source>/shard-NNNNN.parquet (platform, photo_id,
-score_landscape), overwritten by this version. The iNaturalist photos are read from embeddings/inaturalist.
+score_landscape), overwritten by this version.
 
 Run (Grid'5000 CPU node)::
 
@@ -33,7 +33,7 @@ from georeset_common.log import say
 from georeset_photos import embed, hub, shards
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
-from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
+from georeset_photos.schema import ALL_SOURCES
 
 POSITIVE = "a photo of a landscape"
 NEGATIVES: tuple[str, ...] = (
@@ -66,7 +66,6 @@ VERSION = "landscape-v3"
 COMBINATION = "positive x (1 - max negative)"
 SCORE = "score_landscape"
 SCORED_SOURCES: tuple[str, ...] = ALL_SOURCES
-INAT_STAGED = "embeddings/inaturalist"
 # the thresholds of every source: its percentiles at these levels
 QUANTILES = (0.25, 0.5, 0.75, 0.9, 0.95, 0.99)
 SCORES_DIR = "scores"
@@ -190,23 +189,6 @@ def load_prompts(name: str = embed.MODEL) -> Prompts:  # pragma: no cover
     )
 
 
-def embedding_folder(source: str) -> str:
-    """The Hub folder of the embedding shards of a source."""
-    return INAT_STAGED if source == LANDSCAPE else f"embeddings/{source}"
-
-
-def _columns(source: str) -> list[str]:
-    """The columns of an embedding shard to read: the staged iNaturalist parts have no platform column."""
-    return ["photo_id", "embedding"] if source == LANDSCAPE else ["platform", "photo_id", "embedding"]
-
-
-def _with_platform(table: pa.Table, source: str) -> pa.Table:
-    """The table with a platform column: the source's name where the shard has none."""
-    if "platform" in table.column_names:
-        return table
-    return table.append_column("platform", pa.array([source] * table.num_rows, pa.string()))
-
-
 def run(
     api: HubApi,
     fs: HubFs,
@@ -223,17 +205,17 @@ def run(
 
     A job that stops is rerun on the same part: its shards are scored again, which overwrites the same files.
     """
-    pending = shards.todo(hub.list_files(api, f"{embedding_folder(source)}/"), set(), part)
+    pending = shards.todo(hub.list_files(api, f"embeddings/{source}/"), set(), part)
     buffer = CommitBuffer(api, f"scores {source} {VERSION}", limit=SCORE_COMMIT_BYTES)
     count = 0
     strongest = np.zeros(len(NEGATIVES), dtype=np.int64)
     for start in range(0, len(pending), READ_BATCH):
         batch = pending[start : start + READ_BATCH]
-        tables = hub.read_each(fs, batch, _columns(source))
+        tables = hub.read_each(fs, batch, ["platform", "photo_id", "embedding"])
         for path, table in zip(batch, tables, strict=True):
             name = Path(path).name
             local = work / SCORES_DIR / source / name
-            scored, maxima = score_shard(_with_platform(table, source), prompts, calibration)
+            scored, maxima = score_shard(table, prompts, calibration)
             hub.write_parquet(scored, local)
             strongest += np.bincount(maxima, minlength=len(NEGATIVES))
             buffer.add(local, f"{SCORES_DIR}/{source}/{name}")
@@ -301,7 +283,7 @@ def calibrate(api: HubApi, fs: HubFs, prompts: Prompts) -> tuple[Calibration, li
     """
     sample: list[str] = []
     for source in SCORED_SOURCES:
-        paths = hub.list_files(api, f"{embedding_folder(source)}/")
+        paths = hub.list_files(api, f"embeddings/{source}/")
         sample += calibration_sample(paths, per_source=CALIBRATION_PER_SOURCE, seed=CALIBRATION_SEED)
     tables = hub.read_each(fs, sample, ["embedding"], workers=hub.READ_WORKERS)
     embeddings = np.concatenate(

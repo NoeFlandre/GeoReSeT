@@ -131,11 +131,6 @@ def test_score_table_of_an_empty_shard_is_empty():
     assert landscape_score.score_shard(_embedding_table([]), _prompts())[0].num_rows == 0
 
 
-def test_embedding_folder_is_the_staged_copy_for_inaturalist_and_embeddings_otherwise():
-    assert landscape_score.embedding_folder("inaturalist") == "embeddings/inaturalist"
-    assert landscape_score.embedding_folder("flickr") == "embeddings/flickr"
-
-
 def test_run_overwrites_the_score_of_each_embedding_shard(tmp_path, hub_root, write_table):
     shard = write_table(tmp_path / "shard.parquet", _embedding_table([("flickr", "1", E1)]))
     old = tmp_path / "old.parquet"
@@ -161,13 +156,6 @@ def test_run_scores_only_the_shards_of_its_part(tmp_path, hub_root, write_table)
     hub = FakeHub(hub_root, files)
     assert landscape_score.run(hub, hub, "flickr", _prompts(), tmp_path / "work", part=(1, 2)) == 1
     assert sorted(p.name for p in (hub_root / "scores/flickr").iterdir()) == ["shard-00001.parquet"]
-
-
-def test_run_scores_the_staged_inaturalist_copy_into_its_own_scores_folder(tmp_path, hub_root, write_table):
-    shard = write_table(tmp_path / "part.parquet", _embedding_table([("inaturalist", "9", E1)]))
-    hub = FakeHub(hub_root, {"embeddings/inaturalist/part-01000.parquet": shard})
-    assert landscape_score.run(hub, hub, "inaturalist", _prompts(), tmp_path / "work") == 1
-    assert (hub_root / "scores/inaturalist/part-01000.parquet").exists()
 
 
 def test_run_scores_nothing_for_a_source_without_embeddings(tmp_path, hub_root):
@@ -229,21 +217,6 @@ def test_run_prints_how_often_each_negative_is_the_strongest(tmp_path, hub_root,
     summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1].split(" ", 1)[1])  # after the time
     assert summary["source"] == "flickr"
     assert summary["strongest_negative"] == [2] + [0] * (len(NEGATIVES) - 1)  # ties go to the first
-
-
-def test_run_scores_the_staged_inaturalist_parts_that_have_no_platform_column(tmp_path, hub_root):
-
-    staged = tmp_path / "part.parquet"
-    pq.write_table(_embedding_table([("inaturalist", "9", E1)]).drop_columns("platform"), staged)
-    hub = FakeHub(hub_root, {"embeddings/inaturalist/part-01000.parquet": staged})
-    prompts = _prompts()
-    assert landscape_score.run(hub, hub, "inaturalist", prompts, tmp_path / "work") == 1
-    written = pq.read_table(hub_root / "scores/inaturalist/part-01000.parquet")
-    assert written.column("platform").to_pylist() == ["inaturalist"]
-    assert written.column("photo_id").to_pylist() == ["9"]
-    assert written.column("score_landscape").to_pylist() == pytest.approx(
-        landscape_score.combined(landscape_score.probabilities(E1[None, :], prompts)).tolist(), rel=1e-3
-    )
 
 
 def test_logits_are_the_scale_times_cosine_plus_bias_before_the_sigmoid():

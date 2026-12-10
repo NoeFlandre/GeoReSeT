@@ -35,7 +35,7 @@ import polars as pl
 from georeset_common.log import say
 from PIL import Image
 
-from georeset_photos import caption_similarity, hub, location
+from georeset_photos import caption_similarity, hub, location, packs
 from georeset_photos.config import work_root
 from georeset_photos.schema import FLAGS_DIR
 
@@ -174,32 +174,10 @@ def pack(flags: pl.DataFrame, work: Path) -> list[tuple[Path, str]]:
 
     Returns (local file, repo path) per pack: flags/<source>/shards-AAAAA-BBBBB.parquet.
     """
-    numbered = flags.with_columns(
-        source=pl.col("shard").str.split("/").list.get(1),
-        number=pl.col("shard").str.extract(r"shard-(\d{5})\.parquet$").cast(pl.Int32),
-    ).sort("source", "number", "photo_id")
-    files = []
-    for (source,), rows in numbered.group_by("source", maintain_order=True):
-        for group in _groups(rows):
-            name = f"shards-{group['number'].min():05d}-{group['number'].max():05d}.parquet"
-            repo = f"{FLAGS_DIR}/{source}/{name}"
-            local = hub.write_parquet(group.drop("source", "number").to_arrow(), work / repo)
-            files.append((local, repo))
-    return files
-
-
-def _groups(rows: pl.DataFrame) -> list[pl.DataFrame]:
-    """`rows` (sorted by shard number) cut between shards into groups of at most PACK_ROWS rows."""
-    sizes = rows.group_by("number", maintain_order=True).len()
-    groups: list[pl.DataFrame] = []
-    start, current = 0, 0
-    for size in sizes["len"].to_list():
-        if current and current + size > PACK_ROWS:
-            groups.append(rows.slice(start, current))
-            start, current = start + current, 0
-        current += size
-    groups.append(rows.slice(start, current))
-    return groups
+    return [
+        (hub.write_parquet(rows, work / FLAGS_DIR / name), f"{FLAGS_DIR}/{name}")
+        for name, rows in packs.pack(flags.to_arrow(), PACK_ROWS)
+    ]
 
 
 def _old_files(api: HubApi) -> list[str]:

@@ -1,12 +1,11 @@
 import numpy as np
+import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
-import pytest
 from fakes import FakeHub
 
 from georeset_photos import landscape_embeddings as le
-from georeset_photos.embed import DIM, SCHEMA, normalise
-from georeset_photos.hub import CommitBuffer
+from georeset_photos.embed import DIM
 from georeset_photos.schema import LANDSCAPE
 
 
@@ -17,38 +16,51 @@ def _source(ids, values) -> pa.Table:
     return pa.table({"photo_id": pa.array(ids, pa.int64()), "embedding": embedding})
 
 
-def _part(path, ids, values):
-    """A part of the landscape embeddings, as this package writes it."""
-    vectors = normalise(np.array([np.full(DIM, v) for v in values], dtype=np.float32))
-    embedding = pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float32()), DIM)
-    table = pa.table(
-        {"platform": [LANDSCAPE] * len(ids), "photo_id": ids, "embedding": embedding}, schema=SCHEMA
-    )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(table, path)
-    return path
+def _index(rows) -> pl.DataFrame:
+    """Index rows (platform, photo_id, status, shard)."""
+    return pl.DataFrame(rows, schema=["platform", "photo_id", "status", "shard"], orient="row")
 
 
-def test_part_names_round_trip():
-    assert le.part_name(3) == "part-00003.parquet"
-    assert le.part_number("embeddings/inaturalist/part-00003.parquet") == 3
+def _files(tmp_path, tables: dict[str, pa.Table]):
+    """Source files written under tmp_path/source, and the open_file that reads them."""
+    folder = tmp_path / "source"
+    folder.mkdir()
+    for name, table in tables.items():
+        pq.write_table(table, folder / name)
+    opened: list[str] = []
+
+    def open_file(path: str):
+        opened.append(path)
+        return (folder / path).open("rb")
+
+    return open_file, opened
 
 
 def test_float_rows_returns_the_requested_rows_as_float32():
-    column = _source([1, 2], [1.0, 2.0])["embedding"]
-    rows = le.float_rows(column, [1])
+    rows = le.float_rows(_source([1, 2], [1.0, 2.0])["embedding"], [1])
     assert rows.dtype == np.float32
     assert rows.shape == (1, DIM)
     assert np.allclose(rows, 2.0)
 
 
+def test_stored_photos_keeps_the_stored_inaturalist_photos_with_their_shard():
+    index = _index(
+        [
+            (LANDSCAPE, "5", "ok", "inaturalist/shard-00001.parquet"),
+            (LANDSCAPE, "6", "http_404", None),
+            (LANDSCAPE, "7", "not_attempted", None),
+            ("flickr", "8", "ok", "flickr/shard-00000.parquet"),
+        ]
+    )
+    assert le.stored_photos(index) == {5: "inaturalist/shard-00001.parquet"}
+
+
 def test_copy_source_file_takes_each_wanted_photo_once_and_normalises_it():
-    table = _source([5, 9, 5, 4], [1.0, 2.0, 3.0, 4.0])
     remaining = {5, 9}
-    ids, vectors = le.copy_source_file(table, remaining)
-    assert ids == ["5", "9"]
+    ids, vectors = le.copy_source_file(_source([5, 9, 5, 4], [1.0, 2.0, 3.0, 4.0]), remaining)
+    assert ids == [5, 9]
     assert remaining == set()
-    assert np.allclose(np.linalg.norm(vectors, axis=1), 1.0, atol=1e-3)
+    assert np.allclose(np.linalg.norm(vectors.astype(np.float32), axis=1), 1.0, atol=1e-3)
     assert np.allclose(vectors[0], 1 / np.sqrt(DIM), atol=1e-3)
 
 
@@ -58,105 +70,52 @@ def test_copy_source_file_with_nothing_wanted_returns_no_rows():
     assert vectors.shape == (0, DIM)
 
 
-def test_parts_write_full_parts_and_the_rest_at_close(tmp_path, monkeypatch, hub_root):
-    monkeypatch.setattr(le, "ROWS_PER_SHARD", 2)
-    api = FakeHub(hub_root)
-    parts = le._Parts(tmp_path / "work", CommitBuffer(api, "test"), first=3)
-    parts.add(["1", "2", "3"], normalise(np.ones((3, DIM), dtype=np.float32)))
-    parts.close()
-    assert parts.count == 3
-    assert [path for path, _ in api.uploads] == [
-        "embeddings/inaturalist/part-00003.parquet",
-        "embeddings/inaturalist/part-00004.parquet",
-    ]
-    assert pq.read_table(hub_root / "embeddings/inaturalist/part-00003.parquet")["photo_id"].to_pylist() == [
-        "1",
-        "2",
-    ]
-    assert pq.read_table(hub_root / "embeddings/inaturalist/part-00004.parquet")["photo_id"].to_pylist() == [
-        "3"
-    ]
+def test_copy_files_reads_files_in_order_skips_the_useless_ones_and_stops_once_all_are_copied(tmp_path):
+    open_file, opened = _files(
+        tmp_path,
+        {
+            "a.parquet": _source([9], [9.0]),
+            "b.parquet": _source([1, 2], [1.0, 2.0]),
+            "c.parquet": _source([3], [3.0]),
+            "d.parquet": _source([4], [4.0]),
+        },
+    )
+    ids, vectors = le.copy_files(["a.parquet", "b.parquet", "c.parquet", "d.parquet"], open_file, {1, 2, 3})
+    assert ids == [1, 2, 3]
+    assert vectors.shape == (3, DIM)
+    assert opened == ["a.parquet", "b.parquet", "b.parquet", "c.parquet", "c.parquet"]
 
 
-def test_parts_close_without_rows_uploads_nothing(tmp_path, hub_root):
-    api = FakeHub(hub_root)
-    le._Parts(tmp_path / "work", CommitBuffer(api, "test"), first=0).close()
-    assert api.uploads == []
+def test_embedding_table_has_the_pack_schema_and_the_shard_of_each_photo():
+    vectors = np.ones((2, DIM), dtype=np.float16)
+    table = le.embedding_table(
+        [5, 9], vectors, {5: "inaturalist/shard-00001.parquet", 9: "x/shard-00002.parquet"}
+    )
+    assert table.schema == le.PACK_SCHEMA
+    assert table["photo_id"].to_pylist() == ["5", "9"]
+    assert table["platform"].to_pylist() == [LANDSCAPE, LANDSCAPE]
+    assert table["shard"].to_pylist() == ["inaturalist/shard-00001.parquet", "x/shard-00002.parquet"]
 
 
-def test_copy_files_reads_files_in_order_and_stops_once_all_are_copied(tmp_path, hub_root):
-    source = tmp_path / "source"
-    source.mkdir()
-    for name, table in [
-        ("a.parquet", _source([1, 2], [1.0, 2.0])),
-        ("b.parquet", _source([3], [3.0])),
-        ("c.parquet", _source([4], [4.0])),
-    ]:
-        pq.write_table(table, source / name)
-    opened: list[str] = []
-
-    def open_file(path: str):
-        opened.append(path)
-        return (source / path).open("rb")
-
-    api = FakeHub(hub_root)
-    parts = le._Parts(tmp_path / "work", CommitBuffer(api, "test"), first=0)
-    le.copy_files(["a.parquet", "b.parquet", "c.parquet"], open_file, {1, 2, 3}, parts)
-    parts.close()
-    assert opened == ["a.parquet", "a.parquet", "b.parquet", "b.parquet"]
-    assert parts.count == 3
-
-
-def test_copy_files_skips_the_embeddings_of_a_file_with_nothing_left(tmp_path, hub_root):
-    source = tmp_path / "source"
-    source.mkdir()
-    pq.write_table(_source([1, 2], [1.0, 2.0]), source / "a.parquet")
-    pq.write_table(_source([9], [9.0]), source / "b.parquet")
-    opened: list[str] = []
-
-    def open_file(path: str):
-        opened.append(path)
-        return (source / path).open("rb")
-
-    api = FakeHub(hub_root)
-    parts = le._Parts(tmp_path / "work", CommitBuffer(api, "test"), first=0)
-    le.copy_files(["b.parquet", "a.parquet"], open_file, {1, 2}, parts)
-    parts.close()
-    assert opened == ["b.parquet", "a.parquet", "a.parquet"]
-    assert parts.count == 2
-
-
-def test_copied_photos_reads_the_ids_already_in_the_hub(tmp_path, hub_root):
-    part = _part(tmp_path / "part.parquet", ["1", "2"], [1.0, 2.0])
-    api = FakeHub(hub_root, {"embeddings/inaturalist/part-00000.parquet": part})
-    assert le.copied_photos(api, api) == {1, 2}
-
-
-def test_run_copies_only_the_missing_photos_and_numbers_new_parts_after_the_old_ones(
-    tmp_path, monkeypatch, hub_root
+def test_run_replaces_every_file_of_the_folder_with_packs_of_the_stored_photos(
+    tmp_path, hub_root, monkeypatch
 ):
-    monkeypatch.setattr(le, "ROWS_PER_SHARD", 2)
-    source = tmp_path / "source"
-    source.mkdir()
-    pq.write_table(_source([1, 2, 3, 4, 5], [1.0, 2.0, 3.0, 4.0, 5.0]), source / "s.parquet")
-    existing = _part(tmp_path / "old.parquet", ["1"], [1.0])
-    api = FakeHub(hub_root, {"embeddings/inaturalist/part-00000.parquet": existing})
-
-    def open_file(path: str):
-        return (source / path).open("rb")
-
-    copied = le.run(api, api, {1, 2, 3, 4, 5}, ["s.parquet"], open_file=open_file, work=tmp_path / "work")
-    assert copied == 4
-    assert [path for path, _ in api.uploads] == [
-        "embeddings/inaturalist/part-00001.parquet",
-        "embeddings/inaturalist/part-00002.parquet",
+    monkeypatch.setattr(le, "PACK_ROWS", 2)
+    old = tmp_path / "old.parquet"
+    pq.write_table(_source([1], [1.0]), old)
+    api = FakeHub(hub_root, {"embeddings/inaturalist/part-00000.parquet": old})
+    open_file, _ = _files(tmp_path, {"s.parquet": _source([1, 2, 3, 4], [1.0, 2.0, 3.0, 4.0])})
+    shard_of = {
+        1: "inaturalist/shard-00000.parquet",
+        2: "inaturalist/shard-00000.parquet",
+        3: "inaturalist/shard-00001.parquet",
+    }
+    assert le.run(api, shard_of, ["s.parquet"], open_file=open_file, work=tmp_path / "work") == 3
+    assert sorted(path for path, _ in api.uploads) == [
+        "embeddings/inaturalist/shards-00000-00000.parquet",
+        "embeddings/inaturalist/shards-00001-00001.parquet",
     ]
-    assert pq.read_table(hub_root / "embeddings/inaturalist/part-00002.parquet")["photo_id"].to_pylist() == [
-        "4",
-        "5",
-    ]
-
-
-@pytest.mark.parametrize("name", ["part-00000.parquet", "part-00007.parquet"])
-def test_part_number_reads_the_number_from_the_file_name(name):
-    assert le.part_number(f"embeddings/inaturalist/{name}") == int(name[5:10])
+    assert api.deletes == ["embeddings/inaturalist/part-00000.parquet"]
+    first = pq.read_table(hub_root / "embeddings/inaturalist/shards-00000-00000.parquet")
+    assert first.schema == le.PACK_SCHEMA
+    assert first["photo_id"].to_pylist() == ["1", "2"]

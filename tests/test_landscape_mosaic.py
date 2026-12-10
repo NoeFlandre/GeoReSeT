@@ -294,7 +294,7 @@ def test_shown_photos_are_the_index_rows_of_the_source_with_an_image(hub_root, w
         {
             "platform": ["inaturalist", "inaturalist", "flickr", "inaturalist"],
             "photo_id": ["1", "2", "3", "4"],
-            "status": ["ok", "not stored", "ok", "ok"],
+            "status": ["ok", "not_attempted", "ok", "ok"],
             "license": ["CC-BY-NC", "CC-BY-NC", "CC0", "All Rights Reserved"],
         },
     )

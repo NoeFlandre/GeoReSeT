@@ -1,11 +1,10 @@
 """Packed files: the rows of consecutive shards in one Parquet file, named after the range it covers.
 
-The steps write one file per photo shard (`shard-NNNNN.parquet`), and the iNaturalist embeddings and scores
-one file per part of their own table (`part-NNNNN.parquet`). The dataset holds small files folded into
-packs, `shards-AAAAA-BBBBB.parquet` (or `parts-AAAAA-BBBBB.parquet`): files of at most 40 MB that hold the
-rows of files AAAAA to BBBBB, each row with its file in a `shard` (or `part`) column, written as in the index:
-`<source>/shard-NNNNN.parquet`. A step treats a shard as done when any file covers it, and only works on
-single files, so it never reads a pack.
+The steps write one file per photo shard (`shard-NNNNN.parquet`). The dataset holds small files folded into
+packs, `shards-AAAAA-BBBBB.parquet`: files of at most 40 MB that hold the rows of shards AAAAA to BBBBB, each
+row with its photo shard in a `shard` column, written as in the index: `<source>/shard-NNNNN.parquet`. A step
+treats a shard as done when any file covers it, and only works on single files, so it never reads a pack.
+The index alone counts parts of its own table (`part-NNNNN.parquet`).
 
 Files that always go together are a family: the captions of a model and their embeddings, the photo embeddings
 and their scores. A family is packed with the same ranges in every folder, so its files keep matching names.
@@ -18,8 +17,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import polars as pl
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    import pyarrow as pa
 
 _NAME = re.compile(r"^(shard|part)(s?)-(\d{5})(?:-(\d{5}))?\.parquet$")
 
@@ -80,3 +83,52 @@ def expand(paths: Iterable[str]) -> set[str]:
         names = covered.names() if covered is not None else [name]
         out.update(f"{folder}/{n}" if folder else n for n in names)
     return out
+
+
+_SHARD = r"([^/]+)/shard-(\d{5})\.parquet$"  # the source and number of a `shard` value, with or without data/
+
+
+def _cuts(sizes: list[int], max_rows: int) -> list[tuple[int, int]]:
+    """(first, count) of the shards of each pack, for one shard or more (`sizes`, rows per shard).
+
+    Whole shards, at most `max_rows` rows a pack unless one shard has more.
+    """
+    cuts: list[tuple[int, int]] = []
+    start = rows = 0
+    for i, size in enumerate(sizes):
+        if i > start and rows + size > max_rows:
+            cuts.append((start, i - start))
+            start, rows = i, 0
+        rows += size
+    return [*cuts, (start, len(sizes) - start)]
+
+
+def pack(table: pa.Table, max_rows: int) -> list[tuple[str, pa.Table]]:
+    """`table` cut into packs of whole shards of at most `max_rows` rows (unless one shard has more).
+
+    Each row names its photo shard in `shard`. Returns (`<source>/shards-AAAAA-BBBBB.parquet`, rows) per pack,
+    by source then shard number, the rows of a pack ordered by shard number then photo_id.
+    """
+    keys = pl.from_arrow(table.select(["shard", "photo_id"]))
+    if not isinstance(keys, pl.DataFrame):  # pragma: no cover (types only: a table gives a frame)
+        raise TypeError(type(keys))
+    order = (
+        keys.with_row_index("row")
+        .with_columns(
+            source=pl.col("shard").str.extract(_SHARD, 1),
+            number=pl.col("shard").str.extract(_SHARD, 2).cast(pl.Int32),
+        )
+        .sort("source", "number", "photo_id")
+    )
+    ordered = table.take(order["row"].to_arrow())
+    packs: list[tuple[str, pa.Table]] = []
+    offset = 0
+    for (source,), rows in order.group_by("source", maintain_order=True):
+        shards = rows.group_by("number", maintain_order=True).len()
+        numbers, sizes = shards["number"].to_list(), shards["len"].to_list()
+        for first, count in _cuts(sizes, max_rows):
+            length = sum(sizes[first : first + count])
+            name = f"{source}/shards-{numbers[first]:05d}-{numbers[first + count - 1]:05d}.parquet"
+            packs.append((name, ordered.slice(offset, length)))
+            offset += length
+    return packs

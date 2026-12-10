@@ -57,7 +57,7 @@ def test_only_stored_photos_must_be_on_the_globe(tmp_path):
     # The index keeps every attempt with the coordinates its source gave, as the 25 iNaturalist photos
     # whose latitude and longitude are swapped there; they were never stored.
     index = _table(
-        tmp_path / "part-00000.parquet", PHOTOS | {"lat": [114.4, 0.0], "status": ["not stored", "ok"]}
+        tmp_path / "part-00000.parquet", PHOTOS | {"lat": [114.4, 0.0], "status": ["not_attempted", "ok"]}
     )
     assert contracts.problems(index) == []
 
