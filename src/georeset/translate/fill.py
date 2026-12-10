@@ -1,0 +1,82 @@
+"""Translate what a pull request of the dataset adds without English: v4.0's new and edited rows.
+
+The rows of ``data/`` whose ``translation`` is null are planned as a whole release is (``jobs.plan_all``
+with the pull request's commit: ``plan.rows`` skips the rows already translated) and translated by the same
+GPU jobs. ``fill_all`` then rewrites each data file holding such rows with their four columns, leaves the
+other rows and files as they are, and commits the rewritten files to the pull request at once.
+"""
+
+import shutil
+from pathlib import Path
+
+import polars as pl
+import pyarrow.parquet as pq
+from georeset_common.log import say
+
+from georeset import hub
+from georeset.bucket import Bucket
+from georeset.build.release import REPO
+from georeset.build.write import COMPRESSION
+from georeset.translate import assemble, jobs, plan, route
+
+MESSAGE = "Translate the new and edited rows (NLLB-200 3.3B)"
+
+
+def filled(frame: pl.DataFrame, overrides: pl.DataFrame, translations: pl.DataFrame) -> pl.DataFrame:
+    """``frame``'s four translation columns, given to its rows without a ``translation``."""
+    rows = frame.with_row_index("row")
+    todo = rows.filter(pl.col("translation").is_null())
+    present = [name for name in route.COLUMNS if name in frame.columns]
+    new = assemble.translation_columns(todo.select(present), overrides, translations)
+    joined = rows.join(
+        pl.concat([todo.select("row"), new], how="horizontal"), on="row", how="left", suffix="_new"
+    )
+    return joined.select(pl.coalesce(f"{name}_new", name).alias(name) for name in assemble.NEW_COLUMNS)
+
+
+def fill_file(path: Path, overrides: pl.DataFrame, translations: pl.DataFrame) -> bool:
+    """Translate the rows of the data file at ``path`` that have no translation; False when it has none."""
+    old = pq.read_table(path)
+    if not old.column("translation").null_count:
+        return False
+    columns = filled(pl.DataFrame(old), overrides, translations)
+    table = old
+    for name in assemble.NEW_COLUMNS:
+        index = table.schema.get_field_index(name)
+        table = table.set_column(
+            index, table.field(name), columns[name].to_arrow().cast(table.field(name).type)
+        )
+    row_group = pq.ParquetFile(path).metadata.row_group(0).num_rows
+    pq.write_table(
+        table.replace_schema_metadata(old.schema.metadata),
+        path,
+        row_group_size=row_group,
+        compression=COMPRESSION,
+    )
+    return True
+
+
+def fill_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> list[Path]:
+    """Fill the data files of one unit in ``out`` from its results; returns the files rewritten."""
+    folder = scratch / unit
+    translations, overrides = jobs.unit_results(unit, bucket, folder)
+    changed = [
+        path for path in sorted(out.glob(plan.pattern(unit))) if fill_file(path, overrides, translations)
+    ]
+    shutil.rmtree(folder)
+    return changed
+
+
+def fill_all(pr: int, bucket: Bucket, out: Path, scratch: Path) -> int:
+    """Fill every unit of pull request ``pr`` and commit the files rewritten to it; returns how many."""
+    if bucket.files("work/"):
+        raise RuntimeError("work shards are left: translation is not finished")
+    rev = hub.pull_request_revision(REPO, pr)
+    changed: list[Path] = []
+    for unit in plan.units(hub.list_files(REPO, rev)):
+        hub.snapshot(REPO, rev, out, [plan.pattern(unit)])
+        filled_files = fill_unit(unit, out, bucket, scratch)
+        say(f"{unit}: {len(filled_files)} files filled")
+        changed += filled_files
+    hub.add_to_pr(REPO, pr, {str(path.relative_to(out)): path for path in changed}, MESSAGE)
+    return len(changed)

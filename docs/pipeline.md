@@ -111,6 +111,28 @@ deletes `unlabelled/`, gives each round's `decisions.parquet` a row per sentence
 round's GPU-hours in `rounds.json` (first to last output of each job, summed; null where unknown), and opens the
 release's pull request on the Hub.
 
+### Translations and vectors of the release's new rows
+
+The rows `repair-assemble` adds or edits have no translation, and the vectors of the texts it edits or removes
+no longer match a sentence. Both are filled in the release's pull request with the same models and settings as
+the rest, on Grid'5000:
+
+```bash
+PR=<n> bash scripts/g5k/plan_job.sh               # CPU job: plan only the rows with no `translation`
+# GPU jobs: the dispatcher with configs/translate.yaml, as for a whole release (convert_model.sh first)
+PR=<n> bash scripts/g5k/translate_fill_job.sh     # CPU job: rewrite the data files holding them, one commit
+PR=<n> bash scripts/g5k/embed_plan_job.sh         # CPU job: the relevant texts with no vector, the vectors no text needs
+# GPU jobs: the dispatcher with configs/embed.yaml
+PR=<n> bash scripts/g5k/embed_fill_job.sh         # CPU job: one commit per vector folder
+```
+
+`translate-fill` (`georeset.translate.fill`) gives the four columns to the rows with none and leaves every other
+row and file as it was. `embed-plan` and `embed-fill` (`georeset.embedding`) keep one vector per distinct text of
+the relevant sentences in `embeddings` (`text_sha256`) and of their NLLB translations in `embeddings_en`
+(`text_en_sha256`). A sentence is relevant when LFM2.5 said yes, or, from v4.0, when it gave no usable answer
+and Gemma said yes. The files holding vectors no text needs are rewritten without them, the other files are
+renamed on the Hub (copied, nothing uploaded), and the new vectors go in new files.
+
 ## What places talk about
 
 Two PCA maps on the card: the relevant sentences (multilingual, `embeddings`) and the relevant sentences in

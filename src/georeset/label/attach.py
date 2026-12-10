@@ -22,11 +22,6 @@ CURRENT = _round("lfm25-dspark")  # LFM2.5-2.6B with its DSpark draft: the round
 GEMMA = _round("gemma4-e4b")  # Gemma 4 E4B-it, the second round
 
 
-def vectors(name: str) -> str:
-    """Where the corpus keeps a folder of vectors of the sentences labelled by the current round: under it."""
-    return f"labels/{CURRENT}/{name}"
-
-
 def _decisions(release: Path, round_name: str) -> pl.LazyFrame:
     return pl.scan_parquet(release / "labels" / round_name / "decisions.parquet")
 

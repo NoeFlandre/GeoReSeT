@@ -24,7 +24,6 @@ TRANSLATION_PARTS = ("headline", "quickstart", "fields", "section", "files", "me
 PCA_TEMPLATE = files("georeset.publish").joinpath("templates/pca.md")
 EXTRAS_TEMPLATE = files("georeset.publish").joinpath("templates/extras.md")
 EXTRAS_PARTS = ("files", "section")
-EXTRAS_FOLDERS = ("embeddings", "polygons_labels_shares")
 WORLDCOVER_TEMPLATE = files("georeset.publish").joinpath("templates/worldcover.md")
 WORLDCOVER_PARTS = ("files", "section", "license")
 ENGLISH_TEMPLATE = files("georeset.publish").joinpath("templates/english.md")
