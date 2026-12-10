@@ -74,6 +74,8 @@ How a text is scored, from the text to the land-cover map at its place:
 
 F1 at level 1 (0 to 1, higher is better) of the best pool of each eval, with 95% bootstrap intervals. The baseline always answers the most common true class.
 
+{_releases_line()}
+
 {headline_table(pools)}
 
 *Table: one row per eval, its best pool in italics; each cell is F1 at level 1 (0 to 1) with its 95% bootstrap interval in brackets.*
@@ -121,6 +123,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
 | v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
@@ -145,6 +148,16 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 def _pool_files(pools: list[Variant]) -> list[str]:
     return [path for pool in pools for path in folder_files(pool)]
+
+
+def _releases_line() -> str:
+    return (
+        f"These results describe the corpus at tag `{settings.SOURCE_DATASET_TAG}` and the photos at tag "
+        f"`{settings.PHOTO_DATASET_TAG}`, the revisions pinned in [How it works](#how-it-works); they are not "
+        "recomputed for later releases. Corpus v4.0 repairs the labels that failed and labels the texts left "
+        "unsplit, so pools drawn from it would hold more sentences; the photos and captions scored here are "
+        "unchanged in later photo releases."
+    )
 
 
 def _texts_line() -> str:

@@ -683,3 +683,22 @@ def test_every_table_and_figure_of_the_breakdown_and_landscape_sections_has_a_le
     landscape_pool = pools[-1]
     assert landscape_pool.landscape is not None
     assert missing_legends(pool_landscape_section(landscape_pool, landscape_pool.landscape)) == []
+
+
+def test_root_card_says_which_corpus_and_photo_releases_its_results_describe(legend: Legend) -> None:
+    text = render_comparison([make_variant(legend, "yes", 50)])
+    results = text[text.index("## Results") : text.index("## Use it")]
+
+    assert f"tag `{settings.SOURCE_DATASET_TAG}`" in results
+    assert f"tag `{settings.PHOTO_DATASET_TAG}`" in results
+    assert "not recomputed" in results
+
+
+def test_root_card_changelog_lists_every_hub_tag_newest_first(legend: Legend) -> None:
+    text = render_comparison([make_variant(legend, "yes", 50)])
+    changelog = text.split("## Changelog\n", 1)[1].split("\n## ", 1)[0]
+    tags = [
+        line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
+    ]
+
+    assert tags == ["v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]

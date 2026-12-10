@@ -89,6 +89,8 @@ How a text is scored, from the text to the land-cover map at its place:
 
 F1 at level 1 (0 to 1, higher is better) of the best pool of each eval, with 95% bootstrap intervals. The baseline always answers the most common true class.
 
+These results describe the corpus at tag `v2.2` and the photos at tag `v2.0`, the revisions pinned in [How it works](#how-it-works); they are not recomputed for later releases. Corpus v4.0 repairs the labels that failed and labels the texts left unsplit, so pools drawn from it would hold more sentences; the photos and captions scored here are unchanged in later photo releases.
+
 | Eval and best pool | Language model, micro F1 | Macro F1 | Nearest neighbours, micro F1 | Macro F1 | Baseline, micro F1 | Macro F1 |
 |---|---|---|---|---|---|---|
 | EUNIS habitats, corpus sentences<br>*LFM2.5-2.6B, describes land use* | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 0.100 | 0.010 | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] |
@@ -327,6 +329,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
 | v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
