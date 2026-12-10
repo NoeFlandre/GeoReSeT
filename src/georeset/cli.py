@@ -25,6 +25,7 @@ from georeset.label import config as label_config
 from georeset.label import jobs as labelling
 from georeset.publish import report
 from georeset.sources import description, website, wiki
+from georeset.translate import fill
 from georeset.translate import jobs as translation
 
 SOURCES = (website.SOURCE, description.SOURCE, wiki.SOURCE)
@@ -115,14 +116,30 @@ def run(
 Scratch = Annotated[Path, typer.Option(help="Node-local scratch directory.")]
 
 
+Release = Annotated[
+    int, typer.Option(help="The dataset pull request of the next release (its rows to fill).")
+]
+
+
 @app.command("translate-plan")
 def translate_plan(
     scratch: Scratch = Path("/tmp/georeset-plan"),
     workers: Workers = 8,
     unit: Annotated[list[str] | None, typer.Option(help="Plan only this unit (repeatable).")] = None,
+    pr: Annotated[int | None, typer.Option(help="Plan this pull request's untranslated rows.")] = None,
 ) -> None:
     """Route every row of the release and upload the texts to translate to the bucket (CPU job)."""
-    translation.plan_all(scratch, workers, unit)
+    translation.plan_all(scratch, workers, unit, hub.pull_request_revision(REPO, pr) if pr else None)
+
+
+@app.command("translate-fill")
+def translate_fill(
+    pr: Release,
+    out: Out = Path("/tmp/georeset-out"),
+    scratch: Scratch = Path("/tmp/georeset-assemble"),
+) -> None:
+    """Fill the translations of the pull request's untranslated rows and commit their files (CPU job)."""
+    typer.echo(f"{fill.fill_all(pr, Bucket(), out, scratch)} files filled")
 
 
 @app.command("translate-pending")
@@ -166,9 +183,9 @@ def translate_finalize(pr: Annotated[int, typer.Option(help="Number of the revie
 
 
 @app.command("embed-plan")
-def embed_plan(scratch: Scratch = Path("/tmp/georeset-embed-plan")) -> None:
-    """Upload the English texts to embed to the bucket as work shards (CPU job)."""
-    typer.echo(f"{embedding.plan(scratch, Bucket(embedding.BUCKET))} texts to embed")
+def embed_plan(pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-plan")) -> None:
+    """Queue the relevant texts with no vector and record the vectors no text needs (CPU job)."""
+    typer.echo(json.dumps(embedding.plan(pr, scratch, Bucket(embedding.BUCKET)), indent=2))
 
 
 @app.command("embed-pending")
@@ -187,24 +204,10 @@ def embed_work(
     typer.echo(f"{embedding.work(scratch, offset, minutes * 60)} shards embedded")
 
 
-@app.command("embed-assemble")
-def embed_assemble(
-    work: Work = Path("/tmp/georeset-work"),
-    out: Out = Path("/tmp/georeset-out"),
-) -> None:
-    """Add the vectors to the release as embeddings_en (CPU job).
-
-    Checks them, writes the card and opens a pull request.
-    """
-    embedding.assemble(out, work, Bucket(embedding.BUCKET))
-    _echo_card(work, out)
-    typer.echo(embedding.propose(out))
-
-
-@app.command("embed-finalize")
-def embed_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
-    """Merge the English vectors' pull request, tag v1.3, delete the bucket."""
-    next_release.finalize(pr, embedding.NEXT_RELEASE, Bucket(embedding.BUCKET))
+@app.command("embed-fill")
+def embed_fill(pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-fill")) -> None:
+    """Commit each vector folder of the pull request with its new vectors in, its orphans out (CPU job)."""
+    embedding.fill(pr, scratch, Bucket(embedding.BUCKET))
 
 
 @app.command("translation-drop-keys")

@@ -20,6 +20,7 @@ from georeset_common.log import say
 from huggingface_hub import (
     CommitOperation,
     CommitOperationAdd,
+    CommitOperationCopy,
     CommitOperationDelete,
     HfApi,
     SpaceHardware,
@@ -46,6 +47,11 @@ def revision(repo: str) -> Revision:
 def revision_of(repo: str, ref: str) -> Revision:
     """The commit a tag or branch of a dataset repo points to."""
     return Revision(str(HfApi().dataset_info(repo, revision=ref).sha))
+
+
+def pull_request_revision(repo: str, pr: int) -> Revision:
+    """The head commit of pull request ``pr`` of the dataset ``repo``."""
+    return revision_of(repo, f"refs/pr/{pr}")
 
 
 def list_files(repo: str, rev: Revision) -> frozenset[str]:
@@ -319,10 +325,16 @@ def open_pull_request(repo: str, title: str) -> int:
     return int(HfApi().create_pull_request(repo, title=title, repo_type="dataset").num)
 
 
-def operations(adds: Mapping[str, Path], deletes: Iterable[str]) -> list[CommitOperation]:
-    """One commit's operations: add (or replace) each file, then delete the others."""
+def operations(
+    adds: Mapping[str, Path], deletes: Iterable[str], copies: Mapping[str, str] | None = None
+) -> list[CommitOperation]:
+    """One commit's operations: add (or replace) each file, copy, then delete the others.
+
+    ``copies`` maps a new path to a file already in the repo: the Hub copies it, nothing is uploaded.
+    """
     return [
         *(CommitOperationAdd(name, path) for name, path in adds.items()),
+        *(CommitOperationCopy(src_path_in_repo=old, path_in_repo=new) for new, old in (copies or {}).items()),
         *(CommitOperationDelete(name) for name in deletes),
     ]
 

@@ -153,3 +153,14 @@ def test_write_names_its_local_files_and_indents_the_summary(tmp_path):
     )
     for local, _ in files[:2]:
         assert pq.ParquetFile(local).metadata.row_group(0).column(0).compression == "ZSTD"
+
+
+def test_rows_skip_the_rows_already_translated(tmp_path):
+    path = tmp_path / "a.parquet"
+    frame = pl.DataFrame(
+        [("1", "t", "fra_Latn", "wikipedia"), ("2", "u", "fra_Latn", "wikipedia")],
+        schema=SCHEMA,
+        orient="row",
+    )
+    frame.with_columns(translation=pl.Series(["nllb", None])).write_parquet(path)
+    assert plan.rows(path)["id"].to_list() == ["2"]

@@ -6,7 +6,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from huggingface_hub import CommitOperationDelete
+from huggingface_hub import CommitOperationCopy, CommitOperationDelete
 
 from georeset import contracts, hub
 
@@ -442,3 +442,21 @@ def test_operations_add_then_delete(tmp_path):
         ("CommitOperationAdd", "a/new.parquet"),
         ("CommitOperationDelete", "a/gone"),
     ]
+
+
+def test_operations_copy_files_already_on_the_hub_before_deleting(tmp_path):
+    (tmp_path / "new.parquet").write_bytes(b"x")
+    ops = hub.operations({"a/new.parquet": tmp_path / "new.parquet"}, ["a/old"], copies={"a/moved": "a/old"})
+    assert [(type(op).__name__, op.path_in_repo) for op in ops] == [
+        ("CommitOperationAdd", "a/new.parquet"),
+        ("CommitOperationCopy", "a/moved"),
+        ("CommitOperationDelete", "a/old"),
+    ]
+    copy = ops[1]
+    assert isinstance(copy, CommitOperationCopy)
+    assert copy.src_path_in_repo == "a/old"
+
+
+def test_pull_request_revision_is_its_head_commit(monkeypatch):
+    monkeypatch.setattr(hub, "revision_of", lambda repo, ref: hub.Revision(f"{repo}@{ref}"))
+    assert hub.pull_request_revision("me/d", 3) == "me/d@refs/pr/3"

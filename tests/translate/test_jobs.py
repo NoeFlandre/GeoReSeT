@@ -219,6 +219,9 @@ def test_plan_all_plans_the_units_not_planned_yet(bucket, tmp_path, monkeypatch)
     done.clear()
     jobs.plan_all(tmp_path, 1, ["deu_Latn", "ita_Latn"])
     assert done == [("ita_Latn", "sha", tmp_path)]
+    done.clear()
+    jobs.plan_all(tmp_path, 1, ["ita_Latn"], Revision("pr-sha"))
+    assert done == [("ita_Latn", "pr-sha", tmp_path)]
 
 
 def test_translate_runs_a_worker_with_the_downloaded_model(tmp_path, monkeypatch):

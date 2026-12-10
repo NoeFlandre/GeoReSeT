@@ -65,9 +65,14 @@ def _plan_in_process(
     plan_unit(unit, rev, Bucket(), scratch, _IDENTIFY)
 
 
-def plan_all(scratch: Path, workers: int, only: list[str] | None = None) -> None:  # pragma: no cover
-    """Plan every unit of the release (or ``only`` those), ``workers`` at a time (Grid'5000 CPU job)."""
-    rev = hub.revision_of(REPO, RELEASE)  # the release's commit, pinned for every step
+def plan_all(
+    scratch: Path, workers: int, only: list[str] | None = None, rev: hub.Revision | None = None
+) -> None:  # pragma: no cover
+    """Plan every unit of the release (or ``only`` those), ``workers`` at a time (Grid'5000 CPU job).
+
+    ``rev``: the commit to read, by default the release's; rows already translated are not planned again.
+    """
+    rev = rev or hub.revision_of(REPO, RELEASE)  # the commit, pinned for every step
     bucket = Bucket()
     bucket.create()
     units = only or plan.units(hub.list_files(REPO, rev))
@@ -102,13 +107,18 @@ def translate(scratch: Path, offset: int, budget_s: float) -> int:  # pragma: no
         return workqueue.Worker(bucket, transform, scratch, offset, budget_s, log=log).run()
 
 
-def assemble_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> int:
-    """Add the translation columns to every shard of one unit in ``out``; returns the shards done."""
-    folder = scratch / unit
+def unit_results(unit: str, bucket: Bucket, folder: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """One unit's translations and its routing overrides, downloaded into ``folder``."""
     files = [*bucket.files(f"results/{unit}/"), f"routes/{unit}.parquet"]
     bucket.get([(p, folder / p) for p in files])
     translations = assemble.load_translations(sorted((folder / "results").rglob("*.parquet")))
-    overrides = pl.read_parquet(folder / "routes" / f"{unit}.parquet")
+    return translations, pl.read_parquet(folder / "routes" / f"{unit}.parquet")
+
+
+def assemble_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> int:
+    """Add the translation columns to every shard of one unit in ``out``; returns the shards done."""
+    folder = scratch / unit
+    translations, overrides = unit_results(unit, bucket, folder)
     shards = sorted(out.glob(plan.pattern(unit)))
     for path in shards:
         assemble.rewrite(path, overrides, translations)

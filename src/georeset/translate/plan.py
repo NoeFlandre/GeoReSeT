@@ -34,8 +34,10 @@ def pattern(unit: str) -> str:
 
 
 def rows(path: Path) -> pl.DataFrame:
-    """A published shard's ``route.COLUMNS``; labelled shards have no ``status``."""
+    """A published shard's ``route.COLUMNS``, untranslated rows only; labelled shards lack ``status``."""
     frame = pl.read_parquet(path)
+    if "translation" in frame.columns:
+        frame = frame.filter(pl.col("translation").is_null())
     if "status" not in frame.columns:
         frame = frame.with_columns(status=pl.lit(None, dtype=pl.String))
     return frame.select(route.COLUMNS)

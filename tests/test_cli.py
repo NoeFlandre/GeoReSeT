@@ -67,8 +67,10 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         cli.translation,
         "plan_all",
-        lambda scratch, workers, unit: calls.append(("plan", scratch, workers, unit)),
+        lambda scratch, workers, unit, rev: calls.append(("plan", scratch, workers, unit, rev)),
     )
+    monkeypatch.setattr(cli.hub, "pull_request_revision", lambda repo, pr: f"{repo}#{pr}")
+    monkeypatch.setattr(cli.fill, "fill_all", lambda pr, b, o, s: calls.append(("fill", pr, b, o, s)) or 4)
     monkeypatch.setattr(cli.translation, "pending", lambda bucket: f"pending {bucket}")
     monkeypatch.setattr(cli.translation, "translate", lambda s, o, b: calls.append(("work", s, o, b)) or 3)
     monkeypatch.setattr(cli.translation, "assemble_all", lambda o, w, s: calls.append(("assemble", o, w, s)))
@@ -85,6 +87,8 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
         ).exit_code
         == 0
     )
+    assert runner.invoke(cli.app, ["translate-plan", "--pr", "8"]).exit_code == 0
+    assert runner.invoke(cli.app, ["translate-fill", "--pr", "8"]).output == "4 files filled\n"
     assert runner.invoke(cli.app, ["translate-pending"]).output == "pending bucket\n"
     work = runner.invoke(cli.app, ["translate-work", "--scratch", "s", "--offset", "7", "--minutes", "2"])
     assert work.output == "3 shards translated\n"
@@ -95,7 +99,9 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
     assert runner.invoke(cli.app, ["translate-upload-model", "m"]).exit_code == 0
     assert runner.invoke(cli.app, ["translate-finalize", "--pr", "3"]).exit_code == 0
     assert calls == [
-        ("plan", Path("s"), 2, ["a"]),
+        ("plan", Path("s"), 2, ["a"], None),
+        ("plan", Path("/tmp/georeset-plan"), 8, None, f"{cli.REPO}#8"),
+        ("fill", 8, "bucket", Path("/tmp/georeset-out"), Path("/tmp/georeset-assemble")),
         ("work", Path("s"), 7, 120.0),
         ("assemble", Path("o"), Path("w"), Path("s")),
         ("card", cli.REPO),
@@ -105,57 +111,25 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
 
 
 def test_embed_commands_call_their_jobs(monkeypatch):
-
     calls = []
     monkeypatch.setattr(cli, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
-    monkeypatch.setattr(
-        cli.embedding, "plan", lambda scratch, bucket: calls.append(("plan", scratch, bucket)) or 5
-    )
+    monkeypatch.setattr(cli.embedding, "plan", lambda pr, s, b: calls.append(("plan", pr, s, b)) or {"n": 5})
     monkeypatch.setattr(cli.embedding, "pending", lambda bucket: f"pending {bucket}")
     monkeypatch.setattr(cli.embedding, "work", lambda s, o, b: calls.append(("work", s, o, b)) or 3)
-    monkeypatch.setattr(cli.embedding, "assemble", lambda o, w, b: calls.append(("assemble", o, w, b)))
-    monkeypatch.setattr(
-        report,
-        "build_card",
-        lambda layout, repo: calls.append(("card", layout, repo)) or "README.md",
-    )
-    monkeypatch.setattr(cli.embedding, "propose", lambda o: f"pr {o}")
-    monkeypatch.setattr(cli.next_release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
+    monkeypatch.setattr(cli.embedding, "fill", lambda pr, s, b: calls.append(("fill", pr, s, b)))
     runner = CliRunner()
     bucket = f"bucket {cli.embedding.BUCKET}"
-    assert runner.invoke(cli.app, ["embed-plan", "--scratch", "s"]).output == "5 texts to embed\n"
+    assert runner.invoke(cli.app, ["embed-plan", "--pr", "4"]).output == '{\n  "n": 5\n}\n'
     assert runner.invoke(cli.app, ["embed-pending"]).output == f"pending {bucket}\n"
     work = runner.invoke(cli.app, ["embed-work", "--scratch", "s", "--offset", "7", "--minutes", "2"])
     assert work.output == "3 shards embedded\n"
-    assert (
-        runner.invoke(cli.app, ["embed-assemble", "--work", "w", "--out", "o"]).output == "README.md\npr o\n"
-    )
-    assert runner.invoke(cli.app, ["embed-finalize", "--pr", "4"]).exit_code == 0
+    assert runner.invoke(cli.app, ["embed-work"]).exit_code == 0
+    assert runner.invoke(cli.app, ["embed-fill", "--pr", "4"]).exit_code == 0
     assert calls == [
-        ("plan", Path("s"), bucket),
+        ("plan", 4, Path("/tmp/georeset-embed-plan"), bucket),
         ("work", Path("s"), 7, 120.0),
-        ("assemble", Path("o"), Path("w"), bucket),
-        ("card", cli.pipeline.Layout(Path("w"), Path("o")), cli.REPO),
-        ("finalize", 4, "v1.3", bucket),
-    ]
-
-
-def test_embed_commands_default_to_node_local_folders(monkeypatch):
-
-    seen = []
-    monkeypatch.setattr(cli, "Bucket", lambda bucket_id: "bucket")
-    monkeypatch.setattr(cli.embedding, "plan", lambda scratch, bucket: seen.append(scratch) or 0)
-    monkeypatch.setattr(cli.embedding, "work", lambda s, o, b: seen.append((s, o, b)) or 0)
-    monkeypatch.setattr(cli.embedding, "assemble", lambda o, w, b: seen.append((o, w)))
-    monkeypatch.setattr(report, "build_card", lambda layout, repo: "README.md")
-    monkeypatch.setattr(cli.embedding, "propose", lambda o: "pr")
-    runner = CliRunner()
-    for command in ("embed-plan", "embed-work", "embed-assemble"):
-        assert runner.invoke(cli.app, [command]).exit_code == 0
-    assert seen == [
-        Path("/tmp/georeset-embed-plan"),
-        (Path("/tmp/georeset-embed"), 0, 3000.0),
-        (Path("/tmp/georeset-out"), Path("/tmp/georeset-work")),
+        ("work", Path("/tmp/georeset-embed"), 0, 3000.0),
+        ("fill", 4, Path("/tmp/georeset-embed-fill"), bucket),
     ]
 
 
