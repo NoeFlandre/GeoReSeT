@@ -111,7 +111,8 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 `inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card,
 `meta/audits/` reports on the platforms, `sources/inaturalist/` the upstream iNaturalist selection, and
 `explorer/` the sample the
-[Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside).
+[Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside). The [STAC Collection](stac/collection.json) gives the area and dates of the stored
+photos, so that Earth-observation catalogues and tools such as pystac-client can find them; it is metadata only.
 
 <details>
 <summary>File layout</summary>
@@ -495,6 +496,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
 | v2.1 | 2026-12-10 | An intro and a caption for every table and figure, a takedown contact and this changelog | v1.0.0 |
 | v2.0 | 2026-12-08 | Images whose license does not allow sharing them are private: their row, embedding, captions, scores and flags stay here, their `image` is empty | v1.0.0 |
 

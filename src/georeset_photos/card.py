@@ -1,6 +1,7 @@
 """Dataset card: prose from TEMPLATE.md, statistics computed from the photo index.
 
-Run:  HF_TOKEN=... python -m georeset_photos card [--no-upload]   (writes dataset/README.md, then uploads it)
+Run:  HF_TOKEN=... python -m georeset_photos card [--no-upload]
+      (writes dataset/README.md and dataset/stac/collection.json, then uploads them)
 
 The inputs are read straight from the Hub, many files at once and only the columns the card uses, with no
 copy of the dataset kept on disk. The same readers work on local files (write_card), which the tests use.
@@ -17,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 import polars as pl
 from georeset_common.skeleton import changes, missing_legends
 
-from georeset_photos import attribution, hub, layout, location, packs
+from georeset_photos import attribution, hub, layout, location, packs, stac
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
 from georeset_photos.schema import FLAGS_DIR, LANDSCAPE
@@ -454,7 +455,7 @@ class CardStructureError(ValueError):
 
 
 def main(*, no_upload: bool = False) -> None:
-    """Write the dataset card and upload it, unless `no_upload`.
+    """Write the dataset card and its STAC Collection, and upload them, unless `no_upload`.
 
     Raises:
         CardStructureError: before any upload, with the headings and table rows added (+) or dropped (-),
@@ -467,6 +468,12 @@ def main(*, no_upload: bool = False) -> None:
     snapshot = (CARD_DIR / SKELETON).read_text(encoding="utf-8")
     if found := changes(text, snapshot) + [f"no legend: {line}" for line in missing_legends(text)]:
         raise CardStructureError("\n".join(found))
+    index = pl.scan_parquet(root / "index" / "*.parquet")
+    collection = stac.write(index, CARD_DIR, hub.REPO, datetime.now(UTC))
     if not no_upload:
-        adds = [(card, "README.md"), *((CARD_DIR / asset, asset) for asset in ASSETS)]
+        adds = [
+            (card, "README.md"),
+            *((CARD_DIR / asset, asset) for asset in ASSETS),
+            (collection, stac.PATH),
+        ]
         hub.commit(api, adds, [], "Update the dataset card")

@@ -47,7 +47,7 @@ How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https
 | `src/georeset_photos/landscape_score.py`, `landscape_mosaic.py` | landscape score and its mosaics |
 | `src/georeset_photos/caption.py`, `model.txt`, `prompts/` | the caption worker, the model revision, the prompts |
 | `src/georeset_photos/g5k/` | Grid'5000: pools and policy, OAR, site work folders, planning, the dispatcher, progress |
-| `src/georeset_photos/maps.py`, `card.py`, `verify.py` | maps, dataset card, checks on the Hub |
+| `src/georeset_photos/maps.py`, `card.py`, `stac.py`, `verify.py` | maps, dataset card, its STAC Collection, checks on the Hub |
 | `src/georeset_photos/explorer.py`, `attribution.py` | the sample of the explorer Space; licenses and credits of the photos shown |
 | `space/` | the [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): map, search, caption comparison (its own README) |
 | `src/georeset_photos/shape.py` | the 360° check: `is_360` and its edge score in `flags/` |

@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from fakes import FakeHub
 from georeset_common.skeleton import changes, missing_legends, skeleton
 from tables import card_index
 
-from georeset_photos import card
+from georeset_photos import card, stac
 from georeset_photos import hub as hub_module
 
 INDEX = pl.DataFrame(
@@ -20,6 +21,9 @@ INDEX = pl.DataFrame(
         "license": ["CC BY 2.0", None, "CC BY 2.0", "CC BY 4.0", "CC BY 2.0"],
         "embedded": [True, False, False, False, False],
         "shard": ["flickr/shard-00000.parquet", None, None, None, "kartaview/shard-00001.parquet"],
+        "lat": [48.8, 0.0, 0.0, 0.0, -33.9],
+        "lon": [2.3, 0.0, 0.0, 0.0, 18.4],
+        "captured_at": ["2012-03-04", None, None, None, "2019-11-30T10:00:00"],
     }
 )
 TEMPLATE = (
@@ -165,7 +169,10 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, templa
 def test_main_downloads_the_card_folders_once_and_uploads_the_card(tmp_path, monkeypatch, hub_root):
     hub = _main(tmp_path, monkeypatch, hub_root, no_upload=False)
     message = "Update the dataset card"
-    assert hub.uploads == [("README.md", message), *((asset, message) for asset in card.ASSETS)]
+    uploads = [("README.md", message), *((asset, message) for asset in card.ASSETS), (stac.PATH, message)]
+    assert hub.uploads == uploads
+    collection = json.loads((tmp_path / "dataset" / stac.PATH).read_text(encoding="utf-8"))
+    assert collection["extent"]["spatial"]["bbox"] == [[2.3, -33.9, 18.4, 48.8]]
 
 
 def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
@@ -460,5 +467,5 @@ def test_the_changelog_lists_every_hub_tag_newest_first():
     tags = [
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
-    assert tags == ["v2.1", "v2.0"]
+    assert tags == ["v2.2", "v2.1", "v2.0"]
     assert template.index("## Changelog") < template.index("## Citation")

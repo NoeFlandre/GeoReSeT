@@ -17,3 +17,4 @@ dist/
 
 # The dataset card, written by `card` from dataset/TEMPLATE.md and uploaded to the Hub
 dataset/README.md
+dataset/stac/
