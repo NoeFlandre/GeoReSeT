@@ -605,6 +605,7 @@ def _render(ctx: Context) -> str:
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),
         polygons=fmt(ctx.polygons),
+        polygons_with_text=fmt(total["polygons"]),
         **_language_counts(languages),
         regions=fmt(total["regions"]),
         cell_area=geo.cell_area_km2(),
