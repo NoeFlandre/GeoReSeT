@@ -51,10 +51,17 @@ def test_equal_earth():
 
 
 def test_outline_is_the_closed_edge_of_the_world():
-    ring = geo.outline(5)
-    assert ring.shape == (10, 2)
+    ring = geo.outline(146)  # one point per degree, the equator included
+    assert ring.shape == (292, 2)
     np.testing.assert_allclose(ring[:, 0].max(), 2.70663, atol=1e-4)
-    np.testing.assert_allclose(ring[:5, 0], -ring[5:, 0][::-1])
+    np.testing.assert_allclose(ring[:146, 0], -ring[146:, 0][::-1])
+
+
+def test_outline_stops_at_the_maps_latitudes():
+    """Cells beyond the map's range (Antarctica) are clipped, not drawn over the colour bar."""
+    _, (south, north) = geo.equal_earth(np.zeros(2), np.array(geo.LATITUDES))
+    ring = geo.outline(5)
+    np.testing.assert_allclose([ring[:, 1].min(), ring[:, 1].max()], [south, north])
 
 
 def test_cell_rings_split_cells_across_180():
@@ -104,6 +111,8 @@ def test_edge_labels():
         (1907, "1.91K"),
         (12_612, "12.6K"),
         (10**6, "1M"),
+        (999_999, "1M"),  # rounds up to the next unit, never "1e+03K"
+        (999_499, "999K"),
         (2_500_000_000, "2.5B"),
     ],
 )
