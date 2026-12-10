@@ -36,8 +36,8 @@ rest in the job:
 - **Pull once per node:** Apptainer pulls the image into `/tmp/georeset-images`, never the home.
   Jobs on the same node wait for one pull and share it; an image unused for a day is deleted.
 - **Check the CPU:** the images' Polars needs AVX2, so a job stops at once (exit 7) on a node without
-  it: abaca's `roazhon11` and `roazhon12` at Rennes. CPU jobs there add
-  `AND cluster NOT IN ('roazhon11', 'roazhon12')` to their `-p`.
+  it: abaca's `roazhon11` and `roazhon12` at Rennes and `mercantour1` at Sophia. CPU jobs add
+  `AND cluster NOT IN ('roazhon11', 'roazhon12', 'mercantour1')` to their `-p`.
 - **Run:** `in_image CMD` runs a command in the image with the GPU (`--nv`) when the node has one,
   the home and `/tmp` mounted as they are outside, and the site's ssh configuration.
 
