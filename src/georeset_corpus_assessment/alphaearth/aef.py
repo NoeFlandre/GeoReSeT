@@ -83,12 +83,18 @@ WGS84 = "EPSG:4326"
 # meridian among them) follow the projection.
 DENSIFY_DEGREES = 0.001
 # GDAL over HTTP: no directory listing on open, neighbouring ranges merged into one request, retries.
+# The files are band-interleaved, so a window pulls 64 band blocks: GDAL_NUM_THREADS fetches them in
+# parallel, over one multiplexed HTTP/2 connection, instead of one round trip after another (10 to 13
+# times faster across the Atlantic, NoeFlandre/GeoReSeT-Corpus-Assessment#136).
 GDAL_OPTIONS = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
     "GDAL_HTTP_MULTIRANGE": "YES",
     "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
     "GDAL_HTTP_MAX_RETRY": "5",
     "GDAL_HTTP_RETRY_DELAY": "2",
+    "GDAL_NUM_THREADS": "ALL_CPUS",
+    "GDAL_HTTP_MULTIPLEX": "YES",
+    "GDAL_HTTP_VERSION": "2",
 }
 _NO_PIXEL = np.empty((0, BANDS), dtype=np.int8)
 

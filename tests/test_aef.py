@@ -407,6 +407,26 @@ def test_vectors_are_the_same_over_two_processes(grid: Grid) -> None:
     assert [vector and vector.n_pixels for vector in one] == [vector and vector.n_pixels for vector in two]
 
 
+def test_the_tiles_are_read_with_the_band_blocks_fetched_in_parallel(
+    grid: Grid, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each window pulls 64 band blocks: GDAL must fetch them at once, over HTTP/2, not one by one (#136)."""
+    seen: list[dict[str, object]] = []
+    real_open = rasterio.open
+
+    def spy(path: str) -> object:
+        seen.append(rasterio.env.getenv())
+        return real_open(path)
+
+    monkeypatch.setattr(rasterio, "open", spy)
+    _vector(grid, _utm_box(grid, (1, 6), (1, 6)))
+    assert seen
+    for options in seen:
+        assert options["GDAL_NUM_THREADS"] == "ALL_CPUS"
+        assert options["GDAL_HTTP_MULTIPLEX"] == "YES"
+        assert options["GDAL_HTTP_VERSION"] == "2"
+
+
 # --- Zones, parts and the command -------------------------------------------------------------------
 
 
