@@ -266,6 +266,7 @@ Every row of `data/` has the four translation columns (see [English translations
 * **Uneven coverage.** Text follows where OpenStreetMap is mapped and where websites and Wikipedia articles exist, so some regions and languages hold far more sentences than others.
 * **Linked, not grounded.** A sentence is linked to a polygon by an OpenStreetMap tag, not by what it says; many sentences speak of something other than the place's land.
 * **Labels are model outputs.** The two labelling models disagree on about one sentence in six (see [Methodology](#methodology)); treat the labels as noisy.
+* **Known issue: Wikipedia and Wikivoyage polygon ids.** In the regions whose Wikidata extraction ran before the upstream fix, the polygons linked to Wikipedia and Wikivoyage rows carry libosmium area ids instead of OpenStreetMap ids, in `polygon_ids` and in the `shapes` columns `polygon_id` and `osm_id`: a way's id is 2 × id and a relation's 2 × id + 1, so links built from them point at the wrong objects, and such a polygon may not be matched with the same polygon from another source. The text, labels and geometry are unaffected. To be fixed in v4.1 ([#226](https://github.com/NoeFlandre/GeoReSeT-Corpus/issues/226)).
 
 ## License
 
