@@ -386,11 +386,13 @@ their wider intervals. The code and every comparison are in
 
 ### Location flags in the Assessment evaluations
 
-The same predictions, scored against the location flags. Dropping the photos of any one flag moves level-1 macro F1 by
-at most 0.07 points (LLM) and 0.21 points (kNN at k = 10, rescored or rerun without the flagged photos as neighbours),
-against dropping as many photos with the same gold classes. The flagged photos on their own, against
-unflagged photos with the same gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM; flagged
-photos per sample in brackets). The code and every comparison are in
+The same predictions, scored against the location audit's frozen flag lists, which the `flags` table grew out of. The
+two are close but not identical: the frozen `coarse_location` list (about 23.7k photos) also counted photos near a
+country centre, a rule the published column (20,298 photos) dropped. Dropping the photos of any one flag moves
+level-1 macro F1 by at most 0.07 points (LLM) and 0.21 points (kNN at k = 10, rescored or rerun without the flagged
+photos as neighbours), against dropping as many photos with the same gold classes. The flagged photos on their own,
+against unflagged photos with the same gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM;
+flagged photos per sample in brackets). The code and every comparison are in
 [`meta/audits/location_flags_eval/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/meta/audits/location_flags_eval):
 
 | flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
@@ -460,6 +462,19 @@ The columns of the configs:
 
 *Table: one row per column or group of columns, with what it holds.*
 
+## Considerations for using the data
+
+- **Personal information.** Some photos show people, faces or licence plates, as the platforms published them;
+  nothing is blurred. Do not use the photos to identify or profile individuals.
+- **Uneven coverage.** Photos follow where people take and share them: roads for Mapillary, sights for Flickr and
+  Wikimedia, wildlife sites for the camera traps, and a landscape subset for iNaturalist. The cap per H3 cell thins
+  the densest places but cannot fill the empty ones.
+- **Flagged, not removed.** Wrong coordinates and dates, 360° panoramas and non-photographs are flagged in `flags`
+  and kept everywhere else (see [Flags](#flags)). The flags miss some: `not_photo` marks 17,989 photos, while about
+  74,618 captions do not call the image a photograph.
+- **Machine captions.** Both captions are written by models and nobody checked them; they can be wrong or invent
+  details.
+
 ## Licenses and limits
 
 Every photo keeps its own license, in `license`. Reuse a photo under its license and credit its author.
@@ -471,8 +486,6 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 - **NonCommercial and NoDerivatives.** {nc_photos} photos are under a NonCommercial (NC) Creative Commons license and
   {nd_photos} under a NoDerivatives (ND) one. They may not be used for commercial purposes (NC), or shared once
   changed (ND). Check that your use, model training included, fits these terms.
-- Some photos show people. Some coordinates and dates are wrong, as in the source (see the location flags).
-- The captions are written by machines and nobody checked them.
 - Links rot: a stored photo stays here, a missing one may be gone at the source. Signed Mapillary links have expired.
 - **Takedown.** To have a photo or its data removed, open a discussion on this repository.
 
@@ -495,6 +508,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v3.1 | 2026-12-10 | A "Considerations for using the data" section, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
 | v2.1 | 2026-12-10 | An intro and a caption for every table and figure, a takedown contact and this changelog | v1.0.0 |

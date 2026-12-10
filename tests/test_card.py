@@ -451,5 +451,30 @@ def test_the_changelog_lists_every_hub_tag_newest_first():
     tags = [
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
-    assert tags == ["v3.0", "v2.2", "v2.1", "v2.0"]
+    assert tags == ["v3.1", "v3.0", "v2.2", "v2.1", "v2.0"]
     assert template.index("## Changelog") < template.index("## Citation")
+
+
+def test_the_card_has_considerations_for_using_the_data_before_its_licenses():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    considerations = template.index("## Considerations for using the data")
+    assert considerations < template.index("## Licenses and limits")
+    section = template[considerations : template.index("## Licenses and limits")]
+    for topic in (
+        "**Personal information.**",
+        "**Uneven coverage.**",
+        "**Flagged, not removed.**",
+        "**Machine captions.**",
+    ):
+        assert topic in section
+    assert "Some photos show people." not in template  # said once, under Considerations
+
+
+def test_the_location_flag_evaluation_names_the_frozen_audit_lists_it_was_scored_on():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    section = template[
+        template.index("### Location flags in the Assessment evaluations") : template.index("## Maps")
+    ]
+    assert "scored against the location flags." not in section
+    assert "frozen" in section
+    assert "20,298" in section
