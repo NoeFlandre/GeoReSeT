@@ -1,9 +1,9 @@
-"""The density cap: in each H3 cell (resolution 5) of a capped platform, keep CAP photos and drop the rest.
+"""The density cap: in each H3 cell (resolution 5), keep at most CAP photos per platform and drop the rest.
 
-Mapillary and wikimedia are capped; the other platforms are not. Within a cell the photos kept are the
-CAP whose SHA-256 key (fixed seed, platform and photo id) sorts first, so the choice is deterministic and does
-not depend on the order of the rows. The dropped photos are removed from every table of the dataset;
-nothing records them.
+Every platform is capped. Within a cell over the cap, the photos kept are the CAP whose SHA-256 key (fixed
+seed, platform and photo id) sorts first, so the choice is deterministic and ignores the order of the rows.
+The iNaturalist subset is already the best CAP per cell by contrast (`landscape.py`), so the cap keeps all of
+it. The dropped photos are removed from every table of the dataset; nothing records them.
 """
 
 from __future__ import annotations
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
 CAP = 1000  # photos per H3 cell
 RESOLUTION = 5  # H3 resolution of the cells (about 250 km²), as in the maps and the iNaturalist subset
 SEED = "georeset-cap-v1"
-CAPPED_PLATFORMS = ("mapillary", "wikimedia")
 
 
 def rank_key(platform: str, photo_id: str) -> str:
@@ -35,17 +34,14 @@ def rank_key(platform: str, photo_id: str) -> str:
     return hashlib.sha256(f"{SEED}:{platform}:{photo_id}".encode()).hexdigest()
 
 
-def select_drops(
-    rows: Iterable[tuple[str, str, int]], *, cap: int = CAP, platforms: tuple[str, ...] = CAPPED_PLATFORMS
-) -> set[tuple[str, str]]:
+def select_drops(rows: Iterable[tuple[str, str, int]], *, cap: int = CAP) -> set[tuple[str, str]]:
     """The (platform, photo id) of the photos to drop, from (platform, photo id, H3 cell) rows.
 
-    In each cell of a capped platform with more than `cap` photos, all but the `cap` with the smallest keys.
+    In each cell where a platform has more than `cap` photos, all but its `cap` with the smallest keys.
     """
     cells: dict[tuple[str, int], list[tuple[str, str]]] = defaultdict(list)
     for platform, photo_id, cell in rows:
-        if platform in platforms:
-            cells[(platform, cell)].append((platform, photo_id))
+        cells[(platform, cell)].append((platform, photo_id))
     dropped: set[tuple[str, str]] = set()
     for members in cells.values():
         if len(members) > cap:

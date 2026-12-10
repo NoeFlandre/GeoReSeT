@@ -80,9 +80,6 @@ def test_the_cap_keeps_exactly_its_quota_in_each_cell_with_the_smallest_keys(row
             members = [(p, i) for p, i, c in rows if (p, c) == (platform, cell)]
             gone = [m for m in members if m in dropped]
             kept = [m for m in members if m not in dropped]
-            if platform not in cap.CAPPED_PLATFORMS:
-                assert gone == []
-                continue
             assert len(kept) == min(len(members), quota)
             assert all(cap.rank_key(*k) < cap.rank_key(*g) for k in kept for g in gone)
 

@@ -1,8 +1,10 @@
 import random
 
+import pytest
 from fakes import FakeHub
 
 from georeset_photos import cap
+from georeset_photos.attribution import PLATFORMS
 
 
 def _rows(platform, cell, count):
@@ -20,8 +22,15 @@ def test_a_cell_at_or_under_the_cap_loses_nothing():
     assert cap.select_drops(_rows("wikimedia", 3, 3), cap=3) == set()
 
 
-def test_other_platforms_are_not_capped():
-    assert cap.select_drops(_rows("flickr", 1, 5), cap=2) == set()
+@pytest.mark.parametrize("platform", sorted(PLATFORMS))
+def test_every_platform_is_capped(platform):
+    assert len(cap.select_drops(_rows(platform, 1, 5), cap=2)) == 3
+
+
+def test_each_platform_has_its_own_quota_in_a_shared_cell():
+    rows = _rows("flickr", 1, 3) + _rows("inaturalist", 1, 3)
+    dropped = cap.select_drops(rows, cap=2)
+    assert sorted(p for p, _ in dropped) == ["flickr", "inaturalist"]
 
 
 def test_the_kept_photos_are_the_cap_photos_with_the_smallest_keys():
