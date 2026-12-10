@@ -153,7 +153,9 @@ def test_card_presents_both_labelling_rounds_alike():
         assert f"[`{model}`](https://huggingface.co/{model})" in text
         assert f"`{folder}`" in text
     assert "| Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |" in text
-    assert "| Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |" in text
+    assert (
+        "| Relevant sentences | {{LFM_YES}} | {{GEMMA_YES}} |" in text
+    )  # v4.0 counts: filled from the assembled release
 
 
 def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
@@ -713,3 +715,31 @@ def test_card_cites_the_pinned_mirror_of_the_geofabrik_extracts():
 def test_card_lists_the_explorer_folder():
     """The Space's data is a folder of the corpus, so the card's file list names it."""
     assert "\nexplorer/ " in card.render(_context())
+
+
+def test_card_describes_the_answer_column_of_the_decisions():
+    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    assert "| `answer` | string |" in labels
+    assert "`reasoned`" in labels
+    assert "`direct`" in labels
+
+
+def test_card_gives_both_rounds_one_raw_layout():
+    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    for column in ("text_sha256", "raw_output", "finish_reason", "truncated", "generated_tokens"):
+        assert f"`{column}`" in labels.split("`raw/`", 1)[1]
+    for path in ("labels/agreement.json", "agreement.json", "labels/rounds.json"):
+        assert f"`{path}`" in labels
+
+
+def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
+    method = card.render(_context()).split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    repair = method[method.index("**Repair (v4.0).**") :]
+    for fact in ("0.8006", "0.7926", "0.44", "0.54", "0.70", "ADR 0004"):
+        assert fact in repair
+
+
+def test_changelog_starts_with_v4_0():
+    changelog = card.render(_context()).split("## Changelog\n", 1)[1]
+    first = next(line for line in changelog.splitlines() if line.startswith("| v"))
+    assert first.startswith("| v4.0 |")

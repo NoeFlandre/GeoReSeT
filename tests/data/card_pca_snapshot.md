@@ -148,10 +148,11 @@ Each labelling round has its folder in `labels/` (see [Methodology](#methodology
 | `text_sha256` | string | SHA-256 (hex) of the sentence's `text` |
 | `decision` | string | `yes`: the sentence describes land use, land cover or a geographic environment observable by remote sensing; `no`; or `failed`: no usable answer |
 | `failure` | string | Why the answer was not usable (`unclosed_think`); null otherwise |
+| `answer` | string | How the decision was reached: `reasoned` (after the model's reasoning or thinking) or `direct` (an answer given without it); null when `failed` |
 
 *Table: the fields of each round's `decisions.parquet`.*
 
-`raw/` holds each model's full output, with its reasoning, keyed by `text_sha256`.
+`raw/` holds each model's full output, with its reasoning, one row per distinct text, in the same layout for both rounds: `text_sha256`, `raw_output`, `finish_reason`, `truncated` (the output hit the token budget) and `generated_tokens`. For every text LFM2.5 failed on, it keeps the model's last output, cut off where it stopped. Each round's `agreement.json` checks its decisions against its raw outputs, `labels/agreement.json` compares the two rounds, and `labels/rounds.json` gives each round's model, settings, repair settings and GPU-hours.
 
 ### Languages
 
@@ -272,7 +273,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/me/data/tree/main/sources/wiki) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
 4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); in languages it does not support, website pages are split all the same, descriptions are kept whole, and Wikipedia and Wikivoyage paragraphs are left out (see [Languages](#languages)).
-5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 96,675,303 labelled sentences:
+5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the {{SENTENCES}} labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
@@ -282,12 +283,14 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
-   | Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |
-   | No usable answer | 1,674,788 at first, re-labelled in v4.0 | 4,652,060 (4.8%), kept, mostly unclosed thinking |
+   | Relevant sentences | {{LFM_YES}} | {{GEMMA_YES}} |
+   | No usable answer | {{LFM_FAILED}}, kept (see Repair below) | {{GEMMA_FAILED}} after the repair |
 
-   *Table: the two labelling rounds side by side; shares are of the 96,675,303 labelled sentences.*
+   *Table: the two labelling rounds side by side; shares are of the {{SENTENCES}} labelled sentences.*
 
-   On the 92,023,243 sentences both models labelled, they agree on 83.8%.
+   On the {{BOTH_LABELLED}} sentences both models labelled, they agree on {{AGREEMENT}}.
+
+   **Repair (v4.0).** Up to v3.5, some sentences had no usable answer. v4.0 repairs them under rules fixed before the runs ([ADR 0004](https://github.com/NoeFlandre/GeoReSeT-Corpus/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md)), each checked on the 25,500-sentence benchmark first. Gemma's failed sentences were labelled again with thinking, which scored a balanced accuracy of 0.8006 against 0.7926 without it, with no unanswered or cut-off output. LFM2.5's were not: closing its cut-off reasoning and forcing an answer scored 0.44 on the benchmark items it had cut off, and a sampled retry 0.54, both below the bar of 0.70, so they stay `failed` in its round and Gemma's decision covers them.
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, Wikipedia / Wikivoyage edit-link prefixes (`[ edit ]`) stripped, and rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
 7. **Embeddings of the relevant sentences.** The 1,234 distinct sentences embedded with [`org/model`](https://huggingface.co/org/model) (sentence-transformers, bf16, instruction `Instruct: x\nQuery: `, last-token pooling, L2-normalised), stored as float16 in `embeddings`, with their `id`; join on `id` for the rest. For the maps, each counts at its location (resolution 4), each cell takes the mean of its texts, cells with fewer than 50 sentences are left out, and PCA is fitted on the means of the other cells (each cell counts once). Maps use the Equal Earth projection.
 ## Considerations for using the data
@@ -311,6 +314,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v4.0 | {{V4_DATE}} | Every sentence has a decision from both rounds: Gemma's failed sentences labelled again, LFM2.5's kept as `failed` (see [Methodology](#methodology)); an `answer` column and one `raw/` layout for both rounds, with agreement files; the texts v3.0 left unsplit labelled and moved into `data/`, so their separate config is gone; edit-link prefixes stripped; new and edited sentences translated and embedded | {{CODE_RELEASE}} |
 | v3.5 | 2026-12-09 | Code links point to the git bundles in `provenance/code/` instead of the source repos, which are now private | v2.0.0 |
 | v3.4 | 2026-12-09 | `benchmarks/relevance/`, `benchmarks/translation/` and `sources/` added: the relevance benchmark and its gold set, the translation benchmark and the three upstream text datasets, folded in from their own datasets, with nothing lost | v2.0.0 |
 | v3.3 | 2026-12-09 | WorldCover labels of every polygon, `polygons/worldcover` (config `worldcover`), in the layout of the EUNIS ones; the EUNIS line of Files aligned | v2.0.0 |
