@@ -1,0 +1,195 @@
+import hashlib
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import h3.api.basic_int as h3_int
+import numpy as np
+import polars as pl
+import pytest
+import shapely
+from typer.testing import CliRunner
+
+from georeset import cli, geofabrik, hub
+
+PARIS, CAPE_TOWN = (2.35, 48.85), (18.42, -33.92)
+
+
+def _square(lon: float, lat: float) -> str:
+    square = shapely.box(lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01)
+    return str(shapely.to_wkb(square, hex=True, include_srid=False))
+
+
+def _rows(*polygons: tuple[str, int, tuple[float, float]]) -> bytes:
+    """``osmium export -f pg`` lines: hex WKB, type, id, tags."""
+    return b"".join(f"{_square(*at)}\t{kind}\t{osm_id}\t{{}}\n".encode() for kind, osm_id, at in polygons)
+
+
+def _cell(lon: float, lat: float) -> int:
+    return int(h3_int.latlng_to_cell(lat, lon, 4))
+
+
+def test_the_export_is_the_corpus_polygon_selection():
+    command = geofabrik.export_command(Path("x.osm.pbf"))
+    assert command[:3] == ["osmium", "export", "x.osm.pbf"]
+    assert command[command.index("--geometry-types") + 1] == "polygon"
+    config = json.loads(Path(command[command.index("--config") + 1]).read_text())
+    assert config["area_tags"] is config["linear_tags"] is True
+    assert config["attributes"] == {"type": "@type", "id": "@id"}
+
+
+def test_chunks_end_at_line_ends():
+    stream = io.BytesIO(b"aa\nbbb\ncc\nd")
+    assert list(geofabrik.chunks(stream, size=4)) == [b"aa\n", b"bbb\n", b"cc\n", b"d"]
+
+
+def test_chunks_carry_a_line_longer_than_a_chunk():
+    assert list(geofabrik.chunks(io.BytesIO(b"aaaaaa\nb\n"), size=3)) == [b"aaaaaa\nb\n"]
+
+
+def test_parse_gives_each_polygon_its_centroid_cell():
+    frame = geofabrik.parse(_rows(("way", 1, PARIS), ("relation", 7, CAPE_TOWN)))
+    assert frame.schema == pl.Schema(geofabrik.SCHEMA)
+    assert frame.rows() == [("way", 1, _cell(*PARIS)), ("relation", 7, _cell(*CAPE_TOWN))]
+
+
+def _fake_osmium(monkeypatch, output: bytes, code: int = 0) -> None:
+    script = f"import sys; sys.stdout.buffer.write({output!r}); sys.exit({code})"
+    monkeypatch.setattr(geofabrik, "export_command", lambda pbf: [sys.executable, "-c", script])
+
+
+def test_count_writes_every_polygon(tmp_path, monkeypatch):
+    _fake_osmium(monkeypatch, _rows(("way", 1, PARIS), ("way", 2, PARIS)))
+    out = tmp_path / "cells" / "x.parquet"
+    assert geofabrik.count(Path("x.osm.pbf"), out) == 2
+    assert pl.read_parquet(out)["osm_id"].to_list() == [1, 2]
+
+
+def test_count_writes_an_extract_without_polygons(tmp_path, monkeypatch):
+    _fake_osmium(monkeypatch, b"")
+    out = tmp_path / "x.parquet"
+    assert geofabrik.count(Path("x.osm.pbf"), out) == 0
+    assert pl.read_parquet(out).schema == pl.Schema(geofabrik.SCHEMA)
+
+
+def test_count_fails_when_osmium_fails(tmp_path, monkeypatch):
+    _fake_osmium(monkeypatch, b"", code=3)
+    with pytest.raises(subprocess.CalledProcessError):
+        geofabrik.count(Path("x.osm.pbf"), tmp_path / "x.parquet")
+    assert not (tmp_path / "x.parquet").exists()
+
+
+def test_stems_share_the_extracts_between_jobs(monkeypatch):
+    names = frozenset(
+        {"README.md", "extracts.csv", "b-latest.osm.pbf", "a-latest.osm.pbf", "c-latest.osm.pbf"}
+    )
+    monkeypatch.setattr(
+        hub, "revision_of", lambda repo, ref: {(geofabrik.EXTRACTS, "v1.0"): "r"}[(repo, ref)]
+    )
+    monkeypatch.setattr(hub, "list_files", lambda repo, rev: {(geofabrik.EXTRACTS, "r"): names}[(repo, rev)])
+    assert geofabrik.stems() == ["a-latest", "b-latest", "c-latest"]
+    assert geofabrik.stems(1, 2) == ["b-latest"]
+
+
+def test_count_regions_downloads_counts_and_deletes_each_extract(tmp_path, monkeypatch):
+    work, out = tmp_path / "work", tmp_path / "cells"
+    downloaded = []
+
+    def download(repo, path, rev, dest):
+        assert (repo, rev, dest) == (geofabrik.EXTRACTS, "v1.0", work)
+        downloaded.append(path)
+        pbf = dest / path
+        pbf.parent.mkdir(parents=True, exist_ok=True)
+        pbf.write_bytes(b"pbf")
+        return pbf
+
+    monkeypatch.setattr(hub, "download", download)
+    monkeypatch.setattr(geofabrik, "count", lambda pbf, target: target.touch() or 0)
+    out.mkdir()
+    (out / "done-latest.parquet").touch()
+    geofabrik.count_regions(["done-latest", "new-latest"], out, work)
+    assert downloaded == ["new-latest.osm.pbf"]
+    assert (out / "new-latest.parquet").exists()
+    assert not list(work.iterdir())
+
+
+def _cells_file(path: Path, *rows: tuple[str, int, tuple[float, float]]) -> Path:
+    frame = pl.DataFrame(
+        [(kind, osm_id, _cell(*at)) for kind, osm_id, at in rows], schema=geofabrik.SCHEMA, orient="row"
+    )
+    frame.write_parquet(path)
+    return path
+
+
+def test_cell_counts_count_an_object_in_two_extracts_once(tmp_path):
+    a = _cells_file(tmp_path / "a.parquet", ("way", 1, PARIS), ("relation", 1, PARIS))
+    b = _cells_file(tmp_path / "b.parquet", ("way", 1, PARIS), ("way", 2, CAPE_TOWN))
+    cells, counts = geofabrik.cell_counts([a, b])
+    assert dict(zip(cells.tolist(), counts.tolist(), strict=True)) == {_cell(*PARIS): 2, _cell(*CAPE_TOWN): 1}
+
+
+def test_draw_and_the_commands(tmp_path, monkeypatch):
+    cells = tmp_path / "cells"
+    cells.mkdir()
+    _cells_file(cells / "a.parquet", ("way", 1, PARIS), ("way", 2, CAPE_TOWN))
+    monkeypatch.setattr(geofabrik, "stems", lambda shard, shards: [f"{shard}/{shards}"])
+    counted = []
+    monkeypatch.setattr(geofabrik, "count_regions", lambda stems, out, work: counted.append((stems, out)))
+    runner = CliRunner()
+    result = runner.invoke(
+        cli.app, ["geofabrik-count", "--out", str(cells), "--shard", "3", "--shards", "40"]
+    )
+    assert result.exit_code == 0, result.output
+    assert counted == [(["3/40"], cells)]
+    png = tmp_path / "map.png"
+    result = runner.invoke(cli.app, ["geofabrik-map", "--cells", str(cells), "--out", str(png)])
+    assert result.exit_code == 0, result.output
+    assert result.output == "2 polygons\n"
+    assert png.read_bytes()[:4] == b"\x89PNG"
+    assert np.isfinite(geofabrik.cell_counts(cells.glob("*.parquet"))[1]).all()
+
+
+def _snapshot(files: dict[str, bytes], calls: list[tuple[str, str, list[str]]]):
+    def snapshot(repo, rev, dest, patterns):
+        calls.append((repo, rev, patterns))
+        dest.mkdir(parents=True, exist_ok=True)
+        for name, data in files.items():
+            (dest / name).write_bytes(data)
+        return dest
+
+    return snapshot
+
+
+def _index(**files: bytes) -> bytes:
+    rows = "".join(f"{name},{hashlib.sha256(data).hexdigest()}\n" for name, data in files.items())
+    return f"file,sha256\n{rows}".encode()
+
+
+def test_fetch_downloads_the_snapshot_and_checks_each_file(tmp_path, monkeypatch):
+    calls = []
+    pbf = {"a-latest.osm.pbf": b"a", "b-latest.osm.pbf": b"b"}
+    monkeypatch.setattr(
+        hub, "revision_of", lambda repo, ref: {(geofabrik.EXTRACTS, "v1.0"): "r"}[(repo, ref)]
+    )
+    monkeypatch.setattr(hub, "snapshot", _snapshot({**pbf, "extracts.csv": _index(**pbf)}, calls))
+    assert [p.name for p in geofabrik.fetch(tmp_path)] == list(pbf)
+    assert calls == [(geofabrik.EXTRACTS, "r", ["extracts.csv", "*.osm.pbf"])]
+
+
+def test_fetch_refuses_a_file_that_differs(tmp_path, monkeypatch):
+    files = {"a-latest.osm.pbf": b"changed", "extracts.csv": _index(**{"a-latest.osm.pbf": b"a"})}
+    calls = []
+    monkeypatch.setattr(hub, "revision_of", lambda repo, ref: "r")
+    monkeypatch.setattr(hub, "snapshot", _snapshot(files, calls))
+    with pytest.raises(ValueError, match=r"^SHA-256 differs from extracts.csv: a-latest.osm.pbf$"):
+        geofabrik.fetch(tmp_path, ["a-latest"])
+    assert calls[0][2] == ["extracts.csv", "a-latest.osm.pbf"]
+
+
+def test_the_fetch_command_prints_each_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(geofabrik, "fetch", lambda out, stems: [out / f"{s}.osm.pbf" for s in stems])
+    result = CliRunner().invoke(cli.app, ["geofabrik-fetch", "--out", str(tmp_path), "--region", "x-latest"])
+    assert result.exit_code == 0, result.output
+    assert result.output == f"{tmp_path / 'x-latest.osm.pbf'}\n"

@@ -53,8 +53,11 @@ def equal_earth(lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarra
 
 
 def outline(steps: int = 181) -> np.ndarray:
-    """The projected edge of the world: the ±180° meridians, as one closed ring."""
-    x, y = equal_earth(np.full(steps, 180.0), np.linspace(-90, 90, steps))
+    """The projected edge of the map: the ±180° meridians over ``LATITUDES``, as one closed ring.
+
+    Parallels are straight lines in Equal Earth, so the ring's two closing edges follow them exactly.
+    """
+    x, y = equal_earth(np.full(steps, 180.0), np.linspace(*LATITUDES, steps))
     return np.concatenate([np.column_stack([x, y]), np.column_stack([-x, y])[::-1]])
 
 
@@ -97,7 +100,7 @@ _UNITS = ((10**9, "B"), (10**6, "M"), (10**3, "K"))
 
 def short(n: int) -> str:
     """3 significant digits past a thousand: ``999``, ``1.91K``, ``12.6K``, ``2M``."""
-    return next((f"{n / size:.3g}{unit}" for size, unit in _UNITS if n >= size), str(n))
+    return next((f"{n / size:.3g}{unit}" for size, unit in _UNITS if float(f"{n:.3g}") >= size), str(n))
 
 
 def edge_labels(edges: list[int]) -> list[str]:

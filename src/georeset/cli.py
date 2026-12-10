@@ -9,6 +9,7 @@ import typer
 from georeset import (
     embedding,
     explorer,
+    geofabrik,
     hub,
     leftovers,
     next_release,
@@ -406,3 +407,33 @@ def reshard_cmd(
     """Rewrite one folder as train-NNNNN-of-MMMMM files of about --target-mb, in one commit (CPU job)."""
     for name in reshard.run(REPO, folder, work, target_mb * 10**6):
         typer.echo(name)
+
+
+@app.command("geofabrik-fetch")
+def geofabrik_fetch(
+    out: Annotated[Path, typer.Option(help="Directory to download into.")],
+    region: Regions = None,
+) -> None:
+    """Download the Geofabrik extracts the Corpus was built from, each checked against its SHA-256."""
+    for path in geofabrik.fetch(out, region or ()):
+        typer.echo(path)
+
+
+@app.command("geofabrik-count")
+def geofabrik_count(
+    out: Annotated[Path, typer.Option(help="Directory of the per-extract cell files.")],
+    shard: Annotated[int, typer.Option(help="This job's share of the extracts, from 0.")] = 0,
+    shards: Annotated[int, typer.Option(help="Number of shares.")] = 1,
+    work: Work = Path("/tmp/georeset-geofabrik"),
+) -> None:
+    """Write the H3 cell of every polygon of a share of the Geofabrik extracts (CPU job, needs osmium)."""
+    geofabrik.count_regions(geofabrik.stems(shard, shards), out, work)
+
+
+@app.command("geofabrik-map")
+def geofabrik_map(
+    cells: Annotated[Path, typer.Option(help="The directory geofabrik-count wrote.")],
+    out: Annotated[Path, typer.Option(help="The PNG to write.")] = Path("polygons_map.png"),
+) -> None:
+    """Draw the polygons of every Geofabrik extract per H3 cell, each OSM object once."""
+    typer.echo(f"{geofabrik.draw(cells, out):,} polygons")
