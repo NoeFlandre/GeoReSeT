@@ -1,18 +1,21 @@
-"""Polygons of the raw OpenStreetMap input per H3 cell: the map of the Geofabrik extracts dataset.
+"""The raw OpenStreetMap input of the Corpus: the 386 Geofabrik extracts kept as ``EXTRACTS`` on the Hub.
 
-The Corpus polygons come from the 386 Geofabrik extracts kept as ``EXTRACTS`` on the Hub. This module counts
-every polygon in them, whether or not the Corpus kept it, with the polygon selection of the Corpus extraction
-(``osmium export`` of polygon geometries, ``area_tags`` and ``linear_tags`` on, see ``OSMIUM_CONFIG``):
+``fetch`` downloads them as the Corpus read them, each checked against the snapshot's SHA-256 (Geofabrik
+itself serves only current extracts). The map of their polygons per H3 cell counts every polygon, whether or
+not the Corpus kept it, with the polygon selection of the Corpus extraction (``osmium export`` of polygon
+geometries, ``area_tags`` and ``linear_tags`` on, see ``OSMIUM_CONFIG``):
 
 1. ``count`` (one Grid'5000 job per batch of extracts): each polygon's centroid, as its H3 cell, with its OSM
    type and id, in one Parquet file per extract;
 2. ``cell_counts``: polygons per cell over all those files, each OSM object counted once (an object that
    crosses an extract's border is in several extracts), drawn with the Corpus map code.
 
+    georeset geofabrik-fetch --out pbf/ --region andorra-latest  # the inputs, checked (all by default)
     georeset geofabrik-count --out cells/ --shard 0 --shards 40
     georeset geofabrik-map --cells cells/ --out polygons_map.png
 """
 
+import hashlib
 import io
 import subprocess
 from collections.abc import Iterable, Iterator
@@ -34,6 +37,37 @@ OSMIUM_CONFIG = files("georeset").joinpath("osmium-export.json")
 CHUNK_BYTES = 1 << 26  # osmium's output is parsed 64 MiB at a time
 OSM_TYPE = pl.Enum(["way", "relation"])  # an area is a closed way or a multipolygon relation
 SCHEMA = {"osm_type": OSM_TYPE, "osm_id": pl.Int64, "cell": pl.UInt64}
+
+
+INDEX = "extracts.csv"  # one row per extract, with its SHA-256
+
+
+def sha256(path: Path) -> str:
+    """The SHA-256 of a file, read 64 MiB at a time."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while block := stream.read(CHUNK_BYTES):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def fetch(dest: Path, stems: Iterable[str] = ()) -> list[Path]:
+    """Download the extracts ``<stem>.osm.pbf`` (all of them by default) of the snapshot into ``dest``.
+
+    Each file's SHA-256 is checked against ``extracts.csv``; a file that differs is an error.
+    """
+    patterns = [f"{stem}.osm.pbf" for stem in stems] or ["*.osm.pbf"]
+    hub.snapshot(EXTRACTS, hub.revision_of(EXTRACTS, EXTRACTS_REVISION), dest, [INDEX, *patterns])
+    paths = sorted(dest.glob("*.osm.pbf"))
+    check(paths, dest / INDEX)
+    return paths
+
+
+def check(paths: Iterable[Path], index: Path) -> None:
+    """Fail unless each file's SHA-256 is the one ``index`` (``extracts.csv``) gives for its name."""
+    expected = dict(pl.read_csv(index).select("file", "sha256").iter_rows())
+    if bad := [path.name for path in paths if sha256(path) != expected.get(path.name)]:
+        raise ValueError(f"SHA-256 differs from {INDEX}: {', '.join(bad)}")
 
 
 def export_command(pbf: Path) -> list[str]:

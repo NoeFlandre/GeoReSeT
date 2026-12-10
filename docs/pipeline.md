@@ -219,7 +219,9 @@ oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoRe
 
 The polygons come from the 386 Geofabrik extracts kept as
 [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts)
-(tag `v1.0`). `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
+(tag `v1.0`). Geofabrik serves only current extracts, so `georeset geofabrik-fetch --out <dir>` is how to get
+these inputs again: it downloads the snapshot (or the `--region` extracts) and checks each file's SHA-256 against
+the dataset's `extracts.csv`. `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
 the Corpus extraction (`src/georeset/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
 (resolution 4, from its centroid) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
 object once, even when it is in several extracts, and draws polygons per cell in the style of the card's maps.

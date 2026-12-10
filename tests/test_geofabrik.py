@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import subprocess
@@ -148,3 +149,47 @@ def test_draw_and_the_commands(tmp_path, monkeypatch):
     assert result.output == "2 polygons\n"
     assert png.read_bytes()[:4] == b"\x89PNG"
     assert np.isfinite(geofabrik.cell_counts(cells.glob("*.parquet"))[1]).all()
+
+
+def _snapshot(files: dict[str, bytes], calls: list[tuple[str, str, list[str]]]):
+    def snapshot(repo, rev, dest, patterns):
+        calls.append((repo, rev, patterns))
+        dest.mkdir(parents=True, exist_ok=True)
+        for name, data in files.items():
+            (dest / name).write_bytes(data)
+        return dest
+
+    return snapshot
+
+
+def _index(**files: bytes) -> bytes:
+    rows = "".join(f"{name},{hashlib.sha256(data).hexdigest()}\n" for name, data in files.items())
+    return f"file,sha256\n{rows}".encode()
+
+
+def test_fetch_downloads_the_snapshot_and_checks_each_file(tmp_path, monkeypatch):
+    calls = []
+    pbf = {"a-latest.osm.pbf": b"a", "b-latest.osm.pbf": b"b"}
+    monkeypatch.setattr(
+        hub, "revision_of", lambda repo, ref: {(geofabrik.EXTRACTS, "v1.0"): "r"}[(repo, ref)]
+    )
+    monkeypatch.setattr(hub, "snapshot", _snapshot({**pbf, "extracts.csv": _index(**pbf)}, calls))
+    assert [p.name for p in geofabrik.fetch(tmp_path)] == list(pbf)
+    assert calls == [(geofabrik.EXTRACTS, "r", ["extracts.csv", "*.osm.pbf"])]
+
+
+def test_fetch_refuses_a_file_that_differs(tmp_path, monkeypatch):
+    files = {"a-latest.osm.pbf": b"changed", "extracts.csv": _index(**{"a-latest.osm.pbf": b"a"})}
+    calls = []
+    monkeypatch.setattr(hub, "revision_of", lambda repo, ref: "r")
+    monkeypatch.setattr(hub, "snapshot", _snapshot(files, calls))
+    with pytest.raises(ValueError, match=r"^SHA-256 differs from extracts.csv: a-latest.osm.pbf$"):
+        geofabrik.fetch(tmp_path, ["a-latest"])
+    assert calls[0][2] == ["extracts.csv", "a-latest.osm.pbf"]
+
+
+def test_the_fetch_command_prints_each_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(geofabrik, "fetch", lambda out, stems: [out / f"{s}.osm.pbf" for s in stems])
+    result = CliRunner().invoke(cli.app, ["geofabrik-fetch", "--out", str(tmp_path), "--region", "x-latest"])
+    assert result.exit_code == 0, result.output
+    assert result.output == f"{tmp_path / 'x-latest.osm.pbf'}\n"

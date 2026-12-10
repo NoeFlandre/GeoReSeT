@@ -409,6 +409,16 @@ def reshard_cmd(
         typer.echo(name)
 
 
+@app.command("geofabrik-fetch")
+def geofabrik_fetch(
+    out: Annotated[Path, typer.Option(help="Directory to download into.")],
+    region: Regions = None,
+) -> None:
+    """Download the Geofabrik extracts the Corpus was built from, each checked against its SHA-256."""
+    for path in geofabrik.fetch(out, region or ()):
+        typer.echo(path)
+
+
 @app.command("geofabrik-count")
 def geofabrik_count(
     out: Annotated[Path, typer.Option(help="Directory of the per-extract cell files.")],
