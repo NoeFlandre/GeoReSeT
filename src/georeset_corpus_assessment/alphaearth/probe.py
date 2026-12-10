@@ -69,7 +69,7 @@ from georeset_corpus_assessment.alphaearth.features import (
     AEF_YEAR,
     DEFINITIONS,
     FEATURE_SETS,
-    features,
+    Features,
     read_aef,
     read_text,
     run_table,
@@ -410,15 +410,17 @@ def run_probes(tables: Mapping[str, pl.DataFrame], grid: Grid, context: Context)
 
 def _split_runs(split: Split, grid: Grid, context: Context) -> list[Outcome]:
     scores = baseline(split)
+    built = Features(split.table, split.mask(TRAIN))
     return [
-        outcome for name in grid.feature_sets for outcome in _feature_runs(split, name, scores, grid, context)
+        outcome
+        for name in grid.feature_sets
+        for outcome in _feature_runs(split, built(name), name, scores, grid=grid, context=context)
     ]
 
 
 def _feature_runs(
-    split: Split, feature_set: str, scores: dict[str, float], grid: Grid, context: Context
+    split: Split, x: NDArray, feature_set: str, scores: dict[str, float], *, grid: Grid, context: Context
 ) -> list[Outcome]:
-    x = features(split.table, feature_set, split.mask(TRAIN))
     runs = (
         Run(feature_set, classifier, split.definition, split.seed, split.size)
         for classifier in grid.classifiers

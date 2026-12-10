@@ -1,11 +1,14 @@
 """E0 step 4: the feature sets the probes read, built on the training places only."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
+from sklearn.decomposition import PCA
 
+from georeset_corpus_assessment.alphaearth import features as features_module
 from georeset_corpus_assessment.alphaearth.features import (
     AEF,
     AEF_COLUMNS,
@@ -19,7 +22,7 @@ from georeset_corpus_assessment.alphaearth.features import (
     TEXT64_DIMS,
     TEXT_COLUMNS,
     TEXT_DIMS,
-    features,
+    Features,
     read_aef,
     read_text,
     run_table,
@@ -181,7 +184,7 @@ def test_the_inputs_are_read_from_the_steps_files(tmp_path: Path) -> None:
 )
 def test_each_feature_set_stacks_its_blocks(feature_set: str, dims: int) -> None:
     table = joined()
-    values = features(table, feature_set, _train(table))
+    values = Features(table, _train(table))(feature_set)
     assert values.shape == (table.height, dims)
     assert values.dtype == np.float32
     assert np.isfinite(values).all()
@@ -204,7 +207,7 @@ def test_every_feature_set_of_the_issue_is_defined() -> None:
 def test_each_block_is_z_scored_on_train_and_divided_by_the_root_of_its_dims() -> None:
     table = joined()
     train = _train(table)
-    values = features(table, "aef+text64", train)
+    values = Features(table, train)("aef+text64")
     aef, text = values[:, :AEF_DIMS], values[:, AEF_DIMS:]
     for block, dims in ((aef, AEF_DIMS), (text, TEXT64_DIMS)):
         assert np.allclose(block[train].mean(axis=0), 0, atol=1e-5)
@@ -215,7 +218,7 @@ def test_each_block_is_z_scored_on_train_and_divided_by_the_root_of_its_dims() -
 def test_scalers_pca_and_tags_are_fit_on_train_only(feature_set: str) -> None:
     table = joined()
     train = _train(table)
-    before = features(table, feature_set, train)
+    before = Features(table, train)(feature_set)
     # Change every place outside train: vectors, coordinates and tags.
     outside = pl.Series(~train)
     changed = table.with_columns(
@@ -224,9 +227,9 @@ def test_scalers_pca_and_tags_are_fit_on_train_only(feature_set: str) -> None:
         pl.when(outside).then(-pl.col("lat")).otherwise(pl.col("lat")).alias("lat"),
         pl.when(outside).then(pl.lit("amenity=other")).otherwise(pl.col("osm_tag")).alias("osm_tag"),
     )
-    after = features(changed, feature_set, train)
+    after = Features(changed, train)(feature_set)
     assert np.array_equal(before[train], after[train])
-    assert np.array_equal(features(changed, feature_set, train), after)
+    assert np.array_equal(Features(changed, train)(feature_set), after)
 
 
 def test_tags_keep_the_most_frequent_of_train_and_zero_the_others() -> None:
@@ -236,8 +239,37 @@ def test_tags_keep_the_most_frequent_of_train_and_zero_the_others() -> None:
     # Every training place has a tag of its own, past the TAGS limit: the first TAGS by name are kept.
     names = [f"tag={index:03d}" if keep else "never=seen" for index, keep in enumerate(train)]
     tagged = table.with_columns(pl.Series("osm_tag", names))
-    values = features(tagged, "tag", train)
+    values = Features(tagged, train)("tag")
     assert values.shape[1] == TAGS
     unseen = values[~train]
     assert np.array_equal(unseen, np.broadcast_to(unseen[0], unseen.shape))
     assert sum(train) > TAGS
+
+
+def test_a_split_builds_each_block_once_whatever_sets_it_reads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Harmonics and the PCA are the costly blocks: every feature set of a split reuses them (#146)."""
+    calls = {"loc": 0, "pca": 0}
+    harmonics, principal = features_module.spherical_harmonics, features_module._principal
+
+    def count(name: str, function: Callable[..., np.ndarray]) -> Callable[..., np.ndarray]:
+        def counted(*args: object) -> np.ndarray:
+            calls[name] += 1
+            return function(*args)
+
+        return counted
+
+    monkeypatch.setattr(features_module, "spherical_harmonics", count("loc", harmonics))
+    monkeypatch.setattr(features_module, "_principal", count("pca", principal))
+    table = joined()
+    built = Features(table, _train(table))
+    for feature_set in FEATURE_SETS:
+        built(feature_set)
+    assert calls == {"loc": 1, "pca": 1}
+
+
+def test_the_text_projection_matches_the_full_svd() -> None:
+    rng = np.random.default_rng(0)
+    values = rng.standard_normal((300, 128))
+    train = np.arange(300) < 200
+    full = PCA(n_components=TEXT64_DIMS, svd_solver="full").fit(values[train]).transform(values)
+    assert np.allclose(features_module._principal(values, train, TEXT64_DIMS), full, atol=1e-8)

@@ -9,7 +9,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment.alphaearth.features import DEFINITIONS, FEATURE_SETS, features
+from georeset_corpus_assessment.alphaearth.features import DEFINITIONS, FEATURE_SETS, Features
 from georeset_corpus_assessment.alphaearth.places import (
     PLACES_FILE,
     SELECTION_FILE,
@@ -90,7 +90,7 @@ def _problem(feature_set: str = "aef", seed: int = 42) -> tuple[Problem, np.ndar
     """The synthetic places' train and validation, and the test's features and multi-hot gold."""
     table = joined()
     splits = table[split_column(seed)].to_numpy()
-    x = features(table, feature_set, splits == TRAIN)
+    x = Features(table, splits == TRAIN)(feature_set)
     gold = table["gold_l1"].to_list()
     y = np.array([[name in labels for name in CLASSES] for labels in gold])
     train, validation, test = (splits == name for name in (TRAIN, VALIDATION, TEST))

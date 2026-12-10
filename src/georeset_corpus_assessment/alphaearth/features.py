@@ -114,10 +114,26 @@ def _real(level: int, order: int, polar: NDArray, azimuth: NDArray) -> NDArray:
     return sign * (complex_value.real if order > 0 else complex_value.imag)
 
 
-def features(table: pl.DataFrame, feature_set: str, train: NDArray[np.bool_]) -> NDArray[np.float32]:
-    """Return the features of every row of ``table``, each block fitted on the ``train`` rows only."""
-    blocks = [_standardise(_block(table, block, train), train) for block in FEATURE_SETS[feature_set]]
-    return np.hstack(blocks).astype(np.float32)
+class Features:
+    """The feature sets of one run table's rows, each block fitted on the ``train`` rows only.
+
+    A block (harmonics, PCA, one-hot, z-scoring) is built the first time a feature set reads it, then
+    reused by every other set of the same rows: a split builds each block once.
+    """
+
+    def __init__(self, table: pl.DataFrame, train: NDArray[np.bool_]) -> None:
+        self._table = table
+        self._train = train
+        self._blocks: dict[str, NDArray] = {}
+
+    def __call__(self, feature_set: str) -> NDArray[np.float32]:
+        """Return the features of every row under ``feature_set``, its blocks side by side."""
+        return np.hstack([self._block(block) for block in FEATURE_SETS[feature_set]]).astype(np.float32)
+
+    def _block(self, block: str) -> NDArray:
+        if block not in self._blocks:
+            self._blocks[block] = _standardise(_block(self._table, block, self._train), self._train)
+        return self._blocks[block]
 
 
 def _block(table: pl.DataFrame, block: str, train: NDArray[np.bool_]) -> NDArray:
@@ -136,8 +152,12 @@ def _vectors(table: pl.DataFrame, column: str, width: int) -> NDArray:
 
 
 def _principal(values: NDArray, train: NDArray[np.bool_], dims: int) -> NDArray:
-    """Project on the first ``dims`` principal components of the training rows."""
-    pca = PCA(n_components=dims, svd_solver="full").fit(values[train])
+    """Project on the first ``dims`` principal components of the training rows.
+
+    The eigendecomposition of the covariance (width²) is about 7 times faster than a full SVD of the
+    training rows, for the same projection to 1e-10 (#146).
+    """
+    pca = PCA(n_components=dims, svd_solver="covariance_eigh").fit(values[train])
     return pca.transform(values)
 
 
