@@ -113,10 +113,12 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
 def test_embed_commands_call_their_jobs(monkeypatch):
     calls = []
     monkeypatch.setattr(cli, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
-    monkeypatch.setattr(cli.embedding, "plan", lambda pr, s, b: calls.append(("plan", pr, s, b)) or {"n": 5})
+    monkeypatch.setattr(
+        cli.embedding, "plan", lambda pr, s, b, f: calls.append(("plan", pr, s, b, f)) or {"n": 5}
+    )
     monkeypatch.setattr(cli.embedding, "pending", lambda bucket: f"pending {bucket}")
     monkeypatch.setattr(cli.embedding, "work", lambda s, o, b: calls.append(("work", s, o, b)) or 3)
-    monkeypatch.setattr(cli.embedding, "fill", lambda pr, s, b: calls.append(("fill", pr, s, b)))
+    monkeypatch.setattr(cli.embedding, "fill", lambda pr, s, b, f: calls.append(("fill", pr, s, b, f)))
     runner = CliRunner()
     bucket = f"bucket {cli.embedding.BUCKET}"
     assert runner.invoke(cli.app, ["embed-plan", "--pr", "4"]).output == '{\n  "n": 5\n}\n'
@@ -124,12 +126,13 @@ def test_embed_commands_call_their_jobs(monkeypatch):
     work = runner.invoke(cli.app, ["embed-work", "--scratch", "s", "--offset", "7", "--minutes", "2"])
     assert work.output == "3 shards embedded\n"
     assert runner.invoke(cli.app, ["embed-work"]).exit_code == 0
-    assert runner.invoke(cli.app, ["embed-fill", "--pr", "4"]).exit_code == 0
+    assert runner.invoke(cli.app, ["embed-fill", "--pr", "4", "--folder", "embeddings"]).exit_code == 0
+    assert runner.invoke(cli.app, ["embed-fill", "--pr", "4", "--folder", "other"]).exit_code == 2
     assert calls == [
-        ("plan", 4, Path("/tmp/georeset-embed-plan"), bucket),
+        ("plan", 4, Path("/tmp/georeset-embed-plan"), bucket, cli.embedding.FOLDERS),
         ("work", Path("s"), 7, 120.0),
         ("work", Path("/tmp/georeset-embed"), 0, 3000.0),
-        ("fill", 4, Path("/tmp/georeset-embed-fill"), bucket),
+        ("fill", 4, Path("/tmp/georeset-embed-fill"), bucket, ("embeddings",)),
     ]
 
 

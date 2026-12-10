@@ -121,6 +121,7 @@ the rest, on Grid'5000. The GPU jobs claim work shards from the bucket themselve
 can run on any sites at once:
 
 ```bash
+PR=<n> FOLDER=embeddings bash scripts/g5k/embed_plan_job.sh  # meanwhile: `embeddings` needs no translation
 PR=<n> bash scripts/g5k/plan_job.sh               # CPU job: plan only the rows with no `translation`
 MINUTES=330 bash scripts/g5k/translate_job.sh      # GPU jobs (6 h walltime), as many as free GPUs; convert_model.sh first
 PR=<n> bash scripts/g5k/translate_fill_job.sh     # CPU job: rewrite the data files holding them, one commit
@@ -128,6 +129,10 @@ PR=<n> bash scripts/g5k/embed_plan_job.sh         # CPU job: the relevant texts 
 MINUTES=330 bash scripts/g5k/embed_job.sh          # GPU jobs (6 h walltime), as many as free GPUs
 PR=<n> bash scripts/g5k/embed_fill_job.sh         # CPU job: one commit per vector folder
 ```
+
+`FOLDER=embeddings` runs the plan and the fill of that folder alone. Its texts need no translation, so its
+vectors can be planned, embedded and committed while the translation runs; the last `embed_plan_job.sh` and
+`embed_fill_job.sh` then do only `embeddings_en`, since a folder already planned is not planned again.
 
 `translate-fill` (`georeset.translate.fill`) gives the four columns to the rows with none and leaves every other
 row and file as it was. `embed-plan` and `embed-fill` (`georeset.embedding`) keep one vector per distinct text of

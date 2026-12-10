@@ -212,27 +212,38 @@ def test_plan_queues_the_missing_texts_records_the_orphans_and_cleans_up(bucket,
     assert summary["embeddings_en"]["new"] == 1
     assert bucket.calls == [
         ("create",),
+        ("put", ["orphans/embeddings.parquet"]),
+        ("put", ["plan/embeddings.json"]),
         ("put", ["work/embeddings_en/00000.parquet"]),
-        ("put", ["orphans.parquet"]),
-        ("put", ["plan.json"]),
+        ("put", ["orphans/embeddings_en.parquet"]),
+        ("put", ["plan/embeddings_en.json"]),
     ]
     work = pl.read_parquet(io.BytesIO(bucket.data["work/embeddings_en/00000.parquet"]))
     assert work.rows() == [("embeddings_en", sha256_text("X"), "X")]
-    orphans = pl.read_parquet(io.BytesIO(bucket.data["orphans.parquet"]))
-    assert orphans.rows() == [
-        ("embeddings", "embeddings/train-00000-of-00001.parquet", "gone"),
-        ("embeddings_en", "embeddings_en/train-00000-of-00001.parquet", "old"),
-    ]
+    for folder, key in [("embeddings", "gone"), ("embeddings_en", "old")]:
+        orphans = pl.read_parquet(io.BytesIO(bucket.data[f"orphans/{folder}.parquet"]))
+        assert orphans.rows() == [(f"{folder}/train-00000-of-00001.parquet", key)]
     assert not scratch.exists()
     assert embedding.plan(4, scratch, bucket) == summary
 
 
+def test_plan_of_one_folder_reads_and_queues_only_that_folder(bucket, tmp_path, monkeypatch):
+    scratch, calls = tmp_path / "scratch", []
+    monkeypatch.setattr(embedding.hub, "pull_request_revision", lambda repo, pr: Revision(f"{repo}#{pr}"))
+    monkeypatch.setattr(embedding.hub, "snapshot", lambda *a: calls.append(a[3]) or _release(scratch))
+    assert list(embedding.plan(4, scratch, bucket, ["embeddings"])) == ["embeddings"]
+    assert list(embedding.plan(4, scratch, bucket, ["embeddings_en"])) == ["embeddings_en"]
+    assert [patterns[-1] for patterns in calls] == ["embeddings/*", "embeddings_en/*"]
+    assert {"plan/embeddings.json", "plan/embeddings_en.json"} <= bucket.data.keys()
+
+
 def _plan_files(bucket, tmp_path, summary, dropped, results):
-    bucket.data["plan.json"] = json.dumps(summary).encode()
-    pl.DataFrame(
-        dropped, schema={"folder": pl.String, "file": pl.String, "key": pl.String}, orient="row"
-    ).write_parquet(tmp_path / "o.parquet")
-    bucket.data["orphans.parquet"] = (tmp_path / "o.parquet").read_bytes()
+    for folder, part in summary.items():
+        bucket.data[f"plan/{folder}.json"] = json.dumps(part).encode()
+        rows = [(file, key) for in_folder, file, key in dropped if in_folder == folder]
+        orphans = tmp_path / f"o-{folder}.parquet"
+        pl.DataFrame(rows, schema={"file": pl.String, "key": pl.String}, orient="row").write_parquet(orphans)
+        bucket.data[f"orphans/{folder}.parquet"] = orphans.read_bytes()
     for i, (folder, keys) in enumerate(results):
         table = pa.table({"folder": [folder] * len(keys), "key": keys})
         table = table.append_column(
@@ -246,10 +257,18 @@ def _summary(new, orphans, needed, files):
     return {"needed": needed, "new": new, "orphans": orphans, "files": files}
 
 
-def test_fill_needs_every_shard_embedded(bucket, tmp_path):
+def test_fill_needs_every_shard_of_its_folders_embedded(bucket, tmp_path):
     bucket.data["work/embeddings/00000.parquet"] = b""
-    with pytest.raises(RuntimeError, match=r"^work shards are left: embedding is not finished$"):
+    with pytest.raises(RuntimeError, match=r"^embeddings: work shards are left, embedding is not finished$"):
         embedding.fill(1, tmp_path, bucket)
+
+
+def test_fill_of_one_folder_leaves_the_other_alone(bucket, tmp_path, monkeypatch):
+    summary = {"embeddings": _summary(0, 0, 1, ["embeddings/train-00000-of-00001.parquet"])}
+    _plan_files(bucket, tmp_path, summary, [], [])
+    bucket.data["work/embeddings_en/00000.parquet"] = b""
+    monkeypatch.setattr(embedding.hub, "commit_to_pr", lambda *a: pytest.fail("nothing to commit"))
+    embedding.fill(1, tmp_path / "scratch", bucket, ["embeddings"])
 
 
 def test_fill_drops_orphans_renames_clean_files_and_adds_the_new_vectors(bucket, tmp_path, monkeypatch):
@@ -262,7 +281,13 @@ def test_fill_drops_orphans_renames_clean_files_and_adds_the_new_vectors(bucket,
         "embeddings": _summary(2, 1, 5, old),
         "embeddings_en": _summary(0, 0, 1, ["embeddings_en/train-00000-of-00001.parquet"]),
     }
-    _plan_files(bucket, tmp_path, summary, [("embeddings", old[1], "gone")], [("embeddings", ["d", "e"])])
+    _plan_files(
+        bucket,
+        tmp_path,
+        summary,
+        [("embeddings", old[1], "gone")],
+        [("embeddings", ["d", "e"]), ("embeddings_en", [])],
+    )
     commits, added = [], {}
 
     def download(repo, path, rev, dest):

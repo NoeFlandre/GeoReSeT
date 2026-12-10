@@ -1,5 +1,6 @@
 """``georeset`` command line: each step is resumable, ``run`` chains them all."""
 
+import enum
 import json
 from pathlib import Path
 from typing import Annotated
@@ -184,10 +185,25 @@ def translate_finalize(pr: Annotated[int, typer.Option(help="Number of the revie
     next_release.finalize(pr, translation.NEXT_RELEASE, Bucket())
 
 
+VectorFolder = enum.StrEnum("VectorFolder", {folder: folder for folder in embedding.FOLDERS})
+VectorFolders = Annotated[
+    list[VectorFolder] | None,
+    typer.Option("--folder", help="A vector folder to work on (repeat for several); default: both."),
+]
+
+
+def _folders(folders: list[VectorFolder] | None) -> tuple[str, ...]:
+    """The vector folders named, as strings; all of them when none is."""
+    return tuple(map(str, folders)) if folders else embedding.FOLDERS
+
+
 @app.command("embed-plan")
-def embed_plan(pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-plan")) -> None:
+def embed_plan(
+    pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-plan"), folders: VectorFolders = None
+) -> None:
     """Queue the relevant texts with no vector and record the vectors no text needs (CPU job)."""
-    typer.echo(json.dumps(embedding.plan(pr, scratch, Bucket(embedding.BUCKET)), indent=2))
+    plan = embedding.plan(pr, scratch, Bucket(embedding.BUCKET), _folders(folders))
+    typer.echo(json.dumps(plan, indent=2))
 
 
 @app.command("embed-pending")
@@ -207,9 +223,11 @@ def embed_work(
 
 
 @app.command("embed-fill")
-def embed_fill(pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-fill")) -> None:
+def embed_fill(
+    pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-fill"), folders: VectorFolders = None
+) -> None:
     """Commit each vector folder of the pull request with its new vectors in, its orphans out (CPU job)."""
-    embedding.fill(pr, scratch, Bucket(embedding.BUCKET))
+    embedding.fill(pr, scratch, Bucket(embedding.BUCKET), _folders(folders))
 
 
 @app.command("translation-drop-keys")
