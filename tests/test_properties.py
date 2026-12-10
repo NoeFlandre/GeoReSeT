@@ -7,7 +7,7 @@ and caption means cover every photo, and file names round-trip.
 
 import numpy as np
 import polars as pl
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from georeset_photos import cap, explorer, schema
@@ -124,6 +124,7 @@ def test_cell_counts_count_every_open_stored_photo_once_at_each_resolution(rows)
         assert counts.filter(pl.col("resolution") == resolution)["photos"].sum() == open_photos
 
 
+@settings(deadline=None)  # the first example warms up Polars, which can take longer than the default 200 ms
 @given(PLACES, st.integers(1, 4), st.data())
 def test_caption_means_do_not_depend_on_how_the_vectors_are_split_into_files(rows, files, data):
     photos = explorer.photo_cells(_index(rows), resolutions=(2, 4))
