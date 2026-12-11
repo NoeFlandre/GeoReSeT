@@ -8,7 +8,7 @@ from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
 
 from georeset.build.release import EXPLORER_SPACE
-from georeset.publish import card
+from georeset.publish import card, themes
 
 
 def test_fmt_and_pct():
@@ -89,7 +89,6 @@ def _context():
         partitions=[("wikipedia", "fra_Latn")],
         polygons=7,
         areas=pl.DataFrame({"p10": [10.0], "p25": [25.0], "p50": [500.0], "p75": [20_000.0], "p90": [3e6]}),
-        sources={"me/up": "abc1234def"},
         code_url="https://github.com/me/code",
     )
 
@@ -105,7 +104,6 @@ def test_render_is_a_valid_card():
     assert "# GeoReSeT Corpus" in text
     assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |" in text
     assert "**total**" in text
-    assert "`me/up` @ `abc1234`" in text
     assert 'load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")' in text
     assert 'load_dataset("me/data", "labels_lfm25", split="train")' in text
     configs = "`sentences` (default), `labels_lfm25`, `shapes`"
@@ -155,7 +153,15 @@ def test_card_presents_both_labelling_rounds_alike():
         assert f"[`{model}`](https://huggingface.co/{model})" in text
         assert f"`{folder}`" in text
     assert "| Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |" in text
-    assert "| Relevant sentences | 31,942,259 (33.0%) | 34,681,125 (35.9%) |" in text
+    assert "| GPU-hours | about 3,100, from each job's first to last output | not recorded |" in text
+    assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
+    assert (
+        "| No usable answer | 3,619,673 (3.6%), kept (see Repair below), including the 1,944,885 sentences"
+        " v4.0 added or edited, which LFM2.5 did not label; Gemma's decision covers them"
+        " | 181 after the repair |"
+    ) in text
+    assert "On the 96,267,323 sentences both models labelled, they agree on 84.3% (81,173,363)." in text
+    assert "{{" not in text
 
 
 def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
@@ -238,13 +244,6 @@ def test_parts():
     assert card.parts("<!-- a -->\nx\n\n<!-- b -->\n y\n") == {"a": "x\n", "b": " y"}
 
 
-def test_pinned():
-    assert (
-        card.pinned("me/x", "abcdef0123")
-        == "[`me/x` @ `abcdef0`](https://huggingface.co/datasets/me/x/tree/abcdef0123)"
-    )
-
-
 def test_example_language_prefers_french_else_first():
     def example(partitions):
         ctx = _context()
@@ -255,13 +254,13 @@ def test_example_language_prefers_french_else_first():
     assert example([("s", "eng_Latn"), ("s", "deu_Latn")]) == "deu_Latn"
 
 
-def test_sources_are_listed_one_per_line():
-    ctx = _context()
-    text = card.render(replace(ctx, sources={"a/x": "1111111aaa", "b/y": "2222222bbb"}))
-    assert (
-        "   * [`a/x` @ `1111111`](https://huggingface.co/datasets/a/x/tree/1111111aaa)\n"
-        "   * [`b/y` @ `2222222`](https://huggingface.co/datasets/b/y/tree/2222222bbb)\n"
-    ) in text
+def test_both_rounds_are_cited_side_by_side_from_the_corpus_alone():
+    """Code, GPU-hours and per-source labels are rows of the rounds table; no per-source dataset is cited."""
+    text = card.render(_context())
+    assert "| Code | [`filter-osm-datasets-llms-landuse`](" in text
+    assert "| Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |" in text
+    assert not [d for d in ("website-tag", "description-tag", "wikipedia") if f"{d}-landuse" in text]
+    assert "per source dataset" not in text
 
 
 @pytest.mark.parametrize(
@@ -300,6 +299,7 @@ def _themes(corpus=_LANDUSE):
         texts=1234,
         hexagons=56,
         explained=[0.4, 0.2, 0.1],
+        vectors=987,
     )
 
 
@@ -308,7 +308,8 @@ def test_themed_card_lists_the_embeddings():
     assert [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]][-1] == "embeddings"
     assert "\nembeddings/train-*.parquet                 relevant sentences, one vector each" in text
     assert "`shapes`, `embeddings`." in text
-    assert "\n7. **Embeddings of the relevant sentences.** The 1,234 distinct sentences" in text
+    assert "\n7. **Embeddings of the relevant sentences.** The distinct sentences embedded with" in text
+    assert "`embeddings` holds 987 vectors" in text
     assert "`Instruct: x\\nQuery: `" in text
     assert "$" not in text.replace("$ ", "")
     assert "\n\n\n" not in text.split("---", 2)[2].replace("```\n\n", "")
@@ -607,6 +608,29 @@ def test_card_closes_with_considerations_licence_changelog_and_citation():
     assert "| v2.6 | 2026-12-05 |" in text
 
 
+def test_card_lists_the_wiki_polygon_ids_as_a_known_issue_to_be_fixed_in_v4_1():
+    text = card.render(_context())
+    considerations = text[text.index("## Considerations") : text.index("## License")]
+    assert "**Known issue: Wikipedia and Wikivoyage polygon ids.**" in considerations
+    assert (
+        "The polygons linked to all Wikipedia and Wikivoyage rows carry libosmium area ids" in considerations
+    )
+    assert "relation's 2 \N{MULTIPLICATION SIGN} id + 1" in considerations
+    assert "/issues/226" in considerations
+
+
+def test_card_says_how_many_polygons_of_shapes_have_a_sentence():
+    text = card.render(_context())
+    assert "3 of the 7 polygons in `shapes` have at least one sentence" in text
+    assert "tied to 3 OpenStreetMap polygons (of 7 extracted) in" in text
+    assert "v4.1 adds a `has_text` column" in text
+
+
+def test_card_no_longer_lists_unsplit_as_a_translation_kind():
+    text = card.render(replace(_context(), translation=_translation()))
+    assert "`unsplit`" not in text
+
+
 def _with_worldcover(**more):
     return replace(_context(), worldcover=card.WorldCover(labelled=5), **more)
 
@@ -702,7 +726,7 @@ def test_card_links_no_satellite_repo_and_points_code_to_the_bundles():
     text = card.render(replace(_context(), translation=_translation()))
     satellites = ("osm-polygon-", "filter-osm-datasets", "llms-xx-to-en", "benchmark-llms-landuse")
     assert not [s for s in satellites if f"github.com/NoeFlandre/{s}" in text]
-    assert text.count("[code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)") == 5
+    assert text.count("[code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)") == 4
     assert (
         "[`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation)"
         in text
@@ -721,3 +745,44 @@ def test_card_cites_the_pinned_mirror_of_the_geofabrik_extracts():
 def test_card_lists_the_explorer_folder():
     """The Space's data is a folder of the corpus, so the card's file list names it."""
     assert "\nexplorer/ " in card.render(_context())
+
+
+def test_card_describes_the_answer_column_of_the_decisions():
+    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    assert "| `answer` | string |" in labels
+    assert "`reasoned`" in labels
+    assert "`direct`" in labels
+
+
+def test_card_gives_both_rounds_one_raw_layout():
+    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    for column in ("text_sha256", "raw_output", "finish_reason", "truncated", "generated_tokens"):
+        assert f"`{column}`" in labels.split("`raw/`", 1)[1]
+    for path in ("labels/agreement.json", "agreement.json", "labels/rounds.json"):
+        assert f"`{path}`" in labels
+
+
+def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
+    method = card.render(_context()).split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    repair = method[method.index("**Repair (v4.0).**") :]
+    for fact in ("0.8006", "0.7926", "0.44", "0.54", "0.70", "ADR 0004"):
+        assert fact in repair
+
+
+def test_changelog_starts_with_v4_0():
+    changelog = card.render(_context()).split("## Changelog\n", 1)[1]
+    first = next(line for line in changelog.splitlines() if line.startswith("| v"))
+    assert first.startswith("| v4.0 |")
+
+
+def test_card_says_which_sentences_have_vectors_since_v4_0():
+    text = card.render(replace(_context(), themes=(_themes(themes.LANDUSE),)))
+    method = text.split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    assert "Gemma labelled relevant where LFM2.5 has no answer" in method
+    assert "the maps use v3.5's vectors" in method
+
+
+def test_pca_section_says_its_maps_predate_v4_0():
+    text = card.render(_plain_with_pca())
+    section = text[text.index("## Principal components") :].split("\n## ", 1)[0]
+    assert "computed on the vectors of v3.5" in section

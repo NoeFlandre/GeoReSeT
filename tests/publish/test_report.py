@@ -1,5 +1,6 @@
 import json
 import struct
+from dataclasses import replace
 
 import polars as pl
 from conftest import build_all
@@ -11,14 +12,15 @@ from georeset.publish import card, report, stac
 
 def test_build_card(layout):
     build_all(layout)
-    (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
     readme = report.build_card(layout, "me/data")
     assert readme == layout.out / "README.md"
     text = readme.read_text()
     assert 'load_dataset("me/data"' in text
     assert f"Code: {release.CODE_URL}" in text
     assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
-    assert "**4 sentences in 2 languages, tied to 3 OpenStreetMap polygons in 2 regions" in text
+    assert (
+        "**4 sentences in 2 languages, tied to 2 OpenStreetMap polygons (of 3 extracted) in 2 regions" in text
+    )
     for name in ["map.png", *report.SENTENCE_MAPS]:
         assert (layout.out / "assets" / name).exists()
     assert (layout.out / "assets" / "languages.png").exists()
@@ -31,7 +33,6 @@ def test_build_card(layout):
 
 def test_plain_card_uses_plain_hero(layout):
     build_all(layout)
-    (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
     report.build_card(layout, "me/data")
     assert (layout.out / "assets" / "pipeline.png").read_bytes() == report.HERO.read_bytes()
 
@@ -57,14 +58,21 @@ def test_hero_alt_text_walks_the_pipeline():
     assert [alt.index(step) for step in steps] == sorted(alt.index(step) for step in steps)
 
 
-def test_theme_context_renders_each_computed_pca(tmp_path, monkeypatch):
-    assert report.theme_context(tmp_path, tmp_path / "assets") == ()
-    (tmp_path / "themes" / "english").mkdir(parents=True)
-    (tmp_path / "themes" / "english" / "summary.json").write_text("{}")
-    monkeypatch.setattr(report.themes, "render", lambda work, assets, corpus: (work, assets, corpus.name))
-    assert report.theme_context(tmp_path, tmp_path / "assets") == (
-        (tmp_path, tmp_path / "assets", "english"),
+def test_theme_context_renders_each_computed_pca_and_counts_its_vectors(tmp_path, monkeypatch):
+    work, out = tmp_path / "work", tmp_path / "out"
+    assert report.theme_context(work, out) == ()
+    (work / "themes" / "english").mkdir(parents=True)
+    (work / "themes" / "english" / "summary.json").write_text("{}")
+    folder = out / report.themes.ENGLISH.folder
+    folder.mkdir(parents=True)
+    pl.DataFrame({"text_sha256": ["a", "b", "c"]}).write_parquet(folder / "train-00000-of-00001.parquet")
+    rendered = card.Themes(report.themes.ENGLISH, "m", "p", 1, 1, [])
+    calls = []
+    monkeypatch.setattr(
+        report.themes, "render", lambda w, assets, corpus: calls.append((w, assets, corpus)) or rendered
     )
+    assert report.theme_context(work, out) == (replace(rendered, vectors=3),)
+    assert calls == [(work, out / "assets", report.themes.ENGLISH)]
 
 
 def _translated(out, folder, rows):
@@ -155,7 +163,6 @@ def test_extras_context_counts_the_eunis_labels(tmp_path, monkeypatch):
 def test_build_card_adds_the_eunis_labels(layout):
 
     build_all(layout)
-    (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
     for folder in ("embeddings", "polygons/eunis"):
         (layout.out / folder).mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings" / "train-0.parquet")
@@ -184,7 +191,6 @@ def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
 def test_build_card_adds_the_english_vectors(layout):
 
     build_all(layout)
-    (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
     (layout.out / "embeddings_en").mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings_en" / "train-0.parquet")
     text = report.build_card(layout, "me/data").read_text()
@@ -195,7 +201,6 @@ def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
     image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "b" * 64
     monkeypatch.setenv("GEORESET_IMAGE", image)
     build_all(layout)
-    (layout.work / "revisions.json").write_text(json.dumps({"me/up": "abcdef123"}))
     text = report.build_card(layout, "me/data").read_text()
     assert f"Code: {release.CODE_URL}, run from the container image `{image}`" in text
 

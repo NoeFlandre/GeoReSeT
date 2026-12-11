@@ -152,6 +152,7 @@ class Corpus:
     # Column the vectors are keyed by: ``id``, or ``text_sha256`` (one vector per distinct text).
     key: str = "id"
     suffix: str = ""  # of its maps
+    coverage: str = ""  # which texts the vectors folder holds, where it differs from the maps' selection
 
 
 @dataclass(frozen=True)
@@ -164,6 +165,7 @@ class Themes:
     texts: int
     hexagons: int
     explained: list[float]
+    vectors: int = 0  # rows of its vectors folder in the release, which can hold more texts than the maps
 
 
 @dataclass(frozen=True)
@@ -217,7 +219,6 @@ class Context:
     partitions: list[tuple[str, str]]
     polygons: int
     areas: pl.DataFrame
-    sources: dict[str, str]
     code_url: str
     themes: tuple[Themes, ...] = ()
     translation: Translation | None = None
@@ -305,11 +306,6 @@ def _front_matter(ctx: Context) -> str:
     return "\n".join(f"{key}: {json.dumps(value)}" for key, value in meta.items())
 
 
-def pinned(repo: str, rev: str) -> str:
-    """Markdown link to a dataset repo at one commit."""
-    return f"[`{repo}` @ `{rev[:7]}`](https://huggingface.co/datasets/{repo}/tree/{rev})"
-
-
 def parts(text: str) -> dict[str, str]:
     """Named parts of a template split on ``<!-- name -->`` lines, without their final newline."""
     pieces = _PART.split(text)
@@ -352,12 +348,13 @@ def _theme_values(themes: Themes, step: int) -> dict[str, str]:
     return {
         "themes_model": themes.model,
         "themes_prompt": themes.prompt.replace("\n", "\\n"),
-        "themes_texts": fmt(themes.texts),
+        "themes_vectors": fmt(themes.vectors),
         "themes_min": fmt(corpus.min_texts),
         "themes_what": corpus.what,
         "themes_unit": corpus.unit,
         "themes_selection": corpus.selection,
         "themes_placement": corpus.placement,
+        "themes_coverage": corpus.coverage,
         "themes_resolution": str(geo.CELL_RESOLUTION),
         "themes_folder": corpus.folder,
         "themes_key_text": key_text(corpus.key),
@@ -609,6 +606,7 @@ def _render(ctx: Context) -> str:
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),
         polygons=fmt(ctx.polygons),
+        polygons_with_text=fmt(total["polygons"]),
         **_language_counts(languages),
         regions=fmt(total["regions"]),
         cell_area=geo.cell_area_km2(),
@@ -644,7 +642,6 @@ def _render(ctx: Context) -> str:
                 "p90": ("90%", area),
             },
         ),
-        sources="\n".join(f"   * {pinned(repo, rev)}" for repo, rev in ctx.sources.items()),
         code_url=ctx.code_url,
         explorer_space=EXPLORER_SPACE,
     )

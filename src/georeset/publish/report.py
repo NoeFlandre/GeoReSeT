@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 
@@ -43,10 +44,13 @@ def draw_maps(data: pl.LazyFrame, out: Path) -> None:
         figures.world_map(*cell_counts(stats.points(data.filter(rows))), maps / name, "Sentences", full)
 
 
-def theme_context(work: Path, assets: Path) -> tuple[card.Themes, ...]:
-    """Maps of each embeddings PCA computed in ``work/themes``."""
+def theme_context(work: Path, out: Path) -> tuple[card.Themes, ...]:
+    """Maps of each embeddings PCA computed in ``work/themes``, with its vectors folder's rows in ``out``."""
     return tuple(
-        themes.render(work, assets, corpus)
+        replace(
+            themes.render(work, out / "assets", corpus),
+            vectors=_rows(pl.scan_parquet(out / corpus.folder / "*.parquet")),
+        )
         for corpus in themes.CORPORA.values()
         if (work / "themes" / corpus.name / "summary.json").is_file()
     )
@@ -126,9 +130,8 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         partitions=partitions(layout.out),
         polygons=polygons.select(pl.len()).collect().item(),
         areas=stats.polygon_areas(polygons),
-        sources=json.loads((layout.work / "revisions.json").read_text()),
         code_url=code_reference(),
-        themes=theme_context(layout.work, layout.out / "assets"),
+        themes=theme_context(layout.work, layout.out),
         translation=translation_context(layout.out, layout.work),
         extras=extras_context(layout.out),
         english=english_context(layout.out),

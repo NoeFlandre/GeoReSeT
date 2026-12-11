@@ -1,19 +1,8 @@
-import json
-
 from georeset.build import release
 from georeset.hub import Revision
 
-SHA_A, SHA_B = "a" * 40, "0123456789" * 4
+SHA_A = "a" * 40
 CARD = "7 sentences were translated into English with NLLB (1,234 distinct texts from 3 source languages)."
-
-
-def test_card_revisions():
-    card = (
-        f"* [`me/a` @ `aaaaaaa`](https://huggingface.co/datasets/me/a/tree/{SHA_A})\n"
-        f"* [`me/b-c.d` @ `0123456`](https://huggingface.co/datasets/me/b-c.d/tree/{SHA_B})\n"
-        "* [`me/x`](https://huggingface.co/datasets/me/x/tree/main)\n"
-    )
-    assert release.card_revisions(card) == {"me/a": SHA_A, "me/b-c.d": SHA_B}
 
 
 def test_fetch_corpus(tmp_path, monkeypatch):
@@ -28,7 +17,7 @@ def test_fetch_corpus(tmp_path, monkeypatch):
         ("snapshot", "me/corpus", "v1.0", out, ["data/*", "polygons/*"]),
         ("download", "me/corpus", "README.md", "v1.0", work / "corpus"),
     ]
-    assert (work / "revisions.json").read_text() == json.dumps({"me/up": SHA_A}, indent=2)
+    assert not list(work.glob("*.json"))
 
 
 def test_code_reference_is_the_repository_outside_an_image(monkeypatch):

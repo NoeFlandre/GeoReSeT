@@ -1,6 +1,5 @@
 """Download each (source, region) from the corpus's ``sources/``, convert it to staged tables, delete it."""
 
-import json
 import shutil
 import tempfile
 import threading
@@ -71,16 +70,8 @@ def tasks(sources: Iterable[Source], stems: Iterable[str]) -> list[Task]:
     return [Task(source, stem, rev, available) for source in sources for stem in regions]
 
 
-def record_revisions(todo: list[Task], work: Path) -> None:
-    """Pin the corpus commit the sources were read at, for the dataset card."""
-    revisions = {REPO: todo[0].rev} if todo else {}
-    work.mkdir(parents=True, exist_ok=True)  # pragma: no mutate (idempotent setup)
-    (work / "revisions.json").write_text(json.dumps(revisions, indent=2))
-
-
 def stage(todo: list[Task], work: Path, downloads: int, transforms: int) -> list[Path]:
     """Stage every task and return their folders; at most ``transforms`` transforms run at once."""
-    record_revisions(todo, work)
     limit = threading.Semaphore(transforms)
     with ThreadPoolExecutor(downloads) as pool:  # pragma: no mutate (speed/size only)
         return list(pool.map(lambda t: run_task(t, work, limit), todo))
