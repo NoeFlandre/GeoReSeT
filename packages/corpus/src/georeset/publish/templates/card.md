@@ -185,7 +185,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/$repo_id/tree/main/sources/wiki) ([code](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
 4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); in languages it does not support, website pages are split all the same, descriptions are kept whole, and Wikipedia and Wikivoyage paragraphs are left out (see [Languages](#languages)).
-5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 99,887,086 labelled sentences:
+5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the $labelled labelled sentences:
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
@@ -195,12 +195,12 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
-   | Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |
-   | No usable answer | 3,619,673 (3.6%), kept (see Repair below), including the 1,944,885 sentences v4.0 added or edited, which LFM2.5 did not label; Gemma's decision covers them | 181 after the repair |
+   | Relevant sentences | $lfm_relevant | $gemma_relevant |
+   | No usable answer | $lfm_failed, kept (see Repair below), including the $lfm_unlabelled sentences v4.0 added or edited, which LFM2.5 did not label; Gemma's decision covers them | $gemma_failed after the repair |
 
-   *Table: the two labelling rounds side by side; shares are of the 99,887,086 labelled sentences.*
+   *Table: the two labelling rounds side by side; shares are of the $labelled labelled sentences.*
 
-   On the 96,267,323 sentences both models labelled, they agree on 84.3% (81,173,363).
+   On the $both_decided sentences both models labelled, they agree on $agree_share ($agree).
 
    **Repair (v4.0).** Up to v3.5, some sentences had no usable answer. v4.0 repairs them under rules fixed before the runs ([ADR 0004](https://github.com/NoeFlandre/GeoReSeT/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md)), each checked on the 25,500-sentence benchmark first. Gemma's failed sentences were labelled again with thinking, which scored a balanced accuracy of 0.8006 against 0.7926 without it, with no unanswered or cut-off output. LFM2.5's were not: closing its cut-off reasoning and forcing an answer scored 0.44 on the benchmark items it had cut off, and a sampled retry 0.54, both below the bar of 0.70, so they stay `failed` in its round and Gemma's decision covers them.
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, Wikipedia / Wikivoyage edit-link prefixes (`[ edit ]`) stripped, and rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: $code_url

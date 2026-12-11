@@ -16,6 +16,7 @@ from georeset_common.skeleton import missing_legends
 
 from georeset.build.release import EXPLORER_SPACE
 from georeset.label import attach
+from georeset.label.agreement import Agreement
 from georeset.normalize.languages import UNDETERMINED
 from georeset.publish import geo
 
@@ -227,6 +228,7 @@ class Context:
     extras: Extras | None = None
     english: English | None = None
     worldcover: WorldCover | None = None
+    labels: Agreement | None = None  # both labelling rounds' decisions compared, when the release has them
 
 
 def _bold_total(df: pl.DataFrame, column: str) -> pl.DataFrame:
@@ -603,6 +605,43 @@ def render(ctx: Context) -> str:
     return text
 
 
+LABEL_COUNTS = (
+    "labelled",
+    "lfm_relevant",
+    "gemma_relevant",
+    "lfm_failed",
+    "lfm_unlabelled",
+    "gemma_failed",
+    "both_decided",
+    "agree",
+    "agree_share",
+)
+
+
+def label_counts(labels: Agreement | None) -> dict[str, str]:
+    """The Labels step's numbers: each round's relevant and failed sentences, and how often they agree.
+
+    "n/a" throughout for a release without both rounds' decisions.
+    """
+    if labels is None:
+        return dict.fromkeys(LABEL_COUNTS, "n/a")
+
+    def counted(n: int) -> str:
+        return f"{fmt(n)} ({pct(n / labels.rows)})"
+
+    return {
+        "labelled": fmt(labels.rows),
+        "lfm_relevant": counted(labels.lfm_yes),
+        "gemma_relevant": counted(labels.gemma_yes),
+        "lfm_failed": counted(labels.lfm_failed),
+        "lfm_unlabelled": fmt(labels.lfm_unlabelled),
+        "gemma_failed": fmt(labels.gemma_failed),
+        "both_decided": fmt(labels.both_decided),
+        "agree": fmt(labels.agree),
+        "agree_share": pct(labels.agree / labels.both_decided),
+    }
+
+
 def _render(ctx: Context) -> str:
     """The dataset card, rendered from its template."""
     total = _total(ctx)
@@ -660,4 +699,5 @@ def _render(ctx: Context) -> str:
         ),
         code_url=ctx.code_url,
         explorer_space=EXPLORER_SPACE,
+        **label_counts(ctx.labels),
     )
