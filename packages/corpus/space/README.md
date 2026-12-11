@@ -27,7 +27,7 @@ tags:
 # GeoReSeT Corpus Explorer
 
 A world map of [GeoReSeT Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus): millions of
-sentences, in 95 languages, that describe the land around an OpenStreetMap place. They come from the place's
+sentences, in 88 languages, that describe the land around an OpenStreetMap place. They come from the place's
 website, its OpenStreetMap description, and its Wikipedia and Wikivoyage articles.
 
 * **Look.** Each glowing hexagon is a place (an [H3](https://h3geo.org) cell of about 1,770 km²). The brighter
