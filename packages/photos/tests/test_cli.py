@@ -200,6 +200,7 @@ WITH_OPTIONS = [
     (["shape"], "shape", "main", {}),
     (["location"], "shape", "locate", {}),
     (["caption-similarity"], "shape", "compare_captions", {}),
+    (["caption-agreement"], "caption_agreement", "main", {}),
     (["mapillary-fetch", "--limit", "5"], "mapillary_fetch", "main", {"limit": 5}),
     (
         ["landscape-score", "--source", "flickr", "--part", "1/2"],

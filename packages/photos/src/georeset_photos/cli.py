@@ -328,6 +328,14 @@ def caption_similarity() -> None:
     step.compare_captions()
 
 
+@app.command("caption-agreement")
+def caption_agreement() -> None:
+    """Caption similarity against random pairs: the card's numbers and figures, written into dataset/."""
+    from georeset_photos import caption_agreement as step
+
+    step.main()
+
+
 @app.command("caption-pca")
 def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA) -> None:
     """PCA maps of the caption embeddings, per platform."""

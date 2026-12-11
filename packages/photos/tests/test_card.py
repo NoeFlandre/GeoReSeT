@@ -9,7 +9,7 @@ from fakes import FakeHub
 from georeset_common.skeleton import changes, missing_legends, skeleton
 from tables import card_index
 
-from georeset_photos import caption, card, stac
+from georeset_photos import caption, card, layout, stac
 from georeset_photos import hub as hub_module
 
 INDEX = pl.DataFrame(
@@ -26,6 +26,9 @@ INDEX = pl.DataFrame(
         "captured_at": ["2012-03-04", None, None, None, "2019-11-30T10:00:00"],
     }
 )
+DAY = date(2026, 1, 1)
+# The caption agreement measured by `caption_agreement` and kept beside the template.
+AGREEMENT = json.loads((card.CARD_DIR / layout.CAPTION_AGREEMENT).read_text(encoding="utf-8"))
 TEMPLATE = (
     "{generated} {index_rows} {stored} {photos} {share} {embedded}\n"
     "{platform_table}\n{status_table}\n{license_table}\n"
@@ -181,11 +184,14 @@ def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
 
 
 def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
-    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    rows = [line for line in template.splitlines() if line.startswith(("| most |", "| least |"))]
+    text = card.render(
+        INDEX, (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8"), DAY, agreement=AGREEMENT
+    )
+    rows = [line for line in text.splitlines() if line.startswith(("| most |", "| least |"))]
     assert [row.split(" | ")[0] for row in rows] == ["| most"] * 10 + ["| least"] * 10
     assert all(row.count(" | ") == 5 for row in rows)  # a pipe inside a caption would add a column
-    assert "74,618" in template  # captions in which Gemma does not call the image a photograph
+    gemma_not_photo = f"{AGREEMENT['medium']['gemma_not_photo']:,}"
+    assert f"opening of {gemma_not_photo} captions" in text
 
 
 def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_root):
@@ -205,13 +211,13 @@ def test_main_refuses_to_upload_a_table_without_a_legend(tmp_path, monkeypatch, 
 
 def test_every_table_and_figure_of_the_card_has_a_legend():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    assert missing_legends(card.render(INDEX, template, date(2026, 1, 1), shape=SHAPE)) == []
+    assert missing_legends(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT)) == []
 
 
 def test_the_template_renders_the_frozen_structure_of_the_live_card():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     snapshot = (card.CARD_DIR / card.SKELETON).read_text(encoding="utf-8")
-    assert changes(card.render(INDEX, template, date(2026, 1, 1), shape=SHAPE), snapshot) == []
+    assert changes(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT), snapshot) == []
 
 
 SHAPE = pl.DataFrame(
@@ -371,7 +377,8 @@ def test_the_card_front_matter_opens_with_every_photo_as_its_default_config():
 
 
 def test_the_card_links_the_assessment_and_ends_with_its_citation():
-    text = card.render(INDEX, (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8"), date(2026, 12, 4))
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    text = card.render(INDEX, template, DAY, agreement=AGREEMENT)
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
     assert "\n## Citation\n\n```bibtex\n@misc{flandre2026georesetphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
