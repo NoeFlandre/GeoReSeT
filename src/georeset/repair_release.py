@@ -18,7 +18,6 @@ A text is answered once, so its decision goes to every row that holds it (joined
 
 import json
 import math
-import shutil
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -210,7 +209,11 @@ def assemble(staging: int, scratch: Path) -> str:  # pragma: no cover
 
     Returns the new pull request's URL. Nothing is pushed unless the rows keep their data contracts.
     """
-    rev, published, src, out = _inputs(staging, scratch)
+    rev = hub.revision(REPO)
+    published, src, out = hub.list_files(REPO, rev), scratch / "in", scratch / "out"
+    patterns = ["data/*", "unlabelled/*", "labels/*/decisions.parquet", "labels/rounds.json"]
+    hub.snapshot(REPO, rev, src, patterns)
+    hub.snapshot(REPO, hub.Revision(f"refs/pr/{staging}"), scratch, [f"{STAGING}/*"])
     unlabelled = pl.scan_parquet(src / "unlabelled" / "*.parquet")
     failed = unlabelled.filter(pl.col("status") == str(Decision.FAILED))
     new = pl.scan_parquet(scratch / LEFTOVERS / "rows.parquet")
@@ -228,37 +231,6 @@ def assemble(staging: int, scratch: Path) -> str:  # pragma: no cover
     pr = hub.open_pull_request(REPO, PR_TITLE)
     hub.commit_to_pr(REPO, pr, hub.operations(adds, deletes(published, rewrite, adds)), PR_TITLE)
     return f"https://huggingface.co/datasets/{REPO}/discussions/{pr}"
-
-
-def _inputs(
-    staging: int, scratch: Path
-) -> tuple[hub.Revision, frozenset[str], Path, Path]:  # pragma: no cover
-    """Main and the staged results, downloaded: the commit, its files, ``in/`` and ``out/``."""
-    rev = hub.revision(REPO)
-    published, src, out = hub.list_files(REPO, rev), scratch / "in", scratch / "out"
-    patterns = ["data/*", "unlabelled/*", "labels/*/decisions.parquet", "labels/rounds.json"]
-    hub.snapshot(REPO, rev, src, patterns)
-    hub.snapshot(REPO, hub.Revision(f"refs/pr/{staging}"), scratch, [f"{STAGING}/*"])
-    return rev, published, src, out
-
-
-def release_data(staging: int, scratch: Path) -> Path:  # pragma: no cover
-    """The ``data/`` of the pull request ``assemble`` opens, written as it writes it, without its rounds.
-
-    Returns the folder that holds it (``data/<source>/<language>/``, nothing else): the translation can be
-    planned from it while the rounds are still being assembled.
-    """
-    _, published, src, out = _inputs(staging, scratch)
-    unlabelled = pl.scan_parquet(src / "unlabelled" / "*.parquet")
-    rows = pl.concat([moved_rows(unlabelled), pl.scan_parquet(scratch / LEFTOVERS / "rows.parquet")])
-    edits = pl.scan_parquet(scratch / LEFTOVERS / "edits.parquet")
-    for folder in _write_rows(rows, edits, published, src, out):
-        shutil.rmtree(src / folder, ignore_errors=True)
-        (src / folder).parent.mkdir(parents=True, exist_ok=True)
-        (out / folder).rename(src / folder)
-    for other in ("unlabelled", "labels"):
-        shutil.rmtree(src / other)
-    return src
 
 
 def _upstream(
