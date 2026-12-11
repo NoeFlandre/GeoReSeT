@@ -12,8 +12,8 @@ import gradio as gr
 import numpy as np
 import polars as pl
 
-from explorer import views
-from explorer.corpus import Cell, Corpus
+from corpus_explorer import views
+from corpus_explorer.corpus import Cell, Corpus
 
 DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 ASSESSMENT = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
@@ -39,7 +39,7 @@ NO_SURPRISE = (
     '<p class="gx-empty">No place matches these filters, so there is nothing to surprise you with.</p>'
 )
 SHOWN = 8  # closest sentences listed per query in a comparison
-ASSETS = files("explorer").joinpath("assets")
+ASSETS = files("corpus_explorer").joinpath("assets")
 LIBRARIES = (
     '<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">'
     '<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>'

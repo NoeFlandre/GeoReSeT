@@ -47,12 +47,12 @@ def test_random_draws_distinct_photos(sample):
 
 
 def test_agreement_is_the_cosine_of_the_two_captions(sample):
-    # vectors-gemma is the identity, vectors-lfm swaps rows 1 and 2: only rows 0 and 3 agree.
+    # vectors-gemma4 is the identity, vectors-lfm3_vl swaps rows 1 and 2: only rows 0 and 3 agree.
     assert Catalog(sample).agreement.tolist() == [1.0, 0.0, 0.0, 1.0]
 
 
 def test_vectors_are_float32_for_fast_search(sample):
-    assert Catalog(sample).vectors["lfm"].dtype == np.float32
+    assert Catalog(sample).vectors["lfm3_vl"].dtype == np.float32
 
 
 def test_a_folder_whose_files_disagree_is_refused(tmp_path):

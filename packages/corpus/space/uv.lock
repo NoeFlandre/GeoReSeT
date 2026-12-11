@@ -249,7 +249,7 @@ wheels = [
 ]
 
 [[package]]
-name = "georeset-explorer"
+name = "georeset-corpus-explorer"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
