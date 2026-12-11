@@ -180,7 +180,8 @@ the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.c
    No photo is removed.
 
 All model steps ran on [Grid'5000](https://www.grid5000.fr) GPUs; every caption row keeps the prompt, model,
-revision, sampling settings, token counts and code commit that produced it.
+revision, sampling settings and token counts that produced it, and the code commit where it was recorded (3,491,216
+Gemma rows from the first runs say `unknown`, and 6,301 `smoke`).
 
 <details>
 <summary>Caption models and settings</summary>
@@ -190,8 +191,9 @@ The two caption models and how they ran:
 | | Gemma | LFM |
 |---|---|---|
 | config | `captions_gemma-4-E4B-it` | `captions_LFM3-VL-2B` |
-| model | [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it), fixed revision | [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B), revision `23387beda43c` |
-| serving | vLLM, bfloat16 | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
+| model | [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it), revision `4ecc2ba63bcac23ba4a767fc87025b1450f84c9c` | [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B), revision `23387beda43c60310348e83e25f78f33c3140d3a` |
+| serving | vLLM, bfloat16, 280 visual tokens per photo | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
+| new tokens | 1,024 | 1,024; the 311 captions cut there were generated again with 2,048, and 18 of them with 4,096 |
 | sampling | temperature 1.0, top_p 0.95, top_k 64, seed from the photo | temperature 0.1, top_k 50, repetition penalty 1.1 |
 | captions | {caption_count} | {lfm_caption_count} |
 | words per caption | {caption_words_mean} on average ({caption_words_range}) | {lfm_caption_words_mean} on average ({lfm_caption_words_range}) |
@@ -203,16 +205,16 @@ Gemma, per platform:
 
 {caption_length_table}
 
-*Table: Gemma captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at the 4,096-token budget, as a count.*
+*Table: Gemma captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at their last token budget, as a count.*
 
 LFM, per platform:
 
 {lfm_caption_length_table}
 
-*Table: LFM captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at the 4,096-token budget, as a count.*
+*Table: LFM captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at their last token budget, as a count.*
 
-Words are counted between spaces, sentences end with `.`, `!` or `?`. A caption that reached its 4,096-token
-budget has `finish_reason` `length`.
+Words are counted between spaces, sentences end with `.`, `!` or `?`. A caption that reached its token budget
+(`max_new_tokens`) has `finish_reason` `length`.
 
 Caption embeddings: microsoft/harrier-oss-v1-0.6b, 1,024 numbers, last-token pooling, L2-normalised, float16,
 computed behind the GeoReSeT corpus instruction `Instruct: Identify the land use or land cover described`.
@@ -236,7 +238,7 @@ percentiles of each platform:
 Six random photos per score band, highest band on top, for
 [Flickr](assets/scores_landscape_flickr.jpg), [Mapillary](assets/scores_landscape_mapillary.jpg),
 [Wikimedia](assets/scores_landscape_wikimedia.jpg), [iNaturalist](assets/scores_landscape_inaturalist.jpg),
-[wildobs](assets/scores_landscape_wildobs.jpg), [Wildlife Insights](assets/scores_landscape_wildlife_insights.jpg),
+[WildObs](assets/scores_landscape_wildobs.jpg), [Wildlife Insights](assets/scores_landscape_wildlife_insights.jpg),
 [iWildCam](assets/scores_landscape_iwildcam.jpg) and [Snapshot USA](assets/scores_landscape_snapshotusa.jpg).
 
 ![Landscape score, mapillary](assets/scores_landscape_mapillary.jpg)
@@ -434,7 +436,7 @@ Every map, per platform:
 | Mapillary | [map](assets/photos_counts_mapillary.png) | [map](assets/photos_pca_mapillary.png) | [map](assets/captions_gemma_pca_mapillary.png) | [map](assets/captions_lfm_pca_mapillary.png) |
 | Wikimedia | [map](assets/photos_counts_wikimedia.png) | [map](assets/photos_pca_wikimedia.png) | [map](assets/captions_gemma_pca_wikimedia.png) | [map](assets/captions_lfm_pca_wikimedia.png) |
 | iNaturalist | [map](assets/photos_counts_inaturalist.png) | [map](assets/photos_pca_inaturalist.png) | [map](assets/captions_gemma_pca_inaturalist.png) | [map](assets/captions_lfm_pca_inaturalist.png) |
-| wildobs | [map](assets/photos_counts_wildobs.png) | [map](assets/photos_pca_wildobs.png) | [map](assets/captions_gemma_pca_wildobs.png) | [map](assets/captions_lfm_pca_wildobs.png) |
+| WildObs | [map](assets/photos_counts_wildobs.png) | [map](assets/photos_pca_wildobs.png) | [map](assets/captions_gemma_pca_wildobs.png) | [map](assets/captions_lfm_pca_wildobs.png) |
 | Wildlife Insights | [map](assets/photos_counts_wildlife_insights.png) | [map](assets/photos_pca_wildlife_insights.png) | [map](assets/captions_gemma_pca_wildlife_insights.png) | [map](assets/captions_lfm_pca_wildlife_insights.png) |
 | iWildCam | [map](assets/photos_counts_iwildcam.png) | [map](assets/photos_pca_iwildcam.png) | [map](assets/captions_gemma_pca_iwildcam.png) | [map](assets/captions_lfm_pca_iwildcam.png) |
 | Snapshot USA | [map](assets/photos_counts_snapshotusa.png) | [map](assets/photos_pca_snapshotusa.png) | [map](assets/captions_gemma_pca_snapshotusa.png) | [map](assets/captions_lfm_pca_snapshotusa.png) |
@@ -528,7 +530,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 ```bibtex
 @misc{{flandre2026georesetphotos,
-  author       = {{Flandre, No{{\'e}}}},
+  author       = {{Flandre, No{{\'e}} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}},
   title        = {{GeoReSeT geotagged photos}},
   year         = {{2026}},
   publisher    = {{Hugging Face}},

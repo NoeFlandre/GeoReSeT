@@ -135,7 +135,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 ```bibtex
 @misc{{flandre2026georesetassessment,
-  author       = {{Flandre, No{{\\'e}}}},
+  author       = {{Flandre, No{{\\'e}} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}},
   title        = {{GeoReSeT Corpus Assessment}},
   year         = {{2026}},
   publisher    = {{Hugging Face}},
@@ -172,9 +172,10 @@ def _texts_line() -> str:
         f"captions by {_captioners()} of the same photos, from "
         f"[`{settings.PHOTO_DATASET}`](https://huggingface.co/datasets/{settings.PHOTO_DATASET}) "
         f"at tag `{settings.PHOTO_DATASET_TAG}` (revision "
-        f"`{settings.PHOTO_DATASET_REVISION[:7]}`), whose captions are those of "
-        f"`{settings.PHOTO_RESULTS_REVISION}`, the revision the photo results were computed at "
-        "and the folder table names, which no longer exists."
+        f"`{settings.PHOTO_DATASET_REVISION[:7]}`). The photo results were computed at revision "
+        f"`{settings.PHOTO_RESULTS_REVISION}`, which the folder table names; the history rewrite of "
+        f"`{settings.PHOTO_DATASET_TAG}` removed that revision, and its captions are the ones at "
+        f"`{settings.PHOTO_DATASET_TAG}`."
     )
 
 
