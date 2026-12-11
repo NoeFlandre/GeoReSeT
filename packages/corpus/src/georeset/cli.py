@@ -532,3 +532,19 @@ def texts_inventory(
 ) -> None:
     """Where every file of sources/ goes in v5.0: files and bytes per fate."""
     typer.echo(texts.inventory(pl.read_csv(files)))
+
+
+@app.command("texts-partitions")
+def texts_partitions(
+    pr: Annotated[int, typer.Option(help="The staging pull request holding texts/.")],
+    ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose sources/ to read.")] = "v4.0.2",
+    work: Work = Path("/tmp/georeset-texts-partitions"),
+) -> None:
+    """Check that sources/wiki/language_splits holds nothing texts/ lacks; exit 1 if it does."""
+    results = texts.check_partitions(pr, ref, work)
+    for result in results:
+        typer.echo(
+            f"{result.configuration}: {result.rows:,} rows, {result.missing:,} missing, extra {result.extra}"
+        )
+    if not all(result.derived for result in results):
+        raise typer.Exit(1)

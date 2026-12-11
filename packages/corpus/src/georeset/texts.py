@@ -332,6 +332,51 @@ def inventory(files: pl.DataFrame) -> pl.DataFrame:
     return fates.group_by("fate").agg(files=pl.len(), bytes=pl.col("size").sum()).sort("fate")
 
 
+# --- sources/wiki/language_splits: the tables again, by language ------------------------------------------
+
+# Each configuration of ``language_splits`` re-partitions one upstream table that ``repack`` keeps.
+PARTITIONS = {
+    "polygon_document_links_by_language": "wiki/links",
+    "wikipedia_documents_by_language": "wikipedia/documents",
+    "wikipedia_sections_by_language": "wikipedia/sections",
+}
+
+
+@dataclass
+class Partition:
+    """How one ``language_splits`` configuration compares with its table in ``texts/``."""
+
+    configuration: str
+    table: str
+    files: int
+    rows: int
+    missing: int  # its rows that ``texts/`` does not hold: must be 0 for it to be derived
+    extra: list[str]  # its columns the table lacks: must be empty
+
+    @property
+    def derived(self) -> bool:
+        """Whether the table in ``texts/`` holds every row and column of the configuration."""
+        return self.missing == 0 and not self.extra
+
+
+def partition(configuration: str, files: list[Path], packed: list[Path]) -> Partition:
+    """Check that every row of a ``language_splits`` configuration is a row of its table in ``texts/``."""
+    table = pl.concat([pl.read_parquet(p) for p in packed]).drop(REGIONS)
+    columns = table.schema
+    known = hashes(table, columns.names()).unique()
+    rows, missing, extra = 0, 0, set()
+    for path in files:
+        frame = pl.read_parquet(path)
+        extra |= set(frame.columns) - set(columns.names())
+        nulls = [
+            pl.lit(None, dtype).alias(name) for name, dtype in columns.items() if name not in frame.columns
+        ]
+        frame = frame.with_columns(nulls).select(columns.names()).cast(dict(columns))
+        rows += frame.height
+        missing += hashes(frame, columns.names()).join(known, on=["h1", "h2"], how="anti").height
+    return Partition(configuration, PARTITIONS[configuration], len(files), rows, missing, sorted(extra))
+
+
 # --- Grid'5000 job: the Hub I/O around the functions above ----------------------------------------------
 
 
@@ -354,3 +399,21 @@ def publish(table: Table, ref: str, pr: int, work: Path) -> Manifest:  # pragma:
     staged[f"provenance/texts/{table.name}.json"] = record
     hub.add_to_pr(REPO, pr, staged, f"texts/{table.name}: repacked from sources/{table.folder} at {ref}")
     return manifest
+
+
+def check_partitions(pr: int, ref: str, work: Path) -> list[Partition]:  # pragma: no cover
+    """Check each ``language_splits`` configuration against ``texts/`` of pull request ``pr``; report it."""
+    splits = hub.snapshot(
+        REPO, hub.revision_of(REPO, ref), work / "corpus", ["sources/wiki/language_splits/*"]
+    )
+    staged = hub.pull_request_revision(REPO, pr)
+    texts = hub.snapshot(REPO, staged, work / "pr", [f"texts/{t}/*" for t in PARTITIONS.values()])
+    results = []
+    for configuration, table in PARTITIONS.items():
+        files = sorted((splits / "sources" / "wiki" / "language_splits" / configuration).glob("*/*.parquet"))
+        packed = sorted((texts / "texts" / table).glob("train-*.parquet"))
+        results.append(partition(configuration, files, packed))
+    report = work / "language_splits.json"
+    report.write_text(json.dumps([asdict(r) for r in results], indent=2) + "\n")
+    hub.add_to_pr(REPO, pr, {"provenance/texts/language_splits.json": report}, "language_splits: checked")
+    return results

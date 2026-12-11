@@ -175,6 +175,7 @@ every file of `sources/` goes: `texts/`, `provenance/sources/` as is, back from 
 ```bash
 georeset texts-open                                                     # the staging pull request
 PR=<n> TABLES="wikipedia/documents wikidata/facts" bash scripts/g5k/texts_repack_job.sh  # CPU job, per tables
+PR=<n> bash scripts/g5k/texts_partitions_job.sh  # CPU job: language_splits holds nothing texts/ lacks
 ```
 
 ## What places talk about

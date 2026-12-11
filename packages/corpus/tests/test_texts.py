@@ -242,3 +242,47 @@ def test_texts_repack_publishes_one_table(monkeypatch):
     assert result.exit_code == 0, result.output
     assert calls == [(texts.TABLES["wikidata/facts"], "v4.0.2", 7, Path("w"))]
     assert result.output == "wikidata/facts: 6 rows in, 4 out, nothing lost\n"
+
+
+# --- language_splits --------------------------------------------------------------------------------------
+
+
+def _split(tmp_path: Path, rows: dict[str, list[object]]) -> list[Path]:
+    return [_write(tmp_path / "splits" / "lang-it" / "part-00000-of-00001.parquet", pl.DataFrame(rows))]
+
+
+def test_a_partition_whose_rows_texts_holds_is_derived(tmp_path):
+    texts.repack(DOCS, _docs(tmp_path), tmp_path / "work", tmp_path / "out")
+    packed = sorted((tmp_path / "out" / "docs").glob("*.parquet"))
+    files = _split(
+        tmp_path, {"document_id": ["a", "b"], "text": ["A", "B, again"], "n": [1, 2], "extra": [None, None]}
+    )
+    result = texts.partition("wikipedia_documents_by_language", files, packed)
+    assert (result.table, result.files, result.rows, result.missing, result.extra) == (
+        "wikipedia/documents",
+        1,
+        2,
+        0,
+        [],
+    )
+    assert result.derived
+
+
+def test_a_partition_with_a_row_or_a_column_texts_lacks_is_not_derived(tmp_path):
+    texts.repack(DOCS, _docs(tmp_path), tmp_path / "work", tmp_path / "out")
+    packed = sorted((tmp_path / "out" / "docs").glob("*.parquet"))
+    files = _split(
+        tmp_path, {"document_id": ["a", "z"], "text": ["A", "Z"], "n": [1, 9], "language": ["it", "it"]}
+    )
+    result = texts.partition("wikipedia_documents_by_language", files, packed)
+    assert (result.rows, result.missing, result.extra) == (2, 1, ["language"])
+    assert not result.derived
+
+
+@pytest.mark.parametrize(("missing", "code"), [(0, 0), (3, 1)])
+def test_texts_partitions_exits_1_unless_every_configuration_is_derived(monkeypatch, missing, code):
+    found = [texts.Partition("wikipedia_documents_by_language", "wikipedia/documents", 4, 10, missing, [])]
+    monkeypatch.setattr(texts, "check_partitions", lambda pr, ref, work: {(5, "v4.0.2"): found}[(pr, ref)])
+    result = runner.invoke(cli.app, ["texts-partitions", "--pr", "5"])
+    assert result.exit_code == code
+    assert result.output == f"wikipedia_documents_by_language: 10 rows, {missing} missing, extra []\n"
