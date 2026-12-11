@@ -40,19 +40,19 @@ _TABLE_CAPTION = (
 )
 # Each figure's intro and caption, by file name.
 _FIGURE_LEGENDS = {
-    "corpus-length.png": (
+    "corpus_length.png": (
         "How long the corpus texts are, per source:",
         "median words per text, with the interquartile range, per corpus source.",
     ),
-    "corpus-language-confidence.png": (
+    "corpus_language_confidence.png": (
         "How sure GlotLID is of each corpus text's labelled language:",
         "median GlotLID confidence (0 to 1), with the interquartile range, by source and by top language.",
     ),
-    "captions-length.png": (
+    "captions_length.png": (
         "How long the two captioners' captions are, per platform:",
         "median words per caption, with the interquartile range, per photo platform and captioner.",
     ),
-    "captions-lexical-diversity.png": (
+    "captions_lexical_diversity.png": (
         "How varied the two captioners' words are, per platform:",
         (
             "median MTLD per caption (higher is more varied), with the interquartile range, per platform "

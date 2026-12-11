@@ -29,7 +29,7 @@ POOLS = tuple(
     for labeller in settings.ROUND_FOLDERS.values()
 )
 # The pools the card shows, one table each; the files hold every pool.
-SHOWN = ("eunis/sentences/yes/lfm", "worldcover/sentences/yes/lfm")
+SHOWN = ("eunis/sentences/yes/lfm25", "worldcover/sentences/yes/lfm25")
 SIGNIFICANCE = 0.05
 _EVALS = {"eunis": "EUNIS", "worldcover": "WorldCover"}
 _LABELLERS = {folder: settings.LABELLER_NAMES[name] for name, folder in settings.ROUND_FOLDERS.items()}
@@ -115,7 +115,7 @@ def filters_configs(files: Collection[str]) -> str:
         for table in (RESCORED, RERUN):
             pattern = f"{task}/sentences/*/*/{table}"
             if any(fnmatch.fnmatch(path, pattern) for path in files):
-                name = f"filters-{task}-{table.removeprefix(FILTERS_DIR + '/').removesuffix('.parquet')}"
+                name = f"filters_{task}_{table.removeprefix(FILTERS_DIR + '/').removesuffix('.parquet')}"
                 lines.append(f"- config_name: {name}\n  data_files: {pattern}\n")
     return "".join(lines)
 

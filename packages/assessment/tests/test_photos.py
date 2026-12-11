@@ -51,7 +51,7 @@ def test_paired_photos_keep_stored_photos_with_both_captions_within_budget() -> 
     lfm = captions_frame({"1": "a forest", "2": "a field", "3": "a lake"})
     paired = paired_photos(index_frame(), gemma, lfm)
     assert paired["photo_id"].to_list() == ["2"]
-    assert paired.columns == ["platform", "photo_id", "lat", "lon", "gemma", "lfm"]
+    assert paired.columns == ["platform", "photo_id", "lat", "lon", "gemma4", "lfm3_vl"]
 
 
 def test_paired_photos_drop_missing_or_empty_captions() -> None:
@@ -100,23 +100,23 @@ def test_sampled_order_follows_round_robin_and_keeps_both_captions() -> None:
     pool = eligible_pool(photos)
     order = sampled_order(pool, texts_of(photos), seed=42, limit=1)
     assert order.height == 1
-    assert {"gemma", "lfm", "round", "position"} <= set(order.columns)
+    assert {"gemma4", "lfm3_vl", "round", "position"} <= set(order.columns)
     assert order["id"].to_list()[0] in {"flickr/1", "flickr/2"}
 
 
 def test_for_captioner_picks_one_text_in_the_worker_layout() -> None:
     order = photo_order()
-    layout = for_captioner(order, "lfm")
+    layout = for_captioner(order, "lfm3_vl")
     assert layout.columns[:3] == ["id", "text", "region"]
     assert layout["text"].to_list() == ["lfm words"]
 
 
 def test_texts_of_joins_platform_and_photo_id() -> None:
-    photos = pl.DataFrame({"platform": ["flickr"], "photo_id": ["9"], "gemma": ["g"], "lfm": ["l"]})
+    photos = pl.DataFrame({"platform": ["flickr"], "photo_id": ["9"], "gemma4": ["g"], "lfm3_vl": ["l"]})
     assert texts_of(photos).to_dict(as_series=False) == {
         "id": ["flickr/9"],
-        "gemma": ["g"],
-        "lfm": ["l"],
+        "gemma4": ["g"],
+        "lfm3_vl": ["l"],
     }
 
 
@@ -147,8 +147,8 @@ def test_compacted_files_are_read_by_model_and_prefix(tmp_path: Path) -> None:
         }
     ).write_parquet(tmp_path / "captions__LFM3-VL-2B__flickr__shard-00007.parquet")
     assert stored_index(tmp_path)["photo_id"].to_list() == ["1"]
-    assert captions_of(tmp_path, "gemma")["caption"].to_list() == ["x"]
-    assert captions_of(tmp_path, "lfm")["caption"].to_list() == ["y"]
+    assert captions_of(tmp_path, "gemma4")["caption"].to_list() == ["x"]
+    assert captions_of(tmp_path, "lfm3_vl")["caption"].to_list() == ["y"]
 
 
 def test_gold_codes_of_reads_the_raster_under_each_photo(tmp_path: Path) -> None:
@@ -189,7 +189,7 @@ def test_captions_of_keeps_one_row_per_photo(tmp_path: Path) -> None:
         pl.DataFrame(rows).write_parquet(
             tmp_path / f"captions__gemma-4-E4B-it__flickr__shard-{shard}.parquet"
         )
-    assert captions_of(tmp_path, "gemma")["photo_id"].to_list() == ["1"]
+    assert captions_of(tmp_path, "gemma4")["photo_id"].to_list() == ["1"]
 
 
 def test_keyed_photos_without_gold_has_no_gold_column() -> None:
@@ -211,8 +211,8 @@ def test_caption_folder_is_the_name_of_the_captioner_model() -> None:
     from georeset_corpus_assessment.photos import CAPTIONERS, caption_folder  # noqa: PLC0415
 
     assert {key: caption_folder(key) for key in CAPTIONERS} == {
-        "gemma": "gemma-4-E4B-it",
-        "lfm": "LFM3-VL-2B",
+        "gemma4": "gemma-4-E4B-it",
+        "lfm3_vl": "LFM3-VL-2B",
     }
 
 
@@ -220,7 +220,7 @@ def test_check_captioner_accepts_rows_of_its_model() -> None:
     from georeset_corpus_assessment.photos import check_captioner  # noqa: PLC0415
 
     rows = pl.DataFrame({"caption": ["x", "y"], "model": ["google/gemma-4-E4B-it"] * 2})
-    assert check_captioner(rows, "gemma") is rows
+    assert check_captioner(rows, "gemma4") is rows
 
 
 def test_check_captioner_rejects_captions_of_another_model() -> None:
@@ -230,4 +230,4 @@ def test_check_captioner_rejects_captions_of_another_model() -> None:
 
     rows = pl.DataFrame({"caption": ["x"], "model": ["google/gemma-5-it"]})
     with pytest.raises(ValueError, match="google/gemma-5-it"):
-        check_captioner(rows, "gemma")
+        check_captioner(rows, "gemma4")

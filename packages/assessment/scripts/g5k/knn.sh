@@ -8,7 +8,7 @@
 # the missing ones are embedded here, and only knn/ and knn_places/ go back home.
 # With arguments, the job runs that command on the root instead of the two experiments, and brings
 # back its filters/ folder: the noise-filter search, for example
-#   GR_ROOT=gr-eval oarsub ... "bash gr-eval/code/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm"
+#   GR_ROOT=gr-eval oarsub ... "bash gr-eval/code/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm25"
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 W="/tmp/gr-knn-$OAR_JOB_ID"

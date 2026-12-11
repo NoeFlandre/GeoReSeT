@@ -139,7 +139,7 @@ def test_finalize_records_the_revision_the_answers_were_read_at(tmp_path: Path, 
     # A rerun finalized after the corpus pin moved keeps its answers' revision.
     out_dir = tmp_path / "results"
     out_dir.mkdir()
-    rows = make_results(legend).with_columns(dataset_revision=pl.lit("a631910c06"))
+    rows = make_results(legend).with_columns(source_revision=pl.lit("a631910c06"))
     rows.write_parquet(out_dir / "item-00000.parquet")
     final = tmp_path / "final"
 

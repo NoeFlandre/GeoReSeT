@@ -63,9 +63,9 @@ def _work(
         root=root,
         job_id=job,
         config=RunConfig(
-            model_id=settings.MODEL_ID,
+            model=settings.MODEL_ID,
             model_revision=settings.MODEL_REVISION,
-            dataset_revision=record.dataset_revision,
+            source_revision=record.read_revision,
             seed=settings.SEED,
             engine=settings.ENGINE,
             gpu=gpu,

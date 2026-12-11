@@ -1,12 +1,16 @@
 ---
-license: [odbl, cc-by-sa-4.0, other, cc-by-4.0]
+license:
+- odbl
+- cc-by-sa-4.0
+- cc-by-4.0
+- other
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
 - text-classification
 language:
-- en
+- eng
 tags:
 - eunis
 - habitat
@@ -16,61 +20,61 @@ tags:
 configs:
 - config_name: predictions
   data_files:
-  - eunis/photos/lfm/predictions.parquet
-  - eunis/sentences/no/gemma/predictions.parquet
-  - eunis/sentences/no/lfm/predictions.parquet
-  - eunis/sentences/yes/gemma/predictions.parquet
-  - eunis/sentences/yes/lfm/predictions.parquet
-  - worldcover/sentences/yes/lfm/predictions.parquet
+  - eunis/photos/lfm3_vl/predictions.parquet
+  - eunis/sentences/no/gemma4/predictions.parquet
+  - eunis/sentences/no/lfm25/predictions.parquet
+  - eunis/sentences/yes/gemma4/predictions.parquet
+  - eunis/sentences/yes/lfm25/predictions.parquet
+  - worldcover/sentences/yes/lfm25/predictions.parquet
   default: true
 - config_name: metrics
   data_files:
-  - eunis/photos/lfm/metrics.parquet
-  - eunis/sentences/no/gemma/metrics.parquet
-  - eunis/sentences/no/lfm/metrics.parquet
-  - eunis/sentences/yes/gemma/metrics.parquet
-  - eunis/sentences/yes/lfm/metrics.parquet
-  - worldcover/sentences/yes/lfm/metrics.parquet
-- config_name: knn-predictions
+  - eunis/photos/lfm3_vl/metrics.parquet
+  - eunis/sentences/no/gemma4/metrics.parquet
+  - eunis/sentences/no/lfm25/metrics.parquet
+  - eunis/sentences/yes/gemma4/metrics.parquet
+  - eunis/sentences/yes/lfm25/metrics.parquet
+  - worldcover/sentences/yes/lfm25/metrics.parquet
+- config_name: knn_predictions
   data_files:
-  - eunis/photos/lfm/knn/predictions.parquet
-  - eunis/sentences/no/gemma/knn/predictions.parquet
-  - eunis/sentences/no/lfm/knn/predictions.parquet
-  - eunis/sentences/yes/gemma/knn/predictions.parquet
-  - eunis/sentences/yes/lfm/knn/predictions.parquet
-- config_name: knn-neighbours
+  - eunis/photos/lfm3_vl/knn/predictions.parquet
+  - eunis/sentences/no/gemma4/knn/predictions.parquet
+  - eunis/sentences/no/lfm25/knn/predictions.parquet
+  - eunis/sentences/yes/gemma4/knn/predictions.parquet
+  - eunis/sentences/yes/lfm25/knn/predictions.parquet
+- config_name: knn_neighbours
   data_files:
-  - eunis/photos/lfm/knn/neighbours.parquet
-  - eunis/sentences/no/gemma/knn/neighbours.parquet
-  - eunis/sentences/no/lfm/knn/neighbours.parquet
-  - eunis/sentences/yes/gemma/knn/neighbours.parquet
-  - eunis/sentences/yes/lfm/knn/neighbours.parquet
-- config_name: knn-metrics
+  - eunis/photos/lfm3_vl/knn/neighbours.parquet
+  - eunis/sentences/no/gemma4/knn/neighbours.parquet
+  - eunis/sentences/no/lfm25/knn/neighbours.parquet
+  - eunis/sentences/yes/gemma4/knn/neighbours.parquet
+  - eunis/sentences/yes/lfm25/knn/neighbours.parquet
+- config_name: knn_metrics
   data_files:
-  - eunis/photos/lfm/knn/metrics.parquet
-  - eunis/sentences/no/gemma/knn/metrics.parquet
-  - eunis/sentences/no/lfm/knn/metrics.parquet
-  - eunis/sentences/yes/gemma/knn/metrics.parquet
-  - eunis/sentences/yes/lfm/knn/metrics.parquet
-- config_name: knn-regions
+  - eunis/photos/lfm3_vl/knn/metrics.parquet
+  - eunis/sentences/no/gemma4/knn/metrics.parquet
+  - eunis/sentences/no/lfm25/knn/metrics.parquet
+  - eunis/sentences/yes/gemma4/knn/metrics.parquet
+  - eunis/sentences/yes/lfm25/knn/metrics.parquet
+- config_name: knn_regions
   data_files:
-  - eunis/photos/lfm/knn/regions.parquet
-  - eunis/sentences/no/gemma/knn/regions.parquet
-  - eunis/sentences/no/lfm/knn/regions.parquet
-  - eunis/sentences/yes/gemma/knn/regions.parquet
-  - eunis/sentences/yes/lfm/knn/regions.parquet
-- config_name: places-predictions
+  - eunis/photos/lfm3_vl/knn/regions.parquet
+  - eunis/sentences/no/gemma4/knn/regions.parquet
+  - eunis/sentences/no/lfm25/knn/regions.parquet
+  - eunis/sentences/yes/gemma4/knn/regions.parquet
+  - eunis/sentences/yes/lfm25/knn/regions.parquet
+- config_name: places_predictions
   data_files:
-  - eunis/sentences/no/gemma/knn_places/predictions.parquet
-  - eunis/sentences/no/lfm/knn_places/predictions.parquet
-  - eunis/sentences/yes/gemma/knn_places/predictions.parquet
-  - eunis/sentences/yes/lfm/knn_places/predictions.parquet
-- config_name: places-metrics
+  - eunis/sentences/no/gemma4/knn_places/predictions.parquet
+  - eunis/sentences/no/lfm25/knn_places/predictions.parquet
+  - eunis/sentences/yes/gemma4/knn_places/predictions.parquet
+  - eunis/sentences/yes/lfm25/knn_places/predictions.parquet
+- config_name: places_metrics
   data_files:
-  - eunis/sentences/no/gemma/knn_places/metrics.parquet
-  - eunis/sentences/no/lfm/knn_places/metrics.parquet
-  - eunis/sentences/yes/gemma/knn_places/metrics.parquet
-  - eunis/sentences/yes/lfm/knn_places/metrics.parquet
+  - eunis/sentences/no/gemma4/knn_places/metrics.parquet
+  - eunis/sentences/no/lfm25/knn_places/metrics.parquet
+  - eunis/sentences/yes/gemma4/knn_places/metrics.parquet
+  - eunis/sentences/yes/lfm25/knn_places/metrics.parquet
 ---
 
 # GeoReSeT Corpus Assessment
@@ -112,13 +116,14 @@ answers = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "predictions", s
 eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "lfm25-dspark-p2fb4856"))
 ```
 
-One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn-predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `llm` and `llm_revision`. To read many files, download the repository once with `snapshot_download` and read them locally.
+One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn_predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `model` and `model_revision` (the model that answers). To read many files, download the repository once with `snapshot_download` and read them locally.
 
 ## How it works
 
 - **Texts.** English corpus sentences from [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) at tag `v2.2` (revision `2d89d7c`, unless the folder table names another), linked to one OpenStreetMap polygon and split by a labelling model (LFM2.5-2.6B or Gemma 4 E4B-it) into those that describe land use (`yes`) and the others (`no`); the same sentences machine-translated from other languages; and captions by Gemma 4 E4B-it and LFM3-VL-2B of the same photos, from [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) at tag `v2.0` (revision `f5e6790`). The photo results were computed at revision `67fb36d`, which the folder table names; the history rewrite of `v2.0` removed that revision, and its captions are the ones at `v2.0`.
 - **Truth.** A sentence's truth is every class covering at least 10% of its place's polygon; a photo's is the class of the pixel under it.
 - **Sample.** 100,000 texts per pool, spread over the map: H3 cells (resolution 5) take turns in a fixed random order (seed 42).
+- **Models.** Folders and the `captioner` column name the labelling and captioning models by alias: `gemma4` is [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it), `lfm25` is [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) and `lfm3_vl` is [`LiquidAI/LFM3-VL-2B`](https://huggingface.co/LiquidAI/LFM3-VL-2B), at the revisions the source datasets' cards give.
 - **Language model.** Zero-shot, the full class list in the prompt, greedy decoding (`Qwen/Qwen3.5-9B` at `c202236`, `vllm==0.34.0`).
 - **Nearest neighbours.** Each test text takes the classes of its k most similar texts from other regions (H3 resolution 2, 20% of regions held out), by [`microsoft/harrier-oss-v1-0.6b`](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) embeddings; a class wins with 50% of the votes. k in 1, 5, 10, 25, 50; the table shows the best.
 - **Scores.** Micro F1 pools every answer; macro F1 averages over classes, so rare classes count as much as common ones. EUNIS is a three-level tree, scored at every level; WorldCover has one level. Intervals: 1,000 bootstrap resamples of the texts; overlapping intervals are not told apart.
@@ -206,12 +211,12 @@ Each run's folder on the Hub, with its eval, its texts and the model that labell
 
 | Folder | Eval | Texts | In the pool | Labelled or captioned by | Source revision |
 |---|---|---|---|---|---|
-| [`eunis/sentences/yes/lfm/`](eunis/sentences/yes/lfm/README.md) | EUNIS habitats, corpus sentences | describes land use | 10 | LFM2.5-2.6B | `2d89d7c` |
-| [`eunis/sentences/no/lfm/`](eunis/sentences/no/lfm/README.md) | EUNIS habitats, corpus sentences | does not | 20 | LFM2.5-2.6B | `2d89d7c` |
-| [`eunis/sentences/yes/gemma/`](eunis/sentences/yes/gemma/README.md) | EUNIS habitats, corpus sentences | describes land use | 30 | Gemma 4 E4B-it | `2d89d7c` |
-| [`eunis/sentences/no/gemma/`](eunis/sentences/no/gemma/README.md) | EUNIS habitats, corpus sentences | does not | 35 | Gemma 4 E4B-it | `2d89d7c` |
-| [`worldcover/sentences/yes/lfm/`](worldcover/sentences/yes/lfm/README.md) | WorldCover land cover, corpus sentences | describes land use | 10 | LFM2.5-2.6B | `2d89d7c` |
-| [`eunis/photos/lfm/`](eunis/photos/lfm/README.md) | EUNIS habitats, photo captions | photo captions | 10 | LFM3-VL-2B | `f5e6790` |
+| [`eunis/sentences/yes/lfm25/`](eunis/sentences/yes/lfm25/README.md) | EUNIS habitats, corpus sentences | describes land use | 10 | LFM2.5-2.6B | `2d89d7c` |
+| [`eunis/sentences/no/lfm25/`](eunis/sentences/no/lfm25/README.md) | EUNIS habitats, corpus sentences | does not | 20 | LFM2.5-2.6B | `2d89d7c` |
+| [`eunis/sentences/yes/gemma4/`](eunis/sentences/yes/gemma4/README.md) | EUNIS habitats, corpus sentences | describes land use | 30 | Gemma 4 E4B-it | `2d89d7c` |
+| [`eunis/sentences/no/gemma4/`](eunis/sentences/no/gemma4/README.md) | EUNIS habitats, corpus sentences | does not | 35 | Gemma 4 E4B-it | `2d89d7c` |
+| [`worldcover/sentences/yes/lfm25/`](worldcover/sentences/yes/lfm25/README.md) | WorldCover land cover, corpus sentences | describes land use | 10 | LFM2.5-2.6B | `2d89d7c` |
+| [`eunis/photos/lfm3_vl/`](eunis/photos/lfm3_vl/README.md) | EUNIS habitats, photo captions | photo captions | 10 | LFM3-VL-2B | `f5e6790` |
 
 *Table: one row per folder; 'In the pool' counts the texts the sample was drawn from; the source revision is the commit of the dataset the texts were read at.*
 
@@ -224,8 +229,8 @@ Each run's folder on the Hub, with its eval, its texts and the model that labell
 
 Where this pool's sample lies:
 
-![Where the sample is: texts per H3 cell](eunis/sentences/yes/lfm/assets/worldmap.png)
-![Neighbour and test regions](eunis/sentences/yes/lfm/assets/knn_split.png)
+![Where the sample is: texts per H3 cell](eunis/sentences/yes/lfm25/assets/worldmap.png)
+![Neighbour and test regions](eunis/sentences/yes/lfm25/assets/knn_split.png)
 
 *Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
 
@@ -233,8 +238,8 @@ Where this pool's sample lies:
 
 Where this pool's sample lies:
 
-![Where the sample is: texts per H3 cell](eunis/sentences/no/lfm/assets/worldmap.png)
-![Neighbour and test regions](eunis/sentences/no/lfm/assets/knn_split.png)
+![Where the sample is: texts per H3 cell](eunis/sentences/no/lfm25/assets/worldmap.png)
+![Neighbour and test regions](eunis/sentences/no/lfm25/assets/knn_split.png)
 
 *Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
 
@@ -242,8 +247,8 @@ Where this pool's sample lies:
 
 Where this pool's sample lies:
 
-![Where the sample is: texts per H3 cell](eunis/sentences/yes/gemma/assets/worldmap.png)
-![Neighbour and test regions](eunis/sentences/yes/gemma/assets/knn_split.png)
+![Where the sample is: texts per H3 cell](eunis/sentences/yes/gemma4/assets/worldmap.png)
+![Neighbour and test regions](eunis/sentences/yes/gemma4/assets/knn_split.png)
 
 *Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
 
@@ -251,8 +256,8 @@ Where this pool's sample lies:
 
 Where this pool's sample lies:
 
-![Where the sample is: texts per H3 cell](eunis/sentences/no/gemma/assets/worldmap.png)
-![Neighbour and test regions](eunis/sentences/no/gemma/assets/knn_split.png)
+![Where the sample is: texts per H3 cell](eunis/sentences/no/gemma4/assets/worldmap.png)
+![Neighbour and test regions](eunis/sentences/no/gemma4/assets/knn_split.png)
 
 *Figure: the number of sampled texts per H3 cell (resolution 5); the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
 
@@ -260,7 +265,7 @@ Where this pool's sample lies:
 
 Where this pool's sample lies:
 
-![Where the sample is: texts per H3 cell](worldcover/sentences/yes/lfm/assets/worldmap.png)
+![Where the sample is: texts per H3 cell](worldcover/sentences/yes/lfm25/assets/worldmap.png)
 
 *Figure: the number of sampled texts per H3 cell (resolution 5).*
 
@@ -268,9 +273,9 @@ Where this pool's sample lies:
 
 Where this pool's sample lies:
 
-![Where the sample is: texts per H3 cell](eunis/photos/lfm/assets/worldmap.png)
-![The places (polygons) of the sample](eunis/photos/lfm/assets/polygons.png)
-![Neighbour and test regions](eunis/photos/lfm/assets/knn_split.png)
+![Where the sample is: texts per H3 cell](eunis/photos/lfm3_vl/assets/worldmap.png)
+![The places (polygons) of the sample](eunis/photos/lfm3_vl/assets/polygons.png)
+![Neighbour and test regions](eunis/photos/lfm3_vl/assets/knn_split.png)
 
 *Figure: the number of sampled texts per H3 cell (resolution 5); the polygons the texts are tied to; the H3 regions (resolution 2) the nearest neighbours learn from and are tested on.*
 
@@ -299,7 +304,7 @@ The columns of the folder tables, as the `predictions` and `metrics` configs hol
 | `predicted` | Classes the model named that exist in the list |
 | `invalid` | Names the model gave that are not in the list |
 | `parse_error` | Empty, `truncated` or `no_final_line` |
-| `prompt_version`, `model_id`, `model_revision`, `dataset_revision`, `seed`, `engine`, `gpu`, `created_at` | Run details: prompt, model, source, seed, engine, GPU, time |
+| `prompt_version`, `model`, `model_revision`, `source_revision`, `seed`, `engine`, `gpu`, `created_at` | Run details: prompt, model, source, seed, engine, GPU, time |
 
 *Table: one row per column or group of columns, with what it holds.*
 
@@ -329,6 +334,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root; also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | v1.0.0 |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |

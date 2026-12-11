@@ -39,8 +39,8 @@ def test_published_record_reads_the_summary_with_its_defaults(tmp_path: Path) ->
 
 
 def test_a_shared_pair_is_scored_on_the_sentences_both_pools_hold(tmp_path: Path, legend: Legend) -> None:
-    lfm = _pool(tmp_path / "lfm", ["a", "b", "c"], hits={"a"}, knn=True)
-    gemma = _pool(tmp_path / "gemma", ["b", "c", "d"], hits={"b", "c"})
+    lfm = _pool(tmp_path / "lfm3_vl", ["a", "b", "c"], hits={"a"}, knn=True)
+    gemma = _pool(tmp_path / "gemma4", ["b", "c", "d"], hits={"b", "c"})
 
     written = published._write_shared_pair([lfm, gemma], {"eunis": legend})
 
@@ -57,8 +57,8 @@ def test_every_photo_pool_gets_its_landscape_tables(
     tmp_path: Path, legend: Legend, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ids = [f"flickr/{index}" for index in range(6)]
-    monkeypatch.setattr(published, "PHOTO_POOLS", ("eunis/photos/gemma",))
-    folder = _pool(tmp_path / "eunis" / "photos" / "gemma", ids, hits=set(ids[:3]))
+    monkeypatch.setattr(published, "PHOTO_POOLS", ("eunis/photos/gemma4",))
+    folder = _pool(tmp_path / "eunis" / "photos" / "gemma4", ids, hits=set(ids[:3]))
     scores = pl.DataFrame({"id": ids, "score": [0.9, 0.8, 0.7, 0.3, 0.2, 0.1]})
 
     written = published._write_landscapes(tmp_path, scores, {"eunis": legend})

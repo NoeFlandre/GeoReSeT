@@ -1,12 +1,16 @@
 ---
-license: [odbl, cc-by-sa-4.0, other, cc-by-4.0]
+license:
+- odbl
+- cc-by-sa-4.0
+- cc-by-4.0
+- other
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
 - text-classification
 language:
-- en
+- eng
 tags:
 - eunis
 - habitat

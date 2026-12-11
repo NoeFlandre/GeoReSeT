@@ -15,17 +15,17 @@ def test_an_old_corpus_root_gets_the_defaults(tmp_path: Path) -> None:
     assert record == RunRecord(landuse="no")
     assert record.labelling_round == settings.DEFAULT_ROUND
     assert (record.task, record.unit, record.captioner) == ("eunis", "sentence", "")
-    assert record.dataset_revision == settings.SOURCE_DATASET_REVISION
-    assert record.prefix == "eunis/sentences/no/lfm/"
+    assert record.read_revision == settings.SOURCE_DATASET_REVISION
+    assert record.prefix == "eunis/sentences/no/lfm25/"
 
 
 def test_a_photo_root_names_its_folder_and_its_source(tmp_path: Path) -> None:
     written = {
         "landuse": "photos",
         "unit": "photo",
-        "captioner": "lfm",
+        "captioner": "lfm3_vl",
         "task": "worldcover",
-        "folder": "worldcover/photos/lfm",
+        "folder": "worldcover/photos/lfm3_vl",
         "source_revision": "abc",
     }
     write_record(tmp_path, written)
@@ -33,16 +33,16 @@ def test_a_photo_root_names_its_folder_and_its_source(tmp_path: Path) -> None:
     record = RunRecord.read(tmp_path)
     assert (record.unit, record.captioner, record.task) == (
         "photo",
-        "lfm",
+        "lfm3_vl",
         "worldcover",
     )
-    assert record.prefix == "worldcover/photos/lfm/"
-    assert record.dataset_revision == "abc"
+    assert record.prefix == "worldcover/photos/lfm3_vl/"
+    assert record.read_revision == "abc"
 
 
 def test_the_labelling_round_names_the_landuse_folder(tmp_path: Path) -> None:
     write_record(tmp_path, {"landuse": "yes", "round": GEMMA})
-    assert RunRecord.read(tmp_path).prefix == "eunis/sentences/yes/gemma/"
+    assert RunRecord.read(tmp_path).prefix == "eunis/sentences/yes/gemma4/"
 
 
 def test_unknown_keys_are_ignored(tmp_path: Path) -> None:
@@ -59,21 +59,21 @@ def test_a_translated_root_records_its_sentences_and_pool_size(
         "round": GEMMA,
         "task": "worldcover",
         "sentences": "translated",
-        "folder": "worldcover/sentences/translated/gemma",
+        "folder": "worldcover/sentences/translated/gemma4",
     }
     write_record(tmp_path, written)
     record = RunRecord.read(tmp_path)
     assert (record.sentences, record.pool) == ("translated", 1234)
-    assert record.prefix == "worldcover/sentences/translated/gemma/"
+    assert record.prefix == "worldcover/sentences/translated/gemma4/"
     assert RunRecord(landuse="yes").sentences == "original"
 
 
 def test_a_run_is_published_under_its_folder_and_title() -> None:
-    record = RunRecord("photos", unit="photo", captioner="gemma", folder="eunis/photos/gemma")
+    record = RunRecord("photos", unit="photo", captioner="gemma4", folder="eunis/photos/gemma4")
     assert record.commit_message == (
-        "Publish eunis/photos/gemma: EUNIS habitats, photo captions: Gemma 4 E4B-it captions"
+        "Publish eunis/photos/gemma4: EUNIS habitats, photo captions: Gemma 4 E4B-it captions"
     )
 
 
 def test_a_sentence_run_records_its_corpus_revision() -> None:
-    assert RunRecord("yes").dataset_revision == settings.SOURCE_DATASET_REVISION
+    assert RunRecord("yes").read_revision == settings.SOURCE_DATASET_REVISION

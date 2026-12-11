@@ -16,7 +16,7 @@ def test_photo_card_names_the_captioner_and_the_source(legend: Legend) -> None:
         metrics,
         summarize(rows),
         pool=10,
-        captioner="gemma",
+        captioner="gemma4",
         source_revision="2d89d7c40c3f",
     )
     assert "EUNIS habitats, photo captions: Gemma 4 E4B-it captions" in text
@@ -28,7 +28,7 @@ def test_photo_card_names_the_captioner_and_the_source(legend: Legend) -> None:
 def test_photo_card_for_lfm_names_lfm(legend: Legend) -> None:
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))
-    text = render_photo_card(metrics, summarize(rows), pool=10, captioner="lfm", source_revision="abc")
+    text = render_photo_card(metrics, summarize(rows), pool=10, captioner="lfm3_vl", source_revision="abc")
     assert "photo captions: LFM3-VL-2B captions" in text
 
 
@@ -43,8 +43,8 @@ def test_takeaway_speaks_of_the_unit(legend: Legend) -> None:
 def test_legacy_cleanup_keeps_the_photo_and_landuse_folders() -> None:
     paths = [
         "README.md",
-        "eunis/photos/gemma/README.md",
-        "eunis/sentences/yes/lfm/README.md",
+        "eunis/photos/gemma4/README.md",
+        "eunis/sentences/yes/lfm25/README.md",
         "old.parquet",
     ]
     deleted = [operation.path_in_repo for operation in legacy_deletions(paths)]
@@ -54,7 +54,7 @@ def test_legacy_cleanup_keeps_the_photo_and_landuse_folders() -> None:
 def test_legacy_cleanup_removes_every_folder_outside_the_layout() -> None:
     paths = [
         "README.md",
-        "eunis/sentences/yes/lfm/metrics.parquet",
+        "eunis/sentences/yes/lfm25/metrics.parquet",
         "landuse-yes/metrics.parquet",
         "landuse-yes-gemma/data/item-00000.parquet",
         "photos-lfm/README.md",
@@ -78,7 +78,7 @@ def test_card_of_a_photo_run_is_the_photo_card(legend: Legend) -> None:
         10,
         landuse="photos",
         unit="photo",
-        captioner="lfm",
+        captioner="lfm3_vl",
         source_revision="abc1234",
     )
     text = _card(metrics, summarize(rows), inputs)
@@ -131,7 +131,7 @@ def test_worldcover_card_of_a_translated_run_has_its_languages(
 
 
 def test_legacy_cleanup_keeps_worldcover_folders() -> None:
-    deleted = legacy_deletions(["worldcover/sentences/yes/lfm/README.md"])
+    deleted = legacy_deletions(["worldcover/sentences/yes/lfm25/README.md"])
     assert deleted == []
 
 
@@ -149,7 +149,7 @@ def test_card_of_a_worldcover_photo_run_is_a_worldcover_photo_card(
         landuse="photos",
         task="worldcover",
         unit="photo",
-        captioner="gemma",
+        captioner="gemma4",
         source_revision="f5e6790298c97426c132489d1e5489139421cbc9",
     )
     text = _card(metrics, summarize(rows), inputs)
@@ -163,7 +163,7 @@ def test_card_of_a_worldcover_photo_run_is_a_worldcover_photo_card(
 
 def test_translated_and_matched_runs_name_their_folders() -> None:
     gemma = "gemma4-e4b-p2fb4856"
-    assert sentences_folder("eunis", "translated", gemma) == ("eunis/sentences/translated/gemma")
+    assert sentences_folder("eunis", "translated", gemma) == ("eunis/sentences/translated/gemma4")
     lfm = "lfm25-dspark-p2fb4856"
-    assert sentences_folder("worldcover", "matched", lfm) == ("worldcover/sentences/matched/lfm")
-    assert legacy_deletions(["eunis/sentences/matched/lfm/README.md"]) == []
+    assert sentences_folder("worldcover", "matched", lfm) == ("worldcover/sentences/matched/lfm25")
+    assert legacy_deletions(["eunis/sentences/matched/lfm25/README.md"]) == []

@@ -47,10 +47,10 @@ def _summary() -> pl.DataFrame:
             )
             for index in range(10)
         ],
-        *_rows("captions-gemma", "source", "words", {"flickr": 165.0, "mapillary": 180.0}),
-        *_rows("captions-lfm", "source", "words", {"flickr": 222.0, "mapillary": 150.0}),
-        *_rows("captions-gemma", "source", "mtld", {"flickr": 106.0, "mapillary": 105.0}),
-        *_rows("captions-lfm", "source", "mtld", {"flickr": 112.0, "mapillary": 121.0}),
+        *_rows("captions-gemma4", "source", "words", {"flickr": 165.0, "mapillary": 180.0}),
+        *_rows("captions-lfm3_vl", "source", "words", {"flickr": 222.0, "mapillary": 150.0}),
+        *_rows("captions-gemma4", "source", "mtld", {"flickr": 106.0, "mapillary": 105.0}),
+        *_rows("captions-lfm3_vl", "source", "mtld", {"flickr": 112.0, "mapillary": 121.0}),
     ]
     return pl.DataFrame(rows, schema=SCHEMA, orient="row")
 
