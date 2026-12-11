@@ -171,6 +171,9 @@ extract, that the rows naming it are exactly the rows of its upstream file (two 
 that the website pages dropped no fetched field. Its manifest (`provenance/texts/<table>.json`) records the
 revision read, the row counts, the columns a file lacked and the types it widened. `texts-inventory` says where
 every file of `sources/` goes: `texts/`, `provenance/sources/` as is, back from the extracts, or derived.
+`text-lengths` (`georeset.lengths`) measures each source's text at the language-identification
+stage from `texts/`: an OSM description value, a website page, a Wikipedia or Wikivoyage article and section
+(characters, words, percentiles and short-text shares, written to a JSON file).
 
 ```bash
 georeset texts-open                                                     # the staging pull request

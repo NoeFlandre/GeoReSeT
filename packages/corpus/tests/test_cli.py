@@ -281,3 +281,12 @@ def test_sources_extracts_reads_the_pinned_corpus_and_snapshot(tmp_path, monkeyp
     ]
     assert result.output == "1,158 records to e.csv\n"
     assert written == [(Path("w/corpus"), Path("w/extracts.csv"), Path("e.csv"))]
+
+
+def test_text_lengths_reads_texts_at_the_revision_and_writes_the_json(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.lengths, "main", lambda *a: calls.append(a) or a[1])
+    out = tmp_path / "lengths.json"
+    result = runner.invoke(cli.app, ["text-lengths", "--revision", "refs/pr/31", "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert calls == [("refs/pr/31", out, Path("/tmp/georeset-text-lengths"))]
