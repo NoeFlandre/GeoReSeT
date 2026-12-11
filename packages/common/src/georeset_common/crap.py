@@ -7,7 +7,7 @@ function's statements that the tests ran.
 Usage: ``python -m georeset_common.crap coverage.json 6 [frozen.txt]`` after ``coverage json``.
 
 ``frozen.txt`` lists, one ``path::name`` per line (``#`` starts a comment), the functions that already scored
-over the threshold when a repository adopted the gate. They pass, and the gate fails once one of them no
+over the threshold when a package adopted the gate. They pass, and the gate fails once one of them no
 longer scores over it, so the list only shrinks.
 """
 

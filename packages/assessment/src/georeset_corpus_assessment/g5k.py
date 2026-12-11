@@ -18,9 +18,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 WORKER_WALLTIME = "3:00"
-LOGS = (
-    "georeset-logs/GeoReSeT-Corpus-Assessment"  # every GeoReSeT repository logs under ~/georeset-logs/<repo>
-)
+LOGS = "georeset-logs/GeoReSeT-Corpus-Assessment"  # every GeoReSeT package logs under ~/georeset-logs/<name>
 
 
 class CommandError(RuntimeError):

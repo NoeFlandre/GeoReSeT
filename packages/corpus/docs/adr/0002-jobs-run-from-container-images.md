@@ -15,7 +15,7 @@ its code.
 - `scripts/g5k/image.sh` finds the tag of the commit checked out on the frontend, pins it to its digest, pulls
   it once per node into `/tmp` with Apptainer and runs the command in it. Cards name the digest they ran from.
 - Images hold no model weights. Weights stay on the Hub at revisions pinned in the code.
-- `image.sh` is copied into the other two repositories. It changes here first.
+- `image.sh` is a link to the one copy in `packages/common/shared/`.
 
 ## Consequences
 
