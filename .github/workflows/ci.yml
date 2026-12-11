@@ -1,5 +1,5 @@
 # The checks of every package a change touches (see .github/scripts/changed-packages.sh): `make check` on each
-# supported Python, the package build and, for the dataset packages, the hero drawing. The `check` job at the
+# supported Python, the package build and the hero drawings. The `check` job at the
 # end passes only if every other job passed or had nothing to check: it is the one required status check.
 # Heavy jobs (labelling, embedding, publishing) run on Grid'5000, never here.
 name: CI
@@ -23,7 +23,6 @@ jobs:
     outputs:
       packages: ${{ steps.packages.outputs.packages }}
       tests: ${{ steps.packages.outputs.tests }}
-      heroes: ${{ steps.packages.outputs.heroes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,7 +42,6 @@ jobs:
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
           # common supports Python 3.11+, the others 3.13+.
           echo "tests=$(jq -c '[.[] | . as $p | (if $p == "common" then ["3.11","3.12","3.13","3.14"] else ["3.13","3.14"] end)[] | {package: $p, python: .}]' <<< "$packages")" >> "$GITHUB_OUTPUT"
-          echo "heroes=$(jq -c 'map(select(. != "common"))' <<< "$packages")" >> "$GITHUB_OUTPUT"
           echo "Packages to check: $packages" >> "$GITHUB_STEP_SUMMARY"
 
   test:
@@ -107,18 +105,14 @@ jobs:
           /tmp/wheel/bin/python -c "import $MODULE"
 
   hero:
-    name: hero (${{ matrix.package }})
+    name: hero drawings
     needs: changes
-    if: needs.changes.outputs.heroes != '[]'
+    if: needs.changes.outputs.packages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        package: ${{ fromJSON(needs.changes.outputs.heroes) }}
     defaults:
       run:
-        working-directory: packages/${{ matrix.package }}/tools/hero
+        working-directory: packages/common/tools/hero
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,7 +121,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: packages/${{ matrix.package }}/tools/hero/package-lock.json
+          cache-dependency-path: packages/common/tools/hero/package-lock.json
       - run: npm ci
       - run: npm test
 

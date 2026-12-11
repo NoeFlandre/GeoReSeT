@@ -57,7 +57,7 @@ SUMMARY = "summary.json"
 KNN_DIR = "knn"
 PLACES_DIR = "knn_places"
 EXTRAS = (PREDICTIONS, "metrics.parquet", LANGUAGES, "README.md", SUMMARY, MAP)
-# The hand-drawn eval at the top of the root card: drawn by tools/hero, shipped in
+# The hand-drawn eval at the top of the root card: drawn by common/tools/hero, shipped in
 # the package, and committed with the card at the same path.
 HERO = "assets/pipeline.png"
 KEPT_AT_ROOT = ("README.md", ".gitattributes", HERO)

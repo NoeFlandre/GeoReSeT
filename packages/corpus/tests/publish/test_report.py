@@ -39,7 +39,7 @@ def test_plain_card_uses_plain_hero(layout):
 
 def test_hero_is_the_pipeline_drawing_of_tools_hero():
     width, height = struct.unpack(">II", report.HERO.read_bytes()[16:24])
-    assert (width, height) == (2920, 840)  # tools/hero: a 1460 x 420 canvas at twice the size
+    assert (width, height) == (2920, 840)  # common/tools/hero: a 1460 x 420 canvas at twice the size
 
 
 def test_hero_alt_text_walks_the_pipeline():

@@ -40,7 +40,7 @@ the dataset layout.
 ```bash
 make check   # lint, types, import boundaries, dependencies, dead code, tests at 100% coverage, CRAP < 6, docs
 make docs    # documentation site
-make hero    # the pipeline drawing at the top of the card (tools/hero, Node)
+make hero    # the pipeline drawing at the top of the card (common/tools/hero, Node)
 ```
 
 How to report a problem, set up and send a pull request: [CONTRIBUTING.md](../../CONTRIBUTING.md).
