@@ -62,7 +62,7 @@ def collection(repo_id: str, bbox: list[float], interval: list[datetime]) -> dic
         bbox=bbox,
         interval=interval,
         keywords=KEYWORDS,
-        licenses={"other": f"https://huggingface.co/datasets/{repo_id}#licenses-and-limits"},
+        licenses={"other": f"https://huggingface.co/datasets/{repo_id}#license"},
     )
 
 
