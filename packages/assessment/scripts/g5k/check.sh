@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# OAR CPU job on abaca: `make check` (lint, types, tests, CRAP, strict docs) on a copy of the deployed code.
+# OAR CPU job on abaca: `make check` (lint, types, tests, CRAP, strict docs) on a copy of the deployed repository
+# (the whole clone, since the package depends on packages/common by path; ~/gr-eval/code is a link into it).
 #   oarsub -q abaca -p gpu_count=0 -l core=4,walltime=0:40 -n gr-check \
 #     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/check.sh"
 set -euo pipefail
@@ -12,8 +13,8 @@ curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" \
   | env UV_INSTALL_DIR="$B/bin" UV_NO_MODIFY_PATH=1 sh -s -- -q
 export PATH="$B/bin:$PATH" UV_CACHE_DIR="$B/cache" UV_LINK_MODE=copy \
   UV_PYTHON_PREFERENCE=only-system UV_PYTHON=3.13 UV_PROJECT_ENVIRONMENT="$B/venv"
-cp -r "$CODE" "$B/code"
-cd "$B/code"
+cp -r "$(cd -P "$CODE/../.." && pwd)" "$B/repo"
+cd "$B/repo/packages/assessment"
 uv sync --frozen --group dev --python 3.13 -q
 make check
 echo "ALL CHECKS PASSED"
