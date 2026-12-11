@@ -1,0 +1,17 @@
+name: madlad400-3b-mt
+hf_repo: google/madlad400-3b-mt
+family: madlad
+params_b: 2.9
+active_params_b: 2.9
+license: apache-2.0
+access: open
+backend: transformers         # T5 encoder-decoder
+prompt: madlad_tag            # "<2en>" target tag
+thinking: not_applicable
+dtype: bfloat16
+tensor_parallel: 1
+gpu_memory_gb_min: 16
+enabled: false
+split_shards: {tatoeba_xen: 2}  # 8-language Tatoeba shards outran the 1 h walltime (no upload); unfinished ones run in 2-language parts
+trust_remote_code: false
+official_languages: [afr_Latn, als_Latn, amh_Ethi, arb_Arab, azj_Latn, bel_Cyrl, ben_Beng, bul_Cyrl, cat_Latn, ceb_Latn, ces_Latn, cmn_Hani, cym_Latn, dan_Latn, deu_Latn, ekk_Latn, ell_Grek, epo_Latn, eus_Latn, fas_Arab, fin_Latn, fra_Latn, fry_Latn, gla_Latn, gle_Latn, glg_Latn, guj_Gujr, hau_Latn, heb_Hebr, hin_Deva, hun_Latn, hye_Armn, ibo_Latn, ind_Latn, isl_Latn, ita_Latn, jav_Latn, jpn_Jpan, kan_Knda, kat_Geor, kaz_Cyrl, khk_Cyrl, khm_Khmr, kir_Cyrl, kmr_Latn, kor_Hang, lat_Latn, lit_Latn, lvs_Latn, mal_Mlym, mar_Deva, mkd_Cyrl, mlt_Latn, mya_Mymr, nld_Latn, nob_Latn, npi_Deva, pan_Guru, pbt_Arab, plt_Latn, pol_Latn, por_Latn, ron_Latn, rus_Cyrl, sin_Sinh, slk_Latn, slv_Latn, spa_Latn, srp_Cyrl, swe_Latn, tam_Taml, tel_Telu, tgk_Cyrl, tha_Thai, tur_Latn, ukr_Cyrl, urd_Arab, uzn_Latn, vie_Latn, xho_Latn, ydd_Hebr, yor_Latn, yue_Hani, zsm_Latn, zul_Latn]
