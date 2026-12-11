@@ -11,7 +11,8 @@ import polars as pl
 
 from georeset.normalize.languages import UNDETERMINED
 
-_WORDS = pl.col("text").str.count_matches(r"\S+").sum().cast(pl.Int64).alias("words")
+WORD = r"\S+"  # a word: a run of non-space characters (Unicode spaces, as Python's str.split)
+_WORDS = pl.col("text").str.count_matches(WORD).sum().cast(pl.Int64).alias("words")
 
 
 def _collect(frame: pl.LazyFrame) -> pl.DataFrame:

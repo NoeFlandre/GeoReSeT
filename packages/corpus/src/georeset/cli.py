@@ -15,6 +15,7 @@ from georeset import (
     geofabrik,
     hub,
     leftovers,
+    lengths,
     next_release,
     pca,
     rebuild,
@@ -530,6 +531,18 @@ def texts_repack(
     """Repack one table of sources/ into texts/, check nothing was lost, and add it to the pull request."""
     manifest = texts.publish(texts.TABLES[table], ref, pr, work)
     typer.echo(f"{table}: {manifest.rows_in:,} rows in, {manifest.rows_out:,} out, nothing lost")
+
+
+@app.command("text-lengths")
+def text_lengths(
+    revision: Annotated[
+        str, typer.Option(help="Tag, commit or refs/pr/N of the Corpus whose texts/ to read.")
+    ],
+    out: Annotated[Path, typer.Option(help="The JSON file to write.")] = Path("text-lengths.json"),
+    work: Work = Path("/tmp/georeset-text-lengths"),
+) -> None:
+    """Length of each source's text at the language-identification stage, from texts/."""
+    typer.echo(f"wrote {lengths.main(revision, out, work)}")
 
 
 @app.command("texts-inventory")
