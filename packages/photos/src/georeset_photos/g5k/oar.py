@@ -20,9 +20,7 @@ from georeset_photos.g5k.policy import Pool, queue_kind
 WORKER = "gcap"
 PREPARE = "gprep"
 DISPATCHER = "gdisp"
-LOGS = (
-    "georeset-logs/GeoReSeT-geotagged-photos"  # every GeoReSeT repository logs under ~/georeset-logs/<repo>
-)
+LOGS = "georeset-logs/GeoReSeT-geotagged-photos"  # every GeoReSeT package logs under ~/georeset-logs/<name>
 WAITING_STATES = frozenset({"Waiting", "toLaunch", "Hold", "toAckReservation"})
 ROLES = {PREPARE: "prepare", DISPATCHER: "dispatcher"}
 PREPARE_WALLTIME = timedelta(hours=1)

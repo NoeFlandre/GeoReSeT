@@ -63,7 +63,7 @@ labels/<round>/embeddings_en/              the English translations' vectors, on
 Everything that depends on a round's relevant sentences lives in that round's folder, so a second round adds a
 folder without touching the first. The label-free folders stay at the top: `data/`, `unlabelled/`, `polygons/` (shapes in
 `polygons/shapes/`, EUNIS shares in `polygons/eunis/`, WorldCover shares in `polygons/worldcover/` from
-GeoReSeT-Corpus-Assessment's `label-corpus-worldcover`), `assets/`.
+the Assessment package's `georeset-assess label-corpus-worldcover`), `assets/`.
 
 A row's label is its `decision` in a round, joined on `id`. The build works in 16 buckets (the first hex digit of
 `text_sha256`) and publishes decisions as one file and generations in four shards.
@@ -218,7 +218,7 @@ georeset translate-finalize --pr <number>   # after reviewing the pull request t
 `<repo>` is the path of this package on the Grid'5000 site (`~/georeset-src`, a link into the clone
 `~/georeset-repo` that `scripts/g5k/site_setup.sh` makes). The dispatcher and its settings
 (`configs/translate.toml`, `configs/embed.toml`) are described in
-[GeoReSeT-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
+[georeset-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
 
 The GPU workers (`label-work`, `translate-work`, `embed-work`) log their progress, per shard or every 1,000
 texts, to the shared Trackio Space

@@ -8,5 +8,5 @@ Results are on the Hub: [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - [Running on Grid'5000](grid5000.md): how the work is spread over the sites, and the runbook.
 - [Development](development.md): the standards every change must meet and how to check them.
 - [API reference](reference.md): the package's modules.
-- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT repositories.
+- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT packages.
 - [Status](status.md): what is done and what is next.

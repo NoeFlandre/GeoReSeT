@@ -1,6 +1,6 @@
 # Development
 
-The same toolchain and gates as the other GeoReSeT repositories: [uv](https://docs.astral.sh/uv/),
+The same toolchain and gates as the other GeoReSeT packages: [uv](https://docs.astral.sh/uv/),
 [ruff](https://docs.astral.sh/ruff/) with every rule, [ty](https://docs.astral.sh/ty/), and tests first.
 
 | Gate | Command | Bar |
