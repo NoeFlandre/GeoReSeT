@@ -7,7 +7,7 @@ project requirements.
 
 | Requirement | Tool | Gate |
 |---|---|---|
-| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every GeoReSeT repository) | Zero violations |
+| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every GeoReSeT package) | Zero violations |
 | Hub downloads | Ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `hub.py` |
 | Maximum function complexity | Ruff `mccabe` | Complexity ≤ 5 |
 | Static types | [ty](https://docs.astral.sh/ty/) | Every rule an error, zero diagnostics |

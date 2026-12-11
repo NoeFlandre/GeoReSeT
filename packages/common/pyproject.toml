@@ -101,7 +101,7 @@ exclude = ["shared/"]
 [tool.vulture]
 paths = ["src", "tests"]
 min_confidence = 60
-# The package's API, used by the GeoReSeT repositories rather than here.
+# The package's API, used by the other GeoReSeT packages rather than here.
 ignore_names = [
     "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
     "with_backoff",

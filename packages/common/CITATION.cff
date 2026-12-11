@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "GeoReSeT-common"
-abstract: "Shared code and tooling of the GeoReSeT repositories: Hub retry, Grid'5000 helper, and the CRAP, mutation and dataset-card checks."
+title: "georeset-common"
+abstract: "Shared code and tooling of the GeoReSeT packages: Hub retry, Grid'5000 helper, and the CRAP, mutation and dataset-card checks."
 type: software
 authors:
   - family-names: Flandre
