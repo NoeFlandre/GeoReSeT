@@ -25,8 +25,8 @@ Only the image shards are read by name (`data/<platform>/shard-NNNNN.parquet`, f
 the index): the derived tables are read by folder and joined on platform and photo_id, whatever their files
 are called.
 
-`all` runs plan to publish in one job (`--parts` thumbnail processes at once, and the captions beside them),
-after `counts` and `means`. On Grid'5000:
+`all` runs every step in one job, in this order (`--parts` thumbnail processes at once, and the captions
+beside them). On Grid'5000:
 
     bash scripts/g5k/cpu_job.sh explorer all --revision <dataset commit> --workers 16
 """
@@ -39,7 +39,7 @@ import json
 import multiprocessing
 import os
 import shutil
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import Executor, ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -57,7 +57,7 @@ from georeset_photos.config import work_root
 from georeset_photos.schema import VECTOR
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from huggingface_hub import HfApi
 
@@ -652,6 +652,10 @@ STEPS = {
 }
 
 
+FIRST = ("counts", "means", "plan")  # what `all` runs before the thumbnails and captions, in order
+LAST = ("assemble", "publish")  # and after them
+
+
 def process_pool(workers: int) -> ProcessPoolExecutor:
     """A pool of `workers` spawned processes: a fork after Polars started its threads can hang on a lock."""
     return ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn"))
@@ -663,16 +667,26 @@ def _step(options: Options, step: str, part: tuple[int, int] = (0, 1)) -> None: 
     STEPS[step](api, fs, options, part)
 
 
-def main(*, step: str, options: Options) -> None:  # pragma: no cover
-    """Run one step of the explorer build, or `all` of them."""
-    if step != "all":
-        _step(options, step, options.part)
-        return
-    _step(options, "plan")
-    with process_pool(options.parts + 1) as pool:
-        jobs = [pool.submit(_step, options, "thumbs", (i, options.parts)) for i in range(options.parts)]
-        jobs.append(pool.submit(_step, options, "captions"))
+def run_all(
+    options: Options,
+    step: Callable[..., None] = _step,
+    pool: Callable[[int], Executor] = process_pool,
+) -> None:
+    """Every step in one job: `FIRST`, then the thumbnail parts and the captions at once, then `LAST`."""
+    for name in FIRST:
+        step(options, name)
+    with pool(options.parts + 1) as workers:
+        jobs = [workers.submit(step, options, "thumbs", (i, options.parts)) for i in range(options.parts)]
+        jobs.append(workers.submit(step, options, "captions"))
         for job in jobs:
             job.result()
-    _step(options, "assemble")
-    _step(options, "publish")
+    for name in LAST:
+        step(options, name)
+
+
+def main(*, step: str, options: Options) -> None:  # pragma: no cover
+    """Run one step of the explorer build, or `all` of them."""
+    if step == "all":
+        run_all(options)
+    else:
+        _step(options, step, options.part)
