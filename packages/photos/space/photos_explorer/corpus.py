@@ -171,7 +171,7 @@ class Corpus:
         }
         # Caption vectors: row 2*i is photo i's Gemma caption, row 2*i+1 its LFM caption.
         stacked = np.stack([self.catalog.vectors[m] for m in MODELS], axis=1).reshape(
-            -1, self.catalog.vectors["gemma"].shape[1]
+            -1, self.catalog.vectors[MODELS[0]].shape[1]
         )
         self.index = _unit(stacked).astype(np.float32)
         # Pools are big (about 1 GB at the finest size): only the last few, for similar places, are kept.

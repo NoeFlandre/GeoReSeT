@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 from conftest import COARSE, LYON, PARIS, cell, cell_at, vector
 
-from explorer import ui
-from explorer.corpus import Corpus
+from corpus_explorer import ui
+from corpus_explorer.corpus import Corpus
 
 QUERIES = {
     "vines": vector(0, 0),

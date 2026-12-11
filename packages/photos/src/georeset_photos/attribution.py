@@ -114,6 +114,39 @@ def license_of(raw: str | None) -> License | None:
     return _FIXED.get(re.sub(r" \d\.\d$", "", words)) or (_creative_commons(match) if match else None)
 
 
+# The licenses the Hub's card metadata knows (huggingface.co/docs/hub/repositories-licenses) that photos carry
+HUB_LICENSES = frozenset(
+    {
+        *(f"cc-{code}-{version}" for code in ("by", "by-nc") for version in ("2.0", "3.0", "4.0")),
+        "cc-by-2.5",
+        "cc-by-nc-sa-2.0",
+        "cc-by-nc-sa-3.0",
+        "cc-by-nc-sa-4.0",
+        "cc-by-nc-nd-3.0",
+        "cc-by-nc-nd-4.0",
+        "cc-by-nd-4.0",
+        "cc-by-sa-3.0",
+        "cc-by-sa-4.0",
+        "cc0-1.0",
+        "gfdl",
+        "gpl",
+        "odbl",
+        "bsd",
+    }
+)
+_DEED_VERSION = re.compile(r"/licenses/[a-z-]+/(\d\.\d)/")
+
+
+def hub_license(raw: str | None) -> str | None:
+    """The Hub's id of the license that `raw` names (``cc-by-sa-4.0``), or None when the Hub has none."""
+    found = license_of(raw)
+    if found is None:
+        return None
+    version = _DEED_VERSION.search(found.url)
+    hub_id = f"cc-{found.code}-{version[1]}" if version else {"cc0": "cc0-1.0"}.get(found.code, found.code)
+    return hub_id if hub_id in HUB_LICENSES else None
+
+
 def is_open(raw: str | None) -> bool:
     """Whether a photo of license `raw` may be shared: its license is one `license_of` knows."""
     return license_of(raw) is not None

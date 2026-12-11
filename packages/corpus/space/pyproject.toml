@@ -1,5 +1,5 @@
 [project]
-name = "georeset-explorer"
+name = "georeset-corpus-explorer"
 version = "0.1.0"
 description = "The GeoReSeT Corpus Explorer Space: a world map of the corpus with semantic search."
 readme = "README.md"
@@ -39,7 +39,7 @@ addopts = ["-p", "language_data.name_data"]
 
 [tool.coverage.run]
 branch = true
-source = ["explorer"]
+source = ["corpus_explorer"]
 # encoder.py is a link to packages/common/shared/encoder.py: measured under its link, not twice.
 omit = ["*/common/shared/*"]
 

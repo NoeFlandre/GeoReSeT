@@ -3,8 +3,8 @@ import polars as pl
 import pytest
 from conftest import COARSE, LYON, PARIS, cell, cell_at, vector
 
-from explorer import corpus as corpus_module
-from explorer.corpus import Corpus
+from corpus_explorer import corpus as corpus_module
+from corpus_explorer.corpus import Corpus
 
 
 @pytest.fixture

@@ -19,7 +19,7 @@ from PIL import Image
 if TYPE_CHECKING:
     from pathlib import Path
 
-MODELS = ("gemma", "lfm")
+MODELS = ("gemma4", "lfm3_vl")  # the caption models, by their aliases in the dataset
 
 
 class Catalog:
@@ -36,7 +36,7 @@ class Catalog:
         self._lat = np.radians(self.photos["lat"].to_numpy())
         self._lon = np.radians(self.photos["lon"].to_numpy())
         # How much the two captions of a photo say the same thing: the cosine of their embeddings.
-        self.agreement = np.einsum("ij,ij->i", self.vectors["gemma"], self.vectors["lfm"])
+        self.agreement = np.einsum("ij,ij->i", *(self.vectors[m] for m in MODELS))
 
     def __len__(self) -> int:
         return self.photos.height

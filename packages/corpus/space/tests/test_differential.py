@@ -9,7 +9,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from explorer.corpus import pca_colours, pooled
+from corpus_explorer.corpus import pca_colours, pooled
 
 SEEDS = range(40)
 

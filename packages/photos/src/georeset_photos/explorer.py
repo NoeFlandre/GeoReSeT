@@ -70,7 +70,7 @@ RESOLUTION = 4  # the sample's `cell` column and the map's own detail (H3 4, as 
 THUMB_SIDE = 384
 THUMB_QUALITY = 70
 INDEX_COLUMNS = ["platform", "photo_id", "lat", "lon", "license", "status", "shard"]
-MODELS = {"gemma": layout.GEMMA, "lfm": layout.LFM}
+MODELS = layout.CAPTION_MODELS  # each model's files and columns are named by its alias
 KEYS = ["platform", "photo_id"]
 
 
@@ -290,12 +290,12 @@ def read_captions(
     Each caption folder is split between the parts, so `merge_captions` of all the parts is the whole set.
     """
     found = []
-    for short, model in MODELS.items():
+    for model in MODELS:
         for folder, column in (("captions", "caption"), ("caption_embeddings", VECTOR)):
             paths = _every(_under(files, f"{folder}/{model}/"), part)
             if paths:
                 table = read_matching(paths, [column], keys, revision, workers)
-                found.append(table.rename({column: f"{column}_{short}"}))
+                found.append(table.rename({column: f"{column}_{model}"}))
     return merge_captions(found) if found else keys.head(0).select(KEYS)
 
 
@@ -371,12 +371,12 @@ def assemble(
     photos = photos.filter(complete)
     _write(photos.select(*KEYS, "thumb"), out / "thumbs.parquet")
     _write(counts, out / "counts.parquet")
-    for short in MODELS:
+    for model in MODELS:
         np.save(
-            out / f"vectors-{short}.npy",
-            vectors(photos.select(KEYS), photos.rename({f"{VECTOR}_{short}": VECTOR})),
+            out / f"vectors-{model}.npy",
+            vectors(photos.select(KEYS), photos.rename({f"{VECTOR}_{model}": VECTOR})),
         )
-    embeddings = [f"{VECTOR}_{short}" for short in MODELS]
+    embeddings = [f"{VECTOR}_{model}" for model in MODELS]
     _write(photos.drop("thumb", "shard", *embeddings), out / "photos.parquet")
     totals = {"planned": plan_frame.height, "photos": photos.height, "uncovered": uncovered(photos, counts)}
     platforms = dict(photos.group_by("platform").len().sort("platform").iter_rows())
@@ -419,7 +419,8 @@ openly licensed photo.
 
 * `photos.parquet`: one row per photo, in H3 cell order, with its place, captions, landscape score and credit.
 * `thumbs.parquet`: a small WebP thumbnail of each photo, in the same order.
-* `vectors-lfm.npy` and `vectors-gemma.npy`: the embeddings of each photo's two captions, float16, same order.
+* `vectors-gemma4.npy` and `vectors-lfm3_vl.npy`: the embeddings of each photo's two captions, float16, in
+  the same order.
 * `counts.parquet`: photos per H3 cell and platform, over the whole dataset.
 * `means.parquet`: the mean caption embedding per H3 cell and platform, over the whole dataset.
 * `meta.json`: the dataset revision and the counts.

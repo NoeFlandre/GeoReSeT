@@ -78,8 +78,7 @@ without `--data` it sends only the app, so a change to the code reaches the Spac
 
 ```bash
 cd space
-make check          # ruff, ty, pytest at 100% coverage
-make requirements   # requirements.txt for the Space, from uv.lock
+make check          # ruff, ty, pytest at 100% coverage; requirements.txt in step with pyproject.toml
 EXPLORER_DATA=/path/to/data uv run python app.py   # needs a GPU for the query encoder
 ```
 

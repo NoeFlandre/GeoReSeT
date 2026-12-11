@@ -1,3 +1,6 @@
+# What the Space adds to the ZeroGPU base image: its pyproject.toml's dependencies, less gradio,
+# spaces and torch, which the image brings (gradio at sdk_version in README.md). Pinning them here again breaks the
+# build as soon as a pin drifts from the image's. tests/test_requirements.py keeps the two files in step.
 faiss-cpu>=1.12
 h3>=4.5
 huggingface-hub>=1.5

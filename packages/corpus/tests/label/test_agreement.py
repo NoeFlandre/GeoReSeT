@@ -1,0 +1,60 @@
+"""The two labelling rounds compared: the counts of the card and of labels/agreement.json."""
+
+import json
+
+import polars as pl
+
+from georeset.label.agreement import JSON_KEYS, Agreement, agreement, read
+
+LFM = pl.DataFrame(
+    {
+        "id": ["a", "b", "c", "d", "e"],
+        "decision": ["yes", "no", "failed", "failed", "yes"],
+        "failure": [None, None, "truncated", None, None],
+    }
+)
+GEMMA = pl.DataFrame(
+    {
+        "id": ["a", "b", "c", "d", "e"],
+        "decision": ["yes", "yes", "no", "yes", "failed"],
+        "failure": [None, None, None, None, "empty"],
+    }
+)
+
+
+def test_agreement_counts_each_round_and_the_sentences_both_decided_alike():
+    result = agreement(LFM.lazy(), GEMMA.lazy())
+
+    assert result == Agreement(
+        rows=5,
+        lfm_yes=2,
+        gemma_yes=3,
+        lfm_failed=2,
+        lfm_unlabelled=1,
+        gemma_failed=1,
+        both_decided=2,
+        agree=1,
+    )
+    assert result.disagree == 1
+
+
+def test_json_keeps_the_keys_of_labels_agreement_json():
+    data = json.loads(agreement(LFM.lazy(), GEMMA.lazy()).json())
+
+    assert tuple(data) == JSON_KEYS
+    assert data == {
+        "rows": 5,
+        "both_decided": 2,
+        "agree": 1,
+        "disagree": 1,
+        "lfm_failed": 2,
+        "gemma_failed": 1,
+    }
+
+
+def test_read_takes_each_rounds_decisions_from_its_folder(tmp_path):
+    for name, table in (("labels/lfm25", LFM), ("labels/gemma4", GEMMA)):
+        (tmp_path / name).mkdir(parents=True)
+        table.write_parquet(tmp_path / name / "decisions.parquet")
+
+    assert read(tmp_path, "labels/lfm25", "labels/gemma4") == agreement(LFM.lazy(), GEMMA.lazy())
