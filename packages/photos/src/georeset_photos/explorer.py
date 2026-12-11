@@ -454,7 +454,7 @@ def publish(
         allow_patterns=SPACE_FILES,
         delete_patterns=SPACE_FILES,
         ignore_patterns=BYTECODE,
-        commit_message="Code from GeoReSeT-geotagged-photos/space",
+        commit_message="Code from GeoReSeT packages/photos/space",
     )
     if sample is not None:
         meta = json.loads((sample / "meta.json").read_text())

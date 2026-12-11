@@ -1,4 +1,5 @@
 import io
+import re
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -156,3 +157,8 @@ def test_run_reverse_takes_the_last_shard_first(tmp_path, hub_root):
     fake = FakeHub(hub_root)
     assert embed.run(fake, fake, "flickr", FakeEncoder(), tmp_path, reverse=True, budget_s=3600) == 3
     assert next(name for name, _ in fake.uploads) == "embeddings/flickr/shard-00002.parquet"
+
+
+def test_the_image_model_is_pinned_to_a_commit():
+    # The embeddings and landscape scores come from this exact revision of the model, not whatever is on main.
+    assert re.fullmatch(r"[0-9a-f]{40}", embed.REVISION)

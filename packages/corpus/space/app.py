@@ -19,6 +19,9 @@ from explorer.ui import Explorer, blocks, launch
 
 DATA_REPO = "NoeFlandre/GeoReSeT-Corpus"
 DATA_FOLDER = "explorer"  # the Space's data is this folder of the corpus dataset
+MODEL_REVISION = (
+    "f9b9dc8d367d443f2479d27aa5d8d2850c0774ee"  # the revision of the model that embedded the corpus
+)
 DATA = Path(
     os.environ.get("EXPLORER_DATA")
     or Path(snapshot_download(DATA_REPO, repo_type="dataset", allow_patterns=f"{DATA_FOLDER}/*"))
@@ -29,7 +32,9 @@ corpus = Corpus(DATA)
 
 def load(device: str, dtype: torch.dtype) -> SentenceTransformer:
     """The corpus' embedding model on ``device``, cut to the corpus' token budget."""
-    model = SentenceTransformer(corpus.manifest["model"], device=device, model_kwargs={"dtype": dtype})
+    model = SentenceTransformer(
+        corpus.manifest["model"], revision=MODEL_REVISION, device=device, model_kwargs={"dtype": dtype}
+    )
     model.max_seq_length = corpus.manifest["max_tokens"]
     return model
 

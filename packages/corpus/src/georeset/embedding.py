@@ -66,11 +66,11 @@ def torch_dtype(dtype: str | None) -> str:
     return "float32" if dtype == "float16" else "bfloat16"
 
 
-def encoder(dtype: str, model_path: str = themes.MODEL) -> Encode:
+def encoder(dtype: str, model_path: str = themes.MODEL, revision: str = themes.MODEL_REVISION) -> Encode:
     """A sentence encoder on the GPU, in ``dtype``, truncating at the model's token limit."""
     from sentence_transformers import SentenceTransformer  # ty: ignore[import-not-found]
 
-    model = SentenceTransformer(model_path, device="cuda", model_kwargs={"dtype": dtype})
+    model = SentenceTransformer(model_path, revision=revision, device="cuda", model_kwargs={"dtype": dtype})
     model.max_seq_length = themes.MAX_TOKENS
 
     def encode(texts: list[str]) -> np.ndarray:

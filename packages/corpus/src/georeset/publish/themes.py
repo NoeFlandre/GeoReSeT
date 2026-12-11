@@ -22,6 +22,7 @@ from georeset.publish import card, figures, geo, stats
 
 COMPONENTS = 3
 MODEL = "microsoft/harrier-oss-v1-0.6b"
+MODEL_REVISION = "f9b9dc8d367d443f2479d27aa5d8d2850c0774ee"  # the revision that embedded the corpus
 PROMPT = "Instruct: Identify the land use or land cover described\nQuery: "
 MAX_TOKENS = 512  # longest input
 PCS = [f"pc{i}" for i in range(1, COMPONENTS + 1)]
