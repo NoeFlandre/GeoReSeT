@@ -25,6 +25,10 @@ class _FakeApi:
 
     def upload_folder(self, *args, **kwargs):
         self.calls.append(("upload_folder", args, kwargs))
+        return SimpleNamespace(commit_url="https://hf.co/c/1")
+
+    def delete_folder(self, *args, **kwargs):
+        self.calls.append(("delete_folder", args, kwargs))
 
     def create_commit(self, *args, **kwargs):
         ops = [(type(op).__name__, op.path_in_repo, op.path_or_fileobj) for op in kwargs.pop("operations")]
@@ -466,3 +470,61 @@ def test_operations_copy_files_already_on_the_hub_before_deleting(tmp_path):
 def test_pull_request_revision_is_its_head_commit(monkeypatch):
     monkeypatch.setattr(hub, "revision_of", lambda repo, ref: hub.Revision(f"{repo}@{ref}"))
     assert hub.pull_request_revision("me/d", 3) == "me/d@refs/pr/3"
+
+
+def test_publish_space_sends_the_app_to_a_zerogpu_gradio_space(tmp_path, monkeypatch):
+    api = _FakeApi()
+    monkeypatch.setattr(hub, "HfApi", lambda: api)
+    assert hub.publish_space(tmp_path, "me/s", ("app.py", "*.js")) == "https://hf.co/c/1"
+    assert api.calls == [
+        (
+            "create_repo",
+            ("me/s",),
+            {
+                "repo_type": "space",
+                "space_sdk": "gradio",
+                "space_hardware": hub.SpaceHardware.ZERO_A10G,
+                "exist_ok": True,
+            },
+        ),
+        (
+            "delete_folder",
+            ("data",),
+            {"repo_id": "me/s", "repo_type": "space", "commit_message": "Data moved"},
+        ),
+        (
+            "upload_folder",
+            (),
+            {
+                "folder_path": tmp_path,
+                "repo_id": "me/s",
+                "repo_type": "space",
+                "allow_patterns": ["app.py", "*.js"],
+                "delete_patterns": ["app.py", "*.js"],
+                "ignore_patterns": hub.BYTECODE,
+                "commit_message": "App",
+            },
+        ),
+    ]
+
+
+def test_publish_snapshot_sends_the_folder_in_one_commit_replacing_what_it_names(tmp_path, monkeypatch):
+    api = _FakeApi()
+    monkeypatch.setattr(hub, "HfApi", lambda: api)
+    out = _out(tmp_path)
+    assert hub.publish_snapshot(out, "me/d", "Explorer data", replaces=["*.parquet"]) == "https://hf.co/c/1"
+    assert api.calls == [
+        ("create_repo", ("me/d",), {"repo_type": "dataset", "exist_ok": True}),
+        (
+            "upload_folder",
+            (),
+            {
+                "folder_path": out,
+                "path_in_repo": "",
+                "repo_id": "me/d",
+                "repo_type": "dataset",
+                "commit_message": "Explorer data",
+                "delete_patterns": ["*.parquet"],
+            },
+        ),
+    ]

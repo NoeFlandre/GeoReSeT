@@ -36,10 +36,12 @@ def test_collection_describes_the_dataset():
     links = {link["rel"]: link["href"] for link in every if link["rel"] != "license"}
     assert links["self"] == "https://huggingface.co/datasets/me/data/resolve/main/stac/collection.json"
     assert links["describedby"] == "https://huggingface.co/datasets/me/data"
-    licences = [link["href"] for link in every if link["rel"] == "license"]
+    described = [(link["type"], link["title"]) for link in every if link["rel"] == "describedby"]
+    assert described == [("text/html", "Dataset card")]
+    licences = [(link["href"], link["type"], link["title"]) for link in every if link["rel"] == "license"]
     assert licences == [
-        "https://opendatacommons.org/licenses/odbl/1-0/",
-        "https://creativecommons.org/licenses/by-sa/4.0/",
+        ("https://opendatacommons.org/licenses/odbl/1-0/", "text/html", "ODbL-1.0"),
+        ("https://creativecommons.org/licenses/by-sa/4.0/", "text/html", "CC-BY-SA-4.0"),
     ]
 
 
