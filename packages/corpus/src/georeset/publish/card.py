@@ -177,7 +177,7 @@ class Translation:
     distinct: int  # texts sent to the model
     languages: int  # NLLB source languages
     redetected: (
-        int  # of those, only in website sentences GlotLID v4 read as another language than their page's
+        int  # of those, only in website sentences GlotLID v3 read as another language than their page's
     )
     redetected_sentences: int  # the sentences translated from those
     model: str

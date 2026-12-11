@@ -373,7 +373,7 @@ def test_translation_says_where_its_extra_source_languages_come_from():
     text = card.render(replace(_context(), translation=_translation()))
     assert (
         "6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` "
-        "sentences that GlotLID v4 read as another language than their page's (see Source language below)"
+        "sentences that GlotLID v3 read as another language than their page's (see Source language below)"
         in text
     )
 
@@ -782,10 +782,12 @@ def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
         assert fact in repair
 
 
-def test_changelog_starts_with_v4_0():
+def test_changelog_starts_with_v4_0_1_and_its_glotlid_v3_check():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
-    first = next(line for line in changelog.splitlines() if line.startswith("| v"))
-    assert first.startswith("| v4.0 |")
+    rows = [line for line in changelog.splitlines() if line.startswith("| v")]
+    assert rows[0].startswith("| v4.0.1 | 2026-12-11 |")
+    assert "GlotLID v3" in rows[0]
+    assert rows[1].startswith("| v4.0 |")
 
 
 def test_card_says_which_sentences_have_vectors_since_v4_0():

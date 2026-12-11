@@ -1,4 +1,4 @@
-"""The two models: NLLB-200 3.3B on CTranslate2 (GPU) and GlotLID v4 (CPU).
+"""The two models: NLLB-200 3.3B on CTranslate2 (GPU) and GlotLID v3 (CPU).
 
 Imports of ``ctranslate2``, ``transformers`` and ``fasttext`` are deferred: they are installed only in the
 Grid'5000 job environments (the ``translate`` extra).
@@ -15,7 +15,10 @@ NLLB_REPO = "facebook/nllb-200-3.3B"
 NLLB_REVISION = "1a07f7d195896b2114afcb79b7b57ab512e7b43e"  # as in the benchmark's runs
 TARGET = "eng_Latn"
 BATCH_TOKENS = 8192  # CTranslate2 sub-batches of at most this many source tokens
-GLOTLID_REPO, GLOTLID_FILE = "cis-lmu/glotlid", "model.bin"  # as in the benchmark (xx_to_en.metric_runtime)
+# GlotLID v3, as the benchmark (xx_to_en.metric_runtime) and the corpus's language labels used it: the repo's
+# ``model.bin`` was v3 until v4 replaced it on 2026-12-10, so the file and the revision are pinned.
+GLOTLID_REPO, GLOTLID_FILE = "cis-lmu/glotlid", "model_v3.bin"
+GLOTLID_REVISION = "85cd6716494360367b75f642b5bc78667605d0b4"  # the last commit before v4
 
 
 class Nllb:
@@ -66,13 +69,15 @@ class Nllb:
 
 
 class GlotLid:
-    """GlotLID v4, the benchmark's language identifier; texts are flattened to one line."""
+    """GlotLID v3, the benchmark's language identifier; texts are flattened to one line."""
 
     def __init__(self, model: Any = None) -> None:
         if model is None:  # pragma: no cover (downloads the model)
             import fasttext  # ty: ignore[import-not-found]
 
-            model = fasttext.load_model(str(hub.download(GLOTLID_REPO, GLOTLID_FILE, repo_type="model")))
+            model = fasttext.load_model(
+                str(hub.download(GLOTLID_REPO, GLOTLID_FILE, GLOTLID_REVISION, repo_type="model"))
+            )
         self.model = model
 
     def predict(self, texts: Sequence[str]) -> tuple[list[str], list[float]]:
