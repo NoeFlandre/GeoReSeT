@@ -16,6 +16,8 @@ repository holds all of its code, as four Python packages, each with its dataset
 | [`packages/common`](packages/common) | | The code and tooling the three others share: Hub retries, Grid'5000 helpers, card checks, quality gates and the shared job files. |
 
 The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
+The preprint's version 0 uses the Hub tags Corpus **v4.0**, photos **v3.1** and Assessment **v1.4**; the
+Assessment scores were computed on Corpus v2.2 and photos v2.0, as its card says.
 All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
 done and what is next; open items are GitHub issues labelled `pending`.
 

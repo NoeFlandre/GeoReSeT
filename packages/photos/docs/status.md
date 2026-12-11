@@ -1,19 +1,23 @@
 # Status
 
-What is done and what is next. Last update: 2026-12-08. Open items are GitHub issues labelled `pending`.
+What is done and what is next. Last update: 2026-12-11. Open items are GitHub issues labelled `pending`.
 
 ## Done
 
-Published on the Hub as [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos), tag `v2.0` (history squashed on 2026-12-08; tags `v1.0` and `v1.1` are gone):
+Published on the Hub as [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos), tag **v3.1** (version 0 of the preprint; history squashed on 2026-12-08, so tags `v1.0` and `v1.1` are gone):
 
 - **Photos:** recovered from eight platforms, at most 1,000 per H3 cell, stored as Parquet shards under 50 MB, with an index of every photo of the source table.
 - **Licenses:** the images of the 2,128,220 photos whose license does not allow sharing them ("All Rights Reserved", "Do not reuse", none) are in the private dataset `NoeFlandre/GeoReSeT-geotagged-photos-private`. Their public rows keep everything but `image` ([ADR 0005](adr/0005-closed-licence-images-are-private.md)).
 - **Per photo:** a SigLIP2 image embedding, a landscape score, two captions (Gemma 4 E4B-it and LFM3-VL-2B) and the Harrier embedding of each caption.
 - **Layout:** shard files renumbered and index parts as `part-00000` to `part-00535`; audits under `meta/`, the photo flags (360, location, caption similarity) under `flags/`; small tables packed into files of up to 40 MB with a `shard` column (repository: 33,511 files, down from 167,008).
+- **v2.1 to v3.1:** every table and figure captioned, a takedown contact and a changelog; a STAC Collection
+  (`stac/collection.json`); iNaturalist read like the other platforms (only its landscape subset in `index`,
+  `embeddings` and `scores`); a "Considerations for using the data" section.
 - **Card:** maps and caption PCA at H3 resolution 4, caption configs named after their models.
 - **Explorer:** the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) Space and its data repository, with a card.
 - **Code:** package `georeset_photos`; `make check` green with 100% coverage and CRAP at most 5.
 
 ## Next
 
-Nothing is pending: new work starts as a GitHub issue.
+Version 0 of the preprint is frozen on these releases: new work waits until after the preprint. Issues labelled
+`post-v0` list what comes next, each with its plan.
