@@ -1,5 +1,6 @@
 import io
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -565,3 +566,14 @@ def test_the_steps_run_in_spawned_processes(monkeypatch):
     monkeypatch.setattr(explorer, "ProcessPoolExecutor", lambda n, mp_context: pools.append((n, mp_context)))
     explorer.process_pool(9)
     assert [(n, context.get_start_method()) for n, context in pools] == [(9, "spawn")]
+
+
+def test_all_runs_every_step_in_one_job():
+    # `all` once left out `counts` and `means`, so `assemble` found no counts.parquet (OAR 7140277).
+    ran = []
+    options = explorer.Options(revision=REV, out=Path("out"), workers=1, parts=2)
+    explorer.run_all(options, lambda _options, name, part=None: ran.append((name, part)), ThreadPoolExecutor)
+    assert ran[:3] == [("counts", None), ("means", None), ("plan", None)]
+    assert sorted(ran[3:6], key=str) == [("captions", None), ("thumbs", (0, 2)), ("thumbs", (1, 2))]
+    assert ran[6:] == [("assemble", None), ("publish", None)]
+    assert {name for name, _ in ran} == set(explorer.STEPS)

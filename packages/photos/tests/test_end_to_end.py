@@ -118,7 +118,7 @@ def dataset(hub_root, write_table, tmp_path, monkeypatch):
 
 def _build(hub: DryRunHub, out) -> explorer.Options:
     options = explorer.Options(revision=REV, out=out, workers=1)
-    for step in ("counts", "means", "plan", "thumbs", "captions", "assemble", "publish"):
+    for step in (*explorer.FIRST, "thumbs", "captions", *explorer.LAST):  # the order of `all`
         explorer.STEPS[step](cast("HfApi", hub), cast("HubFs", hub), options, (0, 1))
     return options
 
