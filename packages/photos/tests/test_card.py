@@ -9,7 +9,7 @@ from fakes import FakeHub
 from georeset_common.skeleton import changes, missing_legends, skeleton
 from tables import card_index
 
-from georeset_photos import card, stac
+from georeset_photos import caption, card, stac
 from georeset_photos import hub as hub_module
 
 INDEX = pl.DataFrame(
@@ -498,3 +498,12 @@ def test_the_inaturalist_subset_says_how_it_was_preselected_and_embedded():
     )
     for fact in ("`score_contrast`", "0.04", "1,000 per H3 cell", "240 px", "only platform"):
         assert fact in section
+
+
+def test_the_caption_settings_table_names_the_revisions_and_budgets_the_captioner_pins():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    assert f"revision `{caption.MODEL_REVISION}`" in template
+    assert f"revision `{caption.LFM_REVISION}`" in template
+    assert f"{caption.IMAGE_BUDGET} visual tokens per photo |" in template
+    assert f"| new tokens | {caption.MAX_NEW_TOKENS:,} |" in template
+    assert "4,096-token budget" not in template

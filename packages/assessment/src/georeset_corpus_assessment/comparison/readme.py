@@ -173,9 +173,10 @@ def _texts_line() -> str:
         f"captions by {_captioners()} of the same photos, from "
         f"[`{settings.PHOTO_DATASET}`](https://huggingface.co/datasets/{settings.PHOTO_DATASET}) "
         f"at tag `{settings.PHOTO_DATASET_TAG}` (revision "
-        f"`{settings.PHOTO_DATASET_REVISION[:7]}`), whose captions are those of "
-        f"`{settings.PHOTO_RESULTS_REVISION}`, the revision the photo results were computed at "
-        "and the folder table names, which no longer exists."
+        f"`{settings.PHOTO_DATASET_REVISION[:7]}`). The photo results were computed at revision "
+        f"`{settings.PHOTO_RESULTS_REVISION}`, which the folder table names; the history rewrite of "
+        f"`{settings.PHOTO_DATASET_TAG}` removed that revision, and its captions are the ones at "
+        f"`{settings.PHOTO_DATASET_TAG}`."
     )
 
 
