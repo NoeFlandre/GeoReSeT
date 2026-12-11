@@ -25,9 +25,7 @@ def _table(path: Path, columns: dict[str, Any]) -> Path:
 
 def test_valid_tables_have_no_problem(tmp_path):
     shard = _table(tmp_path / "shard-00000.parquet", PHOTOS)
-    embeddings = _table(
-        tmp_path / "embeddings.parquet", {"photo_id": ["1", "2"], "embedding": [[0.1], [0.2]]}
-    )
+    embeddings = _table(tmp_path / "embeddings.parquet", {"photo_id": ["1", "2"], "vector": [[0.1], [0.2]]})
     assert contracts.problems(shard) == contracts.problems(embeddings) == []
     contracts.enforce([shard, embeddings, tmp_path / "README.md"])  # does not raise; a card is skipped
 

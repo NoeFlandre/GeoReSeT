@@ -22,6 +22,7 @@ import polars as pl
 
 from georeset_photos import hub, layout
 from georeset_photos.embed import normalise
+from georeset_photos.schema import VECTOR
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -39,10 +40,10 @@ def _unit(embeddings: pl.Series) -> np.ndarray:
 
 def similarity(gemma: pl.DataFrame, lfm: pl.DataFrame) -> pl.DataFrame:
     """KEYS and `caption_similarity` of each photo with an embedding (`embedding`) in both frames."""
-    pairs = gemma.select(*KEYS, "embedding").join(
-        lfm.select(*KEYS, pl.col("embedding").alias("other")), on=KEYS, how="inner"
+    pairs = gemma.select(*KEYS, VECTOR).join(
+        lfm.select(*KEYS, pl.col(VECTOR).alias("other")), on=KEYS, how="inner"
     )
-    cosine = np.einsum("ij,ij->i", _unit(pairs["embedding"]), _unit(pairs["other"]))
+    cosine = np.einsum("ij,ij->i", _unit(pairs[VECTOR]), _unit(pairs["other"]))
     return pairs.select(KEYS).with_columns(caption_similarity=pl.Series(cosine)).cast(dict(_SCHEMA))
 
 

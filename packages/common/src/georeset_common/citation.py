@@ -25,6 +25,13 @@ def _quoted(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
+def _license_lines(licenses: Sequence[str]) -> list[str]:
+    """One licence as a string, several as a list, none left out."""
+    if len(licenses) == 1:
+        return [f"license: {_quoted(licenses[0])}"]
+    return ["license:", *(f"  - {_quoted(name)}" for name in licenses)] if licenses else []
+
+
 def dataset_cff(
     *,
     repo_id: str,
@@ -34,7 +41,10 @@ def dataset_cff(
     licenses: Sequence[str],
     keywords: Sequence[str],
 ) -> str:
-    """Text of the ``CITATION.cff`` of the Hub dataset ``repo_id`` at ``version`` (its Hub tag)."""
+    """Text of the ``CITATION.cff`` of the Hub dataset ``repo_id`` at ``version`` (its Hub tag).
+
+    No ``licenses`` leaves the field out: for a dataset whose rows each keep their own license.
+    """
     url = f"https://huggingface.co/datasets/{repo_id}"
     lines = [
         "cff-version: 1.2.0",
@@ -52,9 +62,6 @@ def dataset_cff(
         'repository-code: "https://github.com/NoeFlandre/GeoReSeT"',
         f"version: {_quoted(version)}",
     ]
-    if len(licenses) == 1:
-        lines.append(f"license: {_quoted(licenses[0])}")
-    else:
-        lines += ["license:", *(f"  - {_quoted(name)}" for name in licenses)]
+    lines += _license_lines(licenses)
     lines += ["keywords:", *(f"  - {_quoted(word)}" for word in keywords)]
     return "\n".join(lines) + "\n"

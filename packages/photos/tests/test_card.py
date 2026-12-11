@@ -29,6 +29,7 @@ INDEX = pl.DataFrame(
 TEMPLATE = (
     "{generated} {index_rows} {stored} {photos} {share} {embedded}\n"
     "{platform_table}\n{status_table}\n{license_table}\n"
+    "| v9.1 | 2026-01-01 | the newest row | v1.0.0 |\n"
 )
 
 
@@ -162,8 +163,16 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, templa
 def test_main_downloads_the_card_folders_once_and_uploads_the_card(tmp_path, monkeypatch, hub_root):
     hub = _main(tmp_path, monkeypatch, hub_root, no_upload=False)
     message = "Update the dataset card"
-    uploads = [("README.md", message), *((asset, message) for asset in card.ASSETS), (stac.PATH, message)]
+    uploads = [
+        ("README.md", message),
+        (card.CITATION, message),
+        *((asset, message) for asset in card.ASSETS),
+        (stac.PATH, message),
+    ]
     assert hub.uploads == uploads
+    cff = (tmp_path / "dataset" / card.CITATION).read_text(encoding="utf-8")
+    assert '\nversion: "v9.1"\n' in cff
+    assert "\nlicense" not in cff  # each photo keeps its own
     collection = json.loads((tmp_path / "dataset" / stac.PATH).read_text(encoding="utf-8"))
     assert collection["extent"]["spatial"]["bbox"] == [[2.3, -33.9, 18.4, 48.8]]
 
@@ -186,6 +195,12 @@ def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
     assert [row.split(" | ")[0] for row in rows] == ["| most"] * 10 + ["| least"] * 10
     assert all(row.count(" | ") == 5 for row in rows)  # a pipe inside a caption would add a column
     assert "74,618" in template  # captions in which Gemma does not call the image a photograph
+
+
+def test_the_citation_is_at_the_version_of_the_real_cards_newest_row():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    newest = next(line for line in template.splitlines() if line.startswith("| v"))
+    assert f'\nversion: "{newest.split(" | ")[0][2:]}"\n' in card.citation(template)
 
 
 def test_main_without_upload_writes_the_card_only(tmp_path, monkeypatch, hub_root):
@@ -282,7 +297,7 @@ def test_render_fills_the_caption_placeholders():
 def test_write_card_counts_the_shards_its_gemma_caption_files_cover(tmp_path):
     (tmp_path / "index").mkdir()
     INDEX.write_parquet(tmp_path / "index" / "part-00000.parquet")
-    files = {"gemma-4-E4B-it": "flickr/shards-00000-00001.parquet", "LFM3-VL-2B": "kartaview/shard-1.parquet"}
+    files = {"gemma4": "flickr/shards-00000-00001.parquet", "lfm3_vl": "kartaview/shard-1.parquet"}
     for model, packed in files.items():
         (tmp_path / "captions" / model / packed).parent.mkdir(parents=True)
         CAPTIONS.write_parquet(tmp_path / "captions" / model / packed)
@@ -333,10 +348,10 @@ def test_caption_text_stats_without_captions_are_zero():
 def test_write_card_reads_the_caption_files_beside_the_index(tmp_path):
     work = tmp_path / "work"
     (work / "index").mkdir(parents=True)
-    (work / "captions" / "gemma-4-E4B-it" / "flickr").mkdir(parents=True)
+    (work / "captions" / "gemma4" / "flickr").mkdir(parents=True)
     INDEX.write_parquet(work / "index" / "part-00000.parquet")
     CAPTIONS.with_columns(model=pl.lit("m")).write_parquet(
-        work / "captions" / "gemma-4-E4B-it" / "flickr" / "shard-00000.parquet"
+        work / "captions" / "gemma4" / "flickr" / "shard-00000.parquet"
     )
     dataset = tmp_path / "dataset"
     dataset.mkdir()
@@ -460,7 +475,7 @@ def test_the_changelog_lists_every_hub_tag_newest_first():
     tags = [
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
-    assert tags == ["v3.1", "v3.0", "v2.2", "v2.1", "v2.0"]
+    assert tags == ["v4.0", "v3.1", "v3.0", "v2.2", "v2.1", "v2.0"]
     assert template.index("## Changelog") < template.index("## Citation")
 
 

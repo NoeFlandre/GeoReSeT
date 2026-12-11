@@ -54,6 +54,7 @@ from PIL import Image, UnidentifiedImageError
 
 from georeset_photos import attribution, contracts, hub, layout, shards
 from georeset_photos.config import work_root
+from georeset_photos.schema import VECTOR
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -174,11 +175,11 @@ def thumbnail(data: bytes) -> bytes | None:
 
 def vectors(keys: pl.DataFrame, table: pl.DataFrame) -> np.ndarray:
     """The embeddings of `table`, one row per row of `keys`, in that order, as float16."""
-    joined = keys.join(table.select(*KEYS, "embedding"), on=KEYS, how="left", maintain_order="left")
-    missing = joined["embedding"].null_count()
+    joined = keys.join(table.select(*KEYS, VECTOR), on=KEYS, how="left", maintain_order="left")
+    missing = joined[VECTOR].null_count()
     if missing:
         raise ValueError(f"{missing} of {keys.height} photos have no embedding")
-    return np.asarray(joined["embedding"].to_list(), dtype=np.float16)
+    return np.asarray(joined[VECTOR].to_list(), dtype=np.float16)
 
 
 # Reading the dataset at one revision. Derived tables (scores, captions, caption embeddings) are read whole
@@ -290,7 +291,7 @@ def read_captions(
     """
     found = []
     for short, model in MODELS.items():
-        for folder, column in (("captions", "caption"), ("caption_embeddings", "embedding")):
+        for folder, column in (("captions", "caption"), ("caption_embeddings", VECTOR)):
             paths = _every(_under(files, f"{folder}/{model}/"), part)
             if paths:
                 table = read_matching(paths, [column], keys, revision, workers)
@@ -373,9 +374,9 @@ def assemble(
     for short in MODELS:
         np.save(
             out / f"vectors-{short}.npy",
-            vectors(photos.select(KEYS), photos.rename({f"embedding_{short}": "embedding"})),
+            vectors(photos.select(KEYS), photos.rename({f"{VECTOR}_{short}": VECTOR})),
         )
-    embeddings = [f"embedding_{short}" for short in MODELS]
+    embeddings = [f"{VECTOR}_{short}" for short in MODELS]
     _write(photos.drop("thumb", "shard", *embeddings), out / "photos.parquet")
     totals = {"planned": plan_frame.height, "photos": photos.height, "uncovered": uncovered(photos, counts)}
     platforms = dict(photos.group_by("platform").len().sort("platform").iter_rows())
@@ -509,9 +510,7 @@ class CellMeans:
     def add(self, embeddings: pl.DataFrame) -> None:
         """Add a batch of caption vectors (KEYS and ``embedding``), skipping photos not in the photo table."""
         joined = embeddings.join(self.photos, on=KEYS, how="inner")
-        vectors = np.asarray(joined["embedding"].to_list(), dtype=np.float64).reshape(
-            joined.height, self.dims
-        )
+        vectors = np.asarray(joined[VECTOR].to_list(), dtype=np.float64).reshape(joined.height, self.dims)
         vectors /= np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12)
         for resolution in self.resolutions:
             index = joined[f"i{resolution}"].to_numpy()
@@ -569,7 +568,7 @@ def local_means(
     )
     means = CellMeans(photo_cells(index, resolutions), dims=dims, resolutions=resolutions)
     for path in sorted((folder / "caption_embeddings").rglob("*.parquet")):
-        means.add(pl.read_parquet(path, columns=[*KEYS, "embedding"]))
+        means.add(pl.read_parquet(path, columns=[*KEYS, VECTOR]))
     return means.frame()
 
 

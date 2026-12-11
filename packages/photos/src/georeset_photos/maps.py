@@ -32,7 +32,7 @@ from georeset_photos.config import work_root
 from georeset_photos.embed import DIM
 from georeset_photos.landscape import SUBSET_COLUMNS, SUBSET_FILE, SUBSET_REPO, unique_photos
 from georeset_photos.landscape_embeddings import OUT_PREFIX, float_rows
-from georeset_photos.schema import ALL_SOURCES, LANDSCAPE
+from georeset_photos.schema import ALL_SOURCES, LANDSCAPE, VECTOR
 
 if TYPE_CHECKING:
     import pyarrow as pa
@@ -194,7 +194,7 @@ def _add_part(
     rows = [i for i, photo in enumerate(ids) if photo in slot]
     if rows:
         slots = np.array([slot[ids[i]] for i in rows])
-        np.add.at(sums, slots, float_rows(table["embedding"], rows, dim))
+        np.add.at(sums, slots, float_rows(table[VECTOR], rows, dim))
         np.add.at(counts, slots, 1)
 
 
@@ -212,7 +212,7 @@ def cell_means(
     counts = np.zeros(len(cells))
     paths = hub.list_files(api, prefix)
     for start in range(0, len(paths), hub.READ_BATCH):
-        for table in hub.read_each(fs, paths[start : start + hub.READ_BATCH], ["photo_id", "embedding"]):
+        for table in hub.read_each(fs, paths[start : start + hub.READ_BATCH], ["photo_id", VECTOR]):
             _add_part(sums, counts, table, slot, dim)
     return cells, sums / np.maximum(counts, 1)[:, None]
 

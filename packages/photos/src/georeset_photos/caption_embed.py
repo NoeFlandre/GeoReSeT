@@ -4,7 +4,7 @@ Model: microsoft/harrier-oss-v1-0.6b (1,024 dimensions, last-token pooling), in 
 GPU when possible (float32 otherwise). The GeoReSeT corpus instruction goes in front of each caption.
 Each embedding is L2-normalised and stored as float16. Each caption shard
 captions/<model>/<source>/shard-NNNNN.parquet gets caption_embeddings/<model>/<source>/shard-NNNNN.parquet,
-with one row per caption: platform, photo_id, embedding. A shard that already has its embedding
+with one row per caption: platform, photo_id, vector. A shard that already has its embedding
 file is skipped, so the job resumes from the Hub.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-embed --source mapillary
@@ -25,6 +25,7 @@ from georeset_photos import caption, hub, layout, shards
 from georeset_photos.config import work_root
 from georeset_photos.embed import normalise
 from georeset_photos.g5k.worksite import WorkSite
+from georeset_photos.schema import VECTOR, stamped
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -45,7 +46,7 @@ SCHEMA = pa.schema(
     [
         pa.field("platform", pa.string()),
         pa.field("photo_id", pa.string()),
-        pa.field("embedding", pa.list_(pa.float16(), DIM)),
+        pa.field(VECTOR, pa.list_(pa.float16(), DIM)),
     ],
     metadata={b"model": MODEL.encode(), b"normalised": b"true", b"instruction": INSTRUCTION.encode()},
 )
@@ -100,7 +101,7 @@ def instructed(captions: Sequence[str]) -> list[str]:
 def embedding_table(platforms: list[str], photo_ids: list[str], vectors: np.ndarray) -> pa.Table:
     """One row per caption: platform, photo_id and its vector stored as float16."""
     flat = pa.array(vectors.astype(np.float16).reshape(-1), type=pa.float16())
-    return pa.Table.from_arrays(
+    table = pa.Table.from_arrays(
         [
             pa.array(platforms, pa.string()),
             pa.array(photo_ids, pa.string()),
@@ -108,6 +109,7 @@ def embedding_table(platforms: list[str], photo_ids: list[str], vectors: np.ndar
         ],
         schema=SCHEMA,
     )
+    return stamped(table, model=MODEL, model_revision=REVISION)
 
 
 def embed_table(captions: pa.Table, encoder: Encoder) -> pa.Table:

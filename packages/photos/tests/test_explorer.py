@@ -139,9 +139,7 @@ def test_thumbnail_of_a_broken_image_is_none():
 
 
 def test_vectors_stack_in_float16_in_the_order_asked():
-    table = pl.DataFrame(
-        {"platform": ["a", "a"], "photo_id": ["2", "1"], "embedding": [[0.0, 1.0], [1.0, 0.0]]}
-    )
+    table = pl.DataFrame({"platform": ["a", "a"], "photo_id": ["2", "1"], "vector": [[0.0, 1.0], [1.0, 0.0]]})
     keys = pl.DataFrame({"platform": ["a", "a"], "photo_id": ["1", "2"]})
     out = explorer.vectors(keys, table)
     assert out.dtype == np.float16
@@ -149,7 +147,7 @@ def test_vectors_stack_in_float16_in_the_order_asked():
 
 
 def test_vectors_fail_when_a_photo_has_none():
-    table = pl.DataFrame({"platform": ["a"], "photo_id": ["1"], "embedding": [[1.0]]})
+    table = pl.DataFrame({"platform": ["a"], "photo_id": ["1"], "vector": [[1.0]]})
     keys = pl.DataFrame({"platform": ["a", "a"], "photo_id": ["1", "2"]})
     with pytest.raises(ValueError, match="1 of 2"):
         explorer.vectors(keys, table)
@@ -177,7 +175,7 @@ def repo(hub_root: Path, write_table, monkeypatch):
             hub_root / "captions" / model / shard, keys | {"caption": [f"{model} one", f"{model} two"]}
         )
         write_table(
-            hub_root / "caption_embeddings" / model / shard, keys | {"embedding": [[1.0, 0.0], [0.0, 1.0]]}
+            hub_root / "caption_embeddings" / model / shard, keys | {"vector": [[1.0, 0.0], [0.0, 1.0]]}
         )
     write_table(
         hub_root / "scores" / "flickr" / "part-00009.parquet", keys | {"score_landscape": [0.5, 0.25]}
@@ -224,8 +222,8 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     photos = pl.read_parquet(tmp_path / "space" / "photos.parquet")
     assert photos.select("photo_id", "caption_gemma", "caption_lfm", "score_landscape", "credit").row(0) == (
         "1",
-        "gemma-4-E4B-it one",
-        "LFM3-VL-2B one",
+        "gemma4 one",
+        "lfm3_vl one",
         0.5,
         "Author on Flickr",
     )
@@ -242,7 +240,7 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     }
     # The Space reads what assemble writes.
     photo = Catalog(tmp_path / "space").photos.row(0, named=True)
-    assert (photo["photo_id"], photo["caption_lfm"], photo["score_landscape"]) == ("1", "LFM3-VL-2B one", 0.5)
+    assert (photo["photo_id"], photo["caption_lfm"], photo["score_landscape"]) == ("1", "lfm3_vl one", 0.5)
 
 
 def test_a_part_without_planned_shards_writes_nothing(repo, tmp_path):
@@ -373,7 +371,7 @@ def test_the_parts_of_the_captions_merge_into_the_whole(repo):
     parts = [explorer.read_captions(files, keys, REV, part=(i, 2)) for i in range(2)]
     merged = explorer.merge_captions(parts).sort(explorer.KEYS)
     assert merged.equals(whole.sort(explorer.KEYS))
-    assert merged["caption_gemma"].to_list() == ["gemma-4-E4B-it one", "gemma-4-E4B-it two"]
+    assert merged["caption_gemma"].to_list() == ["gemma4 one", "gemma4 two"]
 
 
 def test_a_part_without_files_of_its_own_returns_no_photos(repo):
@@ -444,10 +442,10 @@ def test_cell_means_average_the_unit_vectors_of_each_cell_and_platform_at_every_
     )
     means = explorer.CellMeans(cells, dims=2, resolutions=(2, 4))
     means.add(
-        pl.DataFrame({"platform": ["a", "a"], "photo_id": ["1", "2"], "embedding": [[3.0, 0.0], [0.0, 2.0]]})
+        pl.DataFrame({"platform": ["a", "a"], "photo_id": ["1", "2"], "vector": [[3.0, 0.0], [0.0, 2.0]]})
     )
     means.add(
-        pl.DataFrame({"platform": ["b", "x"], "photo_id": ["3", "9"], "embedding": [[0.0, 5.0], [1.0, 1.0]]})
+        pl.DataFrame({"platform": ["b", "x"], "photo_id": ["3", "9"], "vector": [[0.0, 5.0], [1.0, 1.0]]})
     )
     frame = means.frame()
     assert frame.schema == pl.Schema(
@@ -471,7 +469,7 @@ def test_cell_means_skip_a_file_with_none_of_the_photos():
     # Found by Hypothesis: a file of photos left out (not open, not located) has no vector to add.
     cells = pl.DataFrame({"platform": ["a"], "photo_id": ["1"], "cell": ["c1"]})
     means = explorer.CellMeans(cells, dims=2, resolutions=(4,))
-    means.add(pl.DataFrame({"platform": ["x"], "photo_id": ["9"], "embedding": [[1.0, 1.0]]}))
+    means.add(pl.DataFrame({"platform": ["x"], "photo_id": ["9"], "vector": [[1.0, 1.0]]}))
     assert means.frame().is_empty()
 
 
@@ -542,14 +540,14 @@ def test_local_means_read_the_downloaded_index_and_caption_embeddings_of_both_mo
     (tmp_path / "index").mkdir()
     index_rows(photo_id=["1", "2"]).write_parquet(tmp_path / "index" / "part-00000.parquet")
     index_rows(photo_id=["3"], lat=[-30.0]).write_parquet(tmp_path / "index" / "part-00001.parquet")
-    for model, vector in (("gemma-4-E4B-it", [1.0, 0.0]), ("LFM3-VL-2B", [0.0, 1.0])):
+    for model, vector in (("gemma4", [1.0, 0.0]), ("lfm3_vl", [0.0, 1.0])):
         folder = tmp_path / "caption_embeddings" / model / "flickr"
         folder.mkdir(parents=True)
         pl.DataFrame(
             {
                 "platform": ["flickr"] * 2,
                 "photo_id": ["1", "3"],
-                "embedding": [vector] * 2,
+                "vector": [vector] * 2,
                 "shard": ["s"] * 2,
             }
         ).write_parquet(folder / "shards-00000-00001.parquet")

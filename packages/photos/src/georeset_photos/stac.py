@@ -7,19 +7,18 @@ card, at `PATH`.
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, date, datetime, time
 from typing import TYPE_CHECKING
 
 import polars as pl
-import pystac
+from georeset_common import stac
 
 from georeset_photos import location
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-PATH = "stac/collection.json"
+PATH = stac.PATH
 TITLE = "GeoReSeT geotagged photos"
 DESCRIPTION = (
     "Geotagged outdoor photos from Flickr, Mapillary, Wikimedia, an iNaturalist landscape subset and four "
@@ -51,28 +50,22 @@ def extent(index: pl.LazyFrame, now: datetime) -> tuple[list[float], list[dateti
     return list(box.collect().row(0)), interval
 
 
-def collection(repo_id: str, bbox: list[float], interval: list[datetime]) -> pystac.Collection:
-    """The Collection of the dataset `repo_id`, whose photos lie in `bbox` and were taken in `interval`."""
-    page = f"https://huggingface.co/datasets/{repo_id}"
-    result = pystac.Collection(
-        id=repo_id.replace("/", "-"),
+def collection(repo_id: str, bbox: list[float], interval: list[datetime]) -> dict[str, object]:
+    """The Collection of the dataset `repo_id`, whose photos lie in `bbox` and were taken in `interval`.
+
+    Its license is `other`: each photo keeps its own license, in its row, as the card's section says.
+    """
+    return stac.collection(
+        repo_id=repo_id,
         title=TITLE,
         description=DESCRIPTION,
-        extent=pystac.Extent(pystac.SpatialExtent([bbox]), pystac.TemporalExtent([interval])),
-        license="other",  # each photo keeps its own license, in its row
+        bbox=bbox,
+        interval=interval,
         keywords=KEYWORDS,
+        licenses={"other": f"https://huggingface.co/datasets/{repo_id}#licenses-and-limits"},
     )
-    result.set_self_href(f"{page}/resolve/main/{PATH}")
-    result.add_link(pystac.Link("describedby", page, media_type="text/html", title="Dataset card"))
-    licenses = f"{page}#licenses-and-limits"
-    result.add_link(pystac.Link("license", licenses, media_type="text/html", title="Licenses and limits"))
-    return result
 
 
 def write(index: pl.LazyFrame, folder: Path, repo_id: str, now: datetime) -> Path:
     """Write the Collection of `repo_id`, from its `index`, to `folder / PATH`."""
-    path = folder / PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    document = collection(repo_id, *extent(index, now)).to_dict()
-    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
-    return path
+    return stac.write(folder, collection(repo_id, *extent(index, now)))

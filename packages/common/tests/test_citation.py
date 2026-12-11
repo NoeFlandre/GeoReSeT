@@ -38,6 +38,13 @@ def test_one_licence_is_a_string_and_several_are_a_list():
     assert '\nlicense: "CC-BY-4.0"\n' in one
 
 
+def test_no_licence_leaves_the_field_out_for_rows_that_keep_their_own():
+    none = citation.dataset_cff(
+        repo_id="o/r", title="t", abstract="a", version="v1", licenses=[], keywords=[]
+    )
+    assert "license" not in none
+
+
 def test_text_is_quoted_so_colons_stay_text():
     one = citation.dataset_cff(
         repo_id="o/r", title="A: b", abstract='say "x"', version="v1", licenses=["MIT"], keywords=["k: v"]

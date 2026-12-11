@@ -4,7 +4,7 @@ Model: google/siglip2-base-patch16-224 (768 dimensions), run in bfloat16 on the 
 (CPU otherwise), L2-normalised.
 Each photo shard data/<source>/shard-NNNNN.parquet gets an embedding shard
 embeddings/<source>/shard-NNNNN.parquet, with one row per photo that has an image:
-platform, photo_id, embedding. A shard that already has its embedding file is skipped,
+platform, photo_id, vector. A shard that already has its embedding file is skipped,
 so the job resumes from the Hub. Several jobs can share a source: --part K/N takes the shards
 whose number is K modulo N, and --budget-minutes stops before starting a shard once the budget is spent,
 so a short job flushes its commit before its walltime.
@@ -25,6 +25,7 @@ from PIL import Image, ImageFile, UnidentifiedImageError
 
 from georeset_photos import hub, shards
 from georeset_photos.config import work_root
+from georeset_photos.schema import VECTOR, stamped
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -41,7 +42,7 @@ SCHEMA = pa.schema(
     [
         pa.field("platform", pa.string()),
         pa.field("photo_id", pa.string()),
-        pa.field("embedding", pa.list_(pa.float32(), DIM)),
+        pa.field(VECTOR, pa.list_(pa.float32(), DIM)),
     ],
     metadata={b"model": MODEL.encode(), b"normalised": b"true"},
 )
@@ -145,9 +146,9 @@ def embed_table(encoder: Encoder, table: pa.Table) -> pa.Table:
     columns = {
         "platform": [p for p, _, _ in photos],
         "photo_id": [i for _, i, _ in photos],
-        "embedding": embedding,
+        VECTOR: embedding,
     }
-    return pa.table(columns, schema=SCHEMA)
+    return stamped(pa.table(columns, schema=SCHEMA), model=MODEL, model_revision=REVISION)
 
 
 def run(

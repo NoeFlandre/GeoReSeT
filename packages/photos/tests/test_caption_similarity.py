@@ -10,9 +10,9 @@ def _embeddings(rows: list[tuple[str, list[float]]], platform: str = "flickr") -
         {
             "platform": [platform] * len(rows),
             "photo_id": [photo for photo, _ in rows],
-            "embedding": [vector for _, vector in rows],
+            "vector": [vector for _, vector in rows],
         },
-        schema={"platform": pl.String, "photo_id": pl.String, "embedding": pl.Array(pl.Float16, 2)},
+        schema={"platform": pl.String, "photo_id": pl.String, "vector": pl.Array(pl.Float16, 2)},
     )
 
 

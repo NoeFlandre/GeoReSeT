@@ -2,7 +2,7 @@ import json
 from datetime import UTC, datetime
 
 import polars as pl
-import pystac
+import pystac.validation
 import yaml
 
 from georeset_photos import card, stac
@@ -38,13 +38,15 @@ def test_extent_spans_the_good_dates_from_the_first_to_the_end_of_the_last_day()
 
 def test_collection_is_valid_stac_and_describes_the_dataset():
     interval = [datetime(2012, 3, 4, tzinfo=UTC), datetime(2019, 11, 30, tzinfo=UTC)]
-    collection = stac.collection("me/photos", [0.0, 0.0, 1.0, 1.0], interval)
-    assert collection.validate()  # the core schemas ship with pystac: no network
-    assert collection.id == "me-photos"
-    assert collection.extent.spatial.bboxes == [[0.0, 0.0, 1.0, 1.0]]
-    assert collection.extent.temporal.intervals == [interval]
-    assert collection.license == "other"  # each photo keeps its own license
-    links = {link.rel: link.href for link in collection.links}
+    document = stac.collection("me/photos", [0.0, 0.0, 1.0, 1.0], interval)
+    assert pystac.validation.validate_dict(document)  # the core schemas ship with pystac: no network
+    assert document["id"] == "me-photos"
+    assert document["extent"] == {
+        "spatial": {"bbox": [[0.0, 0.0, 1.0, 1.0]]},
+        "temporal": {"interval": [["2012-03-04T00:00:00Z", "2019-11-30T00:00:00Z"]]},
+    }
+    assert document["license"] == "other"  # each photo keeps its own license
+    links = {link["rel"]: link["href"] for link in json.loads(json.dumps(document["links"]))}
     assert links["self"] == "https://huggingface.co/datasets/me/photos/resolve/main/stac/collection.json"
     assert links["describedby"] == "https://huggingface.co/datasets/me/photos"
     assert links["license"] == "https://huggingface.co/datasets/me/photos#licenses-and-limits"
