@@ -701,4 +701,4 @@ def test_root_card_changelog_lists_every_hub_tag_newest_first(legend: Legend) ->
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
 
-    assert tags == ["v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]
+    assert tags == ["v1.5", "v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]
