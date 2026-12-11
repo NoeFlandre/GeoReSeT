@@ -51,16 +51,3 @@ def test_in_flight_requests_never_exceed_the_window(window):
     items = [item(f"k{i}", f"Forest {i}.", key) for i, key in enumerate(keys)]
     asyncio.run(worker.label(engine, items, window=window))
     assert engine.peak == window
-
-
-def test_progress_is_logged_every_few_texts_and_at_the_end():
-    keys = [(i,) for i in range(5)]
-    engine = FakeEngine({key: completion("</think>no") for key in keys})
-    items = [item(f"k{i}", f"Forest {i}.", key) for i, key in enumerate(keys)]
-    logged = []
-    asyncio.run(worker.label(engine, items, log=logged.append, log_every=2))
-    assert logged == [
-        {"texts": 2, "texts_left": 3},
-        {"texts": 4, "texts_left": 1},
-        {"texts": 5, "texts_left": 0},
-    ]

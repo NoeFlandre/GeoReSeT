@@ -53,9 +53,9 @@ jobs:
           packages="$(bash .github/scripts/changed-packages.sh "${files[@]}")"
           jq -c '[
             {package: "corpus", flavour: "jobs", prefix: "", image: "georeset-corpus",
-             "build-args": "FLAVOUR=jobs\nEXTRAS=--extra translate --extra embed --extra split --extra tokenize --extra explorer --extra tracking"},
+             "build-args": "FLAVOUR=jobs\nEXTRAS=--extra translate --extra embed --extra split --extra tokenize --extra explorer"},
             {package: "corpus", flavour: "label", prefix: "label-", image: "georeset-corpus",
-             "build-args": "FLAVOUR=label\nEXTRAS=--extra label --extra tracking"},
+             "build-args": "FLAVOUR=label\nEXTRAS=--extra label"},
             {package: "assessment", flavour: "jobs", prefix: "", image: "georeset-corpus-assessment", "build-args": ""},
             {package: "photos", flavour: "jobs", prefix: "", image: "georeset-geotagged-photos", "build-args": ""}
           ] | map(select(.package as $p | $packages | index($p)))' --argjson packages "$packages" -n > images.json

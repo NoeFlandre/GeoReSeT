@@ -19,7 +19,6 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common.log import say
-from georeset_common.tracking import tracked, untracked
 
 from georeset_photos import caption, hub, layout, shards
 from georeset_photos.config import work_root
@@ -30,8 +29,6 @@ from georeset_photos.schema import VECTOR, stamped
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
-
-    from georeset_common.tracking import Log
 
     from georeset_photos.hub import HubApi, HubFs
 
@@ -184,13 +181,11 @@ def work_queue(
     idle_s: float = caption.IDLE_S,
     poll_s: float = caption.POLL_S,
     sleep: Callable[[float], None] = time.sleep,
-    log: Log = untracked,
 ) -> int:
     """Embed the caption shards claimed from a site's queue, as the caption workers do with photo shards.
 
     Each shard is read from captions/<model>/ on the Hub and its embeddings are written to the site's outbox;
-    the dispatcher publishes them. Stops when the deadline passes or the queue stays empty for idle_s. Logs
-    the shards done and each shard's captions with `log`.
+    the dispatcher publishes them. Stops when the deadline passes or the queue stays empty for idle_s.
     """
     done, idle = 0, 0.0
     while deadline is None or time.monotonic() < deadline:
@@ -207,7 +202,6 @@ def work_queue(
         )
         site.complete(job, item, lambda path, table=table: pq.write_table(table, path, compression="zstd"))
         done += 1
-        log({"shards": done, "captions": table.num_rows})
     return done
 
 
@@ -217,14 +211,7 @@ def queue_main(
     """A caption-embedding worker: embeds the caption shards of its site queue until the budget ends."""
     _, fs = hub.connect()
     deadline = time.monotonic() + budget_minutes * 60
-    with tracked(caption.TRACKIO_PROJECT, f"caption-embed {model} job {job}", {"model": model}) as log:
-        done = work_queue(
-            WorkSite(work_dir),
-            job,
-            HarrierEncoder(str(model_dir)),
-            fs,
-            model=model,
-            deadline=deadline,
-            log=log,
-        )
+    done = work_queue(
+        WorkSite(work_dir), job, HarrierEncoder(str(model_dir)), fs, model=model, deadline=deadline
+    )
     say(f"{done} caption shards embedded")

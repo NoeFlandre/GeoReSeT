@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from georeset_corpus_assessment.controller import (
     complete_items,
@@ -118,19 +118,6 @@ def status(
         "blocked": sorted(memory.blocked),
         "unreachable": unreachable,
     }
-
-
-def progress(report: Mapping[str, Any]) -> dict[str, float]:
-    """Return the numbers of a progress report, as the controller logs them to Trackio each cycle."""
-    sites = report["sites"].values()
-    numbers = {
-        "sentences_done": report["done"],
-        "sentences_per_hour": report["rate_per_hour"],
-        "eta_hours": report["eta_hours"],
-        "running_workers": sum(site["running"] for site in sites),
-        "waiting_workers": sum(site["waiting"] for site in sites),
-    }
-    return {name: float(value) for name, value in numbers.items() if value is not None}
 
 
 def _site_status(view: SiteView) -> dict[str, int]:

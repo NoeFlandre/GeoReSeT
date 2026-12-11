@@ -245,11 +245,6 @@ oarsub -n georeset-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,wallt
 (`configs/translate.toml`, `configs/embed.toml`) are described in
 [georeset-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
 
-With `GEORESET_TRACKIO=<user>/<space>` set in the job's environment, the GPU workers (`label-work`, `translate-work`,
-`embed-work`) log their progress, per shard or every 1,000 texts, to that Trackio Space, project
-`GeoReSeT-Corpus`, one run per job. It is off by default; tracking never changes an output or fails a
-job.
-
 ## Explorer Space
 
 The [Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) shows the sentences

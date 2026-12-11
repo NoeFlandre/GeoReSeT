@@ -27,11 +27,10 @@ from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 
 import polars as pl
-from georeset_common.tracking import tracked
 
 from georeset import hub
 from georeset.build.assemble import hashed
-from georeset.build.release import REPO, TRACKIO_PROJECT
+from georeset.build.release import REPO
 from georeset.label import repair
 from georeset.label.text import sha256_text
 from georeset.normalize.languages import UNDETERMINED
@@ -176,6 +175,5 @@ def shard(key: str, index: int, count: int, pr: int, scratch: Path) -> None:  # 
     mine = repair.share(pl.scan_parquet(scratch / repair.LEFTOVERS / "texts.parquet"), index, count)
     repair.todo(mine).collect().write_parquet(scratch / "todo.parquet")
     out = scratch / "out" / f"{key}.parquet"
-    with tracked(TRACKIO_PROJECT, f"leftovers {key} {index}/{count}", {"pr": pr}) as log:
-        repair.work_on_gpu(repair.ROUNDS[key], scratch / "todo.parquet", out, log)
+    repair.work_on_gpu(repair.ROUNDS[key], scratch / "todo.parquet", out)
     hub.add_to_pr(REPO, pr, {name: out}, f"Leftovers {key} shard {index}")
