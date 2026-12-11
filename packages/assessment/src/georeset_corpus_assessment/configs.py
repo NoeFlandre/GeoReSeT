@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common import layout
 from huggingface_hub import CommitOperationAdd
 
 from georeset_corpus_assessment import settings
@@ -127,6 +128,7 @@ def tagged_operations(
 ) -> list[CommitOperation]:
     """Return a commit's operations with each listed table's upload ``tagged``.
 
+    Every table upload also names, in its Parquet footer, the code commit that wrote it (``code_commit``).
     ``summary_of`` gives the ``summary.json`` of a pool folder.
     """
     return [_tagged_upload(operation, summary_of) for operation in operations]
@@ -135,13 +137,19 @@ def tagged_operations(
 def _tagged_upload(
     operation: CommitOperation, summary_of: Callable[[str], Mapping[str, str]]
 ) -> CommitOperation:
-    """Return the upload of a listed table from a local file, tagged; any other operation as it is."""
+    """Return the upload of a table from a local file with ``code_commit`` in its footer, tagged when listed.
+
+    Any other operation is returned as it is.
+    """
     local = operation.path_or_fileobj if isinstance(operation, CommitOperationAdd) else None
-    where = folder(operation.path_in_repo)
-    if where is None or not isinstance(local, (str, Path)):
+    if not operation.path_in_repo.endswith(".parquet") or not isinstance(local, (str, Path)):
         return operation
+    table = pl.read_parquet(local)
+    where = folder(operation.path_in_repo)
+    if where is not None:
+        table = tagged(table, operation.path_in_repo, summary_of(where))
     buffer = io.BytesIO()
-    tagged(pl.read_parquet(local), operation.path_in_repo, summary_of(where)).write_parquet(buffer)
+    table.write_parquet(buffer, metadata={"code_commit": layout.code_commit()})
     return CommitOperationAdd(operation.path_in_repo, buffer.getvalue())
 
 
