@@ -142,16 +142,19 @@ def test_pca_commands_call_their_jobs(monkeypatch):
     monkeypatch.setattr(cli, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
     monkeypatch.setattr(cli.pca, "compute", lambda s, w, b: calls.append(("compute", s, w, b)))
     monkeypatch.setattr(cli.pca, "propose", lambda o, w, b: calls.append(("propose", o, w, b)) or "pr")
+    monkeypatch.setattr(cli.pca, "render", lambda n, o, w, b: calls.append(("render", n, o, w, b)))
     monkeypatch.setattr(cli.next_release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
     runner = CliRunner()
     bucket = f"bucket {cli.pca.BUCKET}"
     assert runner.invoke(cli.app, ["pca-compute", "--scratch", "s", "--work", "w"]).exit_code == 0
     assert runner.invoke(cli.app, ["pca-propose", "--out", "o", "--work", "w"]).output == "pr\n"
     assert runner.invoke(cli.app, ["pca-finalize", "--pr", "5"]).exit_code == 0
+    assert runner.invoke(cli.app, ["card-render", "--pr", "27", "--out", "o", "--work", "w"]).exit_code == 0
     assert calls == [
         ("compute", Path("s"), Path("w"), bucket),
         ("propose", Path("o"), Path("w"), bucket),
         ("finalize", 5, "v2.5", bucket),
+        ("render", 27, Path("o"), Path("w"), bucket),
     ]
 
 

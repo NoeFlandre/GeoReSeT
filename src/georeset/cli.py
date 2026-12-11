@@ -275,6 +275,16 @@ def pca_propose(
     typer.echo(pca.propose(out, work, Bucket(pca.BUCKET)))
 
 
+@app.command("card-render")
+def card_render(
+    pr: Release,
+    out: Out = Path("/tmp/georeset-card-out"),
+    work: Work = Path("/tmp/georeset-card-work"),
+) -> None:
+    """Render the card of a release's pull request, with the two maps, and commit it there (CPU job)."""
+    pca.render(pr, out, work, Bucket(pca.BUCKET))
+
+
 @app.command("pca-finalize")
 def pca_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
     """Merge the PCA pull request, tag v1.7, delete the bucket."""
