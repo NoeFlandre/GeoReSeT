@@ -1,0 +1,849 @@
+[project]
+name = "osm-polygon-description-tag"
+version = "0.1.0"
+description = "Reproducible GeoParquet of OpenStreetMap polygons with description tags."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Noé Flandre" }]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["openstreetmap", "geoparquet", "geospatial", "dataset"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "duckdb>=1.0,<2",
+    "georeset-common",  # the frozen card structure and legends (georeset_common.skeleton)
+    "h3>=4.1,<5",
+    "huggingface_hub>=0.24,<2",
+    "matplotlib>=3.9,<4",
+    "numpy>=2,<3",
+    "orjson>=3.10,<4",
+    "pyarrow>=20,<22",  # Preserve published Parquet bytes until a deliberate release.
+    "pyproj>=3.7,<4",
+    "pyyaml>=6,<7",
+    "rich>=13,<15",
+    "shapely>=2.1,<3",
+    "trackio>=0.20,<1",
+    "tqdm>=4.66,<5",
+    "typer>=0.26,<1",
+]
+
+[project.optional-dependencies]
+language = [
+    "lingua-language-detector==2.2.0",
+    "fasttext-numpy2==0.10.4; sys_platform == 'linux'",
+    "wtpsplit==2.2.2; sys_platform == 'linux'",
+    "torch>=2.4,<3; sys_platform == 'linux'",
+]
+
+[project.scripts]
+osm-polygon-description-tag = "osm_polygon_description_tag.cli:main"
+
+[project.urls]
+Source = "https://github.com/NoeFlandre/osm-polygon-description-tag"
+Issues = "https://github.com/NoeFlandre/osm-polygon-description-tag/issues"
+Dataset = "https://huggingface.co/datasets/NoeFlandre/osm-polygon-description-tag"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/osm_polygon_description_tag"]
+include = [
+    "src/osm_polygon_description_tag/**/*.md",
+    "src/osm_polygon_description_tag/_data/*.json",
+    "src/osm_polygon_description_tag/_data/*.geojson",
+    "src/osm_polygon_description_tag/_data/*.md",
+    "src/osm_polygon_description_tag/_data/*.png",
+]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".venv/", "data-root/", "dist/", "mutants/", "reports/"]
+skip-excluded-dirs = true
+
+[dependency-groups]
+dev = [
+    "georeset-common[tools]",
+    "mkdocs-material>=9.6,<10",
+    # The two language pins below must equal the `language` extra's; a
+    # contract test keeps them in step.
+    "lingua-language-detector==2.2.0",
+    "fasttext-numpy2==0.10.4; sys_platform == 'linux'",
+    "mutmut>=3,<3.8",
+    "deptry>=0.25.1,<0.26",
+    "mkdocstrings[python]>=1.0.8,<2",
+    "pylint>=4.1.4,<5",
+    "hypothesis>=6.100,<7",
+    "pytest>=9.0.3,<10",
+    "pytest-benchmark>=5.3,<6",
+    "coverage>=7.10,<8",
+    "pytest-cov>=6.2,<8",
+    "pytest-xdist>=3.6,<4",
+    "radon>=6,<7",
+    "ruff>=0.17.5,<0.18",
+    "ty>=1.3.0,<2",
+    "typos>=1.53.0,<2",
+    "vulture>=2.16,<3",
+    "zizmor>=1.33.1,<2",
+]
+
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
+
+[tool.georeset-common.files]
+"mkdocs.base.yml" = "mkdocs.base.yml"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: requires the external osmium binary",
+    "acceptance: hermetic user-journey scenario (public entry point, only network faked)",
+]
+filterwarnings = [
+    "error",
+    # pytest-benchmark warns when the saved baseline ran at another CPU clock; that is the runner, not the code.
+    "ignore::pytest_benchmark.logger.PytestBenchmarkWarning",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["osm_polygon_description_tag", "scripts"]
+# pytest-cov 7 no longer measures subprocesses on its own; the contract tests
+# run the gate scripts in child processes.
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 99
+show_missing = true
+
+[tool.mutmut]
+source_paths = ["src"]
+pytest_add_cli_args_test_selection = ["tests"]
+also_copy = [
+    ".github/",
+    "assets/",
+    "slides/",
+    ".dockerignore",
+    ".gitignore",
+    ".pre-commit-config.yaml",
+    ".trivyignore",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "CITATION.cff",
+    "Dockerfile",
+    "LICENSE",
+    "Makefile",
+    "README.md",
+    "SECURITY.md",
+    "compose.yaml",
+    "config/",
+    "docs/",
+    "mkdocs.base.yml",
+    "mkdocs.yml",
+    "scripts/",
+    "tests/",
+]
+# cast() returns its value unchanged, so mutating its type argument is
+# equivalent. mutmut skips each expression that starts on a line matching this
+# pattern, so the value argument of those calls is skipped too, although
+# replacing it is not equivalent. Statement-level mutants (for example
+# ``x = None`` for ``x = cast(...)``) are not skipped. The lookbehind matches
+# bare cast( calls only. Method calls such as pyarrow's ``table.cast(schema)``
+# and module-qualified calls such as ``typing.cast(...)`` are not matched, so
+# their value arguments stay mutated. Keep the pattern to bare cast() calls; do
+# not widen it to other calls.
+do_not_mutate_patterns = ['(?<![\w.])cast\(']
+# A timeout is an unresolved verdict for this gate, not a kill, so the limit has
+# to sit far above the slowest honest run.  The limit is wall clock
+# ``(estimated_test_time + timeout_constant) * timeout_multiplier``, and the
+# estimate comes from an unloaded baseline run: on a shared machine a mutant
+# that would be killed otherwise reports a timeout instead.  These values leave
+# room for that contention and for one-time dependency imports in isolated
+# mutant processes, while still bounding a genuine non-terminating mutant.
+timeout_multiplier = 4.0
+timeout_constant = 30.0
+dependency_tracking_depth = 2
+on_dependency_change = "warn"
+
+[tool.ty.environment]
+python-version = "3.12"
+root = ["./src", "."]
+
+[tool.ty.src]
+include = ["src", "scripts"]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.rules]
+all = "error"
+# A falsy string means "absent", as None does: kept on purpose.
+truthiness-test-of-none-union = "ignore"
+
+# Frozen debt: the ty rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). Fix a file, then
+# delete its override; never add one (docs/tech-debt.md).
+
+[[tool.ty.overrides]]
+include = ["scripts/check_sat_capabilities.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/crap_reports.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/mutation_scratch.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/run_mutation_gate.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/canonical_rows.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/deduplication.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/docs.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/geography/parquet_inputs.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/languages/annotations.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/languages/checkpoint.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/languages/glotlid.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/languages/payloads.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/languages/validation.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/languages/worker.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/migration.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/sentences/sat_capabilities.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/stats_geometry.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+unsound-assignment = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/storage.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/storage_artifacts.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/storage_validation.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/text_migration.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/dataset/transform.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/publication/language.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/publication/language_card.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/publication/upload.py"]
+[tool.ty.overrides.rules]
+possibly-unresolved-reference = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/runtime/cleanup.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/runtime/logging.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/workflow/grid_driver.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/workflow/grid_operator/bundle.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/workflow/grid_operator/state.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/workflow/grid_operator/verify.py"]
+[tool.ty.overrides.rules]
+deprecated = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/workflow/grid_policy.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_description_tag/workflow/grid_scheduler.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[tool.vulture]
+paths = ["src", "tests", "scripts"]
+min_confidence = 60
+ignore_decorators = ["@pytest.fixture"]  # pytest calls fixtures by name
+# Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09). Delete a
+# name once it is used or removed; never add one (docs/tech-debt.md).
+ignore_names = [
+    "AREA_HISTOGRAM_ASSET_RELATIVE", "DATASET_CARD_HERO_ASSET_RELATIVE", "FORCE_TERMINAL",
+    "H3_MAP_ASSET_RELATIVE", "MAX_WIDTH", "REFERENCE_VERSION", "_RetryRunner", "__getattr__", "__path__",
+    "__str__", "_covered_lines", "_fake_record", "_global_options", "_language_cli_night_clock", "_language_cli_project",
+    "_language_cli_source", "_language_cli_splitter", "_language_cli_stub_detector", "_language_export_fixture",
+    "_language_run_dir_fixture", "_lfs_threshold", "_local_artifact_is_complete", "_plant_minimal_artifact", "_release_workspace_fixture", "_setup_source_root",
+    "_state_byte_count", "_validate_manifest_pair", "action", "append_raw", "build_all_command",
+    "build_one_command", "can_retry", "chars", "configure_rotation", "dataset_info", "exc", "exc_type", "fn",
+    "from_all_languages", "generate_card_command", "get_hf_file_metadata", "grid_collect_command",
+    "grid_prepare_command", "grid_run_command", "grid_stage_command", "grid_status_command",
+    "grid_submit_command", "id", "inspect_command", "is_ambiguous", "is_verified", "k", "kw", "maybe_rotate",
+    "migrate_schema_command", "migrate_text_command", "obj", "prepare_command", "progress_active",
+    "publish_command", "publish_plan_command", "pytest_add_cli_args_test_selection",
+    "pytest_runtest_makereport", "pytest_runtest_setup", "pytestmark", "received_run", "release_stats_command", "run_and_publish_command", "shell_safe_tmp", "side_effect", "tb",
+    "trackio_snapshot_command", "upload_folder", "validate_command", "whitespace_split",
+]
+
+[tool.pylint.similarities]
+min-similarity-lines = 4
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+
+[tool.pylint.main]
+# Frozen debt: the files that repeated code when the repository moved to the GeoReSeT rule set (2026-12-09).
+# Remove a file once its repeats are shared; never add one (docs/tech-debt.md).
+ignore-paths = [
+    'src/osm_polygon_description_tag/dataset/__init__.py',
+    'src/osm_polygon_description_tag/dataset/deduplication.py',
+    'src/osm_polygon_description_tag/dataset/geography/__init__.py',
+    'src/osm_polygon_description_tag/dataset/geography/area_histogram.py',
+    'src/osm_polygon_description_tag/dataset/geography/area_rendering.py',
+    'src/osm_polygon_description_tag/dataset/geography/card.py',
+    'src/osm_polygon_description_tag/dataset/geography/rendering.py',
+    'src/osm_polygon_description_tag/dataset/languages/__init__.py',
+    'src/osm_polygon_description_tag/dataset/languages/annotations.py',
+    'src/osm_polygon_description_tag/dataset/languages/checkpoint.py',
+    'src/osm_polygon_description_tag/dataset/languages/detector.py',
+    'src/osm_polygon_description_tag/dataset/languages/models.py',
+    'src/osm_polygon_description_tag/dataset/languages/snapshot.py',
+    'src/osm_polygon_description_tag/dataset/languages/snapshot_model.py',
+    'src/osm_polygon_description_tag/dataset/languages/validation.py',
+    'src/osm_polygon_description_tag/dataset/languages/worker.py',
+    'src/osm_polygon_description_tag/dataset/manifest.py',
+    'src/osm_polygon_description_tag/dataset/schema.py',
+    'src/osm_polygon_description_tag/dataset/stats.py',
+    'src/osm_polygon_description_tag/dataset/stats_geometry.py',
+    'src/osm_polygon_description_tag/dataset/storage_validation.py',
+    'src/osm_polygon_description_tag/dataset/transform.py',
+    'src/osm_polygon_description_tag/language_cli.py',
+    'src/osm_polygon_description_tag/observability/__init__.py',
+    'src/osm_polygon_description_tag/observability/trackio.py',
+    'src/osm_polygon_description_tag/workflow/grid_operator/bundle.py',
+    'src/osm_polygon_description_tag/workflow/grid_operator/models.py',
+    'src/osm_polygon_description_tag/workflow/grid_operator/script.py',
+    'src/osm_polygon_description_tag/workflow/grid_operator/state.py',
+    'src/osm_polygon_description_tag/workflow/grid_operator/submission.py',
+    'src/osm_polygon_description_tag/workflow/grid_workflow.py',
+    'src/osm_polygon_description_tag/workflow/orchestrator.py',
+    'src/osm_polygon_description_tag/workflow/source_runner.py',
+    'tests/acceptance/test_pbf_build.py',
+    'tests/acceptance/test_run_and_publish_resume.py',
+    'tests/conftest.py',
+    'tests/helpers/dataset.py',
+    'tests/helpers/language_cli.py',
+    'tests/helpers/language_publication.py',
+    'tests/helpers/orchestration.py',
+    'tests/helpers/publication.py',
+    'tests/unit/dataset/conftest.py',
+    'tests/unit/dataset/languages/test_annotations.py',
+    'tests/unit/dataset/languages/test_detector.py',
+    'tests/unit/dataset/languages/test_detector_fallback.py',
+    'tests/unit/dataset/languages/test_language_shard_resume.py',
+    'tests/unit/dataset/languages/test_model_identity_contracts.py',
+    'tests/unit/dataset/languages/test_sentence_splitting_rollout.py',
+    'tests/unit/dataset/languages/test_snapshot.py',
+    'tests/unit/dataset/languages/test_snapshot_project_source_fingerprint.py',
+    'tests/unit/dataset/languages/test_validation.py',
+    'tests/unit/dataset/languages/test_validation_contracts.py',
+    'tests/unit/dataset/languages/test_worker.py',
+    'tests/unit/dataset/languages/test_worker_commit_contracts.py',
+    'tests/unit/dataset/test_area_histogram.py',
+    'tests/unit/dataset/test_deduplication.py',
+    'tests/unit/dataset/test_deduplication_helpers.py',
+    'tests/unit/dataset/test_deterministic_docs.py',
+    'tests/unit/dataset/test_docs_helpers.py',
+    'tests/unit/dataset/test_final_metadata.py',
+    'tests/unit/dataset/test_geography_parquet.py',
+    'tests/unit/dataset/test_geography_publication.py',
+    'tests/unit/dataset/test_geography_rendering.py',
+    'tests/unit/dataset/test_identity_drift.py',
+    'tests/unit/dataset/test_manifest.py',
+    'tests/unit/dataset/test_migration.py',
+    'tests/unit/dataset/test_name_schema.py',
+    'tests/unit/dataset/test_reporting.py',
+    'tests/unit/dataset/test_reporting_bounded.py',
+    'tests/unit/dataset/test_resumability_contract.py',
+    'tests/unit/dataset/test_stable_resumability.py',
+    'tests/unit/dataset/test_stats_block_characterisation.py',
+    'tests/unit/dataset/test_storage.py',
+    'tests/unit/dataset/test_storage_manifest_pair_contracts.py',
+    'tests/unit/dataset/test_storage_validation_helpers.py',
+    'tests/unit/dataset/test_storage_writer_helpers.py',
+    'tests/unit/dataset/test_text_migration.py',
+    'tests/unit/dataset/test_transform.py',
+    'tests/unit/dataset/test_unique_rows.py',
+    'tests/unit/osm/test_real_osmium_coverage.py',
+    'tests/unit/publication/test_auth_check_preflight.py',
+    'tests/unit/publication/test_default_hub_verifier.py',
+    'tests/unit/publication/test_hub_verification.py',
+    'tests/unit/publication/test_language_card.py',
+    'tests/unit/publication/test_language_hub.py',
+    'tests/unit/publication/test_language_publication_publish_language_export.py',
+    'tests/unit/publication/test_metadata_resumability.py',
+    'tests/unit/publication/test_per_pbf_plan.py',
+    'tests/unit/publication/test_release.py',
+    'tests/unit/publication/test_release_release_preserves_existing.py',
+    'tests/unit/publication/test_split_stats_contracts.py',
+    'tests/unit/publication/test_timeout_propagation.py',
+    'tests/unit/publication/test_uploader_cache_allowance.py',
+    'tests/unit/runtime/test_logging_architecture.py',
+    'tests/unit/test_language_cli.py',
+    'tests/unit/test_language_cli_defensive.py',
+    'tests/unit/test_language_cli_grid_contracts.py',
+    'tests/unit/test_language_cli_grid_stage_plans.py',
+    'tests/unit/test_language_cli_grid_stage_quarantines.py',
+    'tests/unit/test_language_cli_prepare_command_selects.py',
+    'tests/unit/workflow/conftest.py',
+    'tests/unit/workflow/test_grid_defensive.py',
+    'tests/unit/workflow/test_grid_operator.py',
+    'tests/unit/workflow/test_grid_operator_collection_and_submission.py',
+    'tests/unit/workflow/test_grid_operator_planning_and_apply_gate.py',
+    'tests/unit/workflow/test_grid_reconciliation_contracts.py',
+    'tests/unit/workflow/test_grid_recovery.py',
+    'tests/unit/workflow/test_grid_stage_edges.py',
+    'tests/unit/workflow/test_grid_staging_contracts.py',
+    'tests/unit/workflow/test_grid_submission_state_contracts.py',
+    'tests/unit/workflow/test_hermetic_hub_guard.py',
+    'tests/unit/workflow/test_orchestrator_helpers.py',
+    'tests/unit/workflow/test_orchestrator_helpers_ensure_logger_constructs.py',
+    'tests/unit/workflow/test_orchestrator_source_publication.py',
+    'tests/unit/workflow/test_preflight_error_paths.py',
+    'tests/unit/workflow/test_preflight_hardening.py',
+]
+
+[tool.deptry.per_rule_ignores]
+# Imported by name at runtime (importlib), so the static scan cannot see them.
+DEP002 = ["trackio", "fasttext-numpy2", "wtpsplit", "torch"]
+
+[tool.typos.files]
+# OpenStreetMap fixtures hold real multilingual descriptions.
+extend-exclude = ["tests/fixtures/*.osm"]
+
+[tool.typos.default]
+# Words, not typos: PNGs, ISO 639 language codes, French and Italian fixture text.
+extend-ignore-re = ["PNGs?"]
+
+[tool.typos.default.extend-words]
+als = "als"
+tha = "tha"
+yor = "yor"
+pont = "pont"
+polygone = "polygone"
+contient = "contient"
+caf = "caf"
+alikes = "alikes"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # booleans passed positionally to library calls
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6.
+max-complexity = 5
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.per-file-ignores]
+# Test fakes mirror real signatures and names (trackio's Table, HfApi classes).
+"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "PLW0108", "N802", "N806", "N818"]
+"benchmarks/**" = ["D", "ANN", "S101", "INP001"]
+# Scripts and the terminal presenter print by design.
+"scripts/**" = ["T201", "INP001"]
+"src/osm_polygon_description_tag/runtime/presentation.py" = ["T201", "D102", "TC003"]  # frozen: D102, TC003
+# Frozen debt: the rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). New files get no
+# entry. Fix a file, then delete its line; never add one (docs/tech-debt.md).
+"benchmarks/test_render_and_import.py" = ["PLC0415", "PLR2004"]
+"scripts/check_installed_package.py" = ["D103", "EXE001", "TC003"]
+"scripts/check_mutation_score.py" = ["D103", "TC003"]
+"scripts/check_sat_capabilities.py" = ["RUF100", "TC003"]
+"scripts/coverage_associations.py" = ["ANN401", "D202", "PLC0415", "TC003"]
+"scripts/crap_reports.py" = ["D101", "D102", "D103", "ISC004", "TC003"]
+"scripts/mutation_scratch.py" = ["ANN201", "ANN401", "C901", "PYI034", "TC003"]
+"scripts/quality_metrics.py" = ["D103"]
+"scripts/report_io.py" = ["ANN401", "TC003"]
+"scripts/run_mutation_gate.py" = ["ANN401", "D101", "D102", "D103", "D202", "PLC0415", "SLF001", "TC003", "TC006"]
+"scripts/show_mutant.py" = ["ANN401", "C901", "D103", "PLC0415"]
+"src/osm_polygon_description_tag/cli.py" = ["D103", "FBT001", "FBT002", "PLR0917", "PLR2004", "TC003"]
+"src/osm_polygon_description_tag/cli_handlers.py" = ["D103", "TC001", "TC003"]
+"src/osm_polygon_description_tag/cli_requests.py" = ["TC001", "TC003"]
+"src/osm_polygon_description_tag/dataset/canonical_rows.py" = ["FURB162", "TC003"]
+"src/osm_polygon_description_tag/dataset/deduplication.py" = ["PLR0917", "SLF001", "TC002", "TC006"]
+"src/osm_polygon_description_tag/dataset/deduplication_state.py" = ["D103", "TC006"]
+"src/osm_polygon_description_tag/dataset/docs.py" = ["TC003"]
+"src/osm_polygon_description_tag/dataset/duckdb_runtime.py" = ["TC003"]
+"src/osm_polygon_description_tag/dataset/geography/aggregation.py" = ["TC003"]
+"src/osm_polygon_description_tag/dataset/geography/area_histogram.py" = ["PLC0415", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/area_rendering.py" = ["ANN401", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/atomic.py" = ["ANN401", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/basemap.py" = ["ANN401", "PLC0415", "PLR2004", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/card.py" = ["ISC004", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/h3_policy.py" = ["C901", "FBT001", "PLR2004", "PT018", "PYI041", "S101", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/labels.py" = ["PLR2004"]
+"src/osm_polygon_description_tag/dataset/geography/mpl.py" = ["ANN401", "ICN001", "PLC0415"]
+"src/osm_polygon_description_tag/dataset/geography/parquet_inputs.py" = ["ANN401", "PLC0415", "TC003"]
+"src/osm_polygon_description_tag/dataset/geography/rendering.py" = ["ANN401", "PLC0415", "PLR2004", "TC003"]
+"src/osm_polygon_description_tag/dataset/languages/annotations.py" = ["TC003", "TC006"]
+"src/osm_polygon_description_tag/dataset/languages/checkpoint.py" = ["D102"]
+"src/osm_polygon_description_tag/dataset/languages/detector.py" = ["D101", "D102", "PLC0415", "PLR2004", "TC006", "TRY004"]
+"src/osm_polygon_description_tag/dataset/languages/glotlid.py" = ["PLC0415", "TC006"]
+"src/osm_polygon_description_tag/dataset/languages/models.py" = ["PLR2004"]
+"src/osm_polygon_description_tag/dataset/languages/payloads.py" = ["TC006"]
+"src/osm_polygon_description_tag/dataset/languages/records.py" = ["PLR2004", "TC006"]
+"src/osm_polygon_description_tag/dataset/languages/snapshot_model.py" = ["D102", "D103", "TC003"]
+"src/osm_polygon_description_tag/dataset/languages/validation.py" = ["D102"]
+"src/osm_polygon_description_tag/dataset/languages/worker.py" = ["ANN204"]
+"src/osm_polygon_description_tag/dataset/manifest.py" = ["ANN401", "D101", "D102", "D103", "PLC0415", "TC006"]
+"src/osm_polygon_description_tag/dataset/migration.py" = ["TRY300"]
+"src/osm_polygon_description_tag/dataset/numeric.py" = ["TC003", "TC006"]
+"src/osm_polygon_description_tag/dataset/schema.py" = ["PLR2004", "TC006"]
+"src/osm_polygon_description_tag/dataset/sentences/languages.py" = ["TC003"]
+"src/osm_polygon_description_tag/dataset/sentences/models.py" = ["TC003"]
+"src/osm_polygon_description_tag/dataset/sentences/sat.py" = ["TC003", "TC006"]
+"src/osm_polygon_description_tag/dataset/stats.py" = ["TC003"]
+"src/osm_polygon_description_tag/dataset/stats_card.py" = ["D103", "ISC004", "PLR2004"]
+"src/osm_polygon_description_tag/dataset/stats_features.py" = ["D101", "D103", "TC002"]
+"src/osm_polygon_description_tag/dataset/stats_geometry.py" = ["PLR2004", "TC002", "TC006"]
+"src/osm_polygon_description_tag/dataset/stats_manifest.py" = ["D101", "D103", "TC003"]
+"src/osm_polygon_description_tag/dataset/storage.py" = ["TC003", "TC006"]
+"src/osm_polygon_description_tag/dataset/storage_artifacts.py" = ["FBT001", "TC003"]
+"src/osm_polygon_description_tag/dataset/storage_validation.py" = ["PLC0415", "PLR2004", "PYI034", "TC002", "TC003", "TC006", "TRY300"]
+"src/osm_polygon_description_tag/dataset/text_migration.py" = ["TC003", "TC006", "TRY300"]
+"src/osm_polygon_description_tag/dataset/transform.py" = ["PLR0917"]
+"src/osm_polygon_description_tag/dataset/unique_rows.py" = ["ANN401", "FBT001", "PLC0415", "TC003"]
+"src/osm_polygon_description_tag/dataset/validation.py" = ["TC003"]
+"src/osm_polygon_description_tag/language_cli.py" = ["FBT002", "PLR0917"]
+"src/osm_polygon_description_tag/observability/trackio.py" = ["ANN401", "D102", "ICN001", "PLC0415", "PLR0917", "PYI041", "TC003", "TC006"]
+"src/osm_polygon_description_tag/osm/discovery.py" = ["D101", "D103"]
+"src/osm_polygon_description_tag/osm/extraction.py" = ["PLR2004", "TC006", "TRY004"]
+"src/osm_polygon_description_tag/publication/artifacts.py" = ["D102", "TC003"]
+"src/osm_polygon_description_tag/publication/hub_client.py" = ["ANN401", "PLC0415"]
+"src/osm_polygon_description_tag/publication/language.py" = ["D102"]
+"src/osm_polygon_description_tag/publication/language_card.py" = ["ANN401", "TC006"]
+"src/osm_polygon_description_tag/publication/language_hub.py" = ["ANN401", "PLR2004", "TC006"]
+"src/osm_polygon_description_tag/publication/language_upload.py" = ["D102", "FBT001", "ISC004", "PLR0917"]
+"src/osm_polygon_description_tag/publication/models.py" = ["D100", "D101", "D102"]
+"src/osm_polygon_description_tag/publication/planning.py" = ["D100", "D103", "ISC004", "PLC0415", "TC003"]
+"src/osm_polygon_description_tag/publication/release.py" = ["ANN401", "D102", "TC003"]
+"src/osm_polygon_description_tag/publication/state.py" = ["D103", "TC001", "TC003", "TC006"]
+"src/osm_polygon_description_tag/publication/upload.py" = ["D100", "FBT001", "PLR0917", "PYI046", "TC003", "TC006", "TRY300"]
+"src/osm_polygon_description_tag/publication/verification.py" = ["ANN401", "D102", "TC001"]
+"src/osm_polygon_description_tag/runtime/cleanup.py" = ["PLW0108", "TC003"]
+"src/osm_polygon_description_tag/runtime/click_compat.py" = ["RUF100"]
+"src/osm_polygon_description_tag/runtime/config.py" = ["D101", "D102"]
+"src/osm_polygon_description_tag/runtime/logging.py" = ["ANN401", "D102", "S101", "TC003"]
+"src/osm_polygon_description_tag/runtime/resources.py" = ["D103", "PLC0415"]
+"src/osm_polygon_description_tag/workflow/build.py" = ["D101", "D103"]
+"src/osm_polygon_description_tag/workflow/finalization.py" = ["PLC0414", "TC001", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_driver.py" = ["D102", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_operator/bundle.py" = ["D103", "TC001", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_operator/models.py" = ["D102", "D103", "TC001", "TC006"]
+"src/osm_polygon_description_tag/workflow/grid_operator/reconciliation.py" = ["D102", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_operator/results.py" = ["TC003"]
+"src/osm_polygon_description_tag/workflow/grid_operator/script.py" = ["D103", "PLR0917", "TC001"]
+"src/osm_polygon_description_tag/workflow/grid_operator/stage.py" = ["D103", "PLC0415", "PLR0917", "TC001"]
+"src/osm_polygon_description_tag/workflow/grid_operator/state.py" = ["D103", "PLC0415", "TC001", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_operator/submission.py" = ["D102", "FBT001", "PLR0917", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_operator/verify.py" = ["TC001", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_policy.py" = ["D102", "FBT001", "ISC004", "PLC0207", "PLR2004", "TC006"]
+"src/osm_polygon_description_tag/workflow/grid_scheduler.py" = ["D102", "PLC0207", "TC006"]
+"src/osm_polygon_description_tag/workflow/grid_transport.py" = ["D103", "TC003"]
+"src/osm_polygon_description_tag/workflow/grid_workflow.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_description_tag/workflow/language_workflow.py" = ["D103", "PLR0917"]
+"src/osm_polygon_description_tag/workflow/orchestrator.py" = ["D101", "D102", "PLC0414", "TC001", "TC003"]
+"src/osm_polygon_description_tag/workflow/preflight.py" = ["ANN401", "D101", "D102"]
+"src/osm_polygon_description_tag/workflow/publication_workflow.py" = ["FBT001", "TC003"]
+"src/osm_polygon_description_tag/workflow/source_runner.py" = ["D103", "TC001", "TC003", "UP047"]
+"tests/acceptance/conftest.py" = ["TC003"]
+"tests/acceptance/test_pbf_build.py" = ["PT018"]
+"tests/acceptance/test_publish_plan_dry_run.py" = ["TC003"]
+"tests/acceptance/test_refusal_paths.py" = ["TC003"]
+"tests/acceptance/test_run_and_publish_resume.py" = ["PLC0415"]
+"tests/conftest.py" = ["C901", "PT022"]
+"tests/contracts/test_cli_contract.py" = ["PLC0415"]
+"tests/contracts/test_cli_import_cost.py" = ["PLC0415"]
+"tests/contracts/test_cli_missing_inputs.py" = ["FBT001"]
+"tests/contracts/test_cli_streams.py" = ["FBT001", "PLR0917", "TC003"]
+"tests/contracts/test_coverage_associations.py" = ["TC002", "TC003"]
+"tests/contracts/test_dependency_direction.py" = ["C901"]
+"tests/contracts/test_docker.py" = ["PLC0415"]
+"tests/contracts/test_installed_package_check.py" = ["ISC004", "TC002"]
+"tests/contracts/test_mutation_worker_scratch_cleanup.py" = ["PT018", "TC002", "TC003"]
+"tests/contracts/test_quality_gate_contract.py" = ["C901", "PLC0415"]
+"tests/contracts/test_quality_gate_contract_the_forced_fail.py" = ["PLC0415", "PT017", "RUF043"]
+"tests/contracts/test_report_io.py" = ["TC003"]
+"tests/contracts/test_sat_capabilities.py" = ["PLC0415"]
+"tests/contracts/test_show_mutant_cli.py" = ["TC003"]
+"tests/contracts/test_toolchain_contract.py" = ["PLC0415"]
+"tests/contracts/test_version_source.py" = ["PT018"]
+"tests/helpers/dataset.py" = ["TC001", "TC003"]
+"tests/helpers/grid_driver.py" = ["TC002"]
+"tests/helpers/language_cli.py" = ["TC003"]
+"tests/helpers/language_publication.py" = ["TC001", "TC003"]
+"tests/helpers/osmium.py" = ["TC003"]
+"tests/helpers/parquet.py" = ["TC003"]
+"tests/helpers/patching.py" = ["TC002", "TC003"]
+"tests/helpers/processes.py" = ["FBT001", "FBT002", "PLC0415"]
+"tests/helpers/project.py" = ["TC003"]
+"tests/helpers/release.py" = ["TC003"]
+"tests/helpers/sentences.py" = ["TC001"]
+"tests/integration/test_global_text_population.py" = ["TC003"]
+"tests/integration/test_pre_h3_migration.py" = ["C901", "PLC0415", "TC002", "TC003"]
+"tests/integration/test_public_cli_lifecycle.py" = ["PLC0415", "PT019", "RUF059", "TC002"]
+"tests/integration/test_run_and_publish_dry_run.py" = ["PLC0415", "RSE102", "TC003"]
+"tests/integration/test_three_run_map_lifecycle.py" = ["PLC0415", "RUF059", "TC003"]
+"tests/integration/test_three_run_public.py" = ["C901", "PLC0415", "TC003"]
+"tests/integration/test_three_run_scenario.py" = ["C901", "PLC0415", "RUF059", "TC003"]
+"tests/unit/dataset/languages/test_annotation_split_columns.py" = ["PLC0415", "TC003"]
+"tests/unit/dataset/languages/test_checkpoint.py" = ["PLC0415"]
+"tests/unit/dataset/languages/test_checkpoint_receipt_chain.py" = ["PT011", "TC003"]
+"tests/unit/dataset/languages/test_detector.py" = ["C901", "PLC0415", "PT011", "PT014", "RUF043"]
+"tests/unit/dataset/languages/test_detector_adapters.py" = ["PT011"]
+"tests/unit/dataset/languages/test_detector_fallback.py" = ["RUF043"]
+"tests/unit/dataset/languages/test_glotlid_contracts.py" = ["PT011", "PT014"]
+"tests/unit/dataset/languages/test_language_shard_resume.py" = ["TC003"]
+"tests/unit/dataset/languages/test_model_identity_contracts.py" = ["PT011"]
+"tests/unit/dataset/languages/test_models.py" = ["PT011"]
+"tests/unit/dataset/languages/test_records.py" = ["RUF043"]
+"tests/unit/dataset/languages/test_resume_alignment_contracts.py" = ["TC003"]
+"tests/unit/dataset/languages/test_sentence_splitting_rollout.py" = ["TC003"]
+"tests/unit/dataset/languages/test_snapshot.py" = ["RUF043"]
+"tests/unit/dataset/languages/test_snapshot_project_source_fingerprint.py" = ["C901", "FBT001", "FBT002", "PT012", "RUF043", "RUF059"]
+"tests/unit/dataset/languages/test_worker_bounds_contracts.py" = ["PT011"]
+"tests/unit/dataset/languages/test_worker_commit_contracts.py" = ["PT011"]
+"tests/unit/dataset/sentences/test_split_gate.py" = ["PT011"]
+"tests/unit/dataset/sentences/test_split_properties.py" = ["FBT001"]
+"tests/unit/dataset/sentences/test_splitter_identity.py" = ["PLC0415"]
+"tests/unit/dataset/sentences/test_supported_languages.py" = ["PLC0415", "PT011"]
+"tests/unit/dataset/test_area_histogram.py" = ["ICN001", "PLC0415", "PT011"]
+"tests/unit/dataset/test_artifact_validation.py" = ["RUF043", "TC003"]
+"tests/unit/dataset/test_bounded_memory_verifier.py" = ["PLC0415", "TC002"]
+"tests/unit/dataset/test_canonical_rows_properties.py" = ["FBT001"]
+"tests/unit/dataset/test_cli_validate_manifests.py" = ["PLR0917", "RUF043", "RUF059"]
+"tests/unit/dataset/test_deduplication.py" = ["FBT001", "PLC0415", "PT011"]
+"tests/unit/dataset/test_deduplication_helpers.py" = ["C901", "ISC004"]
+"tests/unit/dataset/test_deduplication_staging_and_canonical_rows.py" = ["PT011", "SLOT000"]
+"tests/unit/dataset/test_deterministic_docs.py" = ["C901", "FLY002", "ISC004", "PLC0415", "RUF059", "TC003"]
+"tests/unit/dataset/test_disk_backed_uniqueness.py" = ["RSE102", "TRY301"]
+"tests/unit/dataset/test_docs_helpers.py" = ["FBT001", "ISC004", "TC003"]
+"tests/unit/dataset/test_final_metadata.py" = ["RUF059", "TC003"]
+"tests/unit/dataset/test_geodesic_area.py" = ["PLC0415", "TC003"]
+"tests/unit/dataset/test_geography_atomic.py" = ["PLC0415"]
+"tests/unit/dataset/test_geography_card.py" = ["PLC0415", "PT006", "PT007", "PT011", "PT018"]
+"tests/unit/dataset/test_geography_h3.py" = ["PLC0415"]
+"tests/unit/dataset/test_geography_parquet.py" = ["FBT001", "PLC0415", "PT007", "RUF043"]
+"tests/unit/dataset/test_geography_publication.py" = ["PLC0415", "RUF059", "TC003"]
+"tests/unit/dataset/test_geography_rendering.py" = ["ICN001", "PLC0415", "PT018"]
+"tests/unit/dataset/test_h3_counts_reference.py" = ["TC003"]
+"tests/unit/dataset/test_identity_drift.py" = ["TC001", "TC003"]
+"tests/unit/dataset/test_import_boundary.py" = ["FURB192", "RUF100", "TC003"]
+"tests/unit/dataset/test_manifest.py" = ["PLC0415", "RUF043"]
+"tests/unit/dataset/test_migration.py" = ["C901", "FBT001", "PYI034"]
+"tests/unit/dataset/test_name_schema.py" = ["PLC0415"]
+"tests/unit/dataset/test_reporting.py" = ["PLC0415", "PT018", "RUF043"]
+"tests/unit/dataset/test_reporting_bounded.py" = ["TC003"]
+"tests/unit/dataset/test_reporting_helpers.py" = ["TC003"]
+"tests/unit/dataset/test_resumability_contract.py" = ["PLC0415", "RUF059", "TC003"]
+"tests/unit/dataset/test_stable_resumability.py" = ["PLC0415", "TC002", "TC003"]
+"tests/unit/dataset/test_stats_helpers_collect_feature_summary.py" = ["TC003"]
+"tests/unit/dataset/test_storage.py" = ["RUF043"]
+"tests/unit/dataset/test_storage_bounded.py" = ["TC003"]
+"tests/unit/dataset/test_storage_streaming_batches.py" = ["TC003"]
+"tests/unit/dataset/test_storage_validation_helpers.py" = ["PLC0415", "RUF043"]
+"tests/unit/dataset/test_storage_writer_helpers.py" = ["PT011"]
+"tests/unit/dataset/test_text.py" = ["FBT001"]
+"tests/unit/dataset/test_text_migration.py" = ["C901", "FBT001", "PLC0415", "PT011", "PYI034", "RUF059"]
+"tests/unit/dataset/test_transform.py" = ["PLC0415"]
+"tests/unit/dataset/test_unique_rows.py" = ["FBT001", "PLC0415", "PT011"]
+"tests/unit/dataset/test_vectorized_fast_paths.py" = ["FBT001"]
+"tests/unit/observability/test_trackio.py" = ["C901", "FBT001", "PLC0415", "RUF043"]
+"tests/unit/osm/test_discovery.py" = ["PT011"]
+"tests/unit/osm/test_extraction_helpers.py" = ["FBT001", "SLOT000"]
+"tests/unit/osm/test_real_osmium_coverage.py" = ["PT019"]
+"tests/unit/publication/test_auth_check_preflight.py" = ["PLC0415", "TC003"]
+"tests/unit/publication/test_default_hub_verifier.py" = ["C901", "PLC0415"]
+"tests/unit/publication/test_hub_verification.py" = ["RUF043", "RUF059", "TC003"]
+"tests/unit/publication/test_language_card.py" = ["ISC004"]
+"tests/unit/publication/test_language_hub.py" = ["PLC0415", "PT011"]
+"tests/unit/publication/test_language_publication.py" = ["PLC0415", "RUF043"]
+"tests/unit/publication/test_language_publication_publish_language_export.py" = ["ISC004", "TC006"]
+"tests/unit/publication/test_language_stats_contracts.py" = ["PT011", "TC006"]
+"tests/unit/publication/test_metadata_resumability.py" = ["C901", "PLC0415", "RUF059", "TC003"]
+"tests/unit/publication/test_per_pbf_plan.py" = ["PLC0415", "RUF059", "TC001", "TC002", "TC003"]
+"tests/unit/publication/test_publication.py" = ["C901", "PLC0415", "PT011", "RUF043"]
+"tests/unit/publication/test_real_hf_verification.py" = ["PLC0415"]
+"tests/unit/publication/test_release.py" = ["TC003"]
+"tests/unit/publication/test_split_stats_contracts.py" = ["PLC0415", "TC003"]
+"tests/unit/publication/test_timeout_propagation.py" = ["PLC0415", "RSE102", "TC003"]
+"tests/unit/publication/test_upload_helpers.py" = ["RUF043", "TC003"]
+"tests/unit/publication/test_upload_retry.py" = ["C901", "PYI034", "TC003"]
+"tests/unit/publication/test_uploader_cache_allowance.py" = ["C901", "PLC0415", "TC003"]
+"tests/unit/publication/test_verification_helpers.py" = ["PLC0415", "TC003"]
+"tests/unit/publication/test_verification_read_file.py" = ["TC003"]
+"tests/unit/publication/test_verification_revision_checks.py" = ["TC003"]
+"tests/unit/runtime/test_logging_architecture.py" = ["PLC0415", "RUF043", "TC003", "TRY301"]
+"tests/unit/runtime/test_resources.py" = ["PLC0415", "PT007"]
+"tests/unit/runtime/test_serialization_properties.py" = ["FBT001"]
+"tests/unit/runtime/test_stale_temp_cleanup.py" = ["PLC0415", "TC003"]
+"tests/unit/test_acceptance_skip_contract.py" = ["TC002"]
+"tests/unit/test_cli_handlers.py" = ["C901", "RUF043", "TC003"]
+"tests/unit/test_cli_requests.py" = ["PLR0917", "TC003"]
+"tests/unit/test_cli_version_characterisation.py" = ["TC002"]
+"tests/unit/test_language_cli.py" = ["PLR0917"]
+"tests/unit/test_language_cli_grid_contracts.py" = ["C901"]
+"tests/unit/test_language_cli_grid_stage_plans.py" = ["ISC004", "PLR0917"]
+"tests/unit/test_language_cli_grid_stage_quarantines.py" = ["C901", "PLC0415", "PLR0917"]
+"tests/unit/test_language_cli_retrieval_contracts.py" = ["TC003"]
+"tests/unit/workflow/test_artifacts.py" = ["PLC0415"]
+"tests/unit/workflow/test_build_helpers.py" = ["FBT001"]
+"tests/unit/workflow/test_finalization.py" = ["C901", "RUF043"]
+"tests/unit/workflow/test_grid_defensive.py" = ["PLC0415"]
+"tests/unit/workflow/test_grid_driver.py" = ["FBT001"]
+"tests/unit/workflow/test_grid_driver_stage_builds_locally.py" = ["ISC004", "PLC0415", "RUF043"]
+"tests/unit/workflow/test_grid_intent_adoption.py" = ["TC003"]
+"tests/unit/workflow/test_grid_intent_edges.py" = ["C901", "ISC004"]
+"tests/unit/workflow/test_grid_job_script_contracts.py" = ["PLC0415", "TC003"]
+"tests/unit/workflow/test_grid_operator.py" = ["ICN001", "PT012", "RUF100"]
+"tests/unit/workflow/test_grid_operator_collection_and_submission.py" = ["PLC0415"]
+"tests/unit/workflow/test_grid_operator_payload_contracts.py" = ["PLC0415", "TC003"]
+"tests/unit/workflow/test_grid_operator_planning_and_apply_gate.py" = ["PT018"]
+"tests/unit/workflow/test_grid_operator_refusal_contracts.py" = ["PLC0415", "TC003"]
+"tests/unit/workflow/test_grid_policy.py" = ["FBT001", "RUF043"]
+"tests/unit/workflow/test_grid_policy_contracts.py" = ["FBT001", "ISC004", "PLC0415"]
+"tests/unit/workflow/test_grid_queue_selection.py" = ["TC003"]
+"tests/unit/workflow/test_grid_reconciliation_contracts.py" = ["RUF059", "TC003"]
+"tests/unit/workflow/test_grid_stage_edges.py" = ["RUF059"]
+"tests/unit/workflow/test_grid_staging_contracts.py" = ["PLC0415", "TC003"]
+"tests/unit/workflow/test_grid_submission_state_contracts.py" = ["TC003"]
+"tests/unit/workflow/test_hermetic_hub_guard.py" = ["PLC0415", "TC001"]
+"tests/unit/workflow/test_local_data_boundary.py" = ["PLC0415"]
+"tests/unit/workflow/test_orchestrator_helpers.py" = ["RUF043", "TC003"]
+"tests/unit/workflow/test_orchestrator_helpers_ensure_logger_constructs.py" = ["TC001", "TC003"]
+"tests/unit/workflow/test_orchestrator_source_publication.py" = ["C901", "TC001", "TC003"]
+"tests/unit/workflow/test_pipeline.py" = ["RUF043"]
+"tests/unit/workflow/test_preflight_error_paths.py" = ["PLC0415", "TC003"]
+"tests/unit/workflow/test_preflight_hardening.py" = ["PLC0415", "RUF043"]
+"tests/unit/workflow/test_preflight_subprocess_errors.py" = ["RUF043", "TC003"]
+"tests/unit/workflow/test_source_runner.py" = ["FBT001", "RUF043"]
+"tests/unit/workflow/test_trackio_lifecycle.py" = ["TC003"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typer._click".msg = "Private Typer module; import from osm_polygon_description_tag.runtime.click_compat."

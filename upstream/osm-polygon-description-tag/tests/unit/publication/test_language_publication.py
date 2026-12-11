@@ -1,0 +1,673 @@
+"""Additive language-v1 export, allowlisting, and guarded publication."""
+
+import json
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+
+import pyarrow.parquet as pq
+import pytest
+
+from osm_polygon_description_tag.dataset.languages.annotations import ANNOTATION_SCHEMA
+from osm_polygon_description_tag.dataset.languages.checkpoint import (
+    WorkerBusyError,
+    exclusive_worker_lock,
+    part_name_for_offset,
+    shard_paths,
+)
+from osm_polygon_description_tag.dataset.languages.models import (
+    CASCADE_DETECTOR_NAME,
+    GLOTLID_MODEL_REPOSITORY,
+    GLOTLID_MODEL_REVISION,
+    LanguagePolicy,
+    cascade_model_identity,
+)
+from osm_polygon_description_tag.dataset.languages.snapshot import (
+    SnapshotManifest,
+    prepare_snapshot,
+)
+from osm_polygon_description_tag.publication import language as language_module
+from osm_polygon_description_tag.publication import language_upload as language_upload_module
+from osm_polygon_description_tag.publication.language import (
+    LANGUAGE_CONFIG_NAME,
+    LANGUAGE_DATA_PREFIX,
+    LANGUAGE_MANIFEST_PATH,
+    LANGUAGE_STATS_PATH,
+    LanguageExport,
+    LanguagePublicationError,
+    _export_name,
+    build_language_upload_plan,
+    export_language_annotations,
+    language_config_yaml,
+    read_language_export,
+    render_language_card_section,
+)
+from osm_polygon_description_tag.publication.language_upload import (
+    PUBLICATION_STATE_FILENAME,
+    PublicationOutcome,
+    PublishStatus,
+    publish_language_export,
+    read_language_publication_state,
+)
+from osm_polygon_description_tag.publication.models import UploadPlan
+from tests.helpers.language_publication import (
+    REPO,
+    SHARD,
+)
+from tests.helpers.language_publication import (
+    FakeHub as _FakeHub,
+)
+from tests.helpers.language_publication import (
+    language_export as _language_export_fixture,  # noqa: F401
+)
+from tests.helpers.language_publication import (
+    process as _process,
+)
+from tests.helpers.language_publication import (
+    run_directory as _language_run_dir_fixture,  # noqa: F401
+)
+from tests.helpers.language_publication import (
+    write_shard as _write_shard,
+)
+from tests.helpers.messages import exactly
+
+OTHER = "other.parquet"
+
+
+def test_interrupted_upload_has_durable_intent_and_is_not_repeated(
+    export: LanguageExport, tmp_path: Path
+) -> None:
+    plan = build_language_upload_plan(export, repo_id=REPO, confirm_repo=REPO)
+    state = tmp_path / "publication.json"
+    observed: list[PublicationOutcome | None] = []
+
+    class InterruptedHub(_FakeHub):
+        def upload(self, plan: UploadPlan, *, parent_revision: str | None = None) -> None:
+            observed.append(read_language_publication_state(state))
+            super().upload(plan, parent_revision=parent_revision)
+            raise KeyboardInterrupt
+
+    hub = InterruptedHub()
+    with pytest.raises(KeyboardInterrupt):
+        publish_language_export(plan, hub, baseline_revision="rev-1", apply=True, state_path=state)
+
+    assert observed[0] is not None
+    assert observed[0].status is PublishStatus.AMBIGUOUS
+    assert observed[0].plan_identity == plan.identity_sha256
+
+    outcome = publish_language_export(
+        plan, hub, baseline_revision="rev-1", apply=True, state_path=state
+    )
+
+    assert outcome.is_verified
+    assert hub.uploads == [plan]
+
+
+def test_library_publication_uses_durable_state_without_an_explicit_state_path(
+    export: LanguageExport,
+) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub(fail_upload=True)
+
+    outcome = publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    assert (
+        read_language_publication_state(export.export_root / PUBLICATION_STATE_FILENAME) == outcome
+    )
+
+
+def test_concurrent_publication_is_refused_before_contacting_the_hub(
+    export: LanguageExport,
+) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub()
+
+    with exclusive_worker_lock(export.export_root / "language-v1"), pytest.raises(WorkerBusyError):
+        publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    assert hub.uploads == []
+
+
+def test_export_cannot_replace_files_while_publication_owns_the_namespace(
+    export: LanguageExport, run_dir: tuple[Path, Path, SnapshotManifest]
+) -> None:
+    _, run, _ = run_dir
+    before = (export.export_root / LANGUAGE_STATS_PATH).read_bytes()
+
+    with exclusive_worker_lock(export.export_root / "language-v1"), pytest.raises(WorkerBusyError):
+        export_language_annotations(run, export.export_root)
+
+    assert (export.export_root / LANGUAGE_STATS_PATH).read_bytes() == before
+
+
+def test_a_stale_upload_plan_is_rejected_before_network_writes(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    path = export.export_root / export.files[0]
+    path.write_bytes(path.read_bytes() + b"changed")
+    hub = _FakeHub()
+
+    with pytest.raises(
+        LanguagePublicationError,
+        match=exactly("export files changed after the completed export manifest"),
+    ):
+        publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    assert hub.uploads == []
+
+
+def test_export_refuses_an_incomplete_run(
+    run_dir: tuple[Path, Path, SnapshotManifest], tmp_path: Path
+) -> None:
+    _, run, _ = run_dir
+
+    with pytest.raises(LanguagePublicationError, match="run is not publishable"):
+        export_language_annotations(run, tmp_path / "export")
+
+
+def test_incomplete_run_reports_the_first_shard_problem_exactly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report = SimpleNamespace(
+        is_complete=False,
+        issues=(),
+        shards=(SimpleNamespace(issues=("missing committed part",)),),
+    )
+    monkeypatch.setattr(language_module, "validate_run", lambda _run: report)
+
+    with pytest.raises(
+        LanguagePublicationError,
+        match=exactly("run is not publishable: missing committed part"),
+    ):
+        language_module._require_complete_run(tmp_path / "run")
+
+
+def test_incomplete_run_without_details_uses_the_stable_fallback_exactly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report = SimpleNamespace(is_complete=False, issues=(), shards=())
+    monkeypatch.setattr(language_module, "validate_run", lambda _run: report)
+
+    with pytest.raises(
+        LanguagePublicationError,
+        match=exactly("run is not publishable: not every shard is complete"),
+    ):
+        language_module._require_complete_run(tmp_path / "run")
+
+
+def test_export_records_its_in_progress_manifest_before_writing_a_shard(
+    run_dir: tuple[Path, Path, SnapshotManifest],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, run, snapshot = run_dir
+    _process(source, run, snapshot)
+    export_root = tmp_path / "export"
+
+    def stop_before_the_first_shard(*_args: object, **_kwargs: object) -> None:
+        raise OSError("stop after manifest")
+
+    monkeypatch.setattr(language_module, "_write_shard_export", stop_before_the_first_shard)
+
+    with pytest.raises(OSError, match=exactly("stop after manifest")):
+        export_language_annotations(run, export_root)
+
+    assert json.loads((export_root / LANGUAGE_MANIFEST_PATH).read_text()) == {
+        "schema_version": 1,
+        "status": "in_progress",
+        "snapshot_id": snapshot.snapshot_id,
+    }
+
+
+def test_export_preserves_a_non_default_detector_identity(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    _write_shard(source / SHARD, 2)
+    run = tmp_path / "run"
+    snapshot = prepare_snapshot(
+        source,
+        run,
+        code_fingerprint="a" * 64,
+        lock_fingerprint="b" * 64,
+        model_identity=cascade_model_identity(LanguagePolicy()),
+    )
+    _process(source, run, snapshot)
+
+    export = export_language_annotations(run, tmp_path / "export")
+
+    assert export.detector_name == CASCADE_DETECTOR_NAME
+    assert read_language_export(export.export_root).detector_name == CASCADE_DETECTOR_NAME
+
+
+def test_export_refuses_a_run_with_a_corrupt_part(
+    run_dir: tuple[Path, Path, SnapshotManifest], tmp_path: Path
+) -> None:
+    source, run, snapshot = run_dir
+    _process(source, run, snapshot)
+    shard_paths(run, SHARD).part(part_name_for_offset(0)).write_bytes(b"corrupt")
+
+    with pytest.raises(LanguagePublicationError, match="run is not publishable"):
+        export_language_annotations(run, tmp_path / "export")
+
+
+def test_export_writes_one_additive_file_per_shard(export: LanguageExport) -> None:
+    assert export.config_name == LANGUAGE_CONFIG_NAME
+    assert export.files == (f"{LANGUAGE_DATA_PREFIX}/region.parquet",)
+    exported = export.export_root / export.files[0]
+    assert exported.is_file()
+    assert pq.read_table(exported).schema == ANNOTATION_SCHEMA
+    assert (export.export_root / LANGUAGE_STATS_PATH).is_file()
+
+
+def test_export_only_writes_under_the_additive_prefix(export: LanguageExport) -> None:
+    written = sorted(
+        path.relative_to(export.export_root).as_posix()
+        for path in export.export_root.rglob("*")
+        if path.is_file()
+    )
+
+    assert written
+    assert all(path.startswith("language-v1/") for path in written)
+
+
+@pytest.mark.parametrize("target", ["data", "stats"])
+def test_export_drift_is_refused_before_a_new_upload_plan_is_built(
+    export: LanguageExport, target: str
+) -> None:
+    relative = export.files[0] if target == "data" else LANGUAGE_STATS_PATH
+    path = export.export_root / relative
+    path.write_bytes(path.read_bytes() + b"\n")
+
+    with pytest.raises(LanguagePublicationError, match="export.*changed"):
+        build_language_upload_plan(export, REPO, confirm_repo=REPO)
+
+    with pytest.raises(LanguagePublicationError, match="export.*changed"):
+        read_language_export(export.export_root)
+
+
+@pytest.mark.parametrize("content", [None, b"{incomplete", b"{}"])
+def test_an_export_requires_its_completed_manifest(
+    export: LanguageExport, content: bytes | None
+) -> None:
+    path = export.export_root / LANGUAGE_MANIFEST_PATH
+    if content is None:
+        path.unlink()
+    else:
+        path.write_bytes(content)
+
+    with pytest.raises(LanguagePublicationError):
+        read_language_export(export.export_root)
+
+
+def test_parent_directory_symlinks_cannot_redirect_uploads_outside_the_export(
+    export: LanguageExport, tmp_path: Path
+) -> None:
+    data = export.export_root / LANGUAGE_DATA_PREFIX
+    external = tmp_path / "external-data"
+    data.rename(external)
+    data.symlink_to(external, target_is_directory=True)
+
+    with pytest.raises(LanguagePublicationError, match="unsafe"):
+        build_language_upload_plan(export, REPO, confirm_repo=REPO)
+
+
+def test_export_refuses_unsafe_output_parents_before_writing_any_file(
+    export: LanguageExport, run_dir: tuple[Path, Path, SnapshotManifest], tmp_path: Path
+) -> None:
+    _, run, _ = run_dir
+    data = export.export_root / LANGUAGE_DATA_PREFIX
+    external = tmp_path / "external-data"
+    data.rename(external)
+    data.symlink_to(external, target_is_directory=True)
+    protected = external / Path(export.files[0]).name
+    protected.write_bytes(b"leave outside files alone")
+
+    with pytest.raises(LanguagePublicationError, match="unsafe"):
+        export_language_annotations(run, export.export_root)
+
+    assert protected.read_bytes() == b"leave outside files alone"
+
+
+def test_export_counts_come_from_the_exported_rows(export: LanguageExport) -> None:
+    stats = export.stats
+    rows = pq.read_table(export.export_root / export.files[0]).to_pylist()
+
+    assert stats.annotation_count == len(rows)
+    assert stats.object_count == 6
+    assert stats.base_description_count == 6
+    assert stats.localized_description_count == len(rows) - 6
+    assert stats.detected_count + stats.uncertain_count + stats.non_linguistic_count == len(rows)
+    assert stats.distinct_language_count == 2
+    assert dict(stats.top_languages)["eng"] == 6
+    assert stats.uncertain_count == sum(1 for row in rows if row["status"] == "uncertain")
+
+
+def test_export_stats_are_written_as_json(export: LanguageExport) -> None:
+    payload = json.loads((export.export_root / LANGUAGE_STATS_PATH).read_text(encoding="utf-8"))
+
+    assert payload["config_name"] == LANGUAGE_CONFIG_NAME
+    assert payload["stats"]["annotation_count"] == export.stats.annotation_count
+    assert payload["library_version"] == "2.2.0"
+    assert payload["snapshot_id"] == export.snapshot_id
+
+
+def test_missing_completed_manifest_error_is_not_silenced(export: LanguageExport) -> None:
+    (export.export_root / LANGUAGE_MANIFEST_PATH).unlink()
+
+    with pytest.raises(LanguagePublicationError) as caught:
+        language_module._validate_export_seal(export)
+
+    assert str(caught.value).startswith("cannot read completed export manifest:")
+
+
+def test_export_seal_rejection_message_is_exact(export: LanguageExport) -> None:
+    path = export.export_root / LANGUAGE_STATS_PATH
+    path.write_bytes(path.read_bytes() + b"\n")
+
+    with pytest.raises(LanguagePublicationError) as caught:
+        language_module._validate_export_seal(export)
+
+    assert str(caught.value) == "export files changed after the completed export manifest"
+
+
+def test_export_covers_every_shard(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    _write_shard(source / SHARD, 6)
+    _write_shard(source / OTHER, 3, start=100)
+    run = tmp_path / "run"
+    snapshot = prepare_snapshot(source, run, code_fingerprint="a" * 64, lock_fingerprint="b" * 64)
+    _process(source, run, snapshot, SHARD)
+    _process(source, run, snapshot, OTHER)
+
+    export = export_language_annotations(run, tmp_path / "export")
+
+    assert export.files == (
+        f"{LANGUAGE_DATA_PREFIX}/other.parquet",
+        f"{LANGUAGE_DATA_PREFIX}/region.parquet",
+    )
+    assert export.stats.object_count == 9
+
+
+def test_the_plan_requires_an_exact_repository_confirmation(export: LanguageExport) -> None:
+    with pytest.raises(LanguagePublicationError, match="does not match"):
+        build_language_upload_plan(export, REPO, confirm_repo="someone/else")
+
+
+def test_the_plan_contains_only_additive_paths(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+
+    assert plan.repo_id == REPO
+    assert [item.relative_path for item in plan.files] == [
+        f"{LANGUAGE_DATA_PREFIX}/region.parquet",
+        LANGUAGE_MANIFEST_PATH,
+        LANGUAGE_STATS_PATH,
+    ]
+    assert all(item.relative_path.startswith("language-v1/") for item in plan.files)
+    assert len(plan.identity_sha256) == 64
+
+
+def test_export_name_does_not_strip_valid_letter_characters() -> None:
+    assert _export_name("X-region-X.parquet") == "x-region-x.parquet"
+
+
+def test_the_card_section_names_the_primary_model_and_avoids_duplicate_licensing(
+    export: LanguageExport,
+) -> None:
+    section = render_language_card_section(export)
+
+    assert "**Models and provenance.**" in section
+    assert f"The primary detector is Lingua {export.library_version}." in section
+    assert "**Licensing.**" not in section
+
+
+def test_completed_reexport_changes_identity_and_invalidates_the_prior_plan(
+    export: LanguageExport, tmp_path: Path
+) -> None:
+    first = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    source = tmp_path / "other-source"
+    _write_shard(source / SHARD, 2, start=100)
+    run = tmp_path / "other-run"
+    snapshot = prepare_snapshot(source, run, code_fingerprint="a" * 64, lock_fingerprint="b" * 64)
+    _process(source, run, snapshot)
+    updated = export_language_annotations(run, export.export_root)
+    second = build_language_upload_plan(updated, REPO, confirm_repo=REPO)
+
+    assert first.identity_sha256 != second.identity_sha256
+    hub = _FakeHub()
+    with pytest.raises(
+        LanguagePublicationError,
+        match=exactly("export changed after the upload plan was created"),
+    ):
+        publish_language_export(first, hub, baseline_revision="rev-1", apply=True)
+    assert hub.uploads == []
+
+
+def test_the_plan_rejects_a_missing_export_file(export: LanguageExport) -> None:
+    (export.export_root / export.files[0]).unlink()
+
+    with pytest.raises(LanguagePublicationError, match="export file is missing"):
+        build_language_upload_plan(export, REPO, confirm_repo=REPO)
+
+
+def test_the_plan_rejects_a_path_outside_the_namespace(export: LanguageExport) -> None:
+    from dataclasses import replace
+
+    foreign = replace(export, files=("data/000.parquet",))
+
+    with pytest.raises(LanguagePublicationError, match="may only contain language-v1/ paths"):
+        build_language_upload_plan(foreign, REPO, confirm_repo=REPO)
+
+
+def test_the_card_section_reports_validated_counts_and_no_accuracy_claim(
+    export: LanguageExport,
+) -> None:
+    section = render_language_card_section(export)
+
+    assert f"| Annotations | {export.stats.annotation_count} |" in section
+    # Object, base and localized counts are deliberately absent: the card
+    # already reports them under "Description coverage", and repeating them
+    # here is what made this section read as a bolted-on appendix.
+    assert "Distinct OSM objects" not in section
+    assert "Base `description` values" not in section
+    assert export.snapshot_id in section
+    assert export.model_config_fingerprint in section
+    prose = " ".join(section.replace("**", "").split())
+    assert "raw detector scores, not calibrated probabilities" in prose
+    assert "must not be read as confidence percentages" in prose
+    assert (
+        "No accuracy has been measured because this dataset has no ground-truth labels" in section
+    )
+    assert "`language_code` is null for uncertain or non-linguistic values" in prose
+    assert "opaque" in section
+    assert "mixed_text" in section
+    assert "may be misclassified as a supported language" in prose
+    assert "mixed_text" in prose
+
+
+def test_the_card_section_identifies_the_cascade_fallback(export: LanguageExport) -> None:
+    cascade = replace(export, detector_name=CASCADE_DETECTOR_NAME)
+
+    section = render_language_card_section(cascade)
+
+    assert f"pipeline `{CASCADE_DETECTOR_NAME}`" in section
+    assert f"pinned GlotLID v3 model (`{GLOTLID_MODEL_REPOSITORY}`" in section
+    assert GLOTLID_MODEL_REVISION in section
+    assert "used as a fallback" in section
+
+
+def test_the_card_section_never_claims_a_measured_score(export: LanguageExport) -> None:
+    prose = " ".join(render_language_card_section(export).replace("**", "").split()).lower()
+
+    for claim in ("accuracy of", "f1 score", "% accurate", "precision of", "recall of"):
+        assert claim not in prose
+    assert "no accuracy has been measured" in prose
+
+
+def test_the_additive_config_entry_points_at_the_namespace() -> None:
+    yaml = language_config_yaml()
+
+    assert f"config_name: {LANGUAGE_CONFIG_NAME}" in yaml
+    assert f"path: {LANGUAGE_DATA_PREFIX}/*.parquet" in yaml
+    assert "split: train" in yaml
+
+
+def test_publishing_without_the_apply_gate_uploads_nothing(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub()
+
+    outcome = publish_language_export(plan, hub, baseline_revision="rev-1")
+
+    assert outcome.status is PublishStatus.PLANNED
+    assert not outcome.is_verified
+    assert hub.uploads == []
+
+
+def test_dry_run_drift_does_not_create_publication_state(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    state = export.export_root / PUBLICATION_STATE_FILENAME
+
+    outcome = publish_language_export(plan, _FakeHub(revisions=["new"]), baseline_revision="old")
+
+    assert outcome.status is PublishStatus.DRIFTED
+    assert not state.exists()
+
+
+def test_failed_reexport_invalidates_the_old_completion_manifest(
+    export: LanguageExport,
+    run_dir: tuple[Path, Path, SnapshotManifest],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from osm_polygon_description_tag.publication import language
+
+    original = language._write_shard_export
+
+    def fail_write(*args: object, **kwargs: object) -> None:
+        raise OSError("synthetic interrupted export")
+
+    monkeypatch.setattr(language, "_write_shard_export", fail_write)
+    with pytest.raises(OSError, match="synthetic interrupted export"):
+        export_language_annotations(run_dir[1], export.export_root)
+    with pytest.raises(LanguagePublicationError, match="completed export manifest"):
+        read_language_export(export.export_root)
+
+    monkeypatch.setattr(language, "_write_shard_export", original)
+    assert export_language_annotations(run_dir[1], export.export_root) == export
+    assert read_language_export(export.export_root) == export
+
+
+def test_a_moved_repository_is_refused_rather_than_overwritten(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub(revisions=["rev-9"])
+
+    outcome = publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    assert outcome.status is PublishStatus.DRIFTED
+    assert hub.uploads == []
+    assert any("repository moved from rev-1 to rev-9" in issue for issue in outcome.issues)
+
+
+def test_a_successful_publication_is_verified_against_the_hub(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub()
+
+    outcome = publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    assert outcome.status is PublishStatus.VERIFIED
+    assert outcome.is_verified
+    assert outcome.issues == ()
+    assert len(hub.uploads) == 1
+    assert outcome.verified_files == tuple(sorted(item.relative_path for item in plan.files))
+
+
+def test_replanning_after_drift_can_publish_against_the_new_revision(
+    export: LanguageExport,
+) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub(revisions=["rev-9"])
+    first = publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+    assert first.status is PublishStatus.DRIFTED
+
+    second = publish_language_export(plan, hub, baseline_revision="rev-9", apply=True)
+
+    assert second.status is PublishStatus.VERIFIED
+    assert len(hub.uploads) == 1
+
+
+def test_repeating_an_outdated_baseline_still_refuses_upload(export: LanguageExport) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    hub = _FakeHub(revisions=["rev-9"])
+    publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    second = publish_language_export(plan, hub, baseline_revision="rev-1", apply=True)
+
+    assert second.status is PublishStatus.DRIFTED
+    assert hub.uploads == []
+
+
+def test_a_failed_upload_is_ambiguous_and_recorded(export: LanguageExport, tmp_path: Path) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    state = tmp_path / "state.json"
+
+    outcome = publish_language_export(
+        plan, _FakeHub(fail_upload=True), baseline_revision="rev-1", apply=True, state_path=state
+    )
+
+    assert outcome.status is PublishStatus.AMBIGUOUS
+    assert any("verify the repository" in issue for issue in outcome.issues)
+    assert "upload error: RuntimeError: network died mid-upload" in outcome.issues
+    assert read_language_publication_state(state) == outcome
+
+
+def test_upload_starts_only_after_the_ambiguous_state_is_durable(
+    export: LanguageExport, tmp_path: Path
+) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    state = tmp_path / "state.json"
+
+    class _StateObservingHub(_FakeHub):
+        def upload(self, upload_plan: UploadPlan, *, parent_revision: str | None = None) -> None:
+            recorded = read_language_publication_state(state)
+            assert recorded is not None
+            assert recorded.status is PublishStatus.AMBIGUOUS
+            assert recorded.plan_identity == upload_plan.identity_sha256
+            super().upload(upload_plan, parent_revision=parent_revision)
+
+    outcome = publish_language_export(
+        plan, _StateObservingHub(), baseline_revision="rev-1", apply=True, state_path=state
+    )
+
+    assert outcome.status is PublishStatus.VERIFIED
+
+
+def test_first_apply_records_the_current_plan_as_ambiguous_before_upload(
+    export: LanguageExport,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = build_language_upload_plan(export, REPO, confirm_repo=REPO)
+    state = tmp_path / "state.json"
+    expected = PublicationOutcome(
+        PublishStatus.VERIFIED, REPO, plan.identity_sha256, "rev-2", (), ()
+    )
+    ambiguous_calls: list[tuple[Path, UploadPlan, str]] = []
+
+    def record_ambiguous(path: Path, candidate: UploadPlan, revision: str, failure=None):  # type: ignore[no-untyped-def]
+        ambiguous_calls.append((path, candidate, revision))
+
+    monkeypatch.setattr(language_upload_module, "_ambiguous", record_ambiguous)
+    monkeypatch.setattr(language_upload_module, "_upload", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(
+        language_upload_module,
+        "_verified_outcome",
+        lambda *_args, **_kwargs: expected,
+    )
+
+    result = language_upload_module._apply_publication(
+        plan,
+        _FakeHub(),
+        state,
+        resumed=None,
+        current="rev-2",
+        logger=None,
+    )
+
+    assert result is expected
+    assert ambiguous_calls == [(state, plan, "rev-2")]
