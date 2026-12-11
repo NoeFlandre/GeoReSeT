@@ -128,6 +128,7 @@ PR=<n> bash scripts/g5k/translate_fill_job.sh     # CPU job: rewrite the data fi
 PR=<n> bash scripts/g5k/embed_plan_job.sh         # CPU job: the relevant texts with no vector, the vectors no text needs
 MINUTES=330 bash scripts/g5k/embed_job.sh          # GPU jobs (6 h walltime), as many as free GPUs
 PR=<n> bash scripts/g5k/embed_fill_job.sh         # CPU job: one commit per vector folder
+PR=<n> bash scripts/g5k/card_render_job.sh        # CPU job, last: the card, its figures and the STAC Collection
 ```
 
 `FOLDER=embeddings` runs the plan and the fill of that folder alone. Its texts need no translation, so its

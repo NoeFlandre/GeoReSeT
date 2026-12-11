@@ -6,6 +6,7 @@ compute   (CPU job) release ``RELEASE``: the relevant sentences placed by the SH
           ``translation_drop.DROPPED_FLAGS`` are left out; ``themes.compute`` for both maps, into the bucket
 propose   (CPU job) the release's card with the two maps, its figures, and a pull request on the dataset
           with only the figures and the card; ``pca-finalize`` merges, tags ``NEXT_RELEASE``, drops the bucket
+render    (CPU job) the card of a release's pull request, with the two maps, committed to it
 """
 
 from pathlib import Path
@@ -27,6 +28,13 @@ ENGLISH_LANGUAGE = "eng_Latn"
 PR_TITLE = "Principal components maps rebuilt on the text-keyed vectors"
 CORPORA = (themes.LANDUSE, themes.ENGLISH_POOL)  # the two maps, in the order of the card
 KEPT_ON_PR = ("assets", "README.md")  # the others are the release's, unchanged
+CARD_MESSAGE = "Card, figures and STAC Collection of this release"
+# What the card counts besides data/ and polygons/: the vectors, both rounds' decisions (not their raw/).
+CARD_READ = [
+    "embeddings/*",
+    "embeddings_en/*",
+    *(f"labels/{name}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA)),
+]
 PLACE = ("language", "lat", "lon")
 
 
@@ -122,3 +130,14 @@ def propose(out: Path, work: Path, bucket: Bucket) -> str:  # pragma: no cover (
     report.build_card(Layout(work, out), REPO)
     drop = [path.name for path in out.iterdir() if path.name not in KEPT_ON_PR]
     return hub.propose(out, REPO, PR_TITLE, drop)
+
+
+def render(pr: int, out: Path, work: Path, bucket: Bucket) -> None:  # pragma: no cover (Grid'5000 CPU job)
+    """The card of pull request ``pr``, with the maps in the bucket, committed to it with its figures."""
+    ref = f"refs/pr/{pr}"
+    next_release.fetch_release(out, work, ref)
+    hub.snapshot(REPO, hub.revision_of(REPO, ref), out, CARD_READ)
+    fetch_themes(work, bucket)
+    report.build_card(Layout(work, out), REPO)
+    written = [out / "README.md", *(out / "assets").rglob("*"), *(out / "stac").rglob("*")]
+    hub.add_to_pr(REPO, pr, {p.relative_to(out).as_posix(): p for p in written if p.is_file()}, CARD_MESSAGE)
