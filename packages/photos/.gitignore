@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.json
+mutants/
+work/
+data/
+*.part
+
+# macOS folder metadata
+.DS_Store
+site/
+dist/
+
+# The dataset card, written by `card` from dataset/TEMPLATE.md and uploaded to the Hub
+dataset/README.md
+dataset/stac/

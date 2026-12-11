@@ -1,0 +1,85 @@
+import os
+
+import polars as pl
+import pytest
+from huggingface_hub import constants
+
+from georeset_corpus_assessment.legend import Legend, load_legend
+
+LEGEND_ROWS = [
+    {
+        "Code": 0,
+        "EUNIS1": "URBAN",
+        "EUNIS2": None,
+        "EUNIS3": None,
+        "EUNIS1_name": "Urban",
+        "EUNIS2_name": None,
+        "EUNIS3_name": None,
+    },
+    {
+        "Code": 1000,
+        "EUNIS1": "MA2",
+        "EUNIS2": None,
+        "EUNIS3": None,
+        "EUNIS1_name": "Littoral",
+        "EUNIS2_name": None,
+        "EUNIS3_name": None,
+    },
+    {
+        "Code": 1100,
+        "EUNIS1": "MA2",
+        "EUNIS2": "MA21",
+        "EUNIS3": None,
+        "EUNIS1_name": "Littoral",
+        "EUNIS2_name": "Arctic",
+        "EUNIS3_name": None,
+    },
+    {
+        "Code": 1101,
+        "EUNIS1": "MA2",
+        "EUNIS2": "MA21",
+        "EUNIS3": "MA211",
+        "EUNIS1_name": "Littoral",
+        "EUNIS2_name": "Arctic",
+        "EUNIS3_name": "Saltmarsh",
+    },
+    {
+        "Code": 1200,
+        "EUNIS1": "MA2",
+        "EUNIS2": "MA22",
+        "EUNIS3": None,
+        "EUNIS1_name": "Littoral",
+        "EUNIS2_name": "Atlantic",
+        "EUNIS3_name": "  ",
+    },
+]
+
+
+@pytest.fixture
+def legend_table() -> pl.DataFrame:
+    return pl.DataFrame(
+        LEGEND_ROWS,
+        schema_overrides={
+            "EUNIS2": pl.String,
+            "EUNIS3": pl.String,
+            "EUNIS2_name": pl.String,
+            "EUNIS3_name": pl.String,
+        },
+    )
+
+
+@pytest.fixture
+def legend(legend_table: pl.DataFrame) -> Legend:
+    return load_legend(legend_table)
+
+
+def pytest_configure() -> None:
+    """The tests never reach the Hub: no token, and huggingface_hub offline.
+
+    A test whose fake misses a call then fails instead of writing to the real repos with the runner's token.
+    """
+    for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+        os.environ.pop(name, None)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    constants.HF_HUB_OFFLINE = True
+    constants.HF_TOKEN_PATH = os.devnull

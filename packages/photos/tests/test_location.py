@@ -1,0 +1,261 @@
+import json
+from datetime import UTC, datetime
+
+import numpy as np
+import polars as pl
+import pytest
+import shapely
+
+from georeset_photos import location, shape
+
+NOW = datetime(2026, 12, 8, tzinfo=UTC)
+# One square island, 0 to 10 degrees on both axes.
+ISLAND = shapely.MultiPolygon([shapely.box(0, 0, 10, 10)])
+
+
+def _photos(rows) -> pl.DataFrame:
+    """Photos from rows (platform, photo_id, lat, lon, captured_at)."""
+    return pl.DataFrame(
+        rows, schema=["platform", "photo_id", "lat", "lon", "captured_at"], orient="row"
+    ).cast({"lat": pl.Float64, "lon": pl.Float64, "captured_at": pl.String})
+
+
+def _captions(rows) -> pl.DataFrame:
+    """Captions from rows (platform, photo_id, caption)."""
+    schema = {"platform": pl.String, "photo_id": pl.String, "caption": pl.String}
+    return pl.DataFrame(rows, schema=schema, orient="row")
+
+
+def _captioned(rows) -> pl.DataFrame:
+    return location.caption_flags(_captions(rows).lazy()).collect()
+
+
+def _flags(rows, captions=()) -> dict[str, dict[str, object]]:
+    found = location.location_flags(_photos(rows), _captioned(captions), ISLAND, NOW)
+    return {row["photo_id"]: row for row in found.iter_rows(named=True)}
+
+
+def _one(lat, lon, captured_at="2020-05-01T10:00:00Z", platform="flickr"):
+    return _flags([(platform, "a", lat, lon, captured_at)])["a"]
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon", "bad"),
+    [(0.004, -0.003, True), (0.0, 5.123456, True), (5.123456, 0.0, True), (5.123456, 5.654321, False)],
+)
+def test_null_island_and_a_zero_coordinate_are_bad_locations(lat, lon, bad):
+    assert _one(lat, lon)["bad_location"] is bad
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon", "coarse"),
+    [
+        (5.12, 5.65, True),  # two decimals on both axes
+        (5.123456, 5.65, False),  # only one axis is rounded
+        (5.5, 5.25, True),
+        (5 + 7 / 60, 5 + 31 / 60, True),  # whole arcminutes on both axes
+        (5.0, 5.654321, True),  # a whole degree on one axis
+        (5.123456, 5.654321, False),
+    ],
+)
+def test_coarse_locations_have_few_decimals_or_whole_arcminutes_or_a_whole_degree(lat, lon, coarse):
+    assert _one(lat, lon)["coarse_location"] is coarse
+
+
+def test_a_track_that_keeps_its_latitude_and_jumps_in_longitude_is_bad():
+    rows = [
+        ("mapillary", "a", 5.1001, 5.1, "2025-05-05T04:46:21Z"),
+        ("mapillary", "b", 5.1002, 8.4, "2025-05-05T04:46:23Z"),  # 3.3 degrees in 2 s, same latitude
+        ("mapillary", "c", 7.3001, 9.7, "2025-05-05T04:46:20Z"),  # another place: both axes differ
+    ]
+    flags = _flags(rows)
+    assert (flags["a"]["bad_location"], flags["b"]["bad_location"]) == (True, True)
+    assert flags["c"]["bad_location"] is False
+
+
+def test_a_latitude_jump_with_the_longitude_kept_is_bad_too():
+    rows = [
+        ("mapillary", "a", 5.1, 5.3001, "2021-11-26T15:21:52Z"),
+        ("mapillary", "b", -5.1, 5.3002, "2021-11-26T15:21:52Z"),
+    ]
+    assert all(row["bad_location"] for row in _flags(rows).values())
+
+
+def test_photos_far_apart_in_time_or_on_another_platform_are_not_a_track():
+    rows = [
+        ("mapillary", "a", 5.1001, 5.1, "2025-05-05T04:46:21Z"),
+        ("mapillary", "b", 5.1002, 8.4, "2025-05-05T04:46:30Z"),  # 9 s later
+        ("flickr", "c", 5.1003, 2.4, "2025-05-05T04:46:21Z"),  # same second, other platform
+    ]
+    assert not any(row["bad_location"] for row in _flags(rows).values())
+
+
+def test_photos_with_a_date_alone_get_no_track_check():
+    rows = [("inaturalist", "a", 5.1001, 5.1, "2025-05-05"), ("inaturalist", "b", 5.1002, 8.4, "2025-05-05")]
+    assert not any(row["bad_location"] for row in _flags(rows).values())
+
+
+def test_a_small_shift_along_a_road_is_not_a_jump():
+    rows = [
+        ("mapillary", "a", 5.1001, 5.1, "2025-05-05T04:46:21Z"),
+        ("mapillary", "b", 5.1002, 5.1003, "2025-05-05T04:46:22Z"),
+    ]
+    assert not any(row["bad_location"] for row in _flags(rows).values())
+
+
+def test_jumps_compares_every_pair_within_the_window_not_only_neighbours():
+    seconds = np.array([0, 1, 2, 3])
+    lat = np.array([1.0, 3.0, 4.0, 1.0001])  # 0 and 3 share a latitude, 3 s apart
+    lon = np.array([1.0, 2.0, 3.0, 2.0])  # 1 and 3 share a longitude, 2 s apart
+    assert location.jumps(seconds, lat, lon).tolist() == [True, True, False, True]
+
+
+def test_stacked_counts_the_photos_of_the_platform_on_exactly_the_same_point():
+    rows = [
+        ("flickr", f"f{i}", 5.123456, 5.654321, "2020-05-01T10:00:00Z") for i in range(location.STACK_MIN)
+    ]
+    rows += [("wikimedia", "w", 5.123456, 5.654321, "2020-05-01T10:00:00Z")]
+    flags = _flags(rows)
+    assert (flags["f0"]["pile"], flags["f0"]["stacked_location"]) == (location.STACK_MIN, True)
+    assert (flags["w"]["pile"], flags["w"]["stacked_location"]) == (1, False)
+
+
+def test_at_sea_is_more_than_20_km_from_the_coast_and_land_is_0_km():
+    on_land, near, far = _one(5.123456, 5.654321), _one(5.123456, 10.1), _one(5.123456, 11.0)
+    assert (on_land["sea_km"], on_land["at_sea"]) == (0.0, False)
+    assert near["sea_km"] == pytest.approx(
+        0.1 * location.KM_PER_DEGREE * np.cos(np.radians(5.123456)), rel=1e-3
+    )
+    assert near["at_sea"] is False
+    assert far["at_sea"] is True
+
+
+def test_sea_distance_shrinks_longitude_degrees_away_from_the_equator():
+    north = shapely.MultiPolygon([shapely.box(0, 59, 10, 61)])
+    km = location.sea_km(np.array([60.0]), np.array([11.0]), north)
+    assert km[0] == pytest.approx(location.KM_PER_DEGREE * np.cos(np.radians(60)), rel=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("caption", "aircraft", "not_photo"),
+    [
+        ("This is real-world photography taken from an airplane, looking down over fields.", True, False),
+        ("A view over the clouds, with the edge of an aircraft wing in the foreground.", True, False),
+        ("A small white airplane is parked on the grass beside a hangar.", False, False),
+        ("This image depicts a map of a river valley with its roads.", False, True),
+        ("The image is an illustration of a castle.", False, True),
+        ("This is a real-world photograph of a street with a map board.", False, False),
+    ],
+)
+def test_caption_flags(caption, aircraft, not_photo):
+    flags = _flags([("flickr", "a", 5.123456, 5.654321, "2020-05-01T10:00:00Z")], [("flickr", "a", caption)])[
+        "a"
+    ]
+    assert (flags["aircraft_view"], flags["not_photo"]) == (aircraft, not_photo)
+
+
+def test_a_photo_without_a_caption_has_no_caption_flags():
+    flags = _one(5.123456, 5.654321)
+    assert (flags["aircraft_view"], flags["not_photo"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("captured_at", "bad"),
+    [
+        (None, True),
+        ("0000-00-00T00:00:00", True),
+        ("4501-01-01T00:00:00Z", True),
+        ("1970-01-01T00:00:00Z", True),
+        ("1989-05-29T06:01:00Z", True),
+        ("2019-06-01T12:00:00Z", False),
+        ("2019-06-01", False),
+    ],
+)
+def test_bad_timestamps(captured_at, bad):
+    assert _one(5.123456, 5.654321, captured_at)["bad_timestamp"] is bad
+
+
+def test_date_only_timestamps_are_read_next_to_full_ones():
+    rows = [
+        ("mapillary", "a", 5.1, 5.2, "2021-01-24T14:54:43Z"),
+        ("inaturalist", "b", 6.1, 6.2, "2020-10-10"),
+        ("inaturalist", "c", 7.1, 7.2, "2000-01-01"),
+    ]
+    assert {key: row["bad_timestamp"] for key, row in _flags(rows).items()} == {
+        "a": False,
+        "b": False,
+        "c": True,
+    }
+
+
+def test_location_flags_follow_the_columns_of_the_flags_table():
+    found = location.location_flags(
+        _photos([("flickr", "a", 5.1, 5.2, None)]),
+        _captioned([]),
+        ISLAND,
+        NOW,
+    )
+    assert found.schema == pl.Schema({"platform": pl.String, "photo_id": pl.String, **location.COLUMNS})
+    assert set(location.COLUMNS) <= set(shape.FLAGS_SCHEMA)
+
+
+def test_with_found_replaces_the_location_columns_and_leaves_null_for_photos_not_found():
+    measured = pl.DataFrame(
+        [
+            ("flickr", "a", "data/flickr/shard-00000.parquet", 10, 5, None),
+            ("flickr", "b", "data/flickr/shard-00000.parquet", 10, 5, None),
+        ],
+        schema=["platform", "photo_id", "shard", "width", "height", "edge_score"],
+        orient="row",
+    )
+    found = location.location_flags(
+        _photos([("flickr", "a", 0.0, 0.0, "2020-05-01T10:00:00Z")]),
+        _captioned([]),
+        ISLAND,
+        NOW,
+    )
+    once = shape.with_found(shape.unset(measured), found)
+    twice = shape.with_found(once, found)
+    assert twice.equals(once)
+    assert once.schema == shape.FLAGS_SCHEMA
+    assert once.filter(pl.col("photo_id") == "a")["bad_location"].to_list() == [True]
+    assert once.filter(pl.col("photo_id") == "b")["bad_location"].to_list() == [None]
+
+
+def test_stored_photos_and_caption_flags_read_local_copies(tmp_path):
+    (tmp_path / "index").mkdir()
+    pl.DataFrame(
+        {
+            "platform": ["flickr", "flickr"],
+            "photo_id": ["a", "b"],
+            "lat": [1.0, 2.0],
+            "lon": [1.0, 2.0],
+            "captured_at": ["x", "y"],
+            "status": ["ok", "http_404"],
+            "url": ["u", "v"],
+        }
+    ).write_parquet(tmp_path / "index" / "part-00000.parquet")
+    folder = tmp_path / "captions" / "flickr"
+    folder.mkdir(parents=True)
+    pl.DataFrame(
+        {
+            "platform": ["flickr"] * 2,
+            "photo_id": ["a", "a"],
+            "caption": ["This image is a map."] * 2,
+            "model": ["m", "m"],
+        }
+    ).write_parquet(folder / "shard-00000.parquet")
+    assert location.stored_photos(tmp_path / "index")["photo_id"].to_list() == ["a"]
+    assert location.read_caption_flags(tmp_path / "captions").to_dicts() == [
+        {"platform": "flickr", "photo_id": "a", "aircraft_view": False, "not_photo": True}
+    ]
+
+
+def test_load_land_reads_every_polygon_of_geojson_files(tmp_path):
+    path = tmp_path / "land.geojson"
+    features = [
+        {"type": "Feature", "geometry": shapely.geometry.mapping(g)}
+        for g in (shapely.box(0, 0, 1, 1), shapely.box(2, 2, 3, 3))
+    ]
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+    assert len(shapely.get_parts(location.load_land([path]))) == 2

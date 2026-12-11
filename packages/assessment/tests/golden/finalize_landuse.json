@@ -1,0 +1,20 @@
+{
+ "landuse": "no",
+ "labelling_round": "gemma4-e4b-p2fb4856",
+ "unit": "sentence",
+ "captioner": "",
+ "source_revision": "2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e",
+ "task": "eunis",
+ "sentences": "original",
+ "model": "Qwen/Qwen3.5-9B",
+ "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+ "pool": 1000,
+ "summary": {
+  "sentences": 1000,
+  "truncated": 333,
+  "gold_per_sentence": 1.0,
+  "predicted_per_sentence": 0.334,
+  "baseline_class": "MA211",
+  "baseline_share": 1.0
+ }
+}

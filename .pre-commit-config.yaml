@@ -1,7 +1,8 @@
-# The same lint and type checks as `make lint` and the type check, with the versions pinned in uv.lock.
-# Install once with `uvx pre-commit install`.
-# Card templates and test snapshots are byte-exact rendered output: leave them as they are.
-exclude: ^(src/georeset/publish/templates/|tests/data/|tests/label/fixtures/)
+# Before each commit: file hygiene, then the format, lint and type checks of every package the commit touches
+# (.github/scripts/pre-commit.sh), with the versions pinned in each package's uv.lock. Install once with
+# `uvx pre-commit install`.
+# Card templates, test snapshots and golden files are byte-exact rendered output: leave them as they are.
+exclude: ^packages/(corpus/(src/georeset/publish/templates/|tests/data/)|assessment/tests/golden/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -14,30 +15,14 @@ repos:
       - id: trailing-whitespace
   - repo: local
     hooks:
-      - id: ruff-format
-        name: ruff format
-        entry: uv run ruff format
-        language: system
-        types: [python]
-      - id: ruff-check
-        name: ruff check
-        entry: uv run ruff check --fix
-        language: system
-        types: [python]
-      - id: typos
-        name: typos
-        entry: uv run typos --force-exclude
+      - id: packages
+        name: ruff, typos and ty in the changed packages
+        entry: bash .github/scripts/pre-commit.sh
         language: system
         types: [text]
-      - id: zizmor
+      - id: workflows
         name: zizmor
         entry: make workflows
         language: system
-        files: ^\.github/workflows/
-        pass_filenames: false
-      - id: ty
-        name: ty
-        entry: make type
-        language: system
-        types: [python]
+        files: ^\.github/
         pass_filenames: false

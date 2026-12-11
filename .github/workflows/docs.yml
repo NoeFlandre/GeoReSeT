@@ -1,4 +1,5 @@
-# Build the documentation site and publish it on GitHub Pages, on every push to main.
+# Build every package's documentation and publish them as one GitHub Pages site, on every push to main:
+# packages/<name>/docs is served at /<name>/, and docs/index.html at the root links them.
 name: Docs
 
 on:
@@ -16,17 +17,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "0.11.32"
           enable-cache: true
-      - run: uv sync --locked
-      - run: uv run mkdocs build --strict
+          cache-dependency-glob: packages/*/uv.lock
+      - run: make docs
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

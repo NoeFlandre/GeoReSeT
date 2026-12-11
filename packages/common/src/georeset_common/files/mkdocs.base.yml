@@ -1,0 +1,40 @@
+# The look and setup that every GeoReSeT documentation site shares. A repository's mkdocs.yml starts with
+# `INHERIT: mkdocs.base.yml` and adds its own site_name, site_url, repo_url and nav. Written into each
+# repository by `python -m georeset_common.sync`: edit it in GeoReSeT-common, never in place.
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+            show_submodules: true
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+strict: true

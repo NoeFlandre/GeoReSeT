@@ -1,0 +1,37 @@
+INHERIT: mkdocs.base.yml
+site_name: OSM Polygon Description Tag
+site_description: Reproducible GeoParquet of OpenStreetMap polygons carrying description tags.
+site_url: https://noeflandre.github.io/osm-polygon-description-tag/
+repo_name: NoeFlandre/osm-polygon-description-tag
+repo_url: https://github.com/NoeFlandre/osm-polygon-description-tag
+edit_uri: edit/main/docs/
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - tables
+  - toc:
+      permalink: true
+
+exclude_docs: |
+  .DS_Store
+  dataset-card-template.md
+
+nav:
+  - Shared SaT capabilities: sat-capabilities.md
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Dataset contract: dataset-contract.md
+  - Operations: operations.md
+  - Language detection: language-detection.md
+  - Language rollout status: language-rollout-status.md
+  - CLI reference: cli.md
+  - Code quality and duplication: quality-and-duplication.md
+  - Development: development.md
+  - Tech debt: tech-debt.md
+  - Architecture: architecture.md
+  - Glossary: glossary.md

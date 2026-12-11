@@ -1,0 +1,82 @@
+# GeoReSeT Corpus Assessment
+## Results
+| Eval and best pool | Language model, micro FN | Macro FN | Nearest neighbours, micro FN | Macro FN | Baseline, micro FN | Macro FN |
+## Use it
+## How it works
+## More results
+### EUNIS habitats, corpus sentences
+| Pool | Method | Micro FN LN | Micro FN LN | Micro FN LN | Macro FN LN | Macro FN LN | Macro FN LN |
+### EUNIS habitats, photo captions
+| Pool | Method | Micro FN LN | Micro FN LN | Micro FN LN | Macro FN LN | Macro FN LN | Macro FN LN |
+### WorldCover land cover, corpus sentences
+| Pool | Method | Micro FN | Macro FN |
+### WorldCover land cover, photo captions
+| Pool | Method | Micro FN | Macro FN |
+### Does the land-use label matter?
+| Eval | Labeller | Micro FN yes | Micro FN no | Difference | Macro FN yes | Macro FN no | Difference |
+### Same sentences for both labellers
+| Eval | Sentences | Shared | LFMN-NB | Gemma N ENB-it | Difference |
+### Scores by landscape score
+### Scores by source
+#### EUNIS habitats, corpus sentences
+| Pool | Source | Texts | Micro FN | Macro FN | Gold classes | Neighbour texts | Neighbour micro FN | Neighbour macro FN |
+#### EUNIS habitats, photo captions
+| Pool | Source | Texts | Micro FN | Macro FN | Gold classes | Neighbour texts | Neighbour micro FN | Neighbour macro FN |
+#### WorldCover land cover, corpus sentences
+| Pool | Source | Texts | Micro FN | Macro FN | Gold classes | Neighbour texts | Neighbour micro FN | Neighbour macro FN |
+#### WorldCover land cover, photo captions
+| Pool | Source | Texts | Micro FN | Macro FN | Gold classes | Neighbour texts | Neighbour micro FN | Neighbour macro FN |
+### Gold classes
+#### EUNIS habitats, corpus sentences
+| Class | LFMN-NB, describes land use | LFMN-NB, does not | Gemma N ENB-it, describes land use | Gemma N ENB-it, does not | LFMN-NB, describes land use, translated | Gemma N ENB-it, describes land use, translated | LFMN-NB, describes land use, English in the translated cells | Gemma N ENB-it, describes land use, English in the translated cells |
+#### EUNIS habitats, photo captions
+| Class | Gemma N ENB-it captions | LFMN-VL-NB captions |
+#### WorldCover land cover, corpus sentences
+| Class | LFMN-NB, describes land use | LFMN-NB, does not | Gemma N ENB-it, describes land use | Gemma N ENB-it, does not | LFMN-NB, describes land use, translated | Gemma N ENB-it, describes land use, translated | LFMN-NB, describes land use, English in the translated cells | Gemma N ENB-it, describes land use, English in the translated cells |
+#### WorldCover land cover, photo captions
+| Class | Gemma N ENB-it captions | LFMN-VL-NB captions |
+| Folder | Eval | Texts | In the pool | Labelled or captioned by | Source revision |
+### EUNIS habitats, corpus sentences: LFMN-NB, describes land use
+### EUNIS habitats, corpus sentences: LFMN-NB, does not
+### EUNIS habitats, corpus sentences: Gemma N ENB-it, describes land use
+### EUNIS habitats, corpus sentences: Gemma N ENB-it, does not
+### EUNIS habitats, photo captions: Gemma N ENB-it captions
+### EUNIS habitats, photo captions: LFMN-VL-NB captions
+### WorldCover land cover, corpus sentences: LFMN-NB, describes land use
+### WorldCover land cover, corpus sentences: LFMN-NB, does not
+### WorldCover land cover, corpus sentences: Gemma N ENB-it, describes land use
+### WorldCover land cover, corpus sentences: Gemma N ENB-it, does not
+### WorldCover land cover, photo captions: Gemma N ENB-it captions
+### WorldCover land cover, photo captions: LFMN-VL-NB captions
+### EUNIS habitats, corpus sentences: LFMN-NB, describes land use, translated
+### EUNIS habitats, corpus sentences: Gemma N ENB-it, describes land use, translated
+### EUNIS habitats, corpus sentences: LFMN-NB, describes land use, English in the translated cells
+### EUNIS habitats, corpus sentences: Gemma N ENB-it, describes land use, English in the translated cells
+### WorldCover land cover, corpus sentences: LFMN-NB, describes land use, translated
+### WorldCover land cover, corpus sentences: Gemma N ENB-it, describes land use, translated
+### WorldCover land cover, corpus sentences: LFMN-NB, describes land use, English in the translated cells
+### WorldCover land cover, corpus sentences: Gemma N ENB-it, describes land use, English in the translated cells
+| Column | Meaning |
+## Text quality
+| Dataset | Source | Texts | Words | Sentences | MTLD | Repeated N-grams | Language confidence |
+## Translated sentences
+### EUNIS habitats
+| Pool | Method | Micro FN LN | Micro FN LN | Micro FN LN | Macro FN LN | Macro FN LN | Macro FN LN |
+| Language | LFMN-NB | Gemma N ENB-it |
+### WorldCover land cover
+| Pool | Method | Micro FN | Macro FN |
+| Language | LFMN-NB | Gemma N ENB-it |
+## Location only
+### Per text
+| Pool | By text, micro FN | By location, micro FN | Words add, micro FN | Words add, macro FN | Nearest |
+### Per place
+| Pool | By text, micro FN | By location, micro FN | Words add, micro FN | Words add, macro FN |
+## Noise filters
+| Filter | What it flags | Flagged | LLM, change | LLM, effect | kNN, effect | Place kNN, effect |
+| Filter | What it flags | Flagged | LLM, change | LLM, effect | kNN, effect | Place kNN, effect |
+| Filter | Pool | Eval | Effect |
+## Limitations
+## License
+## Changelog
+| Hub tag | Date | Change | Latest code release |
+## Citation

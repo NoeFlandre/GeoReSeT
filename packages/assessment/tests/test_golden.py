@@ -1,0 +1,87 @@
+"""Characterisation tests: the rendered dataset cards must not change by accident.
+
+The golden files were written from the code before the refactor. A refactor
+that changes a byte of the card fails here; an intended change regenerates
+them with ``GOLDEN_UPDATE=1 pytest tests/test_golden.py``.
+"""
+
+import os
+from dataclasses import replace
+from pathlib import Path
+
+from georeset_common.skeleton import missing_legends
+
+from georeset_corpus_assessment.card import (
+    render,
+    render_photo_card,
+    render_worldcover_card,
+)
+from georeset_corpus_assessment.comparison import Variant, render_comparison
+from georeset_corpus_assessment.legend import Legend
+from georeset_corpus_assessment.scoring import score_prefixes, summarize
+from support import full_card, make_results
+from test_comparison import make_variant
+
+GOLDEN = Path(__file__).parent / "golden"
+
+
+def check_golden(name: str, text: str) -> None:
+    target = GOLDEN / name
+    if os.environ.get("GOLDEN_UPDATE"):
+        target.write_text(text, encoding="utf-8")
+    assert text == target.read_text(encoding="utf-8")
+
+
+def test_llm_only_card_is_unchanged(legend: Legend) -> None:
+    rows = make_results(legend)
+    metrics = score_prefixes(rows, legend, prefixes=(1, 3))
+    check_golden("card_llm_only.md", render(metrics, summarize(rows), legend, pool=10))
+
+
+def test_full_card_with_both_experiments_is_unchanged(legend: Legend) -> None:
+    check_golden("card_full.md", full_card(legend))
+
+
+def test_photo_and_worldcover_cards_are_unchanged(legend: Legend) -> None:
+    rows = make_results(legend)
+    metrics = score_prefixes(rows, legend, prefixes=(1, 3))
+    summary = summarize(rows)
+    photo = render_photo_card(metrics, summary, 10, "gemma", "abcdef0123", task="eunis")
+    check_golden("card_photo.md", photo)
+    worldcover = render_worldcover_card(metrics, summary, 10, "gemma4-e4b-p2fb4856", "no")
+    check_golden("card_worldcover.md", worldcover)
+
+
+def _root_pools(legend: Legend) -> list[Variant]:
+    """Pools of every kind the root card shows: both labellers, WorldCover, photos."""
+    yes = make_variant(legend, "yes", 10)
+    return [
+        yes,
+        make_variant(legend, "no", 20),
+        make_variant(legend, "yes", 30, "gemma4-e4b-p2fb4856"),
+        make_variant(legend, "no", 35, "gemma4-e4b-p2fb4856"),
+        replace(
+            yes,
+            knn=None,
+            places=None,
+            folder="worldcover/sentences/yes/lfm/",
+            task="worldcover",
+        ),
+        replace(
+            yes,
+            landuse="photos",
+            places=None,
+            folder="eunis/photos/lfm/",
+            unit="photo",
+            captioner="lfm",
+            polygon_map=True,
+        ),
+    ]
+
+
+def test_root_card_is_unchanged(legend: Legend) -> None:
+    check_golden("card_root.md", render_comparison(_root_pools(legend), ["A run still to come"]))
+
+
+def test_every_table_and_figure_of_the_root_card_has_a_legend(legend: Legend) -> None:
+    assert missing_legends(render_comparison(_root_pools(legend), ["A run still to come"])) == []

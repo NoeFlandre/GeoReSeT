@@ -1,0 +1,11 @@
+*
+!assessment/pyproject.toml
+!assessment/uv.lock
+!assessment/README.md
+!assessment/LICENSE
+!assessment/src
+!common/pyproject.toml
+!common/README.md
+!common/LICENSE
+!common/src
+**/__pycache__

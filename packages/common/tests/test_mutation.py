@@ -1,0 +1,60 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from georeset_common import mutation as module
+from georeset_common.mutation import Stats, verdict
+
+
+def stats(**counts: int) -> Stats:
+    return Stats.from_json(counts)
+
+
+def test_score_counts_timeouts_and_segfaults_as_caught() -> None:
+    caught = stats(killed=6, timeout=1, segfault=1, survived=1, no_tests=1, suspicious=0, skipped=5)
+
+    assert caught.score == pytest.approx(8 / 10)
+
+
+def test_score_of_no_mutant_is_one() -> None:
+    assert stats().score == 1.0
+
+
+def test_verdict_passes_at_the_floor() -> None:
+    ok, line = verdict(stats(killed=9, survived=1), floor=0.9)
+
+    assert ok
+    assert line == "mutation score 90.0% (floor 90.0%)"
+
+
+def test_verdict_fails_below_the_floor() -> None:
+    ok, line = verdict(stats(killed=8, survived=2), floor=0.9)
+
+    assert not ok
+    assert line == "mutation score 80.0% is below the floor of 90.0%: kill the survivors (mutmut results)"
+
+
+def test_verdict_asks_to_raise_a_floor_left_behind() -> None:
+    ok, line = verdict(stats(killed=99, survived=1), floor=0.9)
+
+    assert ok
+    assert line.endswith("raise MUTATION_FLOOR to 0.99 in the Makefile")
+
+
+def test_verdict_fails_an_interrupted_run() -> None:
+    ok, line = verdict(stats(killed=1, check_was_interrupted_by_user=1), floor=0.0)
+
+    assert not ok
+    assert line == "the mutation run was interrupted: its score is not a result"
+
+
+@pytest.mark.parametrize(("killed", "code"), [(9, 0), (1, 1)])
+def test_main_reads_the_stats_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], killed: int, code: int
+) -> None:
+    path = tmp_path / "mutmut-cicd-stats.json"
+    path.write_text(json.dumps({"killed": killed, "survived": 1}))
+
+    assert module.main([str(path), "0.85"]) == code
+    assert "mutation score" in capsys.readouterr().out

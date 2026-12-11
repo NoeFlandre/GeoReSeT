@@ -1,5 +1,6 @@
-# `make check` on every supported Python, the hero drawing and the package build. The `check` job at the end
-# passes only if every other job passed: it is the one required status check.
+# The checks of every package a change touches (see .github/scripts/changed-packages.sh): `make check` on each
+# supported Python, the package build and, for the dataset packages, the hero drawing. The `check` job at the
+# end passes only if every other job passed or had nothing to check: it is the one required status check.
 # Heavy jobs (labelling, embedding, publishing) run on Grid'5000, never here.
 name: CI
 
@@ -16,53 +17,108 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      packages: ${{ steps.packages.outputs.packages }}
+      tests: ${{ steps.packages.outputs.tests }}
+      heroes: ${{ steps.packages.outputs.heroes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: packages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          bash .github/scripts/test-changed-packages.sh
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            mapfile -t files < <(git diff --name-only "$BASE" HEAD)
+          else
+            files=(.github)  # a new branch or a forced push: check everything
+          fi
+          packages="$(bash .github/scripts/changed-packages.sh "${files[@]}")"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          # common supports Python 3.11+, the others 3.13+.
+          echo "tests=$(jq -c '[.[] | . as $p | (if $p == "common" then ["3.11","3.12","3.13","3.14"] else ["3.13","3.14"] end)[] | {package: $p, python: .}]' <<< "$packages")" >> "$GITHUB_OUTPUT"
+          echo "heroes=$(jq -c 'map(select(. != "common"))' <<< "$packages")" >> "$GITHUB_OUTPUT"
+          echo "Packages to check: $packages" >> "$GITHUB_STEP_SUMMARY"
+
   test:
-    name: make check (Python ${{ matrix.python }})
+    name: make check (${{ matrix.package }}, Python ${{ matrix.python }})
+    needs: changes
+    if: needs.changes.outputs.tests != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.13", "3.14"]
+        include: ${{ fromJSON(needs.changes.outputs.tests) }}
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "0.11.32"
           enable-cache: true
+          cache-dependency-glob: packages/${{ matrix.package }}/uv.lock
       - run: uv sync --locked
       - run: make check
       - name: Coverage summary
         run: uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
 
   build:
+    name: build (${{ matrix.package }})
+    needs: changes
+    if: needs.changes.outputs.packages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.changes.outputs.packages) }}
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "0.11.32"
           enable-cache: true
-      - run: uv build
+          cache-dependency-glob: packages/${{ matrix.package }}/uv.lock
+      - run: uv build --out-dir dist
       - name: The wheel installs and imports
+        env:
+          MODULE: ${{ fromJSON('{"assessment":"georeset_corpus_assessment","common":"georeset_common","corpus":"georeset","photos":"georeset_photos"}')[matrix.package] }}
         run: |
           uv venv /tmp/wheel
           uv pip install --python /tmp/wheel --no-deps dist/*.whl
-          /tmp/wheel/bin/python -c "import georeset"
+          /tmp/wheel/bin/python -c "import $MODULE"
 
   hero:
+    name: hero (${{ matrix.package }})
+    needs: changes
+    if: needs.changes.outputs.heroes != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.changes.outputs.heroes) }}
     defaults:
       run:
-        working-directory: tools/hero
+        working-directory: packages/${{ matrix.package }}/tools/hero
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,17 +127,33 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tools/hero/package-lock.json
+          cache-dependency-path: packages/${{ matrix.package }}/tools/hero/package-lock.json
       - run: npm ci
       - run: npm test
 
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.11.32"
+      - run: make workflows
+
   check:
     if: always()
-    needs: [test, build, hero]
+    needs: [changes, test, build, hero, workflows]
     runs-on: ubuntu-latest
     steps:
-      - name: Every job passed
+      - name: Every job passed or had nothing to check
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          for result in ${{ join(needs.*.result, ' ') }}; do
-            test "$result" = success
+          test "$CHANGES" = success
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
           done

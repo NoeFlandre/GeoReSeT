@@ -1,69 +1,67 @@
-# GeoReSeT Corpus
+# GeoReSeT
 
-[![CI](https://github.com/NoeFlandre/GeoReSeT-Corpus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT-Corpus/actions/workflows/ci.yml?query=branch%3Amain)
-[![Release](https://img.shields.io/github/v/release/NoeFlandre/GeoReSeT-Corpus)](https://github.com/NoeFlandre/GeoReSeT-Corpus/releases)
-[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT-Corpus?color=blue)](LICENSE)
-[![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
-[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-GeoReSeT--Corpus-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus)
-[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT-Corpus/)
-[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT-Corpus/actions/workflows/ci.yml?query=branch%3Amain)
+[![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT/)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
 
-![How the corpus is made](src/georeset/publish/assets/hero.png)
+GeoReSeT collects, filters and evaluates geolocated text and photos that describe the Earth's surface. This
+repository holds all of its code, as four Python packages, each with its dataset on the Hugging Face Hub:
 
-Builds and publishes [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus):
-multilingual sentences from websites, OpenStreetMap descriptions and Wikipedia / Wikivoyage articles, each tied to
-the OpenStreetMap polygon it describes and labelled for land-use / land-cover relevance by an LLM. The pipeline also
-translates the sentences to English and embeds them.
+| Package | Dataset | What it does |
+|---|---|---|
+| [`packages/corpus`](packages/corpus) | [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) | Builds the corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use relevance by two LLMs, translated to English and embedded. |
+| [`packages/photos`](packages/photos) | [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) | Recovers geotagged photos from public platforms and describes each one: two captions, their embeddings and a landscape score. |
+| [`packages/assessment`](packages/assessment) | [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) | Evaluates both: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or WorldCover land cover of a place from its sentences or its photo captions. |
+| [`packages/common`](packages/common) | | The code and tooling the three others share: Hub retries, Grid'5000 helpers, card checks, quality gates and the shared job files. |
 
-## Usage
+The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
+All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
+done and what is next; open items are GitHub issues labelled `pending`.
+
+## Layout
+
+```
+packages/<name>/       a package: pyproject.toml, uv.lock, src, tests, docs, scripts, Makefile
+upstream/<repo>/       the retired repositories behind the datasets, frozen as they ran (see upstream/README.md)
+.github/workflows/     one set of workflows; CI checks the packages a change touches
+Makefile               make check runs every package's checks and the workflow checks
+docs/index.html        the landing page of the documentation site
+```
+
+Each package keeps its own `uv.lock`: their dependencies can't share one environment (SGLang, which the corpus
+labelling uses, needs an older `huggingface-hub` than the assessment). The three dataset packages depend on
+`packages/common` by path, so a change to common lands with the changes it needs, in one pull request.
+
+## Development
 
 Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
+git clone https://github.com/NoeFlandre/GeoReSeT.git
+cd GeoReSeT/packages/corpus   # or assessment, photos, common
 uv sync
-uv run georeset run --publish   # download, build, card, upload; resumable
-uv run georeset --help          # every step is also its own command
+make check
 ```
 
-The [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space, a world
-map of the corpus with semantic search, lives in [`space/`](space/README.md); `georeset explorer-build` writes its data.
+Every package is held to the same bar: ruff, ty, deptry, tests first, 100% line and branch coverage, a CRAP
+score below 6, nightly mutation testing, strict docs builds and, for the datasets, frozen card skeletons. How to
+report a problem and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Labelling, translation and embedding run as Grid'5000 jobs (`scripts/g5k/`), from the container images that CI pushes
-to [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) on every
-merge to main, tagged with the commit (`docker pull cr.hf.co/noeflandre/georeset-corpus:<commit>`; see
-[the abaca helper](docs/abaca.md#container-images)). See [`docs/`](docs/index.md) for the pipeline, the commands and
-the dataset layout.
+## History
 
-## Development
-
-```bash
-make check   # lint, types, import boundaries, dependencies, dead code, tests at 100% coverage, CRAP < 6, docs
-make docs    # documentation site
-make hero    # the pipeline drawing at the top of the card (tools/hero, Node)
-```
-
-How to report a problem, set up and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Part of GeoReSeT
-
-GeoReSeT collects, filters and evaluates geolocated text and photos that describe the Earth's surface.
-It has three repositories, each with its dataset on the Hugging Face Hub:
-
-| Repository | Dataset | What it does |
-|---|---|---|
-| [GeoReSeT-Corpus](https://github.com/NoeFlandre/GeoReSeT-Corpus) | [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) | Builds the corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use relevance by two LLMs, translated to English and embedded. |
-| [GeoReSeT-geotagged-photos](https://github.com/NoeFlandre/GeoReSeT-geotagged-photos) | [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) | Recovers geotagged photos from public platforms and describes each one: two captions, their embeddings and a landscape score. |
-| [GeoReSeT-Corpus-Assessment](https://github.com/NoeFlandre/GeoReSeT-Corpus-Assessment) | [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) | Evaluates both: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or WorldCover land cover of a place from its sentences or its photo captions. |
-
-The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
-All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each repository's `docs/status.md` says what is
-done and what is next; open items are GitHub issues labelled `pending`.
+The four packages were separate repositories until December 2026: `GeoReSeT-Corpus` (this repository, renamed),
+`GeoReSeT-Corpus-Assessment`, `GeoReSeT-geotagged-photos` and `GeoReSeT-common`. Their full histories were
+merged here with every commit kept, so a commit that a dataset card or a `code_commit` column names resolves at
+`https://github.com/NoeFlandre/GeoReSeT/commit/<sha>`. Every release, older ones included, is tagged `<package>-vX.Y.Z`.
+The ten earlier repositories behind the datasets (source fetchers, the polygon extraction, benchmarks, the gold
+set, the first labelling pipeline, translation, the iNaturalist filter) are under [`upstream/`](upstream), each
+with its full history and as it ran: [upstream/README.md](upstream/README.md) says what each one produced.
 
 ## Citation
 
-If you use this code or its dataset, please cite it; see [`CITATION.cff`](CITATION.cff) (GitHub shows it under "Cite this repository").
+Each package has a `CITATION.cff`; cite the package whose code or dataset you use.
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The dataset keeps the licenses of its sources (ODbL for OpenStreetMap, CC BY-SA for Wikipedia and Wikivoyage), given per row and on its card.
+MIT, see [LICENSE](LICENSE). The datasets have their own licences, given on their cards.

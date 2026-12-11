@@ -1,0 +1,12 @@
+# GeoReSeT geotagged photos
+
+Code that recovers the photos behind the public links of the geotagged photo table of the GeoReSeT corpus,
+stores them as Parquet in [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos),
+and describes each one: SigLIP2 embeddings, a landscape score, and a one-paragraph caption.
+
+- [How it's built](pipeline.md): every step of the pipeline, in order, and how it writes to the Hub.
+- [Running on Grid'5000](grid5000.md): settings, the caption dispatcher and the other heavy jobs.
+- [Development](development.md): the standards every change must meet, and the layout of the code.
+- [API reference](reference.md): the package's modules.
+- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT repositories.
+- [Status](status.md): what is done and what is next.

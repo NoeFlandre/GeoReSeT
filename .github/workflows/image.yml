@@ -1,49 +1,82 @@
-# Build the runtime images of the Grid'5000 jobs (Dockerfile) and push them to cr.hf.co on every push to
-# main, tagged with the commit SHA that scripts/g5k/image.sh looks up. Pull requests that touch an image
-# build it without pushing; "Run workflow" pushes the images of any branch, to try a change on Grid'5000
-# before merging. The push token comes from the Hub's trusted publisher for this repository (GitHub OIDC):
-# no secret is stored.
+# Build the runtime images of the Grid'5000 jobs (packages/<name>/Dockerfile, built from packages/ so that
+# packages/common is in reach) and push them to cr.hf.co on every push to main that changes the package or
+# common. Each image is tagged with the last commit that touched the package or common, which is what
+# scripts/g5k/image.sh looks up (IMAGE_PATHS). Pull requests that touch an image build it without pushing;
+# "Run workflow" pushes the images of any branch, to try a change on Grid'5000 before merging. The push token
+# comes from the Hub's trusted publisher for this repository (GitHub OIDC): no secret is stored.
 name: Image
 
 on:
   push:
     branches: [main]
+    paths: [packages/assessment/**, packages/common/**, packages/corpus/**, packages/photos/**, .github/workflows/image.yml]
   pull_request:
-    paths: [Dockerfile, .dockerignore, pyproject.toml, uv.lock, .github/workflows/image.yml]
+    paths:
+      - packages/*/Dockerfile
+      - packages/*/Dockerfile.dockerignore
+      - packages/*/pyproject.toml
+      - packages/*/uv.lock
+      - .github/workflows/image.yml
   workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write  # the OIDC token that the Hub exchanges for a push token
 
 concurrency:
   group: image-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  IMAGE: cr.hf.co/noeflandre/georeset-corpus
-  HF_OIDC_RESOURCE: containers/NoeFlandre/georeset-corpus
   PUSH: ${{ github.event_name != 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: images
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != workflow_dispatch ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            mapfile -t files < <(git diff --name-only "$BASE" HEAD)
+          else
+            files=(.github)  # by hand, a new branch or a forced push: every image
+          fi
+          packages="$(bash .github/scripts/changed-packages.sh "${files[@]}")"
+          jq -c '[
+            {package: "corpus", flavour: "jobs", prefix: "", image: "georeset-corpus",
+             "build-args": "FLAVOUR=jobs\nEXTRAS=--extra translate --extra embed --extra split --extra tokenize --extra explorer --extra tracking"},
+            {package: "corpus", flavour: "label", prefix: "label-", image: "georeset-corpus",
+             "build-args": "FLAVOUR=label\nEXTRAS=--extra label --extra tracking"},
+            {package: "assessment", flavour: "jobs", prefix: "", image: "georeset-corpus-assessment", "build-args": ""},
+            {package: "photos", flavour: "jobs", prefix: "", image: "georeset-geotagged-photos", "build-args": ""}
+          ] | map(select(.package as $p | $packages | index($p)))' --argjson packages "$packages" -n > images.json
+          echo "images=$(cat images.json)" >> "$GITHUB_OUTPUT"
+
   image:
-    name: image (${{ matrix.flavour }})
+    name: image (${{ matrix.package }}, ${{ matrix.flavour }})
+    needs: changes
+    if: needs.changes.outputs.images != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write  # the OIDC token that the Hub exchanges for a push token
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - flavour: jobs
-            prefix: ""
-            build-args: |
-              FLAVOUR=jobs
-              EXTRAS=--extra translate --extra embed --extra split --extra tokenize --extra explorer --extra tracking
-          - flavour: label
-            prefix: label-
-            build-args: |
-              FLAVOUR=label
-              EXTRAS=--extra label --extra tracking
+        include: ${{ fromJSON(needs.changes.outputs.images) }}
+    env:
+      IMAGE: cr.hf.co/noeflandre/${{ matrix.image }}
+      HF_OIDC_RESOURCE: containers/NoeFlandre/${{ matrix.image }}
     steps:
       - name: Free disk space for the image layers
         run: |
@@ -52,7 +85,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+          fetch-depth: 0  # the tag is the last commit that touched the package or common
+      - id: tag
+        env:
+          PACKAGE: ${{ matrix.package }}
+          PREFIX: ${{ matrix.prefix }}
+        run: echo "tag=$PREFIX$(git log -1 --format=%H -- "packages/$PACKAGE" packages/common)" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "0.11.32"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -62,10 +101,12 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: build
         with:
+          context: packages
+          file: packages/${{ matrix.package }}/Dockerfile
           build-args: ${{ matrix.build-args }}
           push: ${{ env.PUSH }}
           provenance: false
-          tags: ${{ env.IMAGE }}:${{ matrix.prefix }}${{ github.sha }}
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:cache-${{ matrix.flavour }}
           cache-to: >-
             ${{ env.PUSH == 'true'
@@ -73,6 +114,6 @@ jobs:
       - name: Summary
         if: env.PUSH == 'true'
         env:
-          TAG: ${{ matrix.prefix }}${{ github.sha }}
+          TAG: ${{ steps.tag.outputs.tag }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: echo "Pushed \`$IMAGE:$TAG\`, digest \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"

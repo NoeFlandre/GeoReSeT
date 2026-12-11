@@ -1,0 +1,258 @@
+[project]
+name = "llms-xx-to-en-translation"
+version = "0.1.0"
+description = "Reproducible benchmark ranking open models on X->English translation"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "georeset-common",  # the frozen card structure (georeset_common.skeleton)
+    "numpy>=1.26",
+    "pyarrow>=16",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "sacrebleu>=2.4",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "datasets>=3.0",
+    "huggingface-hub>=0.34",
+    "transformers>=4.56",
+    "vllm>=0.10",
+]
+
+[project.scripts]
+xx2en = "xx_to_en.cli:main"
+
+[dependency-groups]
+dev = [
+    "deptry>=0.25.1",
+    "georeset-common[tools]",
+    "huggingface-hub>=2.4.0",
+    "hypothesis>=6.170.15",
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7.7",
+    "mkdocstrings[python]>=1.0.8",
+    "mutmut>=3.8.0",
+    "pylint>=4.1.5",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.5",
+    "ty>=1.3.0",
+    "typos>=1.53.0",
+    "vulture>=2.16",
+    "zizmor>=1.33.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "xx_to_en"
+
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
+
+# The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
+[tool.georeset-common.files]
+"mkdocs.base.yml" = "mkdocs.base.yml"
+
+[tool.typos.files]
+extend-exclude = ["data/benchmark_inventory.json"]  # language codes read from the Hub, kept as they are
+
+[tool.typos.default.extend-words]
+# Language and script codes (als_Latn, ben_Beng, yor_Latn, tha_Thai) and Qwen's "/nothink" switch.
+als = "als"
+beng = "beng"
+yor = "yor"
+tha = "tha"
+nothink = "nothink"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # the tests import their shared fakes as `tests.fakes`
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["xx_to_en"]
+
+[tool.coverage.report]
+fail_under = 95  # today's level; it only goes up (docs/tech-debt.md)
+show_missing = true
+skip_covered = true
+
+[tool.mutmut]
+source_paths = ["src/xx_to_en/"]
+pytest_add_cli_args_test_selection = ["tests/"]
+also_copy = ["configs", "data"]
+mutate_only_covered_lines = true
+
+[tool.ty.rules]
+all = "error"
+# A falsy string means "absent", as None does: kept on purpose.
+truthiness-test-of-none-union = "ignore"
+
+# Frozen debt: the ty rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). Fix a file, then
+# delete its override; never add one (docs/tech-debt.md).
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/card_build.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/config.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/failures.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/gpu_probe.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/grid_dispatch.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/metric_runtime.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/xx_to_en/plan.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/test_backends.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/test_benchmarks.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/test_cli.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/test_metric_runtime.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/test_worker.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+
+[tool.vulture]
+paths = ["src", "tests"]
+min_confidence = 60
+# Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09), mostly
+# parameters that fakes must accept and the CLI's lazily imported entry points. Delete a name once it is used or
+# removed; never add one (docs/tech-debt.md).
+ignore_names = [
+    "_work", "active_params_b", "bench", "config_filter", "corpus_chrf_pp", "describe", "description",
+    "direction", "exc", "get_or_compute", "hyp", "layout", "license", "local_file", "model_config", "notes",
+    "official_languages", "origin", "overlaps", "paired_bootstrap_diff", "parse_metricx_output", "paths",
+    "read_records", "reference_lang", "repo_type", "return_tensors", "template_names", "text_field",
+    "write_records"
+]
+
+[tool.pylint.similarities]
+min-similarity-lines = 4
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+
+[tool.deptry.per_rule_ignores]
+# The GPU and neural-metric packages are installed on Grid'5000 by scripts/g5k/setup_metrics.sh, not by uv.
+DEP001 = ["torch", "comet", "metricx24", "fasttext"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # booleans passed positionally to library calls
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6.
+max-complexity = 5
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG"]
+# Frozen debt: the rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). New files get no
+# entry. Fix a file, then delete its line; never add one (docs/tech-debt.md).
+"src/xx_to_en/__main__.py" = ["D100"]
+"src/xx_to_en/backends.py" = ["ANN401", "D101", "D102", "PLC0415", "TC001", "TC003"]
+"src/xx_to_en/benchmarks.py" = ["D101", "TC003"]
+"src/xx_to_en/cache.py" = ["D101", "D102", "TC003"]
+"src/xx_to_en/card.py" = ["D101", "D103", "RUF001", "TC003"]
+"src/xx_to_en/card_build.py" = ["ARG001", "D103", "DTZ005", "FBT001", "T201"]
+"src/xx_to_en/cli.py" = ["ANN401", "ARG001", "D102", "D103", "PLC0415", "PLR0915", "T201", "TC003"]
+"src/xx_to_en/config.py" = ["PYI055", "TC003", "TRY004"]
+"src/xx_to_en/coverage.py" = ["ARG005", "D101", "D102", "D103", "ISC004", "TC001", "TC003"]
+"src/xx_to_en/dispatch.py" = ["D101", "TC003"]
+"src/xx_to_en/failures.py" = ["D101", "D102"]
+"src/xx_to_en/gpu_probe.py" = ["D103", "TC003"]
+"src/xx_to_en/grid_dispatch.py" = ["BLE001", "D103", "DTZ005", "FBT001", "PLR0917", "S603", "S607", "T201"]
+"src/xx_to_en/inventory.py" = ["D102", "TC003"]
+"src/xx_to_en/jsonl.py" = ["TC003"]
+"src/xx_to_en/languages.py" = ["D102", "TC003"]
+"src/xx_to_en/metric_runtime.py" = ["ANN401", "PLC0415", "TC003"]
+"src/xx_to_en/metrics.py" = ["TC003"]
+"src/xx_to_en/metrics_smoke.py" = ["D103"]
+"src/xx_to_en/plan.py" = ["ARG001", "D101", "D102", "TC001", "TC003"]
+"src/xx_to_en/plots.py" = ["D101", "D103", "FBT001", "ISC004", "PLR2004", "PLW3301", "TC003"]
+"src/xx_to_en/prompts.py" = ["ARG001", "D103"]
+"src/xx_to_en/provenance.py" = ["D103", "TC001", "TC003"]
+"src/xx_to_en/report.py" = ["TC003"]
+"src/xx_to_en/results_store.py" = ["PLC0415", "TC001", "TC003"]
+"src/xx_to_en/runner.py" = ["D101", "D103", "PLR0917", "TC001", "TC003"]
+"src/xx_to_en/scoring.py" = ["TC003"]
+"src/xx_to_en/shard_check.py" = ["D103", "T201"]
+"src/xx_to_en/snapshot.py" = ["ANN401", "D103", "DTZ011", "PLW0108", "S310", "TC003"]
+"src/xx_to_en/sources.py" = ["C420", "PLC0415", "TC001", "TC003"]
+"src/xx_to_en/stats.py" = ["D101", "TC002"]
+"src/xx_to_en/tables.py" = ["PLC0415", "TC003"]
+"src/xx_to_en/worker.py" = ["ANN401", "D103", "PLC0415", "TC001", "TC003"]
+"tests/fakes.py" = ["TC003"]
+"tests/test_backends.py" = ["FBT001", "FBT002"]
+"tests/test_benchmarks.py" = ["PLC0415"]
+"tests/test_cli.py" = ["PLC0415"]
+"tests/test_config.py" = ["PLC0415"]
+"tests/test_dispatch.py" = ["DTZ001", "FBT002"]
+"tests/test_failures.py" = ["RUF001"]
+"tests/test_grid_dispatch.py" = ["PLW0108"]
+"tests/test_stats.py" = ["PLC0415"]
+"tests/test_worker.py" = ["PLC0415", "TC006"]

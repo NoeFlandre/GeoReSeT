@@ -1,0 +1,144 @@
+"""The Hub reads and commits the commands share: paced, backed off, one commit at a time."""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.request
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+import polars as pl
+from georeset_common import retry
+from huggingface_hub import (
+    CommitOperationAdd,
+    HfApi,
+)
+
+from georeset_corpus_assessment import hub, settings
+from georeset_corpus_assessment.configs import tagged_operations
+from georeset_corpus_assessment.legend import Legend, load_legend
+from georeset_corpus_assessment.prepare import (
+    legend_table_from_csv,
+)
+from georeset_corpus_assessment.publish import locked
+from georeset_corpus_assessment.worldcover import legend_table as worldcover_legend
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from huggingface_hub import CommitOperation
+
+
+def source_files(
+    prefix: str, revision: str = settings.SOURCE_DATASET_REVISION
+) -> list[str]:  # pragma: no cover
+    """Return the Parquet files of the source dataset under ``prefix``, at ``revision``."""
+    files = HfApi().list_repo_files(settings.SOURCE_DATASET, repo_type="dataset", revision=revision)
+    return [name for name in files if name.startswith(prefix) and name.endswith(".parquet")]
+
+
+# Hub reads are paced: a pause before each file, and back-off on HTTP 429.
+HUB_PAUSE_S = 2.0
+
+
+def _hub_file(name: str, revision: str) -> str:  # pragma: no cover
+    """Download one file of the source dataset, paced and retried on HTTP 429."""
+    time.sleep(HUB_PAUSE_S)
+    return str(hub.download(settings.SOURCE_DATASET, name, revision=revision))
+
+
+def read_source(
+    names: list[str],
+    columns: list[str],
+    revision: str = settings.SOURCE_DATASET_REVISION,
+) -> pl.DataFrame:
+    """Read the given columns of source dataset files, then delete the downloads."""
+    paths = [_hub_file(name, revision) for name in names]
+    table = pl.read_parquet(paths, columns=columns)
+    for path in paths:
+        Path(path).resolve().unlink()
+    return table
+
+
+def kept_rows(name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:
+    """Return the wanted rows of one source file; only those are read into memory."""
+    path = _hub_file(name, revision)
+    rows = pl.scan_parquet(path).filter(pl.col(key).is_in(wanted.implode())).collect()
+    Path(path).resolve().unlink()
+    return rows
+
+
+def eunis_legend(folder: Path) -> pl.DataFrame:  # pragma: no cover
+    """Download the detailed EUNIS legend and return its hierarchy table."""
+    folder.mkdir(parents=True, exist_ok=True)
+    legend_csv = folder / "eunis_legend_detailed.csv"
+    retry.retry(lambda: urllib.request.urlretrieve(settings.LEGEND_URL, legend_csv))  # noqa: S310
+    table = legend_table_from_csv(legend_csv)
+    legend_csv.unlink()
+    return table
+
+
+def uploads_of(paths: list[Path], snapshot: Path) -> list[CommitOperationAdd]:
+    """Return one upload per file, at its path relative to the dataset snapshot."""
+    return [CommitOperationAdd(path.relative_to(snapshot).as_posix(), str(path)) for path in paths]
+
+
+def snapshot_head(snapshot: Path, patterns: list[str]) -> str | None:  # pragma: no cover
+    """Download the published files that match, at the head; return the head."""
+    head = HfApi(token=hub_token()).repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha
+    hub.snapshot(settings.RESULTS_DATASET, patterns, revision=head, local_dir=snapshot)
+    return head
+
+
+def load_legends(snapshot: Path) -> dict[str, Legend]:  # pragma: no cover
+    """Return the EUNIS and WorldCover legends, by task."""
+    return {
+        "eunis": load_legend(eunis_legend(snapshot)),
+        "worldcover": load_legend(worldcover_legend()),
+    }
+
+
+def hub_token() -> str:
+    """Return the Hub token: ``HF_TOKEN``, else the file ``HF_TOKEN_PATH`` (default ``~/.hf_token``)."""
+    path = os.environ.get("HF_TOKEN_PATH") or Path.home() / ".hf_token"
+    return os.environ.get("HF_TOKEN") or Path(path).read_text(encoding="utf-8").strip()
+
+
+def commit_to_hub(
+    commit_operations: Sequence[CommitOperation], message: str, parent: str | None = None
+) -> str:  # pragma: no cover
+    """Make one Hub commit and return its id, refused if ``parent`` is not the head.
+
+    Folder tables go up ``tagged`` with their inputs, from the folder's ``summary.json``:
+    the one this commit uploads, else the one on the Hub.
+    """
+    info = HfApi(token=hub_token()).create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=tagged_operations(locked(commit_operations), summary_reader(commit_operations, parent)),
+        commit_message=message,
+        parent_commit=parent,
+    )
+    return info.oid
+
+
+def summary_reader(
+    commit_operations: Sequence[CommitOperation], parent: str | None
+) -> Callable[[str], dict[str, str]]:
+    """Return a reader of a folder's ``summary.json``: the commit's upload, else the file at ``parent``."""
+    uploaded = {
+        operation.path_in_repo: operation.path_or_fileobj
+        for operation in commit_operations
+        if isinstance(operation, CommitOperationAdd)
+    }
+
+    def summary_of(folder: str) -> dict[str, str]:
+        path = f"{folder}/summary.json"
+        local = uploaded.get(path) or hub.download(settings.RESULTS_DATASET, path, revision=parent)
+        text = local.decode() if isinstance(local, bytes) else Path(str(local)).read_text(encoding="utf-8")
+        summary = json.loads(text)
+        return cast("dict[str, str]", summary)  # pragma: no mutate (types only)
+
+    return summary_of

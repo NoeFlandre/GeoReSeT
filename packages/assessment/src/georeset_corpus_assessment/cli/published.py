@@ -1,0 +1,204 @@
+"""Commands that rework the published pools from one download, then commit once."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+import polars as pl
+import typer
+from georeset_common.log import say
+
+from georeset_corpus_assessment import hub, settings
+from georeset_corpus_assessment.breakdown import (
+    read_answers,
+)
+from georeset_corpus_assessment.cli.files import published_record, read_shapes
+from georeset_corpus_assessment.cli.hub_io import commit_to_hub, load_legends, snapshot_head, uploads_of
+from georeset_corpus_assessment.cli.options import Pending, Snapshot
+from georeset_corpus_assessment.geometry import load_land
+from georeset_corpus_assessment.landscape import (
+    landscape,
+    photo_scores,
+    write_landscape,
+)
+from georeset_corpus_assessment.landscape_examples import (
+    EXAMPLE_SHARDS,
+    pick_examples,
+    render_examples,
+    tenth_ranges,
+)
+from georeset_corpus_assessment.landscape_figure import render_landscape_figures
+from georeset_corpus_assessment.legend import Legend
+from georeset_corpus_assessment.publish import (
+    KNN_DIR,
+    PREDICTIONS,
+    redraw_operations,
+)
+from georeset_corpus_assessment.root_card import (
+    ROOT_POOLS,
+    hub_variant,
+    publish_root_card,
+)
+from georeset_corpus_assessment.shared import shared_ids, shared_scores, write_shared
+
+app = typer.Typer()
+
+
+@app.command("redraw-maps", help="Redraw every published map, in one commit")
+def _redraw_maps(
+    snapshot: Snapshot,
+    shapes: Annotated[
+        list[str] | None,
+        typer.Option(
+            metavar="FOLDER=ROOT", help="The run root whose shapes.parquet holds a folder's polygons"
+        ),
+    ] = None,
+) -> None:  # pragma: no cover
+    # One download of the files the maps need, then one commit of every map.
+    hub.snapshot(
+        settings.RESULTS_DATASET,
+        [f"*/{PREDICTIONS}", "*/summary.json", "*/knn/regions.parquet"],
+        local_dir=snapshot,
+    )
+    roots = dict(pair.split("=", 1) for pair in shapes or [])
+    polygons = {folder: read_shapes(Path(root)) for folder, root in roots.items()}
+    uploads = redraw_operations(snapshot, load_land(), polygons)
+    say(f"maps {len(uploads)}")
+    commit_to_hub(uploads, "Redraw every map in one design, unwrapping the antimeridian")
+
+
+@app.command("refresh-card", help="Rebuild the root card from the published pools, one commit")
+def _refresh_card(pending: Pending = None) -> None:  # pragma: no cover
+    typer.echo(publish_root_card(pending or []))
+
+
+PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)
+
+
+# The published files a landscape run reads from each photo pool.
+PHOTO_POOL_FILES = (
+    "summary.json",
+    "metrics.parquet",
+    PREDICTIONS,
+    f"{KNN_DIR}/{PREDICTIONS}",
+    f"{KNN_DIR}/metrics.parquet",
+    f"{KNN_DIR}/regions.parquet",
+)
+
+
+@app.command("landscape", help="Score the photo evals per landscape-score bin and publish, one commit")
+def _landscape(
+    snapshot: Snapshot, scores: Annotated[Path, typer.Option(help="Local copy of the photo scores")]
+) -> None:  # pragma: no cover
+    # One download of the photo pools, one of the scores and example shards, then
+    # one commit.
+    head = snapshot_head(
+        snapshot,
+        [f"{name}/{path}" for name in PHOTO_POOLS for path in PHOTO_POOL_FILES],
+    )
+    examples = _example_photos(scores)
+    pool_ids = pl.concat(
+        pl.read_parquet(snapshot / name / PREDICTIONS, columns=["id"])["id"] for name in PHOTO_POOLS
+    )
+    photo_scores = _photo_scores(scores, pl.concat([pool_ids, examples["id"]]).unique())
+    written = _write_landscapes(snapshot, photo_scores, load_legends(snapshot))
+    pools = [hub_variant(snapshot / name, name) for name in PHOTO_POOLS]
+    written += render_landscape_figures(pools, snapshot)
+    photos = examples.join(photo_scores, on="id")
+    picks = pick_examples(photos.drop("image", "id"), tenth_ranges(pools[0]))
+    images = dict(zip(photos["id"], photos["image"].struct.field("bytes"), strict=True))
+    written += render_examples(picks, images, snapshot)
+    commit_to_hub(
+        uploads_of(written, snapshot),
+        "Score the photo evals per landscape-score bin, per class and to a baseline",
+        parent=head,
+    )
+
+
+def _example_photos(folder: Path) -> pl.DataFrame:  # pragma: no cover
+    """Download the scores and the example shards once; return the shards' photos."""
+    hub.snapshot(
+        settings.PHOTO_DATASET,
+        ["scores/*", *(f"data/{shard}" for shard in EXAMPLE_SHARDS)],
+        revision=settings.PHOTO_SCORES_REVISION,
+        local_dir=folder,
+        max_workers=4,
+    )
+    return pl.concat(
+        pl.read_parquet(
+            folder / "data" / shard,
+            columns=["platform", "photo_id", "license", "image"],
+        )
+        for shard in EXAMPLE_SHARDS
+    ).with_columns(id=pl.concat_str(["platform", "photo_id"], separator="/"))
+
+
+def _write_landscapes(snapshot: Path, scores: pl.DataFrame, legends: dict[str, Legend]) -> list[Path]:
+    """Score each photo pool per landscape-score bin and write its tables into it."""
+    written: list[Path] = []
+    for name in PHOTO_POOLS:
+        folder = snapshot / name
+        model, knn_answers = read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
+        say(f"{name}: {model.height:,} photos")
+        legend = legends[published_record(folder).task]
+        tables = landscape(model, knn_answers, scores, legend)
+        written += write_landscape(folder, tables)
+    return written
+
+
+# The (LFM, Gemma) folders of each eval and kind of sentence.
+SENTENCE_PAIRS = tuple(
+    (f"{name}", f"{name.removesuffix('/lfm')}/gemma")
+    for name in ROOT_POOLS
+    if "/sentences/" in name and name.endswith("/lfm")
+)
+
+
+# The published files of a sentence pool that its shared scores are read from.
+SHARED_INPUTS = ("summary.json", PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
+
+
+@app.command("shared", help="Score LFM and Gemma pools on their shared sentences, one commit")
+def _shared(snapshot: Snapshot) -> None:  # pragma: no cover
+    # One download of the sentence answers, then one commit.
+    head = snapshot_head(
+        snapshot,
+        [f"*/sentences/*/{path}" for path in SHARED_INPUTS],
+    )
+    legends = load_legends(snapshot)
+    written = [
+        path
+        for pair in SENTENCE_PAIRS
+        for path in _write_shared_pair([snapshot / name for name in pair], legends)
+    ]
+    commit_to_hub(
+        uploads_of(written, snapshot),
+        "Score each LFM and Gemma pool on the sentences both samples hold",
+        parent=head,
+    )
+
+
+def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[Path]:
+    """Score both pools of a pair on their shared sentences; write into each."""
+    answers = [read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
+    ids = shared_ids(answers[0][0]["id"], answers[1][0]["id"])
+    legend = legends[published_record(folders[0]).task]
+    say(f"{folders[0].parent}: {ids.len():,} shared sentences")
+    return [
+        write_shared(folder, shared_scores(model, knn, ids, legend))
+        for folder, (model, knn) in zip(folders, answers, strict=True)
+    ]
+
+
+def _photo_scores(folder: Path, ids: pl.Series) -> pl.DataFrame:
+    """Return the landscape scores of ``ids`` from the downloaded ``scores/``.
+
+    The scores cover about 80 million photos, so each shard is cut down as it is read.
+    """
+    return pl.concat(
+        photo_scores(pl.read_parquet(path, columns=["platform", "photo_id", "score_landscape"])).filter(
+            pl.col("id").is_in(ids.implode())
+        )
+        for path in sorted((folder / "scores").rglob("*.parquet"))
+    )

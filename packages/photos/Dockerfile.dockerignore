@@ -1,0 +1,11 @@
+*
+!photos/pyproject.toml
+!photos/uv.lock
+!photos/README.md
+!photos/LICENSE
+!photos/src
+!common/pyproject.toml
+!common/README.md
+!common/LICENSE
+!common/src
+**/__pycache__
