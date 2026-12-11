@@ -171,13 +171,13 @@ def score_shard(
     return pa.table(columns, schema=SCHEMA), negative_maxima(probs)
 
 
-def load_prompts(name: str = embed.MODEL) -> Prompts:  # pragma: no cover
+def load_prompts(name: str = embed.MODEL, revision: str = embed.REVISION) -> Prompts:  # pragma: no cover
     """The text embeddings of PROMPTS and the scale and bias of the model, as SigLIP computes its logits."""
     import torch
     from transformers import AutoModel, AutoProcessor
 
-    processor = AutoProcessor.from_pretrained(name)
-    model = AutoModel.from_pretrained(name).eval()
+    processor = AutoProcessor.from_pretrained(name, revision=revision)
+    model = AutoModel.from_pretrained(name, revision=revision).eval()
     inputs = processor(text=list(PROMPTS), padding="max_length", max_length=TEXT_LENGTH, return_tensors="pt")
     with torch.inference_mode():
         outputs = model.get_text_features(**inputs)

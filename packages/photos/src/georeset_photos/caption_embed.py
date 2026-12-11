@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from georeset_photos.hub import HubApi, HubFs
 
 MODEL = "microsoft/harrier-oss-v1-0.6b"
+REVISION = "f9b9dc8d367d443f2479d27aa5d8d2850c0774ee"  # the revision that embedded the captions
 INSTRUCTION = "Instruct: Identify the land use or land cover described\nQuery: "
 DIM = 1024
 BATCH = 32
@@ -60,15 +61,17 @@ class Encoder(Protocol):  # pragma: no mutate block (signatures only)
 class HarrierEncoder:  # pragma: no cover
     """Harrier with transformers: left-padded batches, last-token pooling, bfloat16 on a GPU when possible."""
 
-    def __init__(self, name: str = MODEL) -> None:
+    def __init__(self, name: str = MODEL, revision: str = REVISION) -> None:
         import torch
         from transformers import AutoModel, AutoTokenizer
 
         self.torch = torch
-        self.tokenizer: Any = AutoTokenizer.from_pretrained(name, padding_side="left")  # stubs: maybe None
+        self.tokenizer: Any = AutoTokenizer.from_pretrained(
+            name, revision=revision, padding_side="left"
+        )  # stubs: maybe None
         cuda = torch.cuda.is_available()
         dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else torch.float32
-        self.model = AutoModel.from_pretrained(name, dtype=dtype).eval()
+        self.model = AutoModel.from_pretrained(name, revision=revision, dtype=dtype).eval()
         self.device = "cuda" if cuda else "cpu"
         self.model.to(self.device)
 

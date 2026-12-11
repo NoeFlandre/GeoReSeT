@@ -1,11 +1,13 @@
 """Embedding the pool sentences with no stored vector, behind a canary."""
 
+import re
 from collections.abc import Sequence
 
 import numpy as np
 import polars as pl
 import pytest
 
+from georeset_corpus_assessment import embedding, settings
 from georeset_corpus_assessment.embedding import (
     as_rows,
     canary_passes,
@@ -77,3 +79,8 @@ def test_embed_missing_with_nothing_to_embed_returns_the_input() -> None:
 def test_as_rows_follow_the_stored_schema() -> None:
     rows = as_rows(["x"], np.array([[0.5, 0.5]]), stored())
     assert rows.schema == stored().schema
+
+
+def test_the_embedding_model_and_the_stored_vectors_are_pinned_to_commits():
+    assert re.fullmatch(r"[0-9a-f]{40}", embedding.MODEL_REVISION)
+    assert re.fullmatch(r"[0-9a-f]{40}", settings.EMBEDDINGS_REVISION)

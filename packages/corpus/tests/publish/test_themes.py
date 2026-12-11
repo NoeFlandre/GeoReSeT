@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import replace
 
 import h3.api.basic_int as h3_int
@@ -215,3 +216,8 @@ def test_pairs_leave_out_vectors_without_a_place(tmp_path):
     ((rows, vectors),) = themes._pairs([tmp_path / "s.parquet"], [tmp_path / "v.parquet"], [""])
     assert rows["id"].to_list() == ["a", "c"]
     assert vectors.tolist() == [[1.0], [3.0]]
+
+
+def test_the_embedding_model_is_pinned_to_a_commit():
+    # The corpus vectors come from this exact revision of the model, not whatever is on main.
+    assert re.fullmatch(r"[0-9a-f]{40}", themes.MODEL_REVISION)

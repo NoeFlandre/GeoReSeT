@@ -211,13 +211,13 @@ def test_cancel_stale_cancels_only_old_waiting_jobs_with_the_prefix(
 
 
 QUOTA_OVER = """\
-Disk quotas for user nflandre (uid 22441):
+Disk quotas for user jdoe (uid 1000):
      Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
         nfs:/export/home
                  83346M* 24415M  97657M   6days    354k       0  10000k
 """
 QUOTA_UNDER = """\
-Disk quotas for user nflandre (uid 22441):
+Disk quotas for user jdoe (uid 1000):
      Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
         nfs:/export/home
                  23530M  24415M  97657M            9696       0  10000k
