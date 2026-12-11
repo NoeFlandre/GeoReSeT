@@ -7,8 +7,8 @@ The code and tooling that the GeoReSeT packages share, written once and used, as
 
 - **Runtime**, stdlib only, so the jobs' images gain no dependency: `retry` (the Hub retry policy),
   `abaca` (the [Grid'5000 helper](abaca.md)), `dispatch` (the [GPU dispatcher](dispatch.md)), `sync`
-  (the shared non-Python files) and `layout` (the shard file names and footer metadata of the
-  [column vocabulary](vocabulary.md)).
+  (the shared non-Python files), `stac` (each dataset's STAC Collection) and `layout` (the shard file names
+  and footer metadata of the [column vocabulary](vocabulary.md)).
 - **Job tracking**, with the `[tracking]` extra: `tracking` logs a long job's progress and metrics to
   Trackio, in the shared Space `NoeFlandre/GeoReSeT-trackio`, when the job sets `GEORESET_TRACKIO`.
 - **Development checks**, with the `[tools]` extra: `crap`, `mutation` and `card_check`.
