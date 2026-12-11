@@ -15,3 +15,6 @@ CAPTION_MODELS = (GEMMA, LFM)
 CAPTION_AGREEMENT = "caption_agreement.json"
 CAPTION_AGREEMENT_HISTOGRAM = "assets/caption_similarity_histogram.png"
 CAPTION_AGREEMENT_MAP = "assets/caption_similarity_map.png"
+# What the Assessment package (`georeset-assess photo-flags`) writes into dataset/: the photo evals on
+# the flags.
+ASSESSMENT_EVALS = "assessment_flags.json"

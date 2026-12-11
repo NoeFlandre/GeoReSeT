@@ -384,6 +384,54 @@
     "type": "<path>"
    }
   },
+  "photo-flags": {
+   "handler": "_photo_flags",
+   "help": "Score the photo evals on the photos dataset's flags (360\u00b0 and location flags) into one JSON",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": "The JSON to write, e.g. the photos card's dataset/assessment_flags.json",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "photos_revision": {
+    "default": "None",
+    "flags": [
+     "--photos-revision"
+    ],
+    "help": "Revision of the photos dataset (default: head)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "revision": {
+    "default": "None",
+    "flags": [
+     "--revision"
+    ],
+    "help": "Revision of the Assessment dataset (default: head)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
   "photo-root": {
    "captioner": {
     "default": "None",

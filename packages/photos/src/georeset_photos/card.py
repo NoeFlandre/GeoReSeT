@@ -22,7 +22,7 @@ from georeset_common.citation import dataset_cff
 from georeset_common.layout import glossary
 from georeset_common.skeleton import changes, missing_legends
 
-from georeset_photos import attribution, hub, layout, location, packs, stac
+from georeset_photos import assessment_evals, attribution, hub, layout, location, markdown, packs, stac
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
 from georeset_photos.schema import FLAGS_DIR, LANDSCAPE
@@ -67,15 +67,6 @@ INDEX_TEXT = ["platform", "status", "license", "shard"]  # read as categories: f
 SCORE_COLUMNS = ["platform", SCORE]
 
 
-def _markdown(headers: list[str], rows: list[list[str]], right: set[int] | None = None) -> str:
-    """A GitHub-flavoured Markdown table; the columns in `right` (default: all but the first) align right."""
-    right = set(range(1, len(headers))) if right is None else right
-    head = "| " + " | ".join(headers) + " |"
-    rule = "|" + "|".join("---:" if i in right else "---" for i in range(len(headers))) + "|"
-    body = ["| " + " | ".join(row) + " |" for row in rows]
-    return "\n".join([head, rule, *body])
-
-
 def totals(index: pl.DataFrame) -> dict[str, int]:
     """Photos in the index and how many have a stored image."""
     stored = int((index["status"] == "ok").sum())
@@ -103,14 +94,14 @@ def platform_table(index: pl.DataFrame) -> str:
         ]
         for r in per.iter_rows(named=True)
     ]
-    return _markdown(["platform", "photos", "stored", "share", "median size"], rows)
+    return markdown.table(["platform", "photos", "stored", "share", "median size"], rows)
 
 
 def status_table(index: pl.DataFrame) -> str:
     """Every status and the number of photos with it."""
     counts = index.group_by("status").len().sort("len", descending=True)
     rows = [[r["status"], f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
-    return _markdown(["status", "photos"], rows)
+    return markdown.table(["status", "photos"], rows)
 
 
 def citation(card_text: str) -> str:
@@ -141,7 +132,7 @@ def license_table(index: pl.DataFrame) -> str:
         .head(TOP_LICENSES)
     )
     rows = [[r["license"], f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
-    return _markdown(["license", "stored photos"], rows)
+    return markdown.table(["license", "stored photos"], rows)
 
 
 def _license_name(raw: str | None) -> str:
@@ -207,7 +198,7 @@ def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, *, candidates
         if candidates:
             row.append(f"{r['candidates']:,}")
         rows.append([*row, f"{r['flagged']:,}", f"{r['flagged'] / r['checked']:.2%}"])
-    return _markdown(headers, rows)
+    return markdown.table(headers, rows)
 
 
 def shape_totals(shape: pl.DataFrame) -> dict[str, str]:
@@ -236,7 +227,7 @@ def location_table(flags: pl.DataFrame) -> str:
         checked = values.len() - values.null_count()
         flagged = int(values.sum())
         rows.append([f"`{name}`", f"{flagged:,}", f"{flagged / checked:.2%}" if checked else "n/a"])
-    return _markdown(["flag", "photos", "share"], rows)
+    return markdown.table(["flag", "photos", "share"], rows)
 
 
 def landscape_score_table(scores: pl.DataFrame, thresholds: dict[str, tuple[float, ...]]) -> str:
@@ -247,7 +238,7 @@ def landscape_score_table(scores: pl.DataFrame, thresholds: dict[str, tuple[floa
         mine = scores.filter(pl.col("platform") == source)[SCORE]
         kept = [f"{int((mine >= t).sum()):,}" for t in values]
         rows.append([source, f"{len(mine):,}", " / ".join(f"{t:.3g}" for t in values), *kept])
-    return _markdown(headers, rows)
+    return markdown.table(headers, rows)
 
 
 def caption_stats(index: pl.DataFrame, captioned: set[str]) -> dict[str, str]:
@@ -267,7 +258,7 @@ def caption_stats(index: pl.DataFrame, captioned: set[str]) -> dict[str, str]:
     return {
         "captioned_photos": f"{int(stored['captioned'].sum()):,}",
         "captioned_shards": f"{len(captioned):,}",
-        "caption_table": _markdown(["platform", "stored photos", "captioned", "share"], rows),
+        "caption_table": markdown.table(["platform", "stored photos", "captioned", "share"], rows),
     }
 
 
@@ -328,7 +319,7 @@ def caption_text_stats(lengths: pl.DataFrame) -> dict[str, str]:
         "caption_words_mean": _number(words.mean(), 1),
         "caption_sentences_mean": _number(lengths["sentences"].mean(), 1),
         "caption_words_range": "n/a" if words.is_empty() else f"{words.min():,} to {words.max():,}",
-        "caption_length_table": _markdown(headers, rows),
+        "caption_length_table": markdown.table(headers, rows),
     }
 
 
@@ -364,10 +355,10 @@ def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
         "agreement_mean": f"{data['mean']:.3f}",
         "agreement_random_mean": f"{data['random_mean']:.3f}",
         "agreement_revision": str(data.get("revision", ""))[:7],
-        "agreement_table": _markdown(
+        "agreement_table": markdown.table(
             ["platform", "photos", "mean", "median", "5th percentile", "random pairs, mean"], platforms
         ),
-        "agreement_extremes": _markdown(
+        "agreement_extremes": markdown.table(
             ["pair", "platform", "photo", "similarity", "Gemma", "LFM"], pairs, {3}
         ),
         "agreement_gemma_not_photo": f"{medium['gemma_not_photo']:,}",
@@ -397,11 +388,13 @@ def render(
     lengths: pl.DataFrame = NO_LENGTHS,
     lfm_lengths: pl.DataFrame = NO_LENGTHS,
     agreement: dict[str, Any] | None = None,
+    evals: dict[str, Any] | None = None,
 ) -> str:
     """The card: the template with every statistic filled in.
 
     The statistics come from the index, the shape flags, the scores, the captioned shards, the caption
-    lengths and the caption agreement (`caption_agreement`, read from layout.CAPTION_AGREEMENT).
+    lengths, the caption agreement (`caption_agreement`, read from layout.CAPTION_AGREEMENT) and the
+    Assessment photo evals on the flags (`assessment_evals`, read from layout.ASSESSMENT_EVALS).
     """
     counts = totals(index)
     share = counts["stored"] / counts["photos"] if counts["photos"] else 0.0
@@ -429,6 +422,7 @@ def render(
         **{f"lfm_{key}": value for key, value in caption_text_stats(lfm_lengths).items()},
         not_photo_flagged=f"{int(shape.get_column('not_photo', default=pl.Series([0])).sum()):,}",
         **agreement_placeholders(agreement),
+        **assessment_evals.placeholders(evals),
         code=code_reference(),
     )
 
@@ -480,6 +474,11 @@ def _measure_bytes(data: bytes) -> pl.DataFrame:
     return caption_lengths(captions.lazy()).collect()
 
 
+def _json(path: Path) -> dict[str, Any] | None:
+    """The JSON file at `path`, or None when there is none."""
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def _write(
     card_dir: Path,
     index: pl.DataFrame,
@@ -494,8 +493,6 @@ def _write(
     thresholds_file = card_dir / "landscape_thresholds.json"
     thresholds = load_thresholds(thresholds_file) if thresholds_file.exists() else {}
     template = (card_dir / "TEMPLATE.md").read_text(encoding="utf-8")
-    agreement_file = card_dir / layout.CAPTION_AGREEMENT
-    agreement = json.loads(agreement_file.read_text(encoding="utf-8")) if agreement_file.exists() else None
     text = render(
         index,
         template,
@@ -506,7 +503,8 @@ def _write(
         captioned=captioned,
         lengths=lengths,
         lfm_lengths=lfm_lengths,
-        agreement=agreement,
+        agreement=_json(card_dir / layout.CAPTION_AGREEMENT),
+        evals=_json(card_dir / layout.ASSESSMENT_EVALS),
     )
     target = card_dir / "README.md"
     target.write_text(text, encoding="utf-8")

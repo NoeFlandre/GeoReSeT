@@ -349,50 +349,36 @@ Where on the map the two captions agree most:
 ### 360° and flat photos in the Assessment evaluations
 
 The published photo predictions of [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment),
-re-scored on its Mapillary photos only: 3,967 of the 52,605 are 2:1 (7.5%, tagged 360 here by shape alone) and the
-rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap interval (1,000 resamples); kNN at k = 10.
-"Class mix" reweights the flat photos to the 360s' mix of gold classes; "same cells" keeps only the H3 cells
-(resolution 5) that hold both kinds, which the WorldCover samples never do.
+re-scored on its Mapillary photos only: {evals_mapillary_360} of the {evals_mapillary_photos} are flagged `is_360`
+({evals_mapillary_360_share}) and the rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap
+interval (1,000 resamples, each group resampled on its own); kNN at k = {evals_knn_k}. "Class mix" reweights the flat
+photos to the 360s' mix of gold classes; "same cells" keeps only the H3 cells (resolution 5) that hold both kinds,
+which the WorldCover samples never do.
 
-| task | captions | method | raw gap | class mix gap | same cells gap |
-|---|---|---|---:|---:|---:|
-| EUNIS | Gemma | LLM | −1.2 [−2.5, 0.1] | +0.5 [−0.8, 1.8] | +0.2 [−2.8, 2.9] |
-| EUNIS | LFM | LLM | 0.0 [−1.4, 1.4] | +1.4 [0.1, 2.8] | +2.9 [−0.2, 5.8] |
-| EUNIS | Gemma | kNN | −9.4 [−15.0, −4.3] | −4.6 [−10.1, 0.5] | +3.4 [−7.1, 13.6] |
-| EUNIS | LFM | kNN | −7.5 [−13.0, −2.1] | −2.8 [−8.3, 2.8] | +6.7 [−3.7, 18.0] |
-| WorldCover | Gemma | LLM | −1.9 [−3.0, −0.9] | −1.0 [−2.0, 0.0] | |
-| WorldCover | LFM | LLM | +0.3 [−0.8, 1.3] | +0.5 [−0.7, 1.5] | |
-| WorldCover | Gemma | kNN | +0.9 [−4.7, 6.2] | +3.7 [−1.9, 9.0] | |
-| WorldCover | LFM | kNN | −0.1 [−5.0, 5.2] | +2.8 [−2.1, 8.1] | |
+{evals_shape_table}
 
 *Table: one row per task, captioner and method; level-1 micro F1 gaps (360 − flat) in percentage points, with their 95% bootstrap intervals in brackets; blank where no H3 cell holds both kinds.*
 
-The LLM samples hold about 2,200 360s against 30,000 flat photos; the kNN test sets only 338 to 366 360s, hence
-their wider intervals. The code and every comparison are in
-[`meta/audits/shape360_eval/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/meta/audits/shape360_eval).
+The LLM samples hold {evals_llm_360} 360s against {evals_llm_flat} flat photos; the kNN test sets only
+{evals_knn_360} 360s, hence their wider intervals.
 
 ### Location flags in the Assessment evaluations
 
-The same predictions, scored against the location audit's frozen flag lists, which the `flags` table grew out of. The
-two are close but not identical: the frozen `coarse_location` list (about 23.7k photos) also counted photos near a
-country centre, a rule the published column (20,298 photos) dropped. Dropping the photos of any one flag moves
-level-1 macro F1 by at most 0.07 points (LLM) and 0.21 points (kNN at k = 10, rescored or rerun without the flagged
-photos as neighbours), against dropping as many photos with the same gold classes. The flagged photos on their own,
-against unflagged photos with the same gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM;
-flagged photos per sample in brackets). The code and every comparison are in
-[`meta/audits/location_flags_eval/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/meta/audits/location_flags_eval):
+The same predictions, scored on the `flags` table above. Dropping the photos of any one flag moves level-1 macro F1
+by at most {evals_llm_effect} points (LLM) and {evals_knn_effect} points (kNN at k = {evals_knn_k}), against
+dropping as many photos of the same platform and gold classes. The flagged photos on their own, against unflagged
+photos of the same platform and gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM; flagged
+photos per sample in parentheses):
 
-| flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
-|---|---:|---:|---:|---:|
-| `bad_location` | −4.0 [−18.1, 6.6] (52) | −4.4 [−17.5, 5.5] (52) | −11.6 [−20.5, −4.6] (399) | −10.0 [−18.9, −3.8] (399) |
-| `coarse_location` | −5.0 [−10.4, 0.3] (422) | −0.7 [−5.7, 4.2] (422) | −9.1 [−16.9, −2.2] (370) | −9.4 [−17.0, −3.1] (370) |
-| `stacked_location` | −1.8 [−3.5, −0.0] (9,717) | −1.3 [−2.9, 0.3] (9,717) | −1.9 [−6.1, 0.5] (3,700) | −2.5 [−6.6, −0.1] (3,700) |
-| `at_sea` | +4.4 [−0.4, 9.1] (242) | +0.9 [−2.5, 3.0] (242) | −0.8 [−4.4, 2.9] (192) | +0.1 [−3.1, 3.1] (192) |
-| `aircraft_view` | −5.3 [−11.4, 0.7] (215) | +2.2 [−5.6, 8.5] (215) | −9.2 [−14.9, −2.4] (442) | −7.8 [−14.6, −2.3] (442) |
-| `not_photo` | −1.8 [−10.1, 5.3] (209) | −3.7 [−11.2, 3.1] (209) | −2.2 [−13.6, 6.4] (208) | −6.3 [−15.4, 1.2] (208) |
-| `bad_timestamp` | +0.2 [−10.5, 9.2] (112) | −1.9 [−10.8, 7.0] (112) | −1.8 [−11.8, 5.9] (226) | −1.2 [−11.5, 7.2] (226) |
+{evals_alone_table}
 
-*Table: one row per flag and one column per eval and captioner; level-1 macro F1 of the flagged photos minus that of unflagged photos with the same gold classes, in points, with its 95% bootstrap interval in brackets, then the flagged photos per sample in parentheses.*
+*Table: one row per flag and one column per eval and captioner; level-1 macro F1 of the flagged photos minus that of unflagged photos of the same platform and gold classes, in points, with its 95% bootstrap interval in brackets, then the flagged photos per sample in parentheses.*
+
+Both sections come from the `photo-flags` command of the
+[Assessment package](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment), run on Assessment
+revision `{evals_assessment_revision}` and this dataset's revision `{evals_photos_revision}`. Every comparison, at
+every level and for micro and macro F1, is in
+[`assessment_flags.json`](https://github.com/NoeFlandre/GeoReSeT/blob/main/packages/photos/dataset/assessment_flags.json).
 
 ## Maps
 
@@ -496,7 +482,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
-| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: caption settings, a license table, the seven authors, and the iNaturalist flags counted without orphan rows (2,187,097) | v1.0.0 |
+| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists | v1.0.0 |
 | v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
