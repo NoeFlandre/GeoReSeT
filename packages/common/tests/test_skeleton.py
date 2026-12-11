@@ -1,0 +1,159 @@
+from pathlib import Path
+
+import pytest
+
+from georeset_common import skeleton as module
+from georeset_common.skeleton import changes, missing_legends, skeleton
+
+CARD = """---
+license: cc-by-4.0
+configs:
+- config_name: all
+---
+
+# A dataset of 1,234 rows
+
+Some prose that may change with the data: 1,234 rows from 12 sources.
+
+## Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | the row |
+
+```python
+# a comment, not a heading
+| not | a table |
+```
+
+### Rows per source
+
+| Source | Rows (2026) |
+|--:|--:|
+| wikipedia | 3 |
+
+<details><summary>More</summary>
+
+## Changelog
+
+</details>
+"""
+
+
+def test_the_skeleton_is_the_headings_and_table_columns_in_order():
+    assert skeleton(CARD) == (
+        "# A dataset of N rows\n"
+        "## Fields\n"
+        "| Field | Type | Description |\n"
+        "### Rows per source\n"
+        "| Source | Rows (N) |\n"
+        "## Changelog\n"
+    )
+
+
+def test_numbers_prose_and_table_rows_leave_the_skeleton_unchanged():
+    changed = CARD.replace("1,234", "98,765").replace("12 sources", "3 sources").replace("| 3 |", "| 40 |")
+    assert skeleton(changed) == skeleton(CARD)
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        ("## Fields", "## Columns"),  # a renamed heading
+        ("### Rows per source", "## Rows per source"),  # a heading moved up a level
+        ("| Field | Type | Description |", "| Field | Description |"),  # a column dropped
+    ],
+)
+def test_a_structural_edit_changes_the_skeleton(edit):
+    assert skeleton(CARD.replace(*edit)) != skeleton(CARD)
+
+
+def test_a_card_matching_its_snapshot_has_no_changes():
+    assert changes(CARD, skeleton(CARD)) == []
+
+
+def test_changes_are_a_diff_from_the_snapshot_to_the_card():
+    found = changes(CARD.replace("## Fields", "## Columns"), skeleton(CARD))
+    assert "-## Fields" in found
+    assert "+## Columns" in found
+
+
+def test_write_then_check_a_snapshot(tmp_path: Path, capsys):
+    card, snapshot = tmp_path / "README.md", tmp_path / "card.skeleton"
+    card.write_text(CARD, encoding="utf-8")
+
+    assert module.main(["write", str(card), str(snapshot)]) == 0
+    assert snapshot.read_text(encoding="utf-8") == skeleton(CARD)
+    assert module.main(["check", str(card), str(snapshot)]) == 0
+
+    card.write_text(CARD.replace("## Fields", "## Columns"), encoding="utf-8")
+    assert module.main(["check", str(card), str(snapshot)]) == 1
+    assert "+## Columns" in capsys.readouterr().out
+
+
+LEGENDS = """---
+front: matter
+---
+
+## Section
+
+![No intro](a.png)
+
+*Figure: a caption.*
+
+An intro sentence:
+
+| a |
+|---|
+| 1 |
+
+*Table: a caption, in rows.*
+
+No caption after this table:
+
+| b |
+|---|
+| 2 |
+
+Fine:
+
+![Fine](b.png)
+![Fine too](c.png)
+
+   *Figure: one caption for both.*
+
+```text
+| not | a table |
+```
+"""
+
+
+def test_missing_legends_names_each_table_and_figure_without_an_intro_and_a_caption():
+    assert missing_legends(LEGENDS) == ["![No intro](a.png)", "| b |"]
+
+
+def test_a_table_first_in_the_card_has_no_intro():
+    assert missing_legends("| a |\n|---|\n\n*Table: a caption.*\n") == ["| a |"]
+
+
+def test_legends_lists_what_lacks_one(tmp_path: Path, capsys):
+    card = tmp_path / "README.md"
+    card.write_text(LEGENDS, encoding="utf-8")
+    assert module.main(["legends", str(card)]) == 1
+    assert "| b |" in capsys.readouterr().out
+
+    card.write_text(
+        CARD.replace("| Field", "The fields:\n\n| Field")
+        .replace("| the row |\n", "| the row |\n\n*Table: the fields.*\n")
+        .replace("| Source", "Rows per source:\n\n| Source")
+        .replace("| 3 |\n", "| 3 |\n\n*Table: rows.*\n"),
+        encoding="utf-8",
+    )
+    assert module.main(["legends", str(card)]) == 0
+    assert "every table and figure" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("card", ["", "---\nlicense: mit\n---\n", "Prose only, no heading."])
+def test_a_card_without_headings_or_tables_has_an_empty_skeleton_and_needs_no_legend(card):
+    assert skeleton(card) == ""
+    assert missing_legends(card) == []
