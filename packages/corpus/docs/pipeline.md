@@ -173,7 +173,7 @@ Everything runs on Grid'5000; working files live in a private Hub bucket, delete
 release v1.0 ──translate-plan──▶ bucket work/<unit>/<n>.parquet   distinct (language, text) to translate
    (CPU job)                     bucket routes/<unit>.parquet       website rows GlotLID reassigns
                                  bucket plan/<unit>.json            counts
-             ──translate-work──▶ bucket results/<unit>/<n>.parquet  one GPU job per free GPU (g5k-dispatch);
+             ──translate-work──▶ bucket results/<unit>/<n>.parquet  one GPU job per free GPU (dispatcher);
    (GPU jobs)                                                       work shards deleted once translated
              ──translate-assemble──▶ out/ (release + 4 columns, original columns checked equal), card
    (CPU job)
@@ -194,15 +194,18 @@ mkdir -p ~/georeset-logs/GeoReSeT-Corpus && cd ~
 oarsub -n georeset-convert -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=1:30 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
   "bash <repo>/scripts/g5k/convert_model.sh"
 oarsub -n georeset-plan -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/plan_job.sh"
-# GPU jobs on every site until no work shard is left (dispatcher from the g5k-dispatch repo)
-oarsub -n dispatch -p "gpu_count=0" -l nodes=1,walltime=1:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
-  "bash <g5k-dispatch>/scripts/dispatch_job.sh <repo>/configs/translate.yaml"
+# GPU jobs on every site until no work shard is left (the GPU dispatcher of packages/common)
+oarsub -q abaca -n dispatch -p "gpu_count=0" -l nodes=1,walltime=1:00 \
+  "bash ~/georeset-repo/packages/common/scripts/dispatch_job.sh <repo>/configs/translate.toml"
 # then
 oarsub -n georeset-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/assemble_job.sh"
 georeset translate-finalize --pr <number>   # after reviewing the pull request the assembly opened
 ```
 
-`<repo>` is the path of this repository on the Grid'5000 site, and `<g5k-dispatch>` the path of the dispatcher.
+`<repo>` is the path of this package on the Grid'5000 site (`~/georeset-src`, a link into the clone
+`~/georeset-repo` that `scripts/g5k/site_setup.sh` makes). The dispatcher and its settings
+(`configs/translate.toml`, `configs/embed.toml`) are described in
+[GeoReSeT-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
 
 The GPU workers (`label-work`, `translate-work`, `embed-work`) log their progress, per shard or every 1,000
 texts, to the shared Trackio Space

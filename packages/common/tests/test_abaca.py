@@ -139,7 +139,7 @@ def test_launch_submits_each_shard_on_the_compatible_clusters(
             return completed(stdout=text)
         return completed(stdout=f"OAR_JOB_ID={7120000 + len(commands)}\n")
 
-    monkeypatch.setattr(abaca, "_ssh", fake_ssh)
+    monkeypatch.setattr(abaca, "ssh", fake_ssh)
     job_spec = Job("embed", "1:00", "bash run.sh")
     assert abaca.launch(["nancy"], jobs=2, job=job_spec) == [7120002, 7120003]
     assert "-n embed-0" in commands[1]
@@ -167,7 +167,7 @@ def test_relaunch_stale_cancels_old_waiting_jobs_and_resubmits_them(
             return completed(stdout=text)
         return completed(stdout="OAR_JOB_ID=7120009\n")
 
-    monkeypatch.setattr(abaca, "_ssh", fake_ssh)
+    monkeypatch.setattr(abaca, "ssh", fake_ssh)
     job_spec = Job("embed", "1:00", "bash run.sh")
     assert abaca.relaunch_stale(["nancy"], "embed", job_spec, 540.0) == [7120009]
     assert "oardel 1" in commands
@@ -182,7 +182,7 @@ def test_relaunch_stale_does_nothing_when_no_job_is_stale(
         commands.append(command)
         return completed(stdout="{}")
 
-    monkeypatch.setattr(abaca, "_ssh", fake_ssh)
+    monkeypatch.setattr(abaca, "ssh", fake_ssh)
     job_spec = Job("embed", "1:00", "bash run.sh")
     assert abaca.relaunch_stale(["nancy"], "embed", job_spec, 540.0) == []
     assert all(not command.startswith("oarsub") for command in commands)
@@ -205,7 +205,7 @@ def test_cancel_stale_cancels_only_old_waiting_jobs_with_the_prefix(
         commands.append(command)
         return completed(stdout=listing)
 
-    monkeypatch.setattr(abaca, "_ssh", fake_ssh)
+    monkeypatch.setattr(abaca, "ssh", fake_ssh)
     assert abaca.cancel_stale("nancy", "embed", max_wait_s=540.0, now=1000.0) == [1]
     assert commands[1:] == ["oardel 1"]
 
@@ -242,7 +242,7 @@ def test_assert_room_refuses_to_go_over_the_soft_limit() -> None:
 
 
 def test_read_quota_queries_the_frontend(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(abaca, "_ssh", lambda _s, _c: completed(stdout=QUOTA_UNDER))
+    monkeypatch.setattr(abaca, "ssh", lambda _s, _c: completed(stdout=QUOTA_UNDER))
     assert abaca.read_quota("sophia").used_mb == 23530
 
 
@@ -271,7 +271,7 @@ def test_gather_pulls_each_site_into_the_destination_frontend(
         calls.append((site, command))
         return completed()
 
-    monkeypatch.setattr(abaca, "_ssh", fake_ssh)
+    monkeypatch.setattr(abaca, "ssh", fake_ssh)
     abaca.gather(["nancy", "rennes"], "sophia", "out/run", "out/all")
     assert calls == [
         ("sophia", abaca.gather_line("nancy", "out/run", "out/all")),
@@ -288,7 +288,7 @@ def test_gather_removes_each_source_only_after_a_verified_pull(
         calls.append((site, command))
         return completed()
 
-    monkeypatch.setattr(abaca, "_ssh", fake_ssh)
+    monkeypatch.setattr(abaca, "ssh", fake_ssh)
     abaca.gather(["nancy"], "sophia", "out/run", "out/all", remove_source=True)
     assert calls == [
         ("sophia", abaca.gather_line("nancy", "out/run", "out/all")),
@@ -305,7 +305,7 @@ def test_gather_keeps_the_source_when_a_pull_fails(
         calls.append((site, command))
         return subprocess.CompletedProcess([], 23, stdout="", stderr="link down")
 
-    monkeypatch.setattr(abaca, "_ssh", failing)
+    monkeypatch.setattr(abaca, "ssh", failing)
     with pytest.raises(RuntimeError, match="link down"):
         abaca.gather(["nancy"], "sophia", "out/run", "out/all", remove_source=True)
     assert all(not command.startswith("rm") for _site, command in calls)
@@ -314,7 +314,7 @@ def test_gather_keeps_the_source_when_a_pull_fails(
 def test_gather_refuses_to_remove_an_unsafe_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(abaca, "_ssh", lambda _s, _c: completed())
+    monkeypatch.setattr(abaca, "ssh", lambda _s, _c: completed())
     with pytest.raises(ValueError, match="unsafe"):
         abaca.gather(["nancy"], "sophia", "../etc", "out/all", remove_source=True)
 

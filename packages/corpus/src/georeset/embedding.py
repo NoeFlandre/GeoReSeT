@@ -9,8 +9,9 @@ it gave no usable answer and Gemma said yes (``needed``).
                      (work shards in the bucket ``BUCKET``) and the vectors no text needs, with the file
                      that holds each (``orphans/<folder>.parquet``); ``plan/<folder>.json`` last, the mark
                      it is done
-    work (GPU jobs)  ``georeset.workqueue``, one job per free GPU (g5k-dispatch): ``embed_shard`` with the
-                     model, instruction and settings of both folders, so the new vectors share their space
+    work (GPU jobs)  ``georeset.workqueue``, one job per free GPU (``georeset_common.dispatch``):
+                     ``embed_shard`` with the model, instruction and settings of both folders, so the new
+                     vectors share their space
     fill (CPU job)   per folder, one commit to the pull request: the files holding orphans rewritten without
                      them, the others renamed on the Hub (copied, not uploaded), the new vectors in new files
 
@@ -56,7 +57,7 @@ Encode = Callable[[list[str]], np.ndarray]
 
 
 def pending(bucket: Bucket) -> str:
-    """The dispatcher's work item (``g5k-dispatch``) of the embedding job."""
+    """The dispatcher's work item (``georeset_common.dispatch``) of the embedding job."""
     return workqueue.pending(bucket, key="embed", memory_gb=MEMORY_GB)
 
 

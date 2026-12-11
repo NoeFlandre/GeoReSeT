@@ -7,5 +7,6 @@ nav:
   - Overview: index.md
   - Development: development.md
   - Abaca helper: abaca.md
+  - GPU dispatcher: dispatch.md
   - Column vocabulary: vocabulary.md
   - Reference: reference.md
