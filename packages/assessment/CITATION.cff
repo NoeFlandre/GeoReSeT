@@ -5,7 +5,19 @@ abstract: "Evaluation of the GeoReSeT corpus sentences and photo captions: how w
 type: software
 authors:
   - family-names: Flandre
-    given-names: Noé
+    given-names: Noé Y.
+  - family-names: Aniraj
+    given-names: Ananthu
+  - family-names: Marcos
+    given-names: Diego
+  - family-names: Interdonato
+    given-names: Roberto
+  - family-names: Riffaud de Turckheim
+    given-names: Hugo
+  - family-names: Beery
+    given-names: Sara
+  - family-names: Lobry
+    given-names: Sylvain
 repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment"
 url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
 license: MIT

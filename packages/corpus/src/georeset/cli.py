@@ -26,7 +26,7 @@ from georeset.label import attach, repair
 from georeset.label import config as label_config
 from georeset.label import jobs as labelling
 from georeset.publish import report
-from georeset.sources import description, website, wiki
+from georeset.sources import description, extracts, website, wiki
 from georeset.translate import fill, recheck
 from georeset.translate import jobs as translation
 
@@ -447,6 +447,18 @@ def geofabrik_fetch(
         typer.echo(path)
 
 
+@app.command("geofabrik-index")
+def geofabrik_index(
+    pbf: Annotated[Path, typer.Option(help="The directory geofabrik-fetch wrote.")],
+    manifests: Annotated[Path, typer.Option(help="The Corpus's sources/description/manifests/ directory.")],
+    out: Annotated[Path, typer.Option(help="The CSV to write.")] = Path(geofabrik.INDEX),
+) -> None:
+    """Write the extracts dataset's index: each extract's header, size, SHA-256, polygons (needs osmium)."""
+    index = geofabrik.index(pbf.glob("*.osm.pbf"), manifests)
+    index.write_csv(out)
+    typer.echo(f"{index.height} extracts")
+
+
 @app.command("geofabrik-count")
 def geofabrik_count(
     out: Annotated[Path, typer.Option(help="Directory of the per-extract cell files.")],
@@ -475,3 +487,20 @@ def extract_polygons(
 ) -> None:
     """Write the polygons of an extract that one upstream dataset kept (needs osmium)."""
     typer.echo(f"{extract.extract(pbf, source, out):,} {source} polygons")
+
+
+@app.command("sources-extracts")
+def sources_extracts(
+    out: Annotated[Path, typer.Option(help="The CSV to write (sources/extracts.csv in the Corpus).")],
+    ref: Annotated[str, typer.Option(help="Branch, tag or commit of the Corpus to read.")] = "main",
+    work: Work = Path("/tmp/georeset-sources-extracts"),
+) -> None:
+    """Write one record per source and Geofabrik extract, from the three sources' own manifests."""
+    patterns = [f"{extracts.DESCRIPTION}/*", extracts.WEBSITE, extracts.WIKI]
+    hub.snapshot(REPO, hub.revision_of(REPO, ref), work / "corpus", patterns)
+    index = geofabrik.INDEX
+    hub.snapshot(
+        geofabrik.EXTRACTS, hub.revision_of(geofabrik.EXTRACTS, geofabrik.EXTRACTS_REVISION), work, [index]
+    )
+    table = extracts.write(work / "corpus", work / index, out)
+    typer.echo(f"{table.height:,} records to {out}")

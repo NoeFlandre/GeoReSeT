@@ -60,27 +60,7 @@ dev = [
 grat = "grat"  # a Grid'5000 cluster
 
 [tool.ruff]
-line-length = 110
-
-[tool.ruff.lint]
-select = ["ALL"]
-ignore = [
-    "COM812", "ISC001",  # conflict with the formatter
-    "CPY001",            # no copyright headers
-    "D105", "D107",      # dunder methods and __init__ are described by their class
-    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
-    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
-]
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
-
-[tool.ruff.lint.mccabe]
-# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6.
-max-complexity = 5
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "all"
+extend = "../ruff.toml"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG"]

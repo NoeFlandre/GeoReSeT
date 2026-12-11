@@ -220,6 +220,7 @@ stac/collection.json                       the corpus's area and dates, as a STA
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
 sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
+sources/extracts.csv                       one record per source and Geofabrik extract: its input's SHA-256 and the polygon file written
 explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
@@ -231,7 +232,7 @@ Every row of `data/` has the four translation columns (see [English translations
 
 ## Methodology
 
-1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/). The extracts are kept on the Hub as [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33) (revision `9424ac4`): each file's SHA-256 matches the input recorded in `sources/description/manifests/`.
+1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/). The extracts are kept on the Hub as [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33) (revision `9424ac4`): [`sources/extracts.csv`](https://huggingface.co/datasets/me/data/blob/main/sources/extracts.csv) gives, for each source and extract, the input file and its SHA-256, how the source's own record ties to it, and the polygon file the source wrote, with its SHA-256 and rows.
 2. **Text.** Three kinds of text attached to a polygon:
    * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
    * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
@@ -285,6 +286,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v4.0.2 | 2026-12-11 | `sources/extracts.csv` added: one record per source and Geofabrik extract, the same columns for the three sources, each naming its input extract by SHA-256 and saying how the source's own record ties to it ([#266](https://github.com/NoeFlandre/GeoReSeT/issues/266)) | v3.0.0 |
 | v4.0.1 | 2026-12-11 | `wrong_language` in `translation_flags` checked again with GlotLID v3, the model of the corpus's languages, for every NLLB translation: v4.0's new and edited rows had been checked with GlotLID v4, which replaced v3 as the model's default file on 2026-12-10 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)); card: `sources/` links to the GeoReSeT repo, EUNIS licence | v3.0.0 |
 | v4.0 | 2026-12-11 | Every sentence has a decision from both rounds: Gemma's failed sentences labelled again, LFM2.5's kept as `failed` (see [Methodology](#methodology)); an `answer` column and one `raw/` layout for both rounds, with agreement files; the texts v3.0 left unsplit labelled and moved into `data/`, so their separate config is gone; edit-link prefixes stripped; new and edited sentences translated and embedded | v3.0.0 |
 | v3.5 | 2026-12-09 | Code links point to the git bundles in `provenance/code/` instead of the source repos, which are now private | v2.0.0 |
@@ -315,7 +317,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 ```bibtex
 @misc{flandre2026georesetcorpus,
-  author       = {Flandre, No{\'e}},
+  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
   title        = {GeoReSeT Corpus},
   year         = {2026},
   publisher    = {Hugging Face},

@@ -782,12 +782,14 @@ def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
         assert fact in repair
 
 
-def test_changelog_starts_with_v4_0_1_and_its_glotlid_v3_check():
+def test_changelog_starts_with_v4_0_2_sources_extracts_then_v4_0_1():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v4.0.1 | 2026-12-11 |")
-    assert "GlotLID v3" in rows[0]
-    assert rows[1].startswith("| v4.0 |")
+    assert rows[0].startswith("| v4.0.2 | 2026-12-11 |")
+    assert "`sources/extracts.csv`" in rows[0]
+    assert rows[1].startswith("| v4.0.1 | 2026-12-11 |")
+    assert "GlotLID v3" in rows[1]
+    assert rows[2].startswith("| v4.0 |")
 
 
 def test_card_says_which_sentences_have_vectors_since_v4_0():
@@ -801,3 +803,11 @@ def test_pca_section_says_its_maps_predate_v4_0():
     text = card.render(_plain_with_pca())
     section = text[text.index("## Principal components") :].split("\n## ", 1)[0]
     assert "computed on the vectors of v3.5" in section
+
+
+def test_card_cites_the_seven_authors_in_order():
+    text = card.render(_context())
+    assert (
+        "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, " in text
+    )
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}," in text
