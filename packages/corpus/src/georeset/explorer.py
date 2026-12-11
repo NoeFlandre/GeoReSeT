@@ -77,7 +77,7 @@ def vector_id[T: (int, pl.Expr)](row: T, kind: int) -> T:
 
 def relevant(release: Path) -> pl.LazyFrame:
     """The release's rows labelled relevant by the current round, with their ``text_sha256``."""
-    labels = pl.scan_parquet(release / "labels" / attach.CURRENT / "decisions.parquet")
+    labels = pl.scan_parquet(release / attach.folder(attach.CURRENT) / "decisions.parquet")
     yes = labels.filter(pl.col("decision") == "yes").select("id", "text_sha256")
     return pl.scan_parquet(release / "data" / "*" / "*" / "*.parquet").join(yes, on="id")
 

@@ -12,7 +12,7 @@ import polars as pl
 from georeset.build.pipeline import Layout
 from georeset.build.release import code_reference
 from georeset.label import attach
-from georeset.publish import card, figures, geo, stac, stats, themes
+from georeset.publish import card, citation, figures, geo, stac, stats, themes
 
 # Sentence maps after the full dataset (map.png): file name -> rows drawn.
 SENTENCE_MAPS = {
@@ -139,6 +139,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
     )
     shutil.copyfile(str(HERO), layout.out / "assets" / "pipeline.png")
     stac.write(data.select("lat", "lon"), layout.out, repo_id)
+    citation.write(context, layout.out)
     readme = layout.out / "README.md"
     readme.write_text(card.render(context))
     return readme

@@ -85,3 +85,13 @@ def test_glossary_line_names_each_alias_and_its_model():
         "`lfm3_vl` is [`LiquidAI/LFM3-VL-2B`](https://huggingface.co/LiquidAI/LFM3-VL-2B) and "
         "`gemma4` is [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it)"
     )
+
+
+def test_code_commit_is_the_one_the_job_exports():
+    assert layout.code_commit({"CODE_COMMIT": COMMIT}) == COMMIT
+
+
+@pytest.mark.parametrize("environ", [{}, {"CODE_COMMIT": "unknown"}])
+def test_code_commit_must_be_known(environ):
+    with pytest.raises(ValueError, match="CODE_COMMIT"):
+        layout.code_commit(environ)

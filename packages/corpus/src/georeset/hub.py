@@ -81,8 +81,11 @@ EXTRA_UNITS = (
 )  # fmt: skip
 
 
+ROOT_FILES = ("README.md", "CITATION.cff")  # the card and its citation, committed together after the data
+
+
 def upload_units(folder: Path) -> list[str]:
-    """Commit units: each data source, labels, polygons, vectors, assets, STAC; README last."""
+    """Commit units: each data source, labels, polygons, vectors, assets, STAC; then the card and citation."""
     dirs = [*sorted(folder.glob("data/*")), *(folder / unit for unit in EXTRA_UNITS)]
     return [str(d.relative_to(folder)) for d in dirs if d.is_dir()]
 
@@ -101,7 +104,7 @@ def publish(folder: Path, repo_id: str, *, private: bool = False) -> str:
 
 
 def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> None:
-    """One commit per unit of ``folder``, then the card, on ``revision`` (default: main).
+    """One commit per unit of ``folder``, then the card and its citation, on ``revision`` (default: main).
 
     A unit replaces what the Hub holds under its name, except ``labels``: each labelling round is kept, so
     publishing a release never removes a round that is already there.
@@ -118,15 +121,14 @@ def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> Non
             revision=revision,
         )
         say(f"committed {unit} to {repo_id} ({done}/{len(units)})")
-    api.upload_file(
+    api.create_commit(
         repo_id=repo_id,
         repo_type="dataset",
-        path_or_fileobj=folder / "README.md",
-        path_in_repo="README.md",
-        commit_message="Update dataset card",
+        operations=[CommitOperationAdd(name, folder / name) for name in ROOT_FILES],
+        commit_message="Update dataset card and citation",
         revision=revision,
     )
-    say(f"committed the card to {repo_id}")
+    say(f"committed the card and its citation to {repo_id}")
 
 
 BYTECODE = ["**/__pycache__/**", "*.pyc"]  # left by a Space's tests, never uploaded

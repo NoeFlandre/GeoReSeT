@@ -1569,7 +1569,6 @@ dependencies = [
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
     { name = "polars" },
     { name = "pyarrow" },
-    { name = "pystac-core" },
     { name = "shapely" },
     { name = "typer" },
 ]
@@ -1620,6 +1619,7 @@ dev = [
     { name = "mkdocstrings", extra = ["python"] },
     { name = "mutmut" },
     { name = "pylint" },
+    { name = "pystac-core" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
@@ -1648,7 +1648,6 @@ requires-dist = [
     { name = "nvidia-cudnn-cu12", marker = "sys_platform == 'linux' and extra == 'translate'", specifier = ">=9,<10" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=26.0.0" },
-    { name = "pystac-core", specifier = ">=1.16.1" },
     { name = "sentence-transformers", marker = "extra == 'embed'", specifier = ">=5.1" },
     { name = "sentencepiece", marker = "extra == 'translate'", specifier = ">=0.2" },
     { name = "sglang", marker = "extra == 'label'", specifier = "==0.5.20" },
@@ -1674,6 +1673,7 @@ dev = [
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
     { name = "mutmut", specifier = ">=3.8.0" },
     { name = "pylint", specifier = ">=4.1.4" },
+    { name = "pystac-core", specifier = ">=1.16.1" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.17.6" },
@@ -1684,7 +1684,7 @@ dev = [
 
 [[package]]
 name = "georeset-common"
-version = "0.10.0"
+version = "0.11.0"
 source = { editable = "../common" }
 
 [package.optional-dependencies]

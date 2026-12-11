@@ -1,20 +1,18 @@
 """The release's STAC Collection: where and when the corpus is, for Earth-observation tools.
 
-A STAC Collection is metadata only. A catalogue or a client such as pystac-client finds the corpus by area
-and date through it, then reads the rows from the Hub as the card shows. It is written beside the card, at
-``PATH``, from the same release.
+The document is built by ``georeset_common.stac``, the same for the three datasets; this module gives it the
+corpus's area, dates, licences and words. It is written beside the card, at ``PATH``, from the same release.
 """
 
-import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
-import pystac
+from georeset_common import stac
 
 from georeset.publish import card
 
-PATH = "stac/collection.json"
+PATH = stac.PATH
 # The corpus records no date per sentence. Its texts are those linked to the OpenStreetMap snapshot the
 # polygons come from, whose latest edit is this one (the osm-polygon-* datasets' cards); when each text was
 # written is not known, so the interval has no start.
@@ -37,27 +35,19 @@ def bbox(points: pl.LazyFrame) -> list[float]:
     return list(edges.collect().row(0))
 
 
-def collection(repo_id: str, box: list[float]) -> pystac.Collection:
+def collection(repo_id: str, box: list[float]) -> dict[str, object]:
     """The Collection of the dataset ``repo_id``, whose rows lie in ``box``."""
-    page = f"https://huggingface.co/datasets/{repo_id}"
-    result = pystac.Collection(
-        id=repo_id.replace("/", "-"),
+    return stac.collection(
+        repo_id=repo_id,
         title=card.TITLE,
         description=DESCRIPTION,
-        extent=pystac.Extent(pystac.SpatialExtent([box]), pystac.TemporalExtent([[None, SNAPSHOT]])),
-        license="other",  # several licences, each linked below
-        keywords=list(card.TAGS),
+        bbox=box,
+        interval=[None, SNAPSHOT],
+        keywords=card.TAGS,
+        licenses=LICENSES,
     )
-    result.set_self_href(f"{page}/resolve/main/{PATH}")
-    result.add_link(pystac.Link("describedby", page, media_type="text/html", title="Dataset card"))
-    for title, url in LICENSES.items():
-        result.add_link(pystac.Link("license", url, media_type="text/html", title=title))
-    return result
 
 
 def write(points: pl.LazyFrame, out: Path, repo_id: str) -> Path:
     """Write the Collection of ``repo_id``, whose rows are at ``points``, to ``out / PATH``."""
-    path = out / PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(collection(repo_id, bbox(points)).to_dict(), indent=2) + "\n")
-    return path
+    return stac.write(out, collection(repo_id, bbox(points)))

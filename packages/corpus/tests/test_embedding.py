@@ -1,6 +1,7 @@
 import inspect
 import io
 import json
+import os
 import shutil
 import sys
 import typing
@@ -13,6 +14,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from georeset_common.layout import read_provenance
 from georeset_common.tracking import untracked
 
 from georeset import embedding
@@ -174,10 +176,10 @@ def _release(scratch):
     pl.DataFrame(
         {"id": ["1", "2"], "text": ["x", "y"], "text_en": ["X", "Y"], "translation": ["nllb", "nllb"]}
     ).write_parquet(data / "train-0.parquet")
-    labels = scratch / "release" / "labels" / embedding.attach.CURRENT
+    labels = scratch / "release" / embedding.attach.folder(embedding.attach.CURRENT)
     labels.mkdir(parents=True)
     pl.DataFrame({"id": ["1", "2"], "decision": ["yes", "no"]}).write_parquet(labels / "decisions.parquet")
-    gemma = scratch / "release" / "labels" / embedding.attach.GEMMA
+    gemma = scratch / "release" / embedding.attach.folder(embedding.attach.GEMMA)
     gemma.mkdir(parents=True)
     pl.DataFrame({"id": ["1", "2"], "decision": ["no", "yes"]}).write_parquet(gemma / "decisions.parquet")
     _vectors(scratch / "release" / "embeddings" / "train-00000-of-00001.parquet", [sha256_text("x"), "gone"])
@@ -198,8 +200,8 @@ def test_plan_queues_the_missing_texts_records_the_orphans_and_cleans_up(bucket,
             scratch / "release",
             [
                 "data/*",
-                f"labels/{embedding.attach.CURRENT}/decisions.parquet",
-                f"labels/{embedding.attach.GEMMA}/decisions.parquet",
+                f"{embedding.attach.folder(embedding.attach.CURRENT)}/decisions.parquet",
+                f"{embedding.attach.folder(embedding.attach.GEMMA)}/decisions.parquet",
                 "embeddings/*",
                 "embeddings_en/*",
             ],
@@ -322,6 +324,12 @@ def test_fill_drops_orphans_renames_clean_files_and_adds_the_new_vectors(bucket,
     new = added["embeddings/train-00002-of-00003.parquet"]
     assert new.column("text_sha256").to_pylist() == ["d", "e"]
     assert new.schema == pq.read_schema(hub_files[old[0]])
+    for table in added.values():
+        assert read_provenance(table.schema.metadata) == {
+            "model": embedding.themes.MODEL,
+            "model_revision": embedding.themes.MODEL_REVISION,
+            "code_commit": os.environ["CODE_COMMIT"],
+        }
 
 
 def test_fill_refuses_results_that_miss_texts(bucket, tmp_path):

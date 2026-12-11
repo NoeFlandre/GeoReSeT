@@ -3,12 +3,13 @@
 import json
 import math
 import shutil
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.layout import shard_file
 
 ROW_GROUP_SIZE = 100_000
 COMPRESSION = "zstd"
@@ -23,29 +24,30 @@ def _geo_metadata(column: str) -> dict[bytes, bytes]:
     return {b"geo": json.dumps(geo).encode()}
 
 
-def _table(df: pl.DataFrame, geometry: str | None) -> pa.Table:
+def _table(df: pl.DataFrame, footer: Mapping[bytes, bytes]) -> pa.Table:
     table = df.to_arrow()
-    return table.replace_schema_metadata(_geo_metadata(geometry)) if geometry else table
+    return table.replace_schema_metadata(footer) if footer else table
 
 
 class _Shards:
     """Fills ``count`` shards of ``size`` rows in order, opening each file on demand."""
 
     def __init__(
-        self, folder: Path, count: int, size: int, row_group_size: int, geometry: str | None
+        self, folder: Path, count: int, size: int, row_group_size: int, footer: Mapping[bytes, bytes]
     ) -> None:
         self.folder, self.count, self.size = folder, count, size
-        self.row_group_size, self.geometry = row_group_size, geometry
+        self.row_group_size, self.footer = row_group_size, footer
         self.index, self.filled, self.writer = 0, 0, None
 
     def _open(self, table: pa.Table) -> pq.ParquetWriter:
-        name = f"train-{self.index:05d}-of-{self.count:05d}.parquet"
-        return pq.ParquetWriter(self.folder / name, table.schema, compression=COMPRESSION)
+        return pq.ParquetWriter(
+            self.folder / shard_file(self.index, self.count), table.schema, compression=COMPRESSION
+        )
 
     def write(self, df: pl.DataFrame) -> None:
         while df.height:
             part = df.head(self.size - self.filled)
-            table = _table(part, self.geometry)
+            table = _table(part, self.footer)
             self.writer = self.writer or self._open(table)
             self.writer.write_table(table, row_group_size=self.row_group_size)
             self.filled += part.height
@@ -67,14 +69,20 @@ def write_stream(
     *,
     row_group_size: int = ROW_GROUP_SIZE,
     geometry: str | None = None,
+    metadata: Mapping[bytes, bytes] | None = None,
 ) -> list[Path]:
-    """Replace ``out`` with ``total`` rows streamed from ``frames``; returns the shard paths."""
+    """Replace ``out`` with ``total`` rows streamed from ``frames``; returns the shard paths.
+
+    ``geometry`` names a WKB column to describe as GeoParquet; ``metadata`` goes in every shard's footer
+    (``georeset_common.layout.provenance``).
+    """
     if total == 0:
         return []
     tmp = out.with_name(out.name + ".tmp")  # pragma: no mutate (private scratch name)
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    shards = _Shards(tmp, math.ceil(total / rows_per_shard), rows_per_shard, row_group_size, geometry)
+    footer = {**(_geo_metadata(geometry) if geometry else {}), **(metadata or {})}
+    shards = _Shards(tmp, math.ceil(total / rows_per_shard), rows_per_shard, row_group_size, footer)
     for frame in frames:
         shards.write(frame)
     shards.close()

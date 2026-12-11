@@ -1,7 +1,7 @@
 import json
 
 import polars as pl
-import pystac
+import pystac.validation
 
 from georeset.publish import card, stac
 
@@ -15,25 +15,28 @@ def test_bbox_is_west_south_east_north():
 
 
 def test_collection_is_valid_stac():
-    collection = stac.collection("me/data", [-70.5, -33.9, 18.4, 48.8])
-    assert collection.validate()  # the core schemas ship with pystac: no network
+    document = stac.collection("me/data", [-70.5, -33.9, 18.4, 48.8])
+    assert pystac.validation.validate_dict(document)  # the core schemas ship with pystac: no network
 
 
 def test_collection_extent_is_the_bbox_up_to_the_snapshot():
-    collection = stac.collection("me/data", [-70.5, -33.9, 18.4, 48.8])
-    assert collection.extent.spatial.bboxes == [[-70.5, -33.9, 18.4, 48.8]]
-    assert collection.extent.temporal.intervals == [[None, stac.SNAPSHOT]]
+    document = stac.collection("me/data", [-70.5, -33.9, 18.4, 48.8])
+    assert document["extent"] == {
+        "spatial": {"bbox": [[-70.5, -33.9, 18.4, 48.8]]},
+        "temporal": {"interval": [[None, "2026-07-25T21:38:32Z"]]},
+    }
 
 
 def test_collection_describes_the_dataset():
-    collection = stac.collection("me/data", [0.0, 0.0, 1.0, 1.0])
-    assert (collection.id, collection.title) == ("me-data", card.TITLE)
-    assert collection.keywords == list(card.TAGS)
-    assert collection.license == "other"  # several licences, each linked
-    links = {link.rel: link.href for link in collection.links if link.rel != "license"}
+    document = stac.collection("me/data", [0.0, 0.0, 1.0, 1.0])
+    assert (document["id"], document["title"]) == ("me-data", card.TITLE)
+    assert document["keywords"] == list(card.TAGS)
+    assert document["license"] == "other"  # several licences, each linked
+    every = json.loads(json.dumps(document["links"]))  # typed: a list of links
+    links = {link["rel"]: link["href"] for link in every if link["rel"] != "license"}
     assert links["self"] == "https://huggingface.co/datasets/me/data/resolve/main/stac/collection.json"
     assert links["describedby"] == "https://huggingface.co/datasets/me/data"
-    licences = [link.href for link in collection.get_links("license")]
+    licences = [link["href"] for link in every if link["rel"] == "license"]
     assert licences == [
         "https://opendatacommons.org/licenses/odbl/1-0/",
         "https://creativecommons.org/licenses/by-sa/4.0/",

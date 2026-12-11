@@ -1,6 +1,5 @@
 """Render the dataset card (README.md) from computed stats."""
 
-import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,6 +10,8 @@ from string import Template
 from typing import Any
 
 import polars as pl
+from georeset_common import front_matter
+from georeset_common.layout import glossary
 from georeset_common.skeleton import missing_legends
 
 from georeset.build.release import EXPLORER_SPACE
@@ -31,6 +32,7 @@ ENGLISH_PARTS = ("files", "method")
 THEMES_TEMPLATE = files("georeset.publish").joinpath("templates/themes.md")
 THEME_PARTS = ("files", "method")
 _PART = re.compile(r"^<!-- (\w+) -->\n", re.MULTILINE)
+_CHANGELOG_ROW = re.compile(r"^\| (v\d+(?:\.\d+)*) \| \d{4}-\d{2}-\d{2} \|", re.MULTILINE)  # a changelog row
 
 
 def fmt(n: int) -> str:
@@ -84,12 +86,12 @@ POLYGONS_DIR = "polygons/shapes"
 def configs(rounds: tuple[str, ...]) -> list[dict[str, Any]]:
     """One config per kind of table: ``sentences`` (default), one per round, ``shapes``.
 
-    A round's config is ``labels_`` and its model's slug (``lfm25-dspark-p2fb4856`` is ``labels_lfm25``).
+    A round's config is ``labels_`` and its folder's alias (``lfm25-dspark-p2fb4856`` is ``labels_lfm25``).
     Languages and sources are columns of ``sentences``, and folders of ``data/``, not configs.
     """
     return [
         {**_config("sentences", "data/*/*/*.parquet"), "default": True},
-        *(_config(f"labels_{r.split('-')[0]}", f"labels/{r}/decisions.parquet") for r in rounds),
+        *(_config(f"labels_{attach.ALIASES[r]}", f"{attach.folder(r)}/decisions.parquet") for r in rounds),
         _config("shapes", f"{POLYGONS_DIR}/*.parquet"),
     ]
 
@@ -282,8 +284,12 @@ def _shares(ctx: Context) -> dict[str, Column]:
 
 def _configs(ctx: Context) -> list[dict[str, Any]]:
     """The card's configs: the corpus' own tables, then the folders beyond them."""
-    rounds = (attach.CURRENT, attach.GEMMA) if _has_gemma(ctx) else (attach.CURRENT,)
-    return configs(rounds) + folder_configs(_folders(ctx))
+    return configs(_rounds(ctx)) + folder_configs(_folders(ctx))
+
+
+def _rounds(ctx: Context) -> tuple[str, ...]:
+    """The labelling rounds the release holds, the current one first."""
+    return (attach.CURRENT, attach.GEMMA) if _has_gemma(ctx) else (attach.CURRENT,)
 
 
 def _config_names(ctx: Context) -> str:
@@ -292,9 +298,19 @@ def _config_names(ctx: Context) -> str:
     return ", ".join(names)
 
 
+def licenses(ctx: Context) -> list[str]:
+    """The Hub licence ids of the release: CC BY 4.0 too when it holds EUNIS or WorldCover labels."""
+    return [*LICENSES, *((CC_BY_4,) if ctx.extras or ctx.worldcover else ())]
+
+
+def version() -> str:
+    """The release the card describes: its changelog's newest row, e.g. ``v4.0.2``."""
+    return str(_CHANGELOG_ROW.findall(TEMPLATE.read_text())[0])
+
+
 def _front_matter(ctx: Context) -> str:
     meta = {
-        "license": [*LICENSES, *((CC_BY_4,) if ctx.extras or ctx.worldcover else ())],
+        "license": licenses(ctx),
         "pretty_name": TITLE,
         "language": iso_codes([lang for _, lang in ctx.partitions]),
         "task_categories": ["text-classification"],
@@ -302,8 +318,7 @@ def _front_matter(ctx: Context) -> str:
         "size_categories": [size_category(_total(ctx)["sentences"])],
         "configs": _configs(ctx),
     }
-    # JSON is valid YAML: no YAML dependency, no quoting surprises.
-    return "\n".join(f"{key}: {json.dumps(value)}" for key, value in meta.items())
+    return front_matter.dump(meta)
 
 
 def parts(text: str) -> dict[str, str]:
@@ -601,7 +616,8 @@ def _render(ctx: Context) -> str:
         hero_alt=hero_alt(len(iso_codes(languages))),
         repo_id=ctx.repo_id,
         polygons_dir=POLYGONS_DIR,
-        labels_dir=f"labels/{attach.CURRENT}",
+        labels_dir=attach.folder(attach.CURRENT),
+        models=glossary([attach.ALIASES[r] for r in _rounds(ctx)]),
         config_names=_config_names(ctx),
         polygons_files=_files_cell(f"{POLYGONS_DIR}/train-*.parquet"),
         sentences=fmt(total["sentences"]),

@@ -85,7 +85,7 @@ def release(tmp_path: Path) -> Path:
         folder = tmp_path / "data" / str(source) / str(language)
         folder.mkdir(parents=True)
         part.write_parquet(folder / "train-00000.parquet")
-    labels = tmp_path / "labels" / attach.CURRENT
+    labels = tmp_path / attach.folder(attach.CURRENT)
     labels.mkdir(parents=True)
     decisions = {"id": [r[0] for r in ROWS], "text_sha256": [sha256_text(r[1]) for r in ROWS]}
     pl.DataFrame({**decisions, "decision": [r[6] for r in ROWS]}).write_parquet(labels / "decisions.parquet")

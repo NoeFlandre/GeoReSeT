@@ -33,7 +33,7 @@ CARD_MESSAGE = "Card, figures and STAC Collection of this release"
 CARD_READ = [
     "embeddings/*",
     "embeddings_en/*",
-    *(f"labels/{name}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA)),
+    *(f"{attach.folder(name)}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA)),
 ]
 PLACE = ("language", "lat", "lon")
 
@@ -103,7 +103,12 @@ def compute(scratch: Path, work: Path, bucket: Bucket) -> None:  # pragma: no co
     bucket.create()
     rev = hub.revision_of(REPO, RELEASE)
     folder = scratch / "release"
-    patterns = ["data/*", f"labels/{attach.CURRENT}/decisions.parquet", "embeddings/*", "embeddings_en/*"]
+    patterns = [
+        "data/*",
+        f"{attach.folder(attach.CURRENT)}/decisions.parquet",
+        "embeddings/*",
+        "embeddings_en/*",
+    ]
     hub.snapshot(REPO, rev, folder, patterns)
     data = attach.corpus(folder)
     landuse, translated = sentence_shards(data, folder, scratch)
@@ -124,7 +129,7 @@ def propose(out: Path, work: Path, bucket: Bucket) -> str:  # pragma: no cover (
     """The card with the maps, and a pull request with only the figures and the card."""
     # The release, with the folders the card counts (vectors, decisions) and the context its card keeps.
     next_release.fetch_release(
-        out, work, RELEASE, ("embeddings", "embeddings_en", f"labels/{attach.CURRENT}")
+        out, work, RELEASE, ("embeddings", "embeddings_en", attach.folder(attach.CURRENT))
     )
     fetch_themes(work, bucket)
     report.build_card(Layout(work, out), REPO)
