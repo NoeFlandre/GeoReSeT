@@ -71,3 +71,17 @@ def test_read_provenance_drops_other_writers_keys():
     assert layout.read_provenance({b"geo": b"{}", b"ARROW:schema": b"x", b"model": b"m/m"}) == {
         "model": "m/m"
     }
+
+
+def test_every_alias_names_a_hub_model():
+    assert set(layout.MODEL_ALIASES) == {"gemma4", "lfm25", "lfm3_vl"}
+    for model in layout.MODEL_ALIASES.values():
+        assert layout.provenance(model=model, model_revision=COMMIT, code_commit="30271d9")
+
+
+def test_glossary_line_names_each_alias_and_its_model():
+    line = layout.glossary(["lfm3_vl", "gemma4"])
+    assert line == (
+        "`lfm3_vl` is [`LiquidAI/LFM3-VL-2B`](https://huggingface.co/LiquidAI/LFM3-VL-2B) and "
+        "`gemma4` is [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it)"
+    )

@@ -10,11 +10,17 @@ import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 _SHARD = re.compile(r"^train-(?P<index>\d{5})-of-(?P<count>\d{5})\.parquet$")
 _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 _MODEL = re.compile(r"^[\w.-]+/[\w.-]+$")
+# The one short name of each model: in folder names, config names and the `captioner` column.
+MODEL_ALIASES = {
+    "gemma4": "google/gemma-4-E4B-it",
+    "lfm25": "LiquidAI/LFM2.5-2.6B",
+    "lfm3_vl": "LiquidAI/LFM3-VL-2B",
+}
 _OTHER_WRITERS = frozenset({b"geo", b"pandas", b"huggingface"})  # GeoParquet, pandas, datasets
 
 
@@ -61,3 +67,12 @@ def read_provenance(footer: Mapping[bytes, bytes]) -> dict[str, str]:
         for key, value in footer.items()
         if not key.startswith(b"ARROW:") and key not in _OTHER_WRITERS
     }
+
+
+def glossary(aliases: Sequence[str]) -> str:
+    """A card's sentence fragment naming each alias's model, linked to its Hub page."""
+    named = [
+        f"`{alias}` is [`{MODEL_ALIASES[alias]}`](https://huggingface.co/{MODEL_ALIASES[alias]})"
+        for alias in aliases
+    ]
+    return named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
