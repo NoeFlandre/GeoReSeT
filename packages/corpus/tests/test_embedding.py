@@ -92,7 +92,11 @@ def test_work_runs_a_queue_worker_with_the_dispatchers_dtype(tmp_path, monkeypat
     monkeypatch.setattr(embedding, "encoder", lambda dtype: f"encode in {dtype}")
     monkeypatch.setattr(embedding, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
     monkeypatch.setattr(embedding.workqueue, "Worker", Worker)
+    runs = []
+    real = embedding.tracked
+    monkeypatch.setattr(embedding, "tracked", lambda *a: runs.append(a) or real(*a))
     assert embedding.work(tmp_path, 3, 60.0) == 4
+    assert runs == [(embedding.TRACKIO_PROJECT, "embed from shard 3", {"budget_s": 60.0})]
     ((bucket, transform, *rest),) = made
     assert (bucket, rest) == (f"bucket {embedding.BUCKET}", [tmp_path, 3, 60.0])
     assert (transform.func, transform.args) == (embedding.embed_shard, ("encode in float32",))
@@ -227,6 +231,8 @@ def test_plan_queues_the_missing_texts_records_the_orphans_and_cleans_up(bucket,
     for folder, key in [("embeddings", "gone"), ("embeddings_en", "old")]:
         orphans = pl.read_parquet(io.BytesIO(bucket.data[f"orphans/{folder}.parquet"]))
         assert orphans.rows() == [(f"{folder}/train-00000-of-00001.parquet", key)]
+        assert orphans.columns == ["file", "key"]
+        assert bucket.data[f"plan/{folder}.json"] == json.dumps(summary[folder], indent=2).encode()
     assert not scratch.exists()
     assert embedding.plan(4, scratch, bucket) == summary
 
@@ -349,3 +355,40 @@ def test_fill_refuses_results_that_miss_texts(bucket, tmp_path):
     _plan_files(bucket, tmp_path, summary, [], [])
     with pytest.raises(RuntimeError, match=r"^embeddings: 0 new vectors for 1 texts$"):
         embedding.fill(1, tmp_path / "scratch", bucket)
+
+
+def test_keyed_texts_are_distinct_in_order_and_typed_even_when_none():
+    texts = pl.LazyFrame({"text": ["b", None, "a", "b"]})
+    assert embedding._keyed(texts).rows() == [(sha256_text("b"), "b"), (sha256_text("a"), "a")]
+    none = embedding._keyed(pl.LazyFrame({"text": [None]}, schema={"text": pl.String}))
+    assert none.schema == pl.Schema({"key": pl.String, "text": pl.String})
+
+
+def test_new_files_cut_the_vectors_evenly_into_compressed_files_in_new_folders(tmp_path):
+    new = pa.table(
+        {"text_sha256": ["a", "b", "c"], "vector": embedding.vector_column(np.ones((3, 2), np.float32))}
+    )
+    names = ["embeddings/train-00001-of-00003.parquet", "embeddings/train-00002-of-00003.parquet"]
+    files = embedding._new_files(new, names, new.schema, tmp_path / "out" / "deep")
+    assert list(files) == names
+    tables = [pq.read_table(files[name]) for name in names]
+    assert [t.column("text_sha256").to_pylist() for t in tables] == [["a", "b"], ["c"]]
+    meta = pq.ParquetFile(files[names[0]]).metadata.row_group(0).column(0)
+    assert meta.compression == embedding.COMPRESSION.upper()
+
+
+def test_orphans_of_no_file_are_an_empty_typed_frame():
+    assert embedding.orphans([], "text_sha256", pl.DataFrame({"key": ["a"]})).schema == pl.Schema(
+        {"file": pl.String, "key": pl.String}
+    )
+
+
+def test_work_shards_hold_a_shard_size_each_and_name_their_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(embedding, "ROWS_PER_SHARD", 2)
+    todo = pl.DataFrame({"key": ["a", "b", "c"], "text": ["A", "B", "C"]})
+    for _ in range(2):  # a second plan writes over the first
+        pairs = embedding._work_shards(todo, "embeddings", tmp_path)
+    assert [name for _, name in pairs] == ["work/embeddings/00000.parquet", "work/embeddings/00001.parquet"]
+    shards = [pl.read_parquet(local) for local, _ in pairs]
+    assert [shard.columns for shard in shards] == [["folder", "key", "text"]] * 2
+    assert [shard["key"].to_list() for shard in shards] == [["a", "b"], ["c"]]

@@ -243,3 +243,20 @@ def test_redetected_languages_without_translated_rows():
 def test_translation_languages_counts_languages_not_their_scripts():
     rows = pl.LazyFrame({"translation_language": ["zho_Hans", "zho_Hant", "fra_Latn", None]})
     assert stats.translation_languages(rows) == 2
+
+
+def test_pca_explains_by_squared_spread_at_any_scale():
+    # Spread 2 along x and 1 along y: shares of variance 4/5 and 1/5, even when the data is tiny.
+    x = np.array([[2.0, 0.0], [-2.0, 0.0], [0.0, 1.0], [0.0, -1.0]]) * 1e-3
+    assert np.allclose(stats.pca(x, 2).explained, [0.8, 0.2])
+
+
+def test_pca_of_constant_rows_explains_nothing():
+    assert np.array_equal(stats.pca(np.ones((3, 2)), 2).explained, [0.0, 0.0])
+
+
+def test_pca_with_fewer_rows_than_columns():
+    x = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 2.0, 0.0, 0.0]])
+    fit = stats.pca(x, 1)
+    assert fit.components.shape == (1, 4)
+    assert fit.components[0][np.abs(fit.components[0]).argmax()] > 0

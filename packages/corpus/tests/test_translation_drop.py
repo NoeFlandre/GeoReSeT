@@ -117,3 +117,8 @@ def test_keys_writes_the_keys_flagged_in_every_data_file(tmp_path):
     out = tmp_path / "dropped.parquet"
     assert translation_drop.keys(remote, out) == 1
     assert translation_drop.read_dropped(out).to_list() == [sha256_text("a")]
+
+
+def test_no_part_drops_nothing_in_a_typed_column():
+    found = translation_drop.dropped([])
+    assert (found.name, found.dtype, found.len()) == (translation_drop.KEY, pl.String, 0)
