@@ -4,6 +4,7 @@ import pytest
 from georeset import leftovers
 from georeset.label.text import sha256_text
 from georeset.normalize.languages import UNDETERMINED
+from georeset.translate import route
 
 
 def _stripped(texts):
@@ -181,3 +182,15 @@ def test_known_languages_are_the_data_folders_of_the_release():
         "unlabelled/x.parquet",
     ]
     assert leftovers.known_languages(files) == {"fra_Latn", "eng_Latn"}
+
+
+def test_a_probability_at_the_threshold_is_sure():
+    rows = pl.DataFrame({"text": ["Hello there."], "page": ["p"]})
+    labelled = leftovers.languages(rows, lambda texts: (["eng_Latn"], [route.THRESHOLD]), known={"eng_Latn"})
+    assert labelled["language"].to_list() == ["eng_Latn"]
+
+
+def test_an_identifier_that_loses_a_probability_is_an_error():
+    rows = pl.DataFrame({"text": ["a", "b"], "page": ["p", "p"]})
+    with pytest.raises(ValueError, match="shorter"):
+        leftovers.languages(rows, lambda texts: (["eng_Latn", "eng_Latn"], [0.99]), known={"eng_Latn"})

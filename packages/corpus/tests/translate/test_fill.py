@@ -97,26 +97,39 @@ def test_fill_all_needs_every_shard_translated(bucket, tmp_path, monkeypatch):
 
 
 def test_fill_all_commits_the_filled_files_of_every_unit_to_the_pull_request(bucket, tmp_path, monkeypatch):
-    out, calls = tmp_path / "out", []
+    out, scratch, calls = tmp_path / "out", tmp_path / "scratch", []
     monkeypatch.setattr(
-        fill.hub, "pull_request_revision", lambda repo, pr: calls.append(("rev", pr)) or Revision("s")
-    )
-    monkeypatch.setattr(fill.hub, "list_files", lambda repo, rev: ["data/w/fra_Latn/a.parquet"])
-    monkeypatch.setattr(
-        fill.hub, "snapshot", lambda repo, rev, dest, patterns: calls.append(("get", rev, patterns))
+        fill.hub, "pull_request_revision", lambda repo, pr: calls.append(("rev", repo, pr)) or Revision("s")
     )
     monkeypatch.setattr(
-        fill,
-        "fill_unit",
-        lambda unit, o, b, s: [o / "data/w/fra_Latn/a.parquet"] if unit == "fra_Latn" else [],
+        fill.hub,
+        "list_files",
+        lambda repo, rev: calls.append(("ls", repo, rev)) or ["data/w/fra_Latn/a.parquet"],
     )
     monkeypatch.setattr(
-        fill.hub, "add_to_pr", lambda repo, pr, files, message: calls.append(("pr", pr, files))
+        fill.hub,
+        "snapshot",
+        lambda repo, rev, dest, patterns: calls.append(("get", repo, rev, dest, patterns)),
     )
-    assert fill.fill_all(7, bucket, out, tmp_path / "scratch") == 1
+
+    def fill_unit(unit, o, b, s):
+        calls.append(("fill", unit, b is bucket, s))
+        return [o / "data/w/fra_Latn/a.parquet"] if unit == "fra_Latn" else []
+
+    monkeypatch.setattr(fill, "fill_unit", fill_unit)
+    monkeypatch.setattr(
+        fill.hub, "add_to_pr", lambda repo, pr, files, message: calls.append(("pr", repo, pr, files, message))
+    )
+    monkeypatch.setattr(fill, "say", lambda line: calls.append(("say", line)))
+    assert fill.fill_all(7, bucket, out, scratch) == 1
     assert calls == [
-        ("rev", 7),
-        ("get", "s", ["data/*/fra_Latn/*.parquet"]),
-        ("get", "s", ["unlabelled/*.parquet"]),
-        ("pr", 7, {"data/w/fra_Latn/a.parquet": out / "data/w/fra_Latn/a.parquet"}),
+        ("rev", fill.REPO, 7),
+        ("ls", fill.REPO, "s"),
+        ("get", fill.REPO, "s", out, ["data/*/fra_Latn/*.parquet"]),
+        ("fill", "fra_Latn", True, scratch),
+        ("say", "fra_Latn: 1 files filled"),
+        ("get", fill.REPO, "s", out, ["unlabelled/*.parquet"]),
+        ("fill", "unlabelled", True, scratch),
+        ("say", "unlabelled: 0 files filled"),
+        ("pr", fill.REPO, 7, {"data/w/fra_Latn/a.parquet": out / "data/w/fra_Latn/a.parquet"}, fill.MESSAGE),
     ]

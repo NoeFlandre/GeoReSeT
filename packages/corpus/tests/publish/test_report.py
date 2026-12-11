@@ -213,3 +213,28 @@ def test_worldcover_context_counts_the_worldcover_labels(tmp_path):
         {"polygon_id": ["way/1", "way/2", "way/3"], "max_worldcover_share_code": [10, None, None]}
     ).write_parquet(out / "polygons" / "worldcover" / "train-0.parquet")
     assert report.worldcover_context(out) == report.card.WorldCover(labelled=1)
+
+
+def test_draw_maps_titles_every_map_and_draws_the_subsets_over_the_full_dataset(tmp_path, monkeypatch):
+    data = pl.LazyFrame(
+        {
+            "lat": [48.85, 45.76],
+            "lon": [2.35, 4.83],
+            "landuse": [True, False],
+            "source": ["website", "wikipedia"],
+        }
+    )
+    drawn = []
+    monkeypatch.setattr(
+        report.figures,
+        "world_map",
+        lambda cells, values, path, unit, grey=None: drawn.append(
+            (path.name, unit, None if grey is None else sorted(grey))
+        ),
+    )
+    report.draw_maps(data, tmp_path)
+    full = sorted(report.cell_counts(report.stats.points(data))[0])  # cells come in any order
+    assert drawn == [
+        ("map.png", "Sentences", None),
+        *((name, "Sentences", full) for name in report.SENTENCE_MAPS),
+    ]

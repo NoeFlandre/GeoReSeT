@@ -1,6 +1,7 @@
 import polars as pl
 
 from georeset.label import jobs
+from georeset.label.records import Generation
 
 from .fakes import FakeEngine, completion
 
@@ -74,3 +75,32 @@ def test_the_sample_is_half_relevant_half_not_and_fixed_by_its_seed():
     assert sample["landuse"].to_list() == [True, True, False, False, False]
     assert sample.equals(jobs.balanced(frame, 5, seed=1))
     assert sample["id"].n_unique() == 5
+
+
+def _generation(raw_output, *, truncated=False, speculative=None):
+    return Generation(
+        text_sha256="k",
+        raw_output=raw_output,
+        prompt_tokens=10,
+        generated_tokens=5,
+        finish_reason="length" if truncated else "stop",
+        truncated=truncated,
+        verify_steps=speculative,
+        accepted_drafts=speculative,
+        proposed_drafts=speculative,
+        latency_s=None if speculative is None else 0.5,
+    )
+
+
+def test_results_name_each_failure_and_keep_typed_columns_when_every_value_is_missing():
+    # Without speculative decoding every count is None: the columns still get their types, so the
+    # shards of a job concatenate with those of a job that had them.
+    frame = jobs._results([_generation("</think>yes", truncated=True), _generation("</think>no")])
+    assert frame.select("decision", "failure").rows() == [("failed", "truncated"), ("no", None)]
+    assert {name: frame.schema[name] for name in ("verify_steps", "accepted_drafts", "proposed_drafts")} == {
+        "verify_steps": pl.Int64,
+        "accepted_drafts": pl.Int64,
+        "proposed_drafts": pl.Int64,
+    }
+    answered = jobs._results([_generation("</think>no")])
+    assert (answered.schema["latency_s"], answered.schema["failure"]) == (pl.Float64, pl.String)

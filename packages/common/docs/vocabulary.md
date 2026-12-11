@@ -21,18 +21,33 @@ next major release, and the renames are listed in the card's changelog.
 
 ## Files
 
-- Rows a dataset viewer reads: `<folder>/train-NNNNN-of-MMMMM.parquet`, the Hub's own shard naming.
-- The photo tables are packed by photo shard (`shards-AAAAA-BBBBB.parquet`, with a `shard` column), because
-  each row must point back to the image shard it comes from. That layout is documented on the photo card and is
-  an exception, not a second convention.
-- A folder that is not a viewer config (`sources/`, `benchmarks/`, `explorer/`) has its own `README.md`.
+- Every table a viewer config reads: `<folder>/train-NNNNN-of-MMMMM.parquet`, the Hub's own shard naming
+  (`georeset_common.layout.shard_file`). The photo tables keep a `shard` column that names the image shard each row
+  points back to.
+- Times are `timestamp[us, UTC]`, text is `large_string`.
+- A derived table (embeddings, labels, captions, scores, flags) says in its Parquet footer what made it: `model`,
+  `model_revision` (a commit, never a branch or tag) and `code_commit` (the code that wrote the file), then keys of
+  its own such as `prompt_sha256` (`georeset_common.layout.provenance`).
+- A folder that is not a viewer config (`benchmarks/`, `explorer/`) has its own `README.md`.
 
-## Known differences, to rename at the next major release
+## Model aliases
 
-| Dataset | Table | Today | Becomes |
-|---|---|---|---|
-| GeoReSeT-geotagged-photos | `caption_embeddings/`, `embeddings/` | `embedding` | `vector` |
-| GeoReSeT-Corpus-Assessment | eval tables (`breakdown/`, `metrics`) | `llm`, `llm_revision` | `model`, `model_revision` |
+One short alias per model, in folder names, config names and the `captioner` column. Each card lists them with the
+model's Hub id and commit.
+
+| Alias | Model | Used for |
+|---|---|---|
+| `gemma4` | `google/gemma-4-E4B-it` | Corpus relevance labels, photo captions |
+| `lfm25` | `LiquidAI/LFM2.5-2.6B` | Corpus relevance labels |
+| `lfm3_vl` | `LiquidAI/LFM3-VL-2B` | photo captions |
+
+## Dataset cards
+
+- Config names are snake_case.
+- The YAML header is in block style, `language` is ISO 639-3, and `license` lists every licence the rows carry.
+- Every dataset has `CITATION.cff` and `stac/collection.json` at its root.
+
+## Frozen copies
 
 Copies kept file for file as their upstream published them keep the upstream names: `sources/` and
 `benchmarks/translation/` of the Corpus (`model_repo`, `corpus_lang`), and `sources/inaturalist/` of the photos
