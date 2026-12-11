@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # changed-packages.sh FILE...: print, as a JSON list, the packages whose checks a change to FILE... must run.
 # A file under packages/<name>/ runs <name>. A file under packages/common/ or outside packages/ (the workflows,
-# the root Makefile) runs every package: they all depend on it. upstream/ is frozen code that no package runs.
+# the root Makefile) runs every package: they all depend on it.
 set -euo pipefail
 all=(assessment common corpus photos)
 selected=()
 for file in "$@"; do
   case "$file" in
-    upstream/*) ;;
     packages/common/*) selected=("${all[@]}"); break ;;
     packages/*/*) name="${file#packages/}"; selected+=("${name%%/*}") ;;
     *) selected=("${all[@]}"); break ;;
