@@ -84,8 +84,7 @@ ban-relative-imports = "all"
 "tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG"]
 "tests/test_image_sh.py" = ["S106", "S603", "S607"]  # runs the script's shell with fake tokens
 "src/georeset_common/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
-"src/georeset_common/sync.py" = ["T201"]  # a command-line tool: it reports what it wrote
-"src/georeset_common/files/*.py" = ["INP001"]  # data shipped as text, written into a Space
+"shared/*.py" = ["INP001"]  # a file the Spaces link to, not part of the package
 
 [tool.ty.environment]
 python-version = "3.11"
@@ -96,12 +95,11 @@ all = "error"
 truthiness-test-of-none-union = "ignore"
 
 [tool.ty.src]
-# Shipped as text for the Spaces (Gradio, Python 3.12), whose tests type-check and cover it.
-exclude = ["src/georeset_common/files/"]
+# shared/encoder.py runs in the Spaces (Gradio, Python 3.12), whose tests type-check and cover it.
+exclude = ["shared/"]
 
 [tool.vulture]
 paths = ["src", "tests"]
-exclude = ["src/georeset_common/files/"]
 min_confidence = 60
 # The package's API, used by the GeoReSeT repositories rather than here.
 ignore_names = [
@@ -123,7 +121,6 @@ testpaths = ["tests"]
 [tool.coverage.run]
 branch = true
 source = ["georeset_common"]
-omit = ["*/georeset_common/files/*"]  # shipped as text; the Spaces that use encoder.py test it
 
 [tool.coverage.report]
 fail_under = 100
@@ -133,17 +130,11 @@ exclude_also = ['if __name__ == "__main__":']
 
 [tool.mutmut]
 source_paths = ["src/georeset_common/"]
-do_not_mutate = ["src/georeset_common/files/*"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["CITATION.cff", "scripts/"]  # read by tests/test_version.py and tests/test_dispatch_job_sh.py
+also_copy = ["CITATION.cff", "scripts/", "shared/"]  # read by test_version.py, test_dispatch_job_sh.py, test_image_sh.py
 mutate_only_covered_lines = true
 
 [tool.deptry]
-extend_exclude = ["src/georeset_common/files"]
-
 [tool.deptry.package_module_name_map]
 huggingface-hub = "huggingface_hub"
 
-# The shared files this repository holds too, written by `python -m georeset_common.sync` (`make shared`).
-[tool.georeset-common.files]
-"docs/abaca.md" = "abaca.md"

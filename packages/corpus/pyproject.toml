@@ -78,13 +78,6 @@ conflicts = [
 # The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
 georeset-common = { path = "../common", editable = true }
 
-# The files shared with the other GeoReSeT repositories, written by `python -m georeset_common.sync`.
-[tool.georeset-common.files]
-"scripts/g5k/image.sh" = "image.sh"
-"docs/abaca.md" = "abaca.md"
-"mkdocs.base.yml" = "mkdocs.base.yml"
-"space/explorer/encoder.py" = "encoder.py"
-
 [project.scripts]
 georeset = "georeset.cli:app"
 

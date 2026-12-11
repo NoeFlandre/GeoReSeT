@@ -1,4 +1,4 @@
-.PHONY: sync format check lint shared spelling dead-code duplicates deps type test crap mutate docs
+.PHONY: sync format check lint spelling dead-code duplicates deps type test crap mutate docs
 
 sync:
 	uv sync
@@ -9,12 +9,9 @@ format:
 
 check: lint type test crap docs  ## Everything CI runs
 
-lint: shared spelling dead-code duplicates deps
+lint: spelling dead-code duplicates deps
 	uv run ruff format --check .
 	uv run ruff check .
-
-shared:  ## The files shared with the other GeoReSeT repositories match GeoReSeT-common
-	uv run python -m georeset_common.sync --check
 
 spelling:  ## Typos in code, docs and comments
 	uv run typos

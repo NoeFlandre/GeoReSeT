@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Sourced by the Grid'5000 job scripts: run the repository's commands from its container image on the
-# Hugging Face registry (cr.hf.co) instead of building an environment in each job. Written into each
-# GeoReSeT repository by `python -m georeset_common.sync`: edit it in GeoReSeT-common, never in place.
+# Hugging Face registry (cr.hf.co) instead of building an environment in each job. One copy, here:
+# each package's scripts/g5k/image.sh is a link to it.
 #
 # Set before sourcing:
 #   IMAGE_REPO     the image's name, cr.hf.co/<owner>/<repo>

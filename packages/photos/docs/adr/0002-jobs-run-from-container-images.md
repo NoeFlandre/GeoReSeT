@@ -12,7 +12,8 @@ minutes and home quota, and a job could run older code than the one checked out.
 - CI (`.github/workflows/image.yml`) builds the `Dockerfile` on every merge to `main` and pushes it to
   `cr.hf.co/noeflandre/georeset-geotagged-photos`, tagged with the commit SHA.
 - `scripts/g5k/image.sh` pins the tag of the checked-out commit to its digest, pulls it once per node into
-  `/tmp` and runs the command in it. It comes from GeoReSeT-common; `make shared` fails when it drifts.
+  `/tmp` and runs the command in it. It is a link to the one copy in
+  `packages/common/shared/`.
 - The caption workers are the exception: vLLM and its CUDA wheels live in a packed environment per captioner
   (`scripts/g5k/caption-env`, `lfm-env`), prepared once per site by `prepare.sh` and fingerprinted.
 

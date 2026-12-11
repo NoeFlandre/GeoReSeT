@@ -12,7 +12,7 @@ all='["assessment","common","corpus","photos"]'
 expect '[]'
 expect '["corpus"]' packages/corpus/src/georeset/cli.py
 expect '["assessment","photos"]' packages/photos/README.md packages/assessment/Makefile packages/photos/x
-expect "$all" packages/common/src/georeset_common/files/image.sh
+expect "$all" packages/common/shared/image.sh
 expect "$all" packages/corpus/a packages/common/b
 expect "$all" .github/workflows/ci.yml
 expect "$all" Makefile packages/corpus/a

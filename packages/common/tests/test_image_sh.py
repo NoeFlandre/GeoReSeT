@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-IMAGE_SH = Path(__file__).parents[1] / "src" / "georeset_common" / "files" / "image.sh"
+IMAGE_SH = Path(__file__).parents[1] / "shared" / "image.sh"
 
 
 def run(function: str, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
