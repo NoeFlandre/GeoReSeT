@@ -82,7 +82,7 @@ def plan_all(
 
 
 def pending(bucket: Bucket) -> str:
-    """The dispatcher's work items (``g5k-dispatch``): one, the work shards left and the shards done.
+    """The GPU dispatcher's work items: one, the work shards left and the shards done.
 
     Planning may still add work shards; the result shards only grow, so they measure progress.
     """

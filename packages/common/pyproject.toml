@@ -1,7 +1,7 @@
 [project]
 name = "georeset-common"
 version = "0.9.1"
-description = "Shared code and tooling of the GeoReSeT repositories: Hub retry, Grid'5000 helper, Trackio tracking, CRAP, mutation and card checks."
+description = "Shared code and tooling of the GeoReSeT packages: Hub retry, Grid'5000 helper and GPU dispatcher, Trackio tracking, CRAP, mutation and card checks."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -18,7 +18,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 requires-python = ">=3.11"
-# The runtime modules (retry, abaca, sync) are stdlib only, so the jobs' images gain no dependency.
+# The runtime modules (retry, abaca, dispatch, sync) are stdlib only, so the jobs' images gain no dependency.
 dependencies = []
 
 [project.optional-dependencies]
@@ -135,7 +135,7 @@ exclude_also = ['if __name__ == "__main__":']
 source_paths = ["src/georeset_common/"]
 do_not_mutate = ["src/georeset_common/files/*"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["CITATION.cff"]  # tests/test_version.py reads it
+also_copy = ["CITATION.cff", "scripts/"]  # read by tests/test_version.py and tests/test_dispatch_job_sh.py
 mutate_only_covered_lines = true
 
 [tool.deptry]

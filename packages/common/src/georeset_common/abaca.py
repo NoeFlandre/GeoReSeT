@@ -93,7 +93,8 @@ class Quota:
     over_soft: bool
 
 
-def _ssh(site: str, command: str) -> subprocess.CompletedProcess[str]:
+def ssh(site: str, command: str) -> subprocess.CompletedProcess[str]:
+    """Run a command on a site's frontend over ssh, without a prompt; at most five minutes."""
     return subprocess.run(
         ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", site, command],
         capture_output=True,
@@ -175,7 +176,7 @@ def read_gpus(sites: Sequence[str], nodesets: Iterable[str] = NODESETS) -> list[
     allowed = list(nodesets)
     gpus: list[Gpu] = []
     for site in sites:
-        gpus += parse_gpus(_ssh(site, "oarnodes 2>/dev/null").stdout, site, allowed)
+        gpus += parse_gpus(ssh(site, "oarnodes 2>/dev/null").stdout, site, allowed)
     return gpus
 
 
@@ -246,7 +247,7 @@ def oarsub_line(clusters: Sequence[str], job: Job, logdir: str = "$HOME/jobs") -
 
 def submit(site: str, line: str) -> int:
     """Run a submission line on the site's frontend and return the OAR job id."""
-    result = _ssh(site, line)
+    result = ssh(site, line)
     match = OAR_JOB_ID.search(result.stdout)
     if match is None:
         message = f"{site}: no job id: {result.stdout} {result.stderr}".strip()
@@ -304,7 +305,7 @@ def _remove_source(site: str, source_dir: str) -> None:
     if source_dir in ("", ".") or source_dir.startswith("/") or ".." in parts:
         message = f"refusing to remove unsafe path {source_dir!r} on {site}"
         raise ValueError(message)
-    _ssh(site, f"rm -rf {source_dir}")
+    ssh(site, f"rm -rf {source_dir}")
 
 
 def gather(
@@ -322,7 +323,7 @@ def gather(
     With ``remove_source``, each site's copy is deleted after its verified pull.
     """
     for site in sites:
-        result = _ssh(dest_site, gather_line(site, source_dir, dest_dir))
+        result = ssh(dest_site, gather_line(site, source_dir, dest_dir))
         if result.returncode != 0:
             message = f"{site}: gather of {source_dir} failed: {result.stderr}"
             raise RuntimeError(message)
@@ -365,12 +366,12 @@ def cancel_stale(
 
     Returns the cancelled job ids. The wait counts from submission.
     """
-    listing = _ssh(site, "oarstat -u -J 2>/dev/null").stdout
+    listing = ssh(site, "oarstat -u -J 2>/dev/null").stdout
     entries = json.loads(listing or "{}").values()
     clock = time.time() if now is None else now
     stale = stale_job_ids(entries, prefix, clock, max_wait_s)
     for job_id in stale:
-        _ssh(site, f"oardel {job_id}")
+        ssh(site, f"oardel {job_id}")
     return stale
 
 
@@ -388,7 +389,7 @@ def parse_quota(text: str) -> Quota:
 
 def read_quota(site: str) -> Quota:
     """Read this user's home quota on ``site`` over ssh."""
-    return parse_quota(_ssh(site, "quota -s 2>/dev/null").stdout)
+    return parse_quota(ssh(site, "quota -s 2>/dev/null").stdout)
 
 
 def assert_room(quota: Quota, need_mb: float) -> None:
