@@ -1,0 +1,26 @@
+{
+  "augmentation": [
+    "articles/monaco-latest.parquet",
+    "wikipedia/sections/monaco-latest.parquet",
+    "wikivoyage/documents/monaco-latest.parquet",
+    "wikivoyage/sections/monaco-latest.parquet",
+    "wikidata/facts/monaco-latest.parquet",
+    "manifests/augmentation_manifest.json",
+    "augmentation/manifests/augmentation_manifest.json",
+    "assets/dataset_hero.png",
+    "stats.json",
+    "README.md"
+  ],
+  "core": [
+    "polygons/monaco-latest.parquet",
+    "polygon_articles/monaco-latest.parquet",
+    "manifests/processed_pbfs.json",
+    "assets/geographic_text_presence.png",
+    "assets/geographic_text_density.png",
+    "assets/geographic_wikipedia_text_coverage.png",
+    "assets/geographic_polygon_count.png",
+    "assets/coverage_map.png",
+    "coverage_map.png",
+    "wikipedia/documents/monaco-latest.parquet"
+  ]
+}

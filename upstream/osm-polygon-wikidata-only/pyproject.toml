@@ -1,0 +1,1763 @@
+[project]
+name = "osm-polygon-wikidata-only"
+version = "0.1.0"
+description = "OSM polygons with Wikidata facts and multilingual Wikipedia and Wikivoyage text."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Noé Flandre" }]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["openstreetmap", "wikidata", "wikipedia", "wikivoyage", "geospatial", "parquet"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "georeset-common>=0.8.1,<1",  # the frozen card structure and legends (georeset_common.skeleton)
+    "h3>=4.5.0",
+    "huggingface-hub>=1.32.0",
+    "httpx>=0.28.1",
+    "matplotlib>=3.11.0",
+    "numpy>=2.5.1",
+    "osmium>=4.3.1",
+    "pyarrow>=25.0.0",
+    "pyyaml>=6.0.3",
+    "rich>=15.0.0",
+    "tqdm>=4.70.0",
+    "trackio>=0.46.0,<1",
+]
+
+[project.scripts]
+osm-polygon-wikidata-only = "osm_polygon_wikidata_only.cli.app:run"
+osm-polygon-wikidata-only-enforce-integrity = "osm_polygon_wikidata_only.cli.enforce_integrity:run"
+osm-polygon-wikidata-only-audit-remote = "osm_polygon_wikidata_only.cli.audit_remote:main"
+osm-polygon-wikidata-only-trackio = "osm_polygon_wikidata_only.hf.trackio_snapshot:main"
+osm-polygon-wikidata-and-wikipedia-trackio = "osm_polygon_wikidata_only.hf.v2_trackio_snapshot:main"
+
+[project.urls]
+Source = "https://github.com/NoeFlandre/osm-polygon-wikidata-only"
+Issues = "https://github.com/NoeFlandre/osm-polygon-wikidata-only/issues"
+Dataset = "https://huggingface.co/datasets/NoeFlandre/osm-polygon-wikidata-only"
+
+[project.optional-dependencies]
+sentence-splitting = ["wtpsplit[onnx-cpu]==2.2.1"]
+sentence-splitting-gpu = [
+    "wtpsplit[onnx-gpu]==2.2.1",
+    "onnxruntime-gpu[cuda,cudnn]==1.30.0",
+]
+
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.8.1" }
+
+# The shared files this repository holds, written by `python -m georeset_common.sync` (`make shared`).
+[tool.georeset-common.files]
+"mkdocs.base.yml" = "mkdocs.base.yml"
+
+# hatchling, not uv_build: the wheel ships the Natural Earth maps and the hero images from outside the package.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/osm_polygon_wikidata_only"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/osm_polygon_wikidata_only/hf/ne_110m_admin_0_countries.geojson" = "osm_polygon_wikidata_only/hf/ne_110m_admin_0_countries.geojson"
+"src/osm_polygon_wikidata_only/hf/ne_110m_land.geojson" = "osm_polygon_wikidata_only/hf/ne_110m_land.geojson"
+"assets/dataset_hero.png" = "osm_polygon_wikidata_only/assets/dataset_hero.png"
+"assets/dataset_hero_v2.png" = "osm_polygon_wikidata_only/assets/dataset_hero_v2.png"
+
+[dependency-groups]
+dev = [
+    "datasets>=5.1.0",
+    "deptry>=0.25.1",
+    "georeset-common[tools]>=0.8.1,<1",
+    "hypothesis>=6.168.0,<7",
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7.7,<10",
+    "mkdocstrings[python]>=1.0.8",
+    "mutmut>=3.8.0,<4",
+    "pylint>=4.1.4",
+    "pytest>=9.1.1",
+    "pytest-bdd>=9.0.0,<10",
+    "pytest-benchmark>=5.3.0,<6",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8.0,<4",
+    "radon>=6.0.1,<7",
+    "ruff>=0.17.5",
+    "ty>=1.3.0",
+    "types-pyyaml>=6.0.12",
+    "typos>=1.53.0",
+    "vulture>=2.16",
+    "zizmor>=1.33.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: tests that read a real PBF fixture",
+    "local_network: tests that exercise explicit numeric loopback socket connections",
+    "map_orchestration: orchestration tests that use placeholder map assets",
+    "real_map: tests that verify actual rendered map pixels or visual contracts",
+    "repository: contracts that need a full source checkout, not a pruned build context",
+    "acceptance: offline executable specifications under tests/acceptance (see #115)",
+]
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning:botocore.*",
+    "ignore::DeprecationWarning:s3transfer.*",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/osm_polygon_wikidata_only", "scripts"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 96
+
+[tool.mutmut]
+# Keep exhaustive mutation focused on bounded, offline-testable contracts.
+on_dependency_change = "rerun"
+
+also_copy = ["src/osm_polygon_wikidata_only", "requirements", "assets"]
+mutate_only_covered_lines = true
+# Generated dataclass frames have no filesystem path. Unlimited stack depth
+# also avoids omitting tests that reach validation through several adapters.
+max_stack_depth = -1
+pytest_add_cli_args = ["--no-cov", "-q"]
+
+[tool.mutmut.source_to_tests]
+"src/osm_polygon_wikidata_only/hf/card_guard.py" = ["tests/hf/test_card_guard.py"]
+"src/osm_polygon_wikidata_only/hf/augmentation_publication.py" = ["tests/hf/test_hf.py"]
+"src/osm_polygon_wikidata_only/hf/core_publication.py" = [
+    "tests/contracts/test_publication.py::test_legacy_core_command_submits_exactly_once",
+]
+"src/osm_polygon_wikidata_only/v2/deduplication.py" = ["tests/v2/test_deduplication.py"]
+"src/osm_polygon_wikidata_only/v2/wikipedia_tags.py" = ["tests/v2/test_wikipedia_tags.py"]
+"src/osm_polygon_wikidata_only/enrichment/wikipedia/parsing.py" = [
+    "tests/enrichment/test_parsing_quality.py",
+    "tests/enrichment/test_enrichment.py",
+]
+"src/osm_polygon_wikidata_only/enrichment/wikidata/parsing.py" = [
+    "tests/enrichment/test_parsing_quality.py",
+    "tests/enrichment/test_enrichment.py",
+]
+"src/osm_polygon_wikidata_only/domain/wikidata_qids.py" = [
+    "tests/domain/test_multi_qid_osm_tags.py",
+    "tests/domain/test_qid_parser_boundary.py",
+    "tests/test_ids.py",
+]
+"src/osm_polygon_wikidata_only/io/fingerprints.py" = [
+    "tests/io/test_file_stat_fingerprint.py",
+    "tests/v2/test_fingerprints.py",
+]
+"src/osm_polygon_wikidata_only/io/pbf_reader.py" = [
+    "tests/io/test_pbf_reader_area_quality.py",
+    "tests/io/test_pbf_reader_contracts.py",
+    "tests/v2/test_pbf_reader_scope.py",
+]
+"src/osm_polygon_wikidata_only/hf/_upload_state.py" = [
+    "tests/hf/test_upload_state.py",
+    "tests/io/test_upload_queue.py",
+    "tests/io/test_upload_queue_legacy_migration.py",
+]
+"src/osm_polygon_wikidata_only/hf/_upload_state_files.py" = [
+    "tests/hf/test_upload_state.py",
+    "tests/io/test_upload_queue_legacy_migration.py",
+]
+"src/osm_polygon_wikidata_only/hf/_upload_retry.py" = [
+    "tests/hf/test_upload_operation_helpers.py",
+    "tests/io/test_upload_queue.py",
+]
+"src/osm_polygon_wikidata_only/hf/language_split_release.py" = [
+    "tests/hf/test_language_split_release.py",
+    "tests/hf/test_hf.py",
+]
+"src/osm_polygon_wikidata_only/cli/run_sync.py" = [
+    "tests/cli/test_run_sync_preparation.py",
+    "tests/cli/test_sync_application.py",
+]
+"src/osm_polygon_wikidata_only/cli/sync_runtime.py" = [
+    "tests/cli/test_sync_application.py",
+    "tests/cli/test_sync_wiring.py",
+    "tests/cli/test_migration_coordination.py",
+]
+"src/osm_polygon_wikidata_only/cli/sync_publication.py" = [
+    "tests/cli/test_sync_publication.py",
+    "tests/cli/test_sync_application.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/sync_planning.py" = [
+    "tests/pipeline/test_publish_before_process.py",
+    "tests/contracts/test_sync_runner_decomposition.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/polygon_fields.py" = [
+    "tests/pipeline/test_common_polygon_fields.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/sync_reconciliation.py" = [
+    "tests/pipeline/test_sync_reconciliation.py",
+    "tests/cli/test_run_sync_preparation.py",
+    "tests/pipeline/test_sync_recovery_integration.py",
+    "tests/contracts/test_sync_runner_decomposition.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/link_migration.py" = [
+    "tests/migration/test_crash_restart_lifecycle.py",
+    "tests/migration/test_paired_retirement_path_validation.py",
+    "tests/migration/test_paired_retirement_validation.py",
+    "tests/migration/test_canonical_planning_schema.py",
+    "tests/migration/test_canonical_parquet_schema.py",
+    "tests/migration/test_audit_both_defect_classes.py",
+    "tests/migration/test_per_polygon_qid_membership.py",
+    "tests/migration/test_link_migration_planning.py",
+    "tests/migration/test_link_migration_reconstruction.py",
+    "tests/migration/test_link_migration_transaction.py",
+    "tests/migration/test_link_migration_artifacts.py",
+    "tests/migration/test_link_migration_transaction_edges.py",
+    "tests/migration/test_lossless_link_conversion.py",
+    "tests/migration/test_manifest_fields_required.py",
+    "tests/migration/test_manifest_atomicity.py",
+    "tests/migration/test_recovery_transaction_contracts.py",
+    "tests/migration/test_single_transaction.py",
+    "tests/migration/test_transaction_rollforward.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/application.py" = [
+    "tests/cli/test_sync_application.py",
+    "tests/cli/test_migration_coordination.py",
+    "tests/migration/test_crash_restart_lifecycle.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/artifacts.py" = [
+    "tests/migration/test_link_migration_artifacts.py",
+    "tests/migration/test_canonical_parquet_schema.py",
+    "tests/grid5000/test_sentence_artifacts.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/conversion.py" = [
+    "tests/migration/test_lossless_link_conversion.py",
+    "tests/migration/test_per_polygon_qid_membership.py",
+    "tests/migration/test_audit_both_defect_classes.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/models.py" = [
+    "tests/migration/test_canonical_parquet_schema.py",
+    "tests/migration/test_recovery_transaction_contracts.py",
+    "tests/migration/test_paired_retirement_validation.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/planning.py" = [
+    "tests/migration/test_canonical_planning_schema.py",
+    "tests/migration/test_link_migration_planning.py",
+    "tests/migration/test_link_migration_reconstruction.py",
+]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/transaction.py" = [
+    "tests/migration/test_crash_restart_lifecycle.py",
+    "tests/migration/test_paired_retirement_path_validation.py",
+    "tests/migration/test_paired_retirement_validation.py",
+    "tests/migration/test_manifest_fields_required.py",
+    "tests/migration/test_manifest_atomicity.py",
+    "tests/migration/test_recovery_transaction_contracts.py",
+    "tests/migration/test_link_migration_transaction.py",
+    "tests/migration/test_link_migration_transaction_edges.py",
+    "tests/migration/test_single_transaction.py",
+    "tests/migration/test_transaction_rollforward.py",
+]
+"src/osm_polygon_wikidata_only/augmentation/wikipedia_document_migration.py" = [
+    "tests/augmentation/test_augmentation_split.py",
+    "tests/augmentation/test_augmentation_steps.py",
+    "tests/migration/test_wikipedia_document_backfill.py",
+]
+"src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/application.py" = [
+    "tests/cli/test_sync_application.py",
+    "tests/migration/test_wikipedia_document_backfill.py",
+]
+"src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/models.py" = [
+    "tests/augmentation/test_augmentation_split.py",
+    "tests/migration/test_manifest_fields_required.py",
+]
+"src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/planning.py" = [
+    "tests/augmentation/test_augmentation_steps.py",
+    "tests/migration/test_wikipedia_document_backfill.py",
+]
+"src/osm_polygon_wikidata_only/augmentation/wikidata_facts.py" = [
+    "tests/augmentation/test_augmentation_steps.py",
+    "tests/enrichment/test_enrichment.py",
+    "tests/domain/test_qid_parser_boundary.py",
+]
+"src/osm_polygon_wikidata_only/v2/language_splits.py" = [
+    "tests/v2/test_language_splits.py",
+    "tests/v2/test_language_splits_partition_writing.py",
+    "tests/v2/test_language_splits_resume_buffers.py",
+    "tests/v2/test_language_splits_stale_resume.py",
+]
+"src/osm_polygon_wikidata_only/v2/language_split_manifest.py" = [
+    "tests/v2/test_language_splits.py",
+    "tests/v2/test_language_splits_partition_writing.py",
+    "tests/migration/test_manifest_fields_required.py",
+    "tests/migration/test_manifest_atomicity.py",
+]
+"src/osm_polygon_wikidata_only/v2/language_split_models.py" = [
+    "tests/v2/test_language_splits.py",
+    "tests/v2/test_language_splits_partition_writing.py",
+]
+"src/osm_polygon_wikidata_only/v2/language_split_resume.py" = [
+    "tests/v2/test_language_splits_resume_buffers.py",
+    "tests/v2/test_language_splits_partition_writing.py",
+    "tests/v2/test_language_splits_stale_resume.py",
+]
+"src/osm_polygon_wikidata_only/v2/language_split_writer.py" = [
+    "tests/v2/test_language_splits_partition_writing.py",
+    "tests/v2/test_language_splits.py",
+]
+"src/osm_polygon_wikidata_only/v2/sentence_logic.py" = ["tests/v2/test_sentence_logic.py"]
+"src/osm_polygon_wikidata_only/v2/sat_capabilities.py" = ["tests/v2/test_sat_capabilities.py"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_protocol.py" = [
+    "tests/grid5000/test_sentence_protocol.py",
+    "tests/grid5000/test_sentence_artifacts.py",
+]
+"src/osm_polygon_wikidata_only/domain/geometry.py" = [
+    "tests/test_geometry.py",
+    "tests/hf/test_polygon_geometry_codec.py",
+]
+"src/osm_polygon_wikidata_only/domain/ids.py" = ["tests/test_ids.py"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/summary_codec.py" = [
+    "tests/hf/test_summary_codec.py",
+]
+"src/osm_polygon_wikidata_only/hf/_polygon_geometry/codec.py" = [
+    "tests/hf/test_polygon_geometry_codec.py",
+]
+"scripts/quality/package_smoke.py" = ["tests/quality/test_package_smoke.py"]
+"scripts/quality/architecture.py" = [
+    "tests/quality/test_architecture.py",
+    "tests/quality/test_architecture_imports.py",
+]
+"scripts/quality/bench_compare.py" = ["tests/quality/test_benchmark_gates.py"]
+"scripts/quality/slow_tests.py" = ["tests/quality/test_benchmark_gates.py"]
+
+[tool.ty.src]
+# preprocessing/ is its own uv project, checked with its own environment (`just preprocessing-check`).
+exclude = ["preprocessing"]
+
+[tool.ty.rules]
+all = "error"
+# A falsy string means "absent", as None does: kept on purpose.
+truthiness-test-of-none-union = "ignore"
+
+# Frozen debt: the ty rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). Fix a file, then
+# delete its override; never add one (docs/tech-debt.md).
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/architecture.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["scripts/quality/package_smoke.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/planning.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/augmentation/checkpoints.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/augmentation/existing_results.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/augmentation/rejection_ledger.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/augmentation/sections.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/augmentation/steps.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/cli/_sync/retirement.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/cli/enforce_integrity.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/cli/parser.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/cli/sync_application.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/cli/tools.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/text_cleaning.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikidata/cache.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikidata/parsing.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikidata/transport.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikimedia_auth.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikimedia_http.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikipedia/cache.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikipedia/parsing.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/enrichment/wikipedia/transport.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_controller.py"]
+[tool.ty.overrides.rules]
+incompatible-property-override = "ignore"
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_controller_batches.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_controller_import.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_controller_ledger.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_controller_lifecycle.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_controller_policy.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/grid5000/sentence_protocol.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_dataset_stats/aggregation.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_dataset_stats/augmentation_merge.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_dataset_stats/cache.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_dataset_stats/combined_languages.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_geographic/parquet_reader.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_links/reader.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_polygon_geometry/aggregation.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_polygon_geometry/decoding.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_polygon_geometry/validation.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_publication/artifacts.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_publication/readme_snapshot.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_stats_release/manifest.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_stats_release/models.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_upload_retry.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_upload_state.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/_uploader/operations.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/language_artifact_manifest.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/language_splits.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/remote_inventory.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/hf/v1_language_splits.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/io/pbf_reader.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/pipeline/_link_migration/planning.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_fetch.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/pipeline/pending_publications.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/pipeline/sync_heartbeat.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/utils/http_retry.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/utils/retry.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/card_scanning_polygons.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/checkpoints.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/index_scanning.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/index_sync.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/language_split_manifest.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/language_split_resume.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/reuse_load.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/sat_capabilities.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/sentence_runner.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["src/osm_polygon_wikidata_only/v2/v1_index.py"]
+[tool.ty.overrides.rules]
+incompatible-property-override = "ignore"
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/acceptance/conftest.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/augmentation/test_augmentation_resume.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/augmentation/test_augmentation_split.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/augmentation/test_integrity.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/augmentation/test_rejection_journal.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/augmentation/test_rejection_ledger.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/augmentation/test_rejection_ledger_correctness.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/cli/test_sync_application.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/conftest.py"]
+[tool.ty.overrides.rules]
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/contracts/test_dataset_card_augmentation.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/contracts/test_fixtures_dataset_schemas.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/contracts/test_golden_outputs.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/domain/test_multi_qid_osm_tags.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/_client_fakes.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/test_enrichment.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+missing-override-decorator = "ignore"
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/test_wikidata_integrity_semantics.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/test_wikidata_split.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/test_wikimedia_auth.py"]
+[tool.ty.overrides.rules]
+incompatible-mutable-override = "ignore"
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/test_wikimedia_transport.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/enrichment/test_wikipedia_split.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/fixtures/_builders.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/grid5000/test_sentence_controller.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_actionable_errors.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_augmentation_stats.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_combined_language_stats.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_dataset_stats.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_hf.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_language_split_publication.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_language_split_release.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_language_splits.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_polygon_geometry_stats.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_public_dataset_card_geography.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_reconciliation.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_remote_inventory.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_stats_release.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_stats_release_manifest_provenance.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_stats_release_remote_verification.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_upload_operation_helpers.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/hf/test_v1_language_splits.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/io/test_io_manifest.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/io/test_io_parquet.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/io/test_upload_queue.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/io/test_upload_queue_legacy_migration.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/migration/audit.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+possibly-unresolved-reference = "ignore"
+redundant-condition-strict = "ignore"
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/migration/test_link_migration_artifacts.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/migration/test_link_migration_planning.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/migration/test_link_migration_reconstruction.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/migration/test_lossless_link_conversion.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/migration/test_wikipedia_storage_audit.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_persistence.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_pipeline.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_wikidata_recovery_audit.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/pipeline/test_wikidata_recovery_repair.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/quality/test_test_construction.py"]
+[tool.ty.overrides.rules]
+unsound-assignment = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/language_splits_support.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_card.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_checkpoints.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_comparison.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_direct_enrichment.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_language_splits.py"]
+[tool.ty.overrides.rules]
+disjoint-cast = "ignore"
+missing-override-decorator = "ignore"
+redundant-condition-strict = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_merge.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_public_artifacts.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_reuse.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_runner.py"]
+[tool.ty.overrides.rules]
+missing-type-argument = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_sentence_logic.py"]
+[tool.ty.overrides.rules]
+missing-override-decorator = "ignore"
+unsound-return = "ignore"
+
+[[tool.ty.overrides]]
+include = ["tests/v2/test_sentence_runner.py"]
+[tool.ty.overrides.rules]
+unsound-return = "ignore"
+
+[tool.vulture]
+paths = ["src", "tests", "scripts"]
+min_confidence = 60
+ignore_decorators = ["@pytest.fixture"]
+# Frozen debt: the names vulture flagged when the repository moved to the GeoReSeT rule set (2026-12-09). Delete a
+# name once it is used or removed; never add one (docs/tech-debt.md).
+ignore_names = [
+    "EXPECTED_PROJECTS", "REFERENCE_VERSION", "WORLD_COUNTRIES_URL", "WORLD_LAND_URL", "_FakePbf", "__dir__",
+    "__getattr__", "_column_names", "_config", "_empty_dataset_stats", "_sample_augmentation_stats",
+    "_setup_missing_processed", "_setup_processed_dir_with_zero_row_parquets", "_state_dir", "_valid_qid",
+    "_write_empty", "additional_document_words_vs_v1", "additional_sections_vs_v1", "additional_unique_sections_vs_v1",
+    "already_published", "assets_referenced", "audit_written", "augmentation_parquet_bytes", "authoritative_cache_hits",
+    "avg_sections_per_doc", "bad_build", "bad_submit", "bare_hash", "baseline_map_sha256", "baseline_readme_sha256",
+    "build_again", "build_once", "build_overlapping", "byte_identical", "chart_paths", "child_duplicate_identities",
+    "cleanup_state", "combined_covered_polygon_ids", "continent_rows_present", "contradicting_card",
+    "core_parquet_bytes", "core_region_count", "coverage_consistent", "created", "created_at", "defer",
+    "distinct_property_ids", "drop_german_and_rebuild", "error_message", "exc_type", "exc_value",
+    "fail_during_second_supported_batch", "finished_at", "formatter_class", "fully_augmented_count", "guard_refuses",
+    "handle_data", "has_any_article", "has_english_wikipedia", "has_french_wikipedia", "has_work", "hf_commit",
+    "interrupted_run_preserves_durable_state", "is_best_language", "link_sources", "load_covered_polygon_ids",
+    "load_qualifying_article_ids", "load_sections", "local_v2_region", "manifest_forgets_stale",
+    "manifest_records_language_routing", "memory_total", "missing_from_parent", "mock_hf_auth", "new_polygons_vs_v1",
+    "new_polygons_wikidata_only_vs_v1", "new_polygons_wikipedia_tag_vs_v1",
+    "new_wikipedia_document_identity_words_vs_v1", "new_wikipedia_documents_sharing_v1_content",
+    "new_wikipedia_documents_vs_v1", "new_wikipedia_tag_document_polygons_vs_v1",
+    "new_wikipedia_tag_polygons_without_document", "no_jitter", "no_op_wikimedia_runtime", "no_saved_token",
+    "no_second_commit", "not_augmented_count", "nothing_uploaded", "numeric_value", "oar_job_id", "one_rejection",
+    "one_row_per_polygon", "orphan_sidecar_stems", "overlap_rejected", "parent_duplicate_identities",
+    "parent_section_id", "partial_augmented_count", "planned_files", "polls", "publish_again", "publish_dry_run",
+    "published_at", "pytest_collection_modifyitems", "pytestmark", "rank", "region_name", "relation_keeps_qids",
+    "released_files", "remote_cleaned", "render_card", "report_throttled", "reset", "resume_sentence_splitting",
+    "resumed_and_clean_outputs_are_identical", "resumed_rows_preserve_text_offsets_and_routing", "row_factory",
+    "run_dry", "run_extraction", "run_real", "run_same_input_cleanly", "section_document_ids", "section_path",
+    "seeded_defect", "shards_are_pure", "skipped", "source_commit_updates", "sources_unchanged", "split_rows",
+    "staged_release", "stale_removed", "stats_fixture", "supported_language_count", "text_length_chars",
+    "text_length_tokens_estimate", "text_length_words", "union_is_input", "unique_facts", "unique_subjects",
+    "unit_entity_id", "unreadable_file_count", "untagged_excluded", "untouched", "updated_at",
+    "upstream_validation_count", "uuid", "v2_region", "valid_ids_and_area", "validate_front_matter", "value_entity_id",
+    "verify_with_url", "wikipedia_article_count", "wikipedia_covered_polygon_ids", "wikipedia_language_count",
+    "wikipedia_languages", "wikipedia_sidecars", "wikipedia_tag_only_polygons", "wikivoyage_sidecars",
+]
+
+[tool.pylint.similarities]
+min-similarity-lines = 4
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+
+[tool.pylint.main]
+# Frozen debt: the files that repeated code when the repository moved to the GeoReSeT rule set (2026-12-09).
+# Remove a file once its repeats are shared; never add one (docs/tech-debt.md).
+ignore-paths = [
+    'src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/models.py',
+    'src/osm_polygon_wikidata_only/augmentation/checkpoints.py',
+    'src/osm_polygon_wikidata_only/augmentation/existing_results.py',
+    'src/osm_polygon_wikidata_only/augmentation/integrity.py',
+    'src/osm_polygon_wikidata_only/augmentation/integrity_models.py',
+    'src/osm_polygon_wikidata_only/augmentation/models.py',
+    'src/osm_polygon_wikidata_only/augmentation/rejection_ledger.py',
+    'src/osm_polygon_wikidata_only/augmentation/schema.py',
+    'src/osm_polygon_wikidata_only/augmentation/wikipedia_documents.py',
+    'src/osm_polygon_wikidata_only/cli/audit_remote.py',
+    'src/osm_polygon_wikidata_only/cli/sync_publication.py',
+    'src/osm_polygon_wikidata_only/domain/models.py',
+    'src/osm_polygon_wikidata_only/domain/polygon_document_links.py',
+    'src/osm_polygon_wikidata_only/domain/schema.py',
+    'src/osm_polygon_wikidata_only/enrichment/article_linker.py',
+    'src/osm_polygon_wikidata_only/enrichment/wikidata/transport.py',
+    'src/osm_polygon_wikidata_only/enrichment/wikidata_client.py',
+    'src/osm_polygon_wikidata_only/enrichment/wikimedia/__init__.py',
+    'src/osm_polygon_wikidata_only/enrichment/wikimedia_auth.py',
+    'src/osm_polygon_wikidata_only/enrichment/wikipedia/transport.py',
+    'src/osm_polygon_wikidata_only/enrichment/wikipedia_client.py',
+    'src/osm_polygon_wikidata_only/hf/_dataset_stats/aggregation.py',
+    'src/osm_polygon_wikidata_only/hf/_dataset_stats/augmentation.py',
+    'src/osm_polygon_wikidata_only/hf/_dataset_stats/augmentation_scan.py',
+    'src/osm_polygon_wikidata_only/hf/_geographic/coverage.py',
+    'src/osm_polygon_wikidata_only/hf/_geographic/polygon_count.py',
+    'src/osm_polygon_wikidata_only/hf/_publication/augmentation.py',
+    'src/osm_polygon_wikidata_only/hf/_publication/core.py',
+    'src/osm_polygon_wikidata_only/hf/_publication/readme_snapshot.py',
+    'src/osm_polygon_wikidata_only/hf/_publication/region.py',
+    'src/osm_polygon_wikidata_only/hf/_trackio/models.py',
+    'src/osm_polygon_wikidata_only/hf/dataset_card.py',
+    'src/osm_polygon_wikidata_only/hf/geographic_text_coverage.py',
+    'src/osm_polygon_wikidata_only/hf/language_split_publication.py',
+    'src/osm_polygon_wikidata_only/hf/publication.py',
+    'src/osm_polygon_wikidata_only/hf/trackio_snapshot.py',
+    'src/osm_polygon_wikidata_only/hf/uploader.py',
+    'src/osm_polygon_wikidata_only/hf/v2_trackio_snapshot.py',
+    'src/osm_polygon_wikidata_only/pipeline/_link_migration/models.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/__init__.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_entities.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_receipts.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/checkpoints.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/models.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/progress.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_fetch.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/storage.py',
+    'src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/transaction.py',
+    'src/osm_polygon_wikidata_only/pipeline/enrichment_phase.py',
+    'src/osm_polygon_wikidata_only/pipeline/extractor.py',
+    'src/osm_polygon_wikidata_only/pipeline/heartbeat.py',
+    'src/osm_polygon_wikidata_only/pipeline/orchestrator.py',
+    'src/osm_polygon_wikidata_only/pipeline/polygon_fields.py',
+    'src/osm_polygon_wikidata_only/pipeline/processor.py',
+    'src/osm_polygon_wikidata_only/pipeline/row_construction.py',
+    'src/osm_polygon_wikidata_only/pipeline/sync_reconciliation.py',
+    'src/osm_polygon_wikidata_only/pipeline/wikidata_recovery.py',
+    'src/osm_polygon_wikidata_only/v2/card_release.py',
+    'src/osm_polygon_wikidata_only/v2/checkpoints.py',
+    'src/osm_polygon_wikidata_only/v2/extractor.py',
+    'src/osm_polygon_wikidata_only/v2/reuse.py',
+    'src/osm_polygon_wikidata_only/v2/reuse_load.py',
+    'src/osm_polygon_wikidata_only/v2/reuse_reconcile.py',
+    'src/osm_polygon_wikidata_only/v2/sentence_checkpoints.py',
+    'src/osm_polygon_wikidata_only/v2/sentence_logic.py',
+    'src/osm_polygon_wikidata_only/v2/sentence_runner.py',
+    'tests/augmentation/_builders.py',
+    'tests/augmentation/test_augmentation_checkpoints.py',
+    'tests/augmentation/test_augmentation_resume.py',
+    'tests/augmentation/test_augmentation_split.py',
+    'tests/augmentation/test_augmentation_steps.py',
+    'tests/augmentation/test_canonical_wikipedia_documents.py',
+    'tests/augmentation/test_integrity.py',
+    'tests/augmentation/test_load_existing_result.py',
+    'tests/augmentation/test_manifest_hash_path_validation.py',
+    'tests/augmentation/test_manifest_source_selection.py',
+    'tests/augmentation/test_rejection_journal.py',
+    'tests/augmentation/test_rejection_ledger.py',
+    'tests/augmentation/test_rejection_ledger_correctness.py',
+    'tests/cli/test_cli.py',
+    'tests/cli/test_migration_coordination.py',
+    'tests/contracts/conftest.py',
+    'tests/contracts/test_cli_help_frozen.py',
+    'tests/contracts/test_cli_surface.py',
+    'tests/contracts/test_dataset_card_augmentation.py',
+    'tests/contracts/test_fixtures_dataset_schemas.py',
+    'tests/contracts/test_golden_outputs.py',
+    'tests/contracts/test_processor_decomposition.py',
+    'tests/contracts/test_public_imports.py',
+    'tests/contracts/test_publication.py',
+    'tests/contracts/test_publication_augmentation.py',
+    'tests/contracts/test_resumability.py',
+    'tests/contracts/test_sync_runner_decomposition.py',
+    'tests/enrichment/_builders.py',
+    'tests/enrichment/_client_fakes.py',
+    'tests/enrichment/test_enrichment.py',
+    'tests/enrichment/test_wikimedia_transport.py',
+    'tests/enrichment/test_wikimedia_transport_clients.py',
+    'tests/enrichment/test_wikipedia_split.py',
+    'tests/fixtures/_builders.py',
+    'tests/grid5000/test_sentence_command_bounds.py',
+    'tests/grid5000/test_sentence_controller.py',
+    'tests/hf/test_augmentation_stats.py',
+    'tests/hf/test_coverage_map.py',
+    'tests/hf/test_dataset_stats.py',
+    'tests/hf/test_geographic_text_coverage.py',
+    'tests/hf/test_language_split_publication.py',
+    'tests/hf/test_language_split_release.py',
+    'tests/hf/test_language_splits.py',
+    'tests/hf/test_polygon_identities.py',
+    'tests/hf/test_public_dataset_card_geography.py',
+    'tests/hf/test_reconciliation.py',
+    'tests/hf/test_upload_state.py',
+    'tests/hf/test_v1_language_splits.py',
+    'tests/io/test_io_manifest.py',
+    'tests/io/test_io_parquet.py',
+    'tests/io/test_upload_queue.py',
+    'tests/io/test_upload_queue_legacy_migration.py',
+    'tests/migration/_builders.py',
+    'tests/migration/audit.py',
+    'tests/migration/test_audit_both_defect_classes.py',
+    'tests/migration/test_canonical_parquet_schema.py',
+    'tests/migration/test_canonical_planning_schema.py',
+    'tests/migration/test_crash_restart_lifecycle.py',
+    'tests/migration/test_link_migration_planning.py',
+    'tests/migration/test_link_migration_transaction.py',
+    'tests/migration/test_lossless_link_conversion.py',
+    'tests/migration/test_manifest_fields_required.py',
+    'tests/migration/test_paired_retirement_validation.py',
+    'tests/migration/test_per_polygon_qid_membership.py',
+    'tests/migration/test_recovery_transaction_contracts.py',
+    'tests/migration/test_wikipedia_document_backfill.py',
+    'tests/migration/test_wikipedia_retirement.py',
+    'tests/migration/test_wikipedia_storage_audit.py',
+    'tests/migration/test_wikipedia_storage_contract.py',
+    'tests/pipeline/test_end_to_end.py',
+    'tests/pipeline/test_pipeline.py',
+    'tests/pipeline/test_publish_before_process.py',
+    'tests/pipeline/test_sync_reconciliation.py',
+    'tests/pipeline/test_sync_recovery_integration.py',
+    'tests/pipeline/test_sync_runner_ordering.py',
+    'tests/pipeline/test_wikidata_recovery_audit.py',
+    'tests/pipeline/test_wikidata_recovery_link_rows.py',
+    'tests/pipeline/test_wikidata_recovery_models.py',
+    'tests/pipeline/test_wikidata_recovery_repair.py',
+    'tests/pipeline/test_wikidata_recovery_repair_outputs.py',
+    'tests/pipeline/test_wikidata_recovery_throughput.py',
+    'tests/test_request_scheduler.py',
+    'tests/test_utils.py',
+]
+
+[tool.deptry.per_rule_ignores]
+# The sentence-splitting extras are loaded by name on Grid'5000 (wtpsplit, and onnxruntime-gpu as its backend).
+DEP002 = ["wtpsplit", "onnxruntime-gpu"]
+
+
+[tool.typos.files]
+# Natural Earth country names in many languages, kept as published.
+extend-exclude = ["src/osm_polygon_wikidata_only/hf/ne_110m_admin_0_countries.geojson"]
+
+[tool.typos.default.extend-words]
+# PNG images, the Unicode decimal-digit category (Nd), the author's account name and a French test title.
+pn = "pn"
+nd = "nd"
+noe = "noe"
+espace = "espace"
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+external = ["V"]  # vulture's codes, for its own `# noqa`
+ignore = [
+    "COM812", "ISC001",  # conflict with the formatter
+    "CPY001",            # no copyright headers
+    "D105", "D107",      # dunder methods and __init__ are described by their class
+    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
+    "FBT003",            # booleans passed positionally to library calls
+    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6.
+max-complexity = 5
+
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "S", "B", "SIM", "PLR2004", "INP001", "SLF001", "ARG", "T20", "BLE001", "C901", "PERF401", "PLC0415"]
+"preprocessing/tests/**" = ["D", "ANN", "S101", "PLR2004", "INP001", "SLF001", "ARG", "T20", "BLE001", "C901", "PERF401"]
+"benchmarks/**" = ["D", "ANN", "S101", "INP001"]
+# Command-line entry points print their reports.
+"src/osm_polygon_wikidata_only/cli/**" = ["T201"]
+"scripts/**" = ["T201", "INP001"]
+"preprocessing/scripts/**" = ["T201", "INP001"]
+# Wikimedia and Natural Earth are fetched over fixed https URLs.
+"src/osm_polygon_wikidata_only/enrichment/*.py" = ["S310"]
+# Frozen debt: the rules each file broke when it moved to the GeoReSeT rule set (2026-12-09). New files get no
+# entry. Fix a file, then delete its line; never add one (docs/tech-debt.md).
+"benchmarks/_workloads.py" = ["PLR0917", "S311", "TC003"]
+"benchmarks/test_hot_paths.py" = ["PLR2004"]
+"benchmarks/test_parquet_staging.py" = ["SLF001", "TC003"]
+"benchmarks/test_workloads.py" = ["E501", "ICN001", "PLR2004", "SLF001", "TC003"]
+"preprocessing/src/osm_polygon_wikidata_only_preprocessing/__init__.py" = ["D104"]
+"preprocessing/src/osm_polygon_wikidata_only_preprocessing/cli.py" = ["D100", "D103", "T201"]
+"preprocessing/src/osm_polygon_wikidata_only_preprocessing/deduplication/__init__.py" = ["D104"]
+"preprocessing/src/osm_polygon_wikidata_only_preprocessing/deduplication/articles.py" = ["D100", "D101", "D103", "D202"]
+"preprocessing/src/osm_polygon_wikidata_only_preprocessing/deduplication/identity.py" = ["D100"]
+"preprocessing/src/osm_polygon_wikidata_only_preprocessing/deduplication/pipeline.py" = ["D100", "D103"]
+"preprocessing/tests/test_article_deduplication.py" = ["S608", "TC006"]
+"presentations/build_decks.py" = ["D103", "E501", "Q001", "T201", "TC003"]
+"presentations/snapshot.py" = ["C901", "PIE810", "PLR2004", "TRY004"]
+"scripts/assemble_docs_site.py" = ["D202", "TC003"]
+"scripts/benchmark_containment_projection.py" = ["D103", "PLR2004"]
+"scripts/quality/bench_compare.py" = ["D103", "E501", "TC003", "TRY004"]
+"scripts/quality/coverage_floor.py" = ["D202", "PLR2004", "TC006", "TRY004"]
+"scripts/quality/crap_score.py" = ["D202", "TC006", "TRY004"]
+"scripts/quality/mutation_equivalents.py" = ["FURB192", "PLR2004", "TC003", "TC006", "TRY004"]
+"scripts/quality/mutation_gate.py" = ["D202", "TC003"]
+"scripts/quality/mutation_scope.py" = ["E501", "SLF001", "TC003"]
+"scripts/quality/package_smoke.py" = ["TC003"]
+"scripts/quality/slow_tests.py" = ["D103", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/application.py" = ["D416", "TC002", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/models.py" = ["D416", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/_wikipedia_document_migration/planning.py" = ["D416", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/checkpoints.py" = ["ANN401", "PLR2004", "PTH105", "TC003", "TC006", "TRY300"]
+"src/osm_polygon_wikidata_only/augmentation/existing_results.py" = ["ANN401", "D103", "E501", "PLR2004", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/augmentation/integrity.py" = ["D205", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/integrity_io.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/augmentation/integrity_models.py" = ["D102", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/mediawiki.py" = ["ANN401", "C901", "D102", "E501", "FBT001", "TC001", "TC006", "TRY300"]
+"src/osm_polygon_wikidata_only/augmentation/models.py" = ["D101", "D102", "D103"]
+"src/osm_polygon_wikidata_only/augmentation/orchestrator.py" = ["D101", "D103", "PLR0917", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/augmentation/polygon_articles_integrity.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/progress.py" = ["D101", "D102"]
+"src/osm_polygon_wikidata_only/augmentation/rejection_ledger.py" = ["D102", "D103", "D205", "D209", "D416", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/augmentation/schema.py" = ["D103"]
+"src/osm_polygon_wikidata_only/augmentation/sections.py" = ["D103", "PLR0917"]
+"src/osm_polygon_wikidata_only/augmentation/steps.py" = ["D101", "D102", "D205", "D209", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/wikidata_facts.py" = ["D102", "TC001"]
+"src/osm_polygon_wikidata_only/augmentation/wikimedia.py" = ["ANN401", "D103", "PLR0917"]
+"src/osm_polygon_wikidata_only/augmentation/wikipedia_document_migration.py" = ["PLC0414"]
+"src/osm_polygon_wikidata_only/augmentation/wikipedia_documents.py" = ["A001", "D416", "TC003"]
+"src/osm_polygon_wikidata_only/augmentation/wikipedia_retirement.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/cli/_sync/retirement.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/cli/audit_containment.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/cli/audit_remote.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/cli/commands.py" = ["D103", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/cli/dependencies.py" = ["PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/cli/enforce_integrity.py" = ["D103"]
+"src/osm_polygon_wikidata_only/cli/errors.py" = ["N818"]
+"src/osm_polygon_wikidata_only/cli/grid5000.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/cli/run_sync.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/cli/sync_application.py" = ["ANN401", "FBT001", "TC001", "TC003", "TRY400"]
+"src/osm_polygon_wikidata_only/cli/sync_publication.py" = ["D103", "TC001"]
+"src/osm_polygon_wikidata_only/cli/sync_runtime.py" = ["D103", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/cli/tools.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/config/paths.py" = ["D102", "D416", "PLR2004", "TRY300"]
+"src/osm_polygon_wikidata_only/domain/analysis.py" = ["ANN401", "PLR2004"]
+"src/osm_polygon_wikidata_only/domain/filters.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/domain/geometry.py" = ["D416", "PLR2004"]
+"src/osm_polygon_wikidata_only/domain/models.py" = ["D102"]
+"src/osm_polygon_wikidata_only/domain/polygon_document_links.py" = ["ANN401", "PLR2004", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/domain/schema.py" = ["ANN401", "D103", "E501"]
+"src/osm_polygon_wikidata_only/domain/stems.py" = ["D301"]
+"src/osm_polygon_wikidata_only/enrichment/article_linker.py" = ["D102", "FBT001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/enrichment/progress.py" = ["D102"]
+"src/osm_polygon_wikidata_only/enrichment/wikidata/cache.py" = ["D102", "SLF001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/enrichment/wikidata/models.py" = ["D102", "TC003"]
+"src/osm_polygon_wikidata_only/enrichment/wikidata/parsing.py" = ["FURB110"]
+"src/osm_polygon_wikidata_only/enrichment/wikidata/transport.py" = ["D102"]
+"src/osm_polygon_wikidata_only/enrichment/wikimedia/transport.py" = ["TC001", "TC006"]
+"src/osm_polygon_wikidata_only/enrichment/wikimedia_auth.py" = ["D102", "PYI034", "TC001", "TC003", "TC006", "TRY004"]
+"src/osm_polygon_wikidata_only/enrichment/wikimedia_http.py" = ["PYI034", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/enrichment/wikipedia/cache.py" = ["D102", "FBT001", "PLR0917", "SLF001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/enrichment/wikipedia/entity_context.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/enrichment/wikipedia/models.py" = ["D102", "TC003"]
+"src/osm_polygon_wikidata_only/enrichment/wikipedia/parsing.py" = ["PLR0917", "TRY004"]
+"src/osm_polygon_wikidata_only/enrichment/wikipedia/transport.py" = ["D102", "FBT001", "PLR0917", "PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller.py" = ["B008", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller_batches.py" = ["E501", "TC003"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller_context.py" = ["ANN401", "D102", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller_import.py" = ["TC001", "TC003", "TRY300"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller_ledger.py" = ["ANN401", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller_lifecycle.py" = ["TC003", "TRY300"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_controller_policy.py" = ["D102", "D103", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_job.py" = ["PLR2004", "TC001", "TC003", "TC006", "TRY300"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_protocol.py" = ["PLR2004", "TC006", "TRY004"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_publication.py" = ["D102", "D103", "TC003"]
+"src/osm_polygon_wikidata_only/grid5000/sentence_transport.py" = ["D102", "D103", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/aggregation.py" = ["PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/augmentation.py" = ["PLR0917"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/augmentation_merge.py" = ["D205"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/augmentation_scan.py" = ["ANN401", "D205", "D209", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/cache.py" = ["D205", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/combined_languages.py" = ["D202", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/models.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/scanning.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_dataset_stats/summary_codec.py" = ["C901", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_geographic/aggregation.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/basemap.py" = ["ANN401", "PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/coverage.py" = ["ANN401", "PLC0414", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/h3_geometry.py" = ["FBT001", "PLR0917", "PLR2004", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_geographic/models.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/parquet_inputs.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/parquet_reader.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/polygon_count.py" = ["ANN401", "PLC0414", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/polygon_identities.py" = ["ANN401", "PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_geographic/rendering.py" = ["ANN401", "PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_links/reader.py" = ["ANN401", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_polygon_geometry/aggregation.py" = ["PLR2004", "TC002", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_polygon_geometry/codec.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/hf/_polygon_geometry/decoding.py" = ["ANN401", "FBT001", "PLR2004"]
+"src/osm_polygon_wikidata_only/hf/_polygon_geometry/rendering.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/hf/_polygon_geometry/validation.py" = ["ANN401", "TC002", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_publication/artifacts.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/augmentation.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/hf/_publication/core.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/hooks.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/hub_snapshot.py" = ["ANN401"]
+"src/osm_polygon_wikidata_only/hf/_publication/language_card.py" = ["E501", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/metadata.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/models.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/readme_snapshot.py" = ["ANN401", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_publication/region.py" = ["FBT001", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_stats_release/card_merge.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/_stats_release/manifest.py" = ["TC003", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_stats_release/remote.py" = ["ANN401", "TC006"]
+"src/osm_polygon_wikidata_only/hf/_stats_release/text_coverage.py" = ["PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_trackio/publisher.py" = ["ANN401", "RUF100"]
+"src/osm_polygon_wikidata_only/hf/_trackio/rendering.py" = ["ANN001", "ICN001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_upload_retry.py" = ["PLR2004", "S311", "TC003", "TRY300"]
+"src/osm_polygon_wikidata_only/hf/_upload_state.py" = ["PLR0917"]
+"src/osm_polygon_wikidata_only/hf/_upload_state_files.py" = ["TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/hf/_uploader/authorization.py" = ["ANN401", "E501", "TRY203"]
+"src/osm_polygon_wikidata_only/hf/_uploader/http_transport.py" = ["ANN401", "S104", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_uploader/operations.py" = ["ANN401", "E501", "FBT001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_uploader/plan.py" = ["E501"]
+"src/osm_polygon_wikidata_only/hf/_uploader/protocol.py" = ["ANN401", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_uploader/stub.py" = ["ANN401", "TC003"]
+"src/osm_polygon_wikidata_only/hf/_uploader/token.py" = ["ANN401"]
+"src/osm_polygon_wikidata_only/hf/augmentation_publication.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/hf/continent_stats.py" = ["ANN401", "E501", "ISC004", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/hf/core_publication.py" = ["FBT001", "TC001", "TRY400"]
+"src/osm_polygon_wikidata_only/hf/coverage_map.py" = ["ANN401", "ICN001", "PLR0917", "RUF100", "TC003"]
+"src/osm_polygon_wikidata_only/hf/dataset_card.py" = ["A002", "ANN401", "D103", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/hf/geographic_text_coverage.py" = ["ICN001"]
+"src/osm_polygon_wikidata_only/hf/geographic_text_density.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/geographic_text_presence.py" = ["ANN401", "D101", "TC003"]
+"src/osm_polygon_wikidata_only/hf/language_artifact_manifest.py" = ["D103", "TC006"]
+"src/osm_polygon_wikidata_only/hf/language_inventory_models.py" = ["TC002", "TC003"]
+"src/osm_polygon_wikidata_only/hf/language_split_publication.py" = ["TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/hf/language_split_publication_models.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/language_split_release.py" = ["ANN401", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/language_split_remote.py" = ["ANN401", "PLR0917", "PLR2004", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/hf/language_splits.py" = ["E501", "FURB171", "TC003"]
+"src/osm_polygon_wikidata_only/hf/minimal_card.py" = ["D102", "E501", "ISC004", "PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/hf/polygon_geometry_stats.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/hf/publication.py" = ["D202", "D205", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/push_authentication.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/hf/reconciliation.py" = ["D101", "D102", "E501", "TC001"]
+"src/osm_polygon_wikidata_only/hf/remote_inventory.py" = ["ANN401", "D102", "PLR2004", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/hf/repo_layout.py" = ["E501"]
+"src/osm_polygon_wikidata_only/hf/stats_release.py" = ["C901", "FBT001", "RUF100", "TC001"]
+"src/osm_polygon_wikidata_only/hf/trackio_snapshot.py" = ["T201", "TC003"]
+"src/osm_polygon_wikidata_only/hf/upload_queue.py" = ["D102", "TC003", "TRY400"]
+"src/osm_polygon_wikidata_only/hf/v1_language_split_writer.py" = ["ANN401", "TC003"]
+"src/osm_polygon_wikidata_only/hf/v1_language_splits.py" = ["E501", "PLR0917", "TC002"]
+"src/osm_polygon_wikidata_only/hf/v2_trackio_snapshot.py" = ["T201", "TC003"]
+"src/osm_polygon_wikidata_only/io/atomic.py" = ["ANN401", "PTH105", "TC003"]
+"src/osm_polygon_wikidata_only/io/cache.py" = ["ANN401", "D102", "PLR2004", "TC006", "TRY004", "TRY301"]
+"src/osm_polygon_wikidata_only/io/hashing.py" = ["PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/io/json_files.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/io/manifest.py" = ["D205", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/io/parquet.py" = ["D103", "TC003"]
+"src/osm_polygon_wikidata_only/io/parquet_scan.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/io/pbf_reader.py" = ["ANN401", "D102", "SLF001"]
+"src/osm_polygon_wikidata_only/io/processed_manifest.py" = ["FBT001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/io/run_lock.py" = ["D101", "TC003"]
+"src/osm_polygon_wikidata_only/io/staged_install.py" = ["D103", "PTH105", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/application.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/artifacts.py" = ["PLR0917", "TC001", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/conversion.py" = ["TC002"]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/models.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/planning.py" = ["D205", "D209", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_link_migration/transaction.py" = ["PLR0917", "PTH105", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit.py" = ["FBT001", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_entities.py" = ["PLR1714", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_inputs.py" = ["FBT001", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_receipts.py" = ["TC001", "TC006"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_runtime.py" = ["FBT001", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_scanning.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/audit_types.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/checkpoints.py" = ["PTH105", "TRY004"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/models.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/progress.py" = ["E501", "PYI034", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_artifacts.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_fetch.py" = ["ANN401", "TC001"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_inputs.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_merge.py" = ["PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_outputs.py" = ["PLR0917", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/repair_types.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/storage.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/transaction.py" = ["TC003", "TC006"]
+"src/osm_polygon_wikidata_only/pipeline/_wikidata_recovery/validation.py" = ["PLR0917", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/containment_audit.py" = ["D101", "D102", "PLR0917", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/containment_manifest_stats.py" = ["TC003", "TC006"]
+"src/osm_polygon_wikidata_only/pipeline/containment_migration.py" = ["ANN401", "D101", "PLR0917", "TC003", "TC006", "TRY004"]
+"src/osm_polygon_wikidata_only/pipeline/enrichment_phase.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/pipeline/extractor.py" = ["C901", "D102", "D205", "FURB188", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/pipeline/heartbeat.py" = ["PYI034", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/pipeline/link_migration.py" = ["E501", "PLC0414"]
+"src/osm_polygon_wikidata_only/pipeline/local_validation.py" = ["PLR2004", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/orchestrator.py" = ["D103", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/pending_publications.py" = ["TC001", "TC003", "TC006", "TRY004"]
+"src/osm_polygon_wikidata_only/pipeline/persistence.py" = ["D205", "D209", "PTH105", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/processor.py" = ["E501", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/row_construction.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/stats.py" = ["D102", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/sync_heartbeat.py" = ["D102", "ISC004", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/sync_orchestrator.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/pipeline/sync_planner.py" = ["D101", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/sync_planning.py" = ["D103", "E501", "FBT001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/sync_reconciliation.py" = ["D103", "E501", "FBT001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/pipeline/sync_runner.py" = ["ANN401", "TC003"]
+"src/osm_polygon_wikidata_only/utils/http_retry.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/utils/json.py" = ["ANN401"]
+"src/osm_polygon_wikidata_only/utils/request_scheduler.py" = ["D103", "TC003"]
+"src/osm_polygon_wikidata_only/utils/retry.py" = ["D416", "PLR0917", "S311", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/v2/card.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/v2/card_front_matter.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_metrics.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/v2/card_models.py" = ["D102", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_release.py" = ["ANN401", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_rendering.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_scanning.py" = ["ANN001", "ANN401", "D103", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_scanning_documents.py" = ["ANN401", "TC002", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_scanning_links.py" = ["ANN401", "PLR2004", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/card_scanning_polygons.py" = ["ANN401", "D103", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/v2/card_sentences.py" = ["ANN401", "TC001", "TC003", "TC006", "TRY004"]
+"src/osm_polygon_wikidata_only/v2/checkpoints.py" = ["ANN401", "D102", "TC006"]
+"src/osm_polygon_wikidata_only/v2/cli.py" = ["TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/comparison.py" = ["ANN401", "PLR0917", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/v2/deduplication.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/v2/direct_enrichment.py" = ["ANN401", "FBT001", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/extractor.py" = ["D102", "TC001", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/v2/index_queries.py" = ["D102", "E501", "FBT001", "PLR0917", "TC003"]
+"src/osm_polygon_wikidata_only/v2/index_scanning.py" = ["D103", "FBT001", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/v2/index_sync.py" = ["D103", "FBT001", "TC002", "TC003"]
+"src/osm_polygon_wikidata_only/v2/language_split_manifest.py" = ["D103", "PLR2004", "TC002", "TC003", "TC006"]
+"src/osm_polygon_wikidata_only/v2/language_split_models.py" = ["TC001", "TC002"]
+"src/osm_polygon_wikidata_only/v2/language_split_resume.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/v2/language_split_writer.py" = ["D103", "TC003"]
+"src/osm_polygon_wikidata_only/v2/language_splits.py" = ["PLR0917", "TC006", "TRY203"]
+"src/osm_polygon_wikidata_only/v2/maps.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/v2/publication.py" = ["TC001"]
+"src/osm_polygon_wikidata_only/v2/reuse.py" = ["ANN401", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/reuse_direct.py" = ["ANN401", "C901", "D103", "FBT001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/reuse_load.py" = ["ANN401", "D103", "FBT001", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/reuse_reconcile.py" = ["ANN401", "D103", "PLR0917", "TC001"]
+"src/osm_polygon_wikidata_only/v2/runner.py" = ["ANN401", "E501", "PLR0917", "TC001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/sat.py" = ["ANN401", "TC003", "TRY004"]
+"src/osm_polygon_wikidata_only/v2/schema.py" = ["E501"]
+"src/osm_polygon_wikidata_only/v2/sections.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/v2/sentence_checkpoints.py" = ["TC003", "TC006"]
+"src/osm_polygon_wikidata_only/v2/sentence_logic.py" = ["TC003"]
+"src/osm_polygon_wikidata_only/v2/sentence_runner.py" = ["TC001", "TC006", "TRY004"]
+"src/osm_polygon_wikidata_only/v2/storage.py" = ["FBT001", "PLR0917", "PTH105"]
+"src/osm_polygon_wikidata_only/v2/v1_index.py" = ["D102", "SLF001", "TC003"]
+"src/osm_polygon_wikidata_only/v2/wikipedia_tags.py" = ["D202", "PLR0917"]
+"tests/acceptance/conftest.py" = ["PLR0915", "PT022", "TC003"]
+"tests/acceptance/test_acceptance_language_splits.py" = ["TC003", "TC006"]
+"tests/acceptance/test_dataset_card.py" = ["TC003"]
+"tests/acceptance/test_extract.py" = ["TC003"]
+"tests/acceptance/test_publish_dry_run.py" = ["TC003", "TC006"]
+"tests/acceptance/test_sentence_pipeline.py" = ["TC003"]
+"tests/augmentation/test_augmentation.py" = ["TC002", "TC003"]
+"tests/augmentation/test_augmentation_resume.py" = ["TC001", "TC003"]
+"tests/augmentation/test_augmentation_split.py" = ["PLR0402", "PYI034", "TC003"]
+"tests/augmentation/test_canonical_wikipedia_documents.py" = ["E501", "N817", "TC003"]
+"tests/augmentation/test_integrity.py" = ["PLC0207", "TC003"]
+"tests/augmentation/test_load_existing_result.py" = ["FBT001", "TC003"]
+"tests/augmentation/test_manifest_hash_path_validation.py" = ["FBT001", "FBT002", "TC006"]
+"tests/augmentation/test_manifest_source_selection.py" = ["TC002"]
+"tests/augmentation/test_rejection_journal.py" = ["TC003"]
+"tests/augmentation/test_rejection_ledger.py" = ["E501", "FBT001", "PT011", "TC003", "TC006"]
+"tests/augmentation/test_rejection_ledger_correctness.py" = ["TC001", "TC003"]
+"tests/augmentation/test_wikipedia_source_paths.py" = ["TC003"]
+"tests/cli/test_audit_remote.py" = ["TC003"]
+"tests/cli/test_cli.py" = ["FBT001", "PLR0402", "TC003", "TC006"]
+"tests/cli/test_cli_error_boundaries.py" = ["PLR0402", "TC003"]
+"tests/cli/test_dependencies.py" = ["FBT001", "FBT002", "ISC004", "TC003"]
+"tests/cli/test_dispatch.py" = ["TC003"]
+"tests/cli/test_errors.py" = ["TC002"]
+"tests/cli/test_run_sync_preparation.py" = ["FBT001", "TC006"]
+"tests/cli/test_sync_application.py" = ["FBT001", "PLR0917", "PYI034"]
+"tests/cli/test_sync_publication.py" = ["FBT001", "PLR0917", "TC006"]
+"tests/cli/test_sync_wiring.py" = ["PLR0402", "TC001", "TC002", "TC006"]
+"tests/contracts/test_dataset_card_augmentation.py" = ["E501", "TC002"]
+"tests/contracts/test_dataset_schemas.py" = ["TC002"]
+"tests/contracts/test_fixtures_dataset_schemas.py" = ["E501", "TC003"]
+"tests/contracts/test_processor_decomposition.py" = ["PYI034", "TC001", "TC003"]
+"tests/contracts/test_publication.py" = ["FBT001", "PLR0402", "PLR0917", "PLR1714", "TC001", "TC003", "TC006"]
+"tests/contracts/test_publication_augmentation.py" = ["TC003"]
+"tests/contracts/test_resumability.py" = ["N806"]
+"tests/contracts/test_sync_runner_decomposition.py" = ["TC001", "TC006"]
+"tests/domain/test_polygon_document_links.py" = ["PT011"]
+"tests/domain/test_stems.py" = ["FBT001"]
+"tests/enrichment/_client_fakes.py" = ["TC003"]
+"tests/enrichment/test_enrichment.py" = ["PT018", "TC003", "TC006"]
+"tests/enrichment/test_enrichment_progress.py" = ["TC003"]
+"tests/enrichment/test_mediawiki_failure_contracts.py" = ["PLR0402"]
+"tests/enrichment/test_parsing_quality.py" = ["E501", "FBT001", "PT011"]
+"tests/enrichment/test_wikidata_split.py" = ["TC003"]
+"tests/enrichment/test_wikimedia_auth.py" = ["PYI034", "TC003"]
+"tests/enrichment/test_wikimedia_facade.py" = ["N811", "N812"]
+"tests/enrichment/test_wikimedia_http.py" = ["TC006"]
+"tests/enrichment/test_wikimedia_transport_clients.py" = ["PT011", "PT018", "TC003", "TC006"]
+"tests/enrichment/test_wikipedia_parsing_edges.py" = ["PT006"]
+"tests/enrichment/test_wikipedia_split.py" = ["FBT001", "PT006", "TC003"]
+"tests/fixtures/_builders.py" = ["E402"]
+"tests/grid5000/test_sentence_artifacts.py" = ["PT012", "TC006"]
+"tests/grid5000/test_sentence_command_bounds.py" = ["PT012", "TC003"]
+"tests/grid5000/test_sentence_controller.py" = ["E501", "FBT001", "TC001", "TC003", "TC006"]
+"tests/grid5000/test_sentence_controller_cli.py" = ["TC003"]
+"tests/grid5000/test_sentence_controller_ledger_rejections.py" = ["TC006"]
+"tests/grid5000/test_sentence_job.py" = ["PT018", "TC003"]
+"tests/grid5000/test_sentence_protocol.py" = ["TC003"]
+"tests/helpers/__init__.py" = ["TC003"]
+"tests/hf/test_actionable_errors.py" = ["TC003"]
+"tests/hf/test_augmentation_scanning.py" = ["TC002", "TC003"]
+"tests/hf/test_augmentation_stats.py" = ["PT018", "TC003"]
+"tests/hf/test_basemap_land_features.py" = ["TC003"]
+"tests/hf/test_combined_language_stats.py" = ["TC003"]
+"tests/hf/test_dataset_stats.py" = ["FBT001", "TC003"]
+"tests/hf/test_dataset_stats_scanning.py" = ["TC002", "TC003"]
+"tests/hf/test_dataset_stats_scanning_skip_policy.py" = ["TC002", "TC003"]
+"tests/hf/test_geographic_text_coverage.py" = ["E501", "ICN001", "TC003"]
+"tests/hf/test_hf.py" = ["SLOT000", "TC003"]
+"tests/hf/test_language_split_publication.py" = ["PLR0402", "TC003", "TC006"]
+"tests/hf/test_language_split_release.py" = ["E501", "FLY002", "ISC004", "TC006"]
+"tests/hf/test_language_splits.py" = ["PT006", "PYI034"]
+"tests/hf/test_polygon_identities.py" = ["TC003"]
+"tests/hf/test_public_dataset_card_geography.py" = ["TC003"]
+"tests/hf/test_publication_artifact_validation.py" = ["TC003"]
+"tests/hf/test_reconciliation.py" = ["E501", "TC003", "TC006"]
+"tests/hf/test_remote_inventory.py" = ["FBT001"]
+"tests/hf/test_stats_release.py" = ["TC003", "TC006"]
+"tests/hf/test_stats_release_manifest_provenance.py" = ["TC003"]
+"tests/hf/test_stats_release_remote_verification.py" = ["TC006"]
+"tests/hf/test_summary_codec.py" = ["PT018"]
+"tests/hf/test_trackio_snapshot.py" = ["N802", "TC003"]
+"tests/hf/test_trackio_snapshot_cli.py" = ["TC003"]
+"tests/hf/test_upload_operation_helpers.py" = ["FBT001", "N818", "RSE102", "TC003", "TC006", "TRY301"]
+"tests/hf/test_upload_snapshot_contract.py" = ["TC003"]
+"tests/hf/test_v1_language_splits.py" = ["PLR0402", "PTH105", "TC006"]
+"tests/io/test_atomic.py" = ["PT011", "PT012", "TC003"]
+"tests/io/test_cache_recovery_contracts.py" = ["TC003"]
+"tests/io/test_file_stat_fingerprint.py" = ["TC003"]
+"tests/io/test_hashing.py" = ["FBT001"]
+"tests/io/test_io_cache.py" = ["TC002", "TC003"]
+"tests/io/test_io_manifest.py" = ["TC003"]
+"tests/io/test_io_parquet.py" = ["TC003"]
+"tests/io/test_json_files.py" = ["N818", "TC003"]
+"tests/io/test_parquet_scan.py" = ["TC003"]
+"tests/io/test_pbf_reader_area_quality.py" = ["FBT001", "TC006"]
+"tests/io/test_pbf_reader_contracts.py" = ["PLR0402", "TC003"]
+"tests/io/test_pending_publications_envelope.py" = ["TC003"]
+"tests/io/test_pending_publications_marker.py" = ["PT011", "TC003"]
+"tests/io/test_processed_manifest.py" = ["N818"]
+"tests/io/test_publication_op_boundary.py" = ["N806", "PT011"]
+"tests/io/test_upload_queue.py" = ["E501", "N806"]
+"tests/io/test_upload_queue_legacy_migration.py" = ["PT018", "TC003"]
+"tests/io/test_upload_queue_publication.py" = ["TC003"]
+"tests/migration/__init__.py" = ["E501"]
+"tests/migration/_builders.py" = ["TC003"]
+"tests/migration/audit.py" = ["E501", "FBT001", "FBT002", "PLR0912", "PLR0915", "TC003", "TC006"]
+"tests/migration/test_canonical_parquet_schema.py" = ["TC003"]
+"tests/migration/test_canonical_planning_schema.py" = ["TC003"]
+"tests/migration/test_containment_manifest_stats.py" = ["PLR0402"]
+"tests/migration/test_containment_migration.py" = ["PLR0402", "PT017", "TC006"]
+"tests/migration/test_containment_projection_benchmark.py" = ["PT006", "TC006"]
+"tests/migration/test_json_object_loaders.py" = ["PT011", "TC003"]
+"tests/migration/test_link_migration_artifacts.py" = ["TC003", "TC006"]
+"tests/migration/test_link_migration_planning.py" = ["PT011", "PT018"]
+"tests/migration/test_link_migration_reconstruction.py" = ["TC003", "TC006"]
+"tests/migration/test_link_migration_transaction.py" = ["PT011"]
+"tests/migration/test_link_migration_transaction_edges.py" = ["TC003"]
+"tests/migration/test_lossless_link_conversion.py" = ["TC003"]
+"tests/migration/test_manifest_atomicity.py" = ["TC003"]
+"tests/migration/test_manifest_fields_required.py" = ["E501", "PT011", "PT018"]
+"tests/migration/test_paired_retirement_path_validation.py" = ["FBT001", "FBT002", "TC006"]
+"tests/migration/test_per_polygon_qid_membership.py" = ["TC003"]
+"tests/migration/test_recovery_transaction_contracts.py" = ["TC003"]
+"tests/migration/test_single_transaction.py" = ["E501", "PT018"]
+"tests/migration/test_transaction_rollforward.py" = ["FURB110", "PT013", "TC003"]
+"tests/migration/test_wikipedia_document_backfill.py" = ["PT018", "TC006"]
+"tests/migration/test_wikipedia_storage_audit.py" = ["E501", "FBT001", "FBT002", "ISC004", "PLR0912", "PLR0915", "PLR0917", "PT006"]
+"tests/pipeline/test_common_polygon_fields.py" = ["FBT001", "PT018", "TC006"]
+"tests/pipeline/test_end_to_end.py" = ["TC001", "TC002"]
+"tests/pipeline/test_local_validation_progress.py" = ["TC002", "TC003"]
+"tests/pipeline/test_pending_publications_rejections.py" = ["TC003"]
+"tests/pipeline/test_pipeline.py" = ["PT001", "PT018", "PYI034", "TC001"]
+"tests/pipeline/test_publish_before_process.py" = ["TC003"]
+"tests/pipeline/test_stats.py" = ["TC006"]
+"tests/pipeline/test_sync_heartbeat.py" = ["FBT001"]
+"tests/pipeline/test_sync_reconciliation.py" = ["E501", "FBT001", "FBT002"]
+"tests/pipeline/test_sync_recovery_integration.py" = ["PT017", "TC003"]
+"tests/pipeline/test_sync_runner_failure_contracts.py" = ["TC003"]
+"tests/pipeline/test_sync_runner_partition.py" = ["TC003"]
+"tests/pipeline/test_wikidata_recovery_audit.py" = ["TC001", "TC003"]
+"tests/pipeline/test_wikidata_recovery_audit_inputs.py" = ["TC003"]
+"tests/pipeline/test_wikidata_recovery_checkpoints.py" = ["TC003"]
+"tests/pipeline/test_wikidata_recovery_manifests.py" = ["TC003"]
+"tests/pipeline/test_wikidata_recovery_repair.py" = ["PLR1711", "TC001", "TC003"]
+"tests/pipeline/test_wikidata_recovery_repair_fetch.py" = ["TC002", "TC006"]
+"tests/pipeline/test_wikidata_recovery_repair_outputs.py" = ["TC003", "TC006"]
+"tests/pipeline/test_wikidata_recovery_storage.py" = ["TC003"]
+"tests/pipeline/test_wikidata_recovery_throughput.py" = ["TC003", "TC006"]
+"tests/property/test_sentence_pipeline_properties.py" = ["TC003"]
+"tests/quality/test_architecture_imports.py" = ["TC003"]
+"tests/quality/test_audit_containment.py" = ["TC002", "TC003"]
+"tests/quality/test_coverage_floor.py" = ["PT011", "TC003"]
+"tests/quality/test_crap_near_threshold.py" = ["TC006"]
+"tests/quality/test_crap_score.py" = ["TC003", "TC006"]
+"tests/quality/test_mutation_gate.py" = ["PT011"]
+"tests/quality/test_mutation_scope.py" = ["FLY002", "N818"]
+"tests/quality/test_package_smoke.py" = ["TC003", "TC006"]
+"tests/quality/test_test_construction.py" = ["E501"]
+"tests/test_documentation.py" = ["PT018", "TC003"]
+"tests/test_geometry.py" = ["PT006"]
+"tests/test_map_render_stubs.py" = ["TC003"]
+"tests/test_mkdocs.py" = ["PT018"]
+"tests/test_public_api.py" = ["N811", "N813"]
+"tests/test_request_scheduler.py" = ["PT011", "TC003", "TC006"]
+"tests/test_retry_after.py" = ["TC003"]
+"tests/test_scheduler_simulation.py" = ["E501", "FBT001", "PLR0915", "TC003"]
+"tests/test_socket_guard.py" = ["TC006"]
+"tests/test_utils.py" = ["ISC004", "N818", "PT011"]
+"tests/v2/language_splits_support.py" = ["TC003"]
+"tests/v2/test_card.py" = ["FBT001"]
+"tests/v2/test_checkpoints.py" = ["TC003"]
+"tests/v2/test_cli.py" = ["PLR0402"]
+"tests/v2/test_cli_push_wiring.py" = ["TC003"]
+"tests/v2/test_deduplication.py" = ["PT011"]
+"tests/v2/test_direct_enrichment.py" = ["TC006"]
+"tests/v2/test_extractor.py" = ["TC006"]
+"tests/v2/test_fingerprints.py" = ["TC002"]
+"tests/v2/test_index_queries.py" = ["PLR0402", "TC006"]
+"tests/v2/test_index_scanning_behavior.py" = ["TC006"]
+"tests/v2/test_language_splits.py" = ["E501", "FLY002", "PYI034", "TC006"]
+"tests/v2/test_language_splits_partition_writing.py" = ["TC006"]
+"tests/v2/test_language_splits_resume_buffers.py" = ["TC001", "TC002"]
+"tests/v2/test_language_splits_stale_resume.py" = ["TC001", "TC003"]
+"tests/v2/test_merge.py" = ["PT018"]
+"tests/v2/test_public_artifacts.py" = ["PT018", "TC003", "TC006"]
+"tests/v2/test_reconcile_helpers.py" = ["TC002", "TC003", "TC006"]
+"tests/v2/test_resume_speed.py" = ["PLR0402"]
+"tests/v2/test_reuse.py" = ["FBT001", "PYI034"]
+"tests/v2/test_runner.py" = ["TC006"]
+"tests/v2/test_sat.py" = ["TC003"]
+"tests/v2/test_sections.py" = ["PT018", "PYI034"]
+"tests/v2/test_sentence_checkpoints.py" = ["FBT001", "PLR0917", "PT011", "TC003"]
+"tests/v2/test_sentence_cli.py" = ["PLR0402", "TC003"]
+"tests/v2/test_sentence_logic.py" = ["PT011", "SLOT000", "TC003"]
+"tests/v2/test_sentence_runner.py" = ["TC003"]
+"tests/v2/test_storage.py" = ["PLR0402"]
+"tests/v2/test_v1_index.py" = ["PLR0402", "PT018", "PYI034"]
