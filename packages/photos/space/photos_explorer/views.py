@@ -21,7 +21,7 @@ PLATFORMS = {
     "iwildcam": "iWildCam",
     "wildlife_insights": "Wildlife Insights",
 }
-CAPTIONERS = {"caption_gemma": "Gemma 4 E4B", "caption_lfm": "LFM3-VL 2B"}
+CAPTIONERS = {"caption_gemma4": "Gemma 4 E4B", "caption_lfm3_vl": "LFM3-VL 2B"}
 
 
 def _link(url: str | None, text: str) -> str:

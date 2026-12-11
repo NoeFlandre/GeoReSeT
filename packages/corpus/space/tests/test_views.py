@@ -1,6 +1,6 @@
 import polars as pl
 
-from explorer import views
+from corpus_explorer import views
 
 ROW = {
     "text": "Un parc <urbain>.",

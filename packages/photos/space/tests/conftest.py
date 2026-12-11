@@ -56,8 +56,10 @@ def write_sample(folder: Path, n: int = 4) -> Path:
                 "Author on iNaturalist",
                 "A <b>, via X",
             ][:n],
-            "caption_gemma": ["A river. Trees.", "A street.", "A beach at dawn.", "A castle <script>."][:n],
-            "caption_lfm": ["Water and trees on the banks.", "A road.", "Sand and sea.", "Stone walls."][:n],
+            "caption_gemma4": ["A river. Trees.", "A street.", "A beach at dawn.", "A castle <script>."][:n],
+            "caption_lfm3_vl": ["Water and trees on the banks.", "A road.", "Sand and sea.", "Stone walls."][
+                :n
+            ],
             "score_landscape": [0.5, 0.01, 0.9, None][:n],
         }
     )
@@ -67,8 +69,8 @@ def write_sample(folder: Path, n: int = 4) -> Path:
         folder / "thumbs.parquet"
     )
     eye = np.eye(n, 4, dtype=np.float16)
-    np.save(folder / "vectors-gemma.npy", eye)
-    np.save(folder / "vectors-lfm.npy", eye[[0, 2, 1, 3][:n]])
+    np.save(folder / "vectors-gemma4.npy", eye)
+    np.save(folder / "vectors-lfm3_vl.npy", eye[[0, 2, 1, 3][:n]])
     meta = {"dataset": "NoeFlandre/GeoReSeT-geotagged-photos", "revision": "abc", "planned": n, "photos": n}
     (folder / "meta.json").write_text(json.dumps(meta | {"platforms": {"flickr": 1}}))
     write_counts_and_means(folder, photos, eye + eye[[0, 2, 1, 3][:n]])

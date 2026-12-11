@@ -75,7 +75,7 @@ def dataset(hub_root, write_table, tmp_path, monkeypatch):
         write_table(
             hub_root / "data" / shard, keys | {"image": [{"bytes": _jpeg(), "path": None}] * len(mine)}
         )
-        for model in explorer.MODELS.values():
+        for model in explorer.MODELS:
             write_table(
                 hub_root / "captions" / model / shard, keys | {"caption": [f"{model} view"] * len(mine)}
             )

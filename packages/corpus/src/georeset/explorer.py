@@ -431,7 +431,8 @@ def build(
 SPACE = EXPLORER_SPACE
 DATA_REPO = REPO
 DATA_FOLDER = "explorer"  # the explorer's data is this folder of the corpus dataset
-APP = ("README.md", "app.py", "requirements.txt", "explorer/**")  # what the Space runs, from ``space/``
+# What the Space runs, from ``space/``.
+APP = ("README.md", "app.py", "requirements.txt", "corpus_explorer/**")
 DATA_CARD = """# Corpus Explorer data
 
 What the [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space

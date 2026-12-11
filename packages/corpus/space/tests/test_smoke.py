@@ -12,8 +12,8 @@ import gradio as gr
 import numpy as np
 from conftest import LYON, cell
 
-from explorer import ui
-from explorer.corpus import Corpus
+from corpus_explorer import ui
+from corpus_explorer.corpus import Corpus
 
 
 def test_the_page_is_served_and_a_click_on_a_cell_lists_its_sentences(data):

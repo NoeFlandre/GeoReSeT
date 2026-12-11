@@ -81,7 +81,7 @@ uv sync --group gpu
 EXPLORER_DATA=/path/to/sample uv run python app.py
 ```
 
-The sample folder holds `photos.parquet`, `thumbs.parquet`, `vectors-gemma.npy`, `vectors-lfm.npy`,
+The sample folder holds `photos.parquet`, `thumbs.parquet`, `vectors-gemma4.npy`, `vectors-lfm3_vl.npy`,
 `counts.parquet`, `means.parquet` and `meta.json`. Without a GPU the encoder runs on the CPU.
 
 | path | what |
@@ -95,8 +95,8 @@ The sample folder holds `photos.parquet`, `thumbs.parquet`, `vectors-gemma.npy`,
 | `photos_explorer/ui.py` | the Gradio layout and events, and what each action shows |
 | `photos_explorer/assets/map.js`, `assets/style.css` | the dark map (MapLibre and deck.gl) and the look shared with the GeoReSeT corpus explorer |
 
-`make check` runs ruff, ty, the tests with 100% branch coverage and the CRAP score. `make requirements` writes
-`requirements.txt`, which the Space installs, from `uv.lock`.
+`make check` runs ruff, ty, the tests with 100% branch coverage and the CRAP score. A test keeps
+`requirements.txt`, which the Space installs, in step with `pyproject.toml`.
 
 ## Citation
 

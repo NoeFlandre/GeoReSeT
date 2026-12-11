@@ -171,7 +171,7 @@ def repo(hub_root: Path, write_table, monkeypatch):
     write_table(
         hub_root / "data" / shard, keys | {"image": [image_struct(jpeg(800, 400)), image_struct(b"bad")]}
     )
-    for model in explorer.MODELS.values():
+    for model in explorer.MODELS:
         write_table(
             hub_root / "captions" / model / shard, keys | {"caption": [f"{model} one", f"{model} two"]}
         )
@@ -221,7 +221,9 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     counts = explorer.assemble(plan, thumbs, captions, COUNTS, revision=REV, out=tmp_path / "space")
     assert counts == {"planned": 2, "photos": 1, "uncovered": 1}
     photos = pl.read_parquet(tmp_path / "space" / "photos.parquet")
-    assert photos.select("photo_id", "caption_gemma", "caption_lfm", "score_landscape", "credit").row(0) == (
+    assert photos.select("photo_id", "caption_gemma4", "caption_lfm3_vl", "score_landscape", "credit").row(
+        0
+    ) == (
         "1",
         "gemma4 one",
         "lfm3_vl one",
@@ -229,7 +231,7 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
         "Author on Flickr",
     )
     assert pl.read_parquet(tmp_path / "space" / "thumbs.parquet")["photo_id"].to_list() == ["1"]
-    assert np.load(tmp_path / "space" / "vectors-lfm.npy").tolist() == [[1.0, 0.0]]
+    assert np.load(tmp_path / "space" / "vectors-lfm3_vl.npy").tolist() == [[1.0, 0.0]]
     meta = json.loads((tmp_path / "space" / "meta.json").read_text())
     assert meta == {
         "dataset": REPO,
@@ -241,7 +243,11 @@ def test_the_three_steps_build_the_files_of_the_space(repo, tmp_path):
     }
     # The Space reads what assemble writes.
     photo = Catalog(tmp_path / "space").photos.row(0, named=True)
-    assert (photo["photo_id"], photo["caption_lfm"], photo["score_landscape"]) == ("1", "lfm3_vl one", 0.5)
+    assert (photo["photo_id"], photo["caption_lfm3_vl"], photo["score_landscape"]) == (
+        "1",
+        "lfm3_vl one",
+        0.5,
+    )
 
 
 def test_a_part_without_planned_shards_writes_nothing(repo, tmp_path):
@@ -329,7 +335,7 @@ def test_publish_gives_the_sample_a_card_naming_its_revision_and_files(tmp_path)
     assert card.startswith("# Photos Explorer data\n")  # a folder README of the dataset, not a card
     assert f"at revision `{REV[:7]}`" in card
     assert "1,234 openly licensed photos, one per platform in each" in card
-    for name in ("photos.parquet", "thumbs.parquet", "vectors-lfm.npy", "means.parquet", "meta.json"):
+    for name in ("photos.parquet", "thumbs.parquet", "vectors-lfm3_vl.npy", "means.parquet", "meta.json"):
         assert f"`{name}`" in card
 
 
@@ -372,7 +378,7 @@ def test_the_parts_of_the_captions_merge_into_the_whole(repo):
     parts = [explorer.read_captions(files, keys, REV, part=(i, 2)) for i in range(2)]
     merged = explorer.merge_captions(parts).sort(explorer.KEYS)
     assert merged.equals(whole.sort(explorer.KEYS))
-    assert merged["caption_gemma"].to_list() == ["gemma4 one", "gemma4 two"]
+    assert merged["caption_gemma4"].to_list() == ["gemma4 one", "gemma4 two"]
 
 
 def test_a_part_without_files_of_its_own_returns_no_photos(repo):
