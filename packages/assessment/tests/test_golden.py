@@ -85,3 +85,9 @@ def test_root_card_is_unchanged(legend: Legend) -> None:
 
 def test_every_table_and_figure_of_the_root_card_has_a_legend(legend: Legend) -> None:
     assert missing_legends(render_comparison(_root_pools(legend), ["A run still to come"])) == []
+
+
+def test_root_card_states_the_license_of_both_land_cover_maps(legend: Legend) -> None:
+    text = render_comparison(_root_pools(legend), ["A run still to come"])
+    assert text.startswith("---\nlicense: [odbl, cc-by-sa-4.0, other, cc-by-4.0]\n")
+    assert "and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0]" in text

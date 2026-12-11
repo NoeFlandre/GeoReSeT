@@ -449,6 +449,19 @@ def test_card_without_extras_has_no_extras_text():
     assert card.extras_parts(_context()) == dict.fromkeys(card.EXTRAS_PARTS, "")
 
 
+def test_card_with_extras_states_the_eunis_map_license():
+    text = card.render(_with_extras())
+    assert "cc-by-4.0" in DatasetCard(text).data.to_dict()["license"]
+    assert (
+        "* EUNIS labels (`polygons/eunis`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)" in text
+    )
+
+
+def test_card_with_eunis_and_worldcover_lists_cc_by_once():
+    text = card.render(_with_worldcover(extras=_extras()))
+    assert DatasetCard(text).data.to_dict()["license"].count("cc-by-4.0") == 1
+
+
 def test_extras_template_has_every_part():
     assert tuple(card.parts(card.EXTRAS_TEMPLATE.read_text())) == card.EXTRAS_PARTS
 
@@ -649,7 +662,7 @@ def test_card_with_worldcover_lists_and_describes_its_labels():
 def test_card_without_worldcover_has_none_of_its_text():
     text = _without_changelog(card.render(_with_extras()))
     assert "worldcover" not in text.lower()
-    assert "cc-by-4.0" not in DatasetCard(text).data.to_dict()["license"]
+    assert "cc-by-4.0" not in DatasetCard(card.render(_context())).data.to_dict()["license"]
     assert card.worldcover_parts(_context()) == dict.fromkeys(card.WORLDCOVER_PARTS, "")
 
 
