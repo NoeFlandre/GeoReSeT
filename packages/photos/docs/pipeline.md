@@ -26,6 +26,7 @@ caption               one caption worker (run by dispatch, one GPU)
 caption-embed         Harrier embedding of each caption                           -> caption_embeddings/<model>/<source>/
 caption-embed-queue   the same, for the shards of a site queue (GPU)
 caption-similarity    cosine of each photo's two caption embeddings               -> caption_similarity in the flags table
+caption-agreement     the same cosine against random pairs: card numbers, figures -> dataset/caption_agreement.json, dataset/assets/
 caption-pca           PCA maps of the caption embeddings, per platform            -> assets/
 
 # Publication

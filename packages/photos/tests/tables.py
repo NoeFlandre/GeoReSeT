@@ -82,3 +82,15 @@ def card_index(**columns) -> pl.DataFrame:
         "shard": ["flickr/shard-00000.parquet"],
     }
     return pl.DataFrame(base | columns)
+
+
+def caption_embeddings(rows: list[tuple[str, list[float]]], platform: str = "flickr") -> pl.DataFrame:
+    """A caption embedding file of one platform: photo ids with 2-number embeddings."""
+    return pl.DataFrame(
+        {
+            "platform": [platform] * len(rows),
+            "photo_id": [photo for photo, _ in rows],
+            "vector": [vector for _, vector in rows],
+        },
+        schema={"platform": pl.String, "photo_id": pl.String, "vector": pl.Array(pl.Float16, 2)},
+    )

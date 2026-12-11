@@ -10,3 +10,8 @@ from __future__ import annotations
 GEMMA = "gemma4"  # the captions of google/gemma-4-E4B-it
 LFM = "lfm3_vl"  # the captions of LiquidAI/LFM3-VL-2B
 CAPTION_MODELS = (GEMMA, LFM)
+
+# What `caption_agreement` writes into dataset/ for the card: its numbers, then its two figures under assets/.
+CAPTION_AGREEMENT = "caption_agreement.json"
+CAPTION_AGREEMENT_HISTOGRAM = "assets/caption_similarity_histogram.png"
+CAPTION_AGREEMENT_MAP = "assets/caption_similarity_map.png"

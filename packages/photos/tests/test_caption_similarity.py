@@ -1,24 +1,14 @@
 import numpy as np
 import polars as pl
 import pytest
+from tables import caption_embeddings
 
 from georeset_photos import caption_similarity, layout, shape
 
 
-def _embeddings(rows: list[tuple[str, list[float]]], platform: str = "flickr") -> pl.DataFrame:
-    return pl.DataFrame(
-        {
-            "platform": [platform] * len(rows),
-            "photo_id": [photo for photo, _ in rows],
-            "vector": [vector for _, vector in rows],
-        },
-        schema={"platform": pl.String, "photo_id": pl.String, "vector": pl.Array(pl.Float16, 2)},
-    )
-
-
 def test_similarity_is_the_cosine_of_the_two_embeddings_of_each_photo():
-    gemma = _embeddings([("a", [1.0, 0.0]), ("b", [0.0, 2.0])])
-    lfm = _embeddings([("b", [0.0, 1.0]), ("a", [1.0, 1.0])])
+    gemma = caption_embeddings([("a", [1.0, 0.0]), ("b", [0.0, 2.0])])
+    lfm = caption_embeddings([("b", [0.0, 1.0]), ("a", [1.0, 1.0])])
     found = caption_similarity.similarity(gemma, lfm).sort("photo_id")
     assert found.schema == pl.Schema(
         {"platform": pl.String, "photo_id": pl.String, **caption_similarity.COLUMNS}
@@ -28,8 +18,8 @@ def test_similarity_is_the_cosine_of_the_two_embeddings_of_each_photo():
 
 
 def test_similarity_skips_a_photo_with_only_one_caption():
-    gemma = _embeddings([("a", [1.0, 0.0]), ("only-gemma", [1.0, 0.0])])
-    lfm = _embeddings([("a", [1.0, 0.0]), ("only-lfm", [1.0, 0.0])])
+    gemma = caption_embeddings([("a", [1.0, 0.0]), ("only-gemma", [1.0, 0.0])])
+    lfm = caption_embeddings([("a", [1.0, 0.0]), ("only-lfm", [1.0, 0.0])])
     assert caption_similarity.similarity(gemma, lfm)["photo_id"].to_list() == ["a"]
 
 
@@ -53,16 +43,21 @@ def _write(root, model: str, name: str, frame: pl.DataFrame) -> None:
 
 
 def test_read_pairs_the_files_of_the_two_models_even_when_they_pack_shards_differently(tmp_path):
-    _write(tmp_path, layout.GEMMA, "shards-00000-00001.parquet", _embeddings([("a", [1.0, 0.0])]))
-    _write(tmp_path, layout.GEMMA, "shards-00002-00003.parquet", _embeddings([("b", [0.0, 1.0])]))
+    _write(tmp_path, layout.GEMMA, "shards-00000-00001.parquet", caption_embeddings([("a", [1.0, 0.0])]))
+    _write(tmp_path, layout.GEMMA, "shards-00002-00003.parquet", caption_embeddings([("b", [0.0, 1.0])]))
     _write(
         tmp_path,
         layout.LFM,
         "shards-00000-00002.parquet",
-        _embeddings([("a", [1.0, 0.0]), ("b", [1.0, 0.0])]),
+        caption_embeddings([("a", [1.0, 0.0]), ("b", [1.0, 0.0])]),
     )
-    _write(tmp_path, layout.LFM, "shards-00003-00003.parquet", _embeddings([]))
-    _write(tmp_path, layout.GEMMA, "shards-00004-00004.parquet", _embeddings([("no-lfm-file", [1.0, 0.0])]))
+    _write(tmp_path, layout.LFM, "shards-00003-00003.parquet", caption_embeddings([]))
+    _write(
+        tmp_path,
+        layout.GEMMA,
+        "shards-00004-00004.parquet",
+        caption_embeddings([("no-lfm-file", [1.0, 0.0])]),
+    )
     found = caption_similarity.read(tmp_path / "caption_embeddings").sort("photo_id")
     assert found["photo_id"].to_list() == ["a", "b"]
     assert np.allclose(found["caption_similarity"].to_numpy(), [1.0, 0.0], atol=1e-3)
@@ -85,7 +80,9 @@ def test_the_flags_table_holds_the_similarity_and_with_found_fills_it():
         schema=["platform", "photo_id", "shard"],
         orient="row",
     )
-    found = caption_similarity.similarity(_embeddings([("a", [1.0, 0.0])]), _embeddings([("a", [1.0, 0.0])]))
+    found = caption_similarity.similarity(
+        caption_embeddings([("a", [1.0, 0.0])]), caption_embeddings([("a", [1.0, 0.0])])
+    )
     once = shape.with_found(shape.unset(measured), found)
     assert shape.with_found(once, found).equals(once)
     assert once.schema == shape.FLAGS_SCHEMA

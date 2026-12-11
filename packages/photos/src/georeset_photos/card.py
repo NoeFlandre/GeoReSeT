@@ -10,6 +10,7 @@ copy of the dataset kept on disk. The same readers work on local files (write_ca
 from __future__ import annotations
 
 import io
+import json
 import os
 import re
 from datetime import UTC, date, datetime
@@ -36,7 +37,7 @@ CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 IMAGE_ENV = "GEORESET_IMAGE"
 HERO = "assets/pipeline.png"  # drawn by common/tools/hero
 # The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.
-ASSETS = (HERO, "assets/caption_similarity_histogram.png", "assets/caption_similarity_map.png")
+ASSETS = (HERO, layout.CAPTION_AGREEMENT_HISTOGRAM, layout.CAPTION_AGREEMENT_MAP)
 CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is built from
 # The card's frozen structure in dataset/ (headings in order, table columns). Only generated numbers change
 # between releases: a change of structure rewrites it in the same pull request
@@ -66,10 +67,11 @@ INDEX_TEXT = ["platform", "status", "license", "shard"]  # read as categories: f
 SCORE_COLUMNS = ["platform", SCORE]
 
 
-def _markdown(headers: list[str], rows: list[list[str]]) -> str:
-    """A GitHub-flavoured Markdown table."""
+def _markdown(headers: list[str], rows: list[list[str]], right: set[int] | None = None) -> str:
+    """A GitHub-flavoured Markdown table; the columns in `right` (default: all but the first) align right."""
+    right = set(range(1, len(headers))) if right is None else right
     head = "| " + " | ".join(headers) + " |"
-    rule = "|" + "|".join("---:" if i else "---" for i in range(len(headers))) + "|"
+    rule = "|" + "|".join("---:" if i in right else "---" for i in range(len(headers))) + "|"
     body = ["| " + " | ".join(row) + " |" for row in rows]
     return "\n".join([head, rule, *body])
 
@@ -330,6 +332,52 @@ def caption_text_stats(lengths: pl.DataFrame) -> dict[str, str]:
     }
 
 
+def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
+    """The caption-agreement placeholders, from dataset/caption_agreement.json (see `caption_agreement`).
+
+    None without that file: a template that uses none of them still renders.
+    """
+    if data is None:
+        return {}
+    platforms = [
+        [
+            row["platform"],
+            f"{row['photos']:,}",
+            *(f"{row[key]:.3f}" for key in ("mean", "median", "p05", "random_pair_mean")),
+        ]
+        for row in data["platforms"]
+    ]
+    pairs = [
+        [
+            row["end"],
+            row["platform"],
+            f"`{row['photo_id']}`",
+            f"{row['caption_similarity']:.3f}",
+            row["gemma"],
+            row["lfm"],
+        ]
+        for row in data["extremes"]
+    ]
+    medium = data["medium"]
+    return {
+        "agreement_photos": f"{data['photos']:,}",
+        "agreement_mean": f"{data['mean']:.3f}",
+        "agreement_random_mean": f"{data['random_mean']:.3f}",
+        "agreement_revision": str(data.get("revision", ""))[:7],
+        "agreement_table": _markdown(
+            ["platform", "photos", "mean", "median", "5th percentile", "random pairs, mean"], platforms
+        ),
+        "agreement_extremes": _markdown(
+            ["pair", "platform", "photo", "similarity", "Gemma", "LFM"], pairs, {3}
+        ),
+        "agreement_gemma_not_photo": f"{medium['gemma_not_photo']:,}",
+        "agreement_lfm_photo_share": f"{medium['lfm_photo_share']:.0%}",
+        "agreement_low": f"{medium['low']:,}",
+        "agreement_low_not_photo_share": f"{medium['low_not_photo_share']:.0%}",
+        "agreement_not_photo_low_share": f"{medium['not_photo_low_share']:.1%}",
+    }
+
+
 def code_reference() -> str:
     """The card's link to the code, with the container image the job ran from when it ran in one."""
     link = f"[`packages/photos`]({CODE_URL})"
@@ -348,11 +396,12 @@ def render(
     captioned: set[str] | frozenset[str] = frozenset(),
     lengths: pl.DataFrame = NO_LENGTHS,
     lfm_lengths: pl.DataFrame = NO_LENGTHS,
+    agreement: dict[str, Any] | None = None,
 ) -> str:
     """The card: the template with every statistic filled in.
 
-    The statistics come from the index, the shape flags, the scores, the captioned shards and the caption
-    lengths.
+    The statistics come from the index, the shape flags, the scores, the captioned shards, the caption
+    lengths and the caption agreement (`caption_agreement`, read from layout.CAPTION_AGREEMENT).
     """
     counts = totals(index)
     share = counts["stored"] / counts["photos"] if counts["photos"] else 0.0
@@ -378,6 +427,8 @@ def render(
         **caption_stats(index, set(captioned)),
         **caption_text_stats(lengths),
         **{f"lfm_{key}": value for key, value in caption_text_stats(lfm_lengths).items()},
+        not_photo_flagged=f"{int(shape.get_column('not_photo', default=pl.Series([0])).sum()):,}",
+        **agreement_placeholders(agreement),
         code=code_reference(),
     )
 
@@ -443,6 +494,8 @@ def _write(
     thresholds_file = card_dir / "landscape_thresholds.json"
     thresholds = load_thresholds(thresholds_file) if thresholds_file.exists() else {}
     template = (card_dir / "TEMPLATE.md").read_text(encoding="utf-8")
+    agreement_file = card_dir / layout.CAPTION_AGREEMENT
+    agreement = json.loads(agreement_file.read_text(encoding="utf-8")) if agreement_file.exists() else None
     text = render(
         index,
         template,
@@ -453,6 +506,7 @@ def _write(
         captioned=captioned,
         lengths=lengths,
         lfm_lengths=lfm_lengths,
+        agreement=agreement,
     )
     target = card_dir / "README.md"
     target.write_text(text, encoding="utf-8")

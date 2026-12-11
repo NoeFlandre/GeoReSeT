@@ -38,13 +38,23 @@ def _unit(embeddings: pl.Series) -> np.ndarray:
     return normalise(embeddings.to_numpy().astype(np.float32))
 
 
-def similarity(gemma: pl.DataFrame, lfm: pl.DataFrame) -> pl.DataFrame:
-    """KEYS and `caption_similarity` of each photo with an embedding (`embedding`) in both frames."""
+def joined(gemma: pl.DataFrame, lfm: pl.DataFrame) -> tuple[pl.DataFrame, np.ndarray, np.ndarray]:
+    """The photos with an embedding (`VECTOR`) in both frames, in Gemma's order: KEYS, both unit vectors."""
     pairs = gemma.select(*KEYS, VECTOR).join(
-        lfm.select(*KEYS, pl.col(VECTOR).alias("other")), on=KEYS, how="inner"
+        lfm.select(*KEYS, pl.col(VECTOR).alias("other")), on=KEYS, how="inner", maintain_order="left"
     )
-    cosine = np.einsum("ij,ij->i", _unit(pairs[VECTOR]), _unit(pairs["other"]))
-    return pairs.select(KEYS).with_columns(caption_similarity=pl.Series(cosine)).cast(dict(_SCHEMA))
+    return pairs.select(KEYS), _unit(pairs[VECTOR]), _unit(pairs["other"])
+
+
+def cosine(left: np.ndarray, right: np.ndarray) -> np.ndarray:
+    """Row-wise cosine of two arrays of unit vectors."""
+    return np.einsum("ij,ij->i", left, right)
+
+
+def similarity(gemma: pl.DataFrame, lfm: pl.DataFrame) -> pl.DataFrame:
+    """KEYS and `caption_similarity` of each photo with an embedding in both frames."""
+    keys, left, right = joined(gemma, lfm)
+    return keys.with_columns(caption_similarity=pl.Series(cosine(left, right))).cast(dict(_SCHEMA))
 
 
 def _span(name: str) -> tuple[int, int]:
@@ -58,28 +68,36 @@ def overlapping(name: str, others: list[str]) -> list[str]:
     return [other for other in others if _span(other)[0] <= last and _span(other)[1] >= first]
 
 
-def _source(gemma: Path, lfm: Path) -> Iterator[pl.DataFrame]:
-    """`similarity` of each Gemma file of one source folder, against the LFM files that overlap it."""
+def _source_pairs(gemma: Path, lfm: Path) -> Iterator[tuple[pl.DataFrame, pl.DataFrame]]:
+    """Each Gemma file of one platform folder, with the LFM files that overlap it (if any)."""
     lfm_names = sorted(path.name for path in lfm.glob("*.parquet"))
     for path in sorted(gemma.glob("*.parquet")):
         others = [pl.read_parquet(lfm / name) for name in overlapping(path.name, lfm_names)]
         if others:
-            yield similarity(pl.read_parquet(path), pl.concat(others))
+            yield pl.read_parquet(path), pl.concat(others)
+
+
+def file_pairs(folder: Path) -> Iterator[tuple[pl.DataFrame, pl.DataFrame]]:
+    """Each Gemma file of a local copy of `caption_embeddings/`, with the LFM files that overlap it.
+
+    Platforms, then files, in name order: a fixed order, so a seeded draw over them is reproducible.
+    """
+    for source in sorted(path.name for path in (folder / layout.GEMMA).glob("*")):
+        yield from _source_pairs(folder / layout.GEMMA / source, folder / layout.LFM / source)
 
 
 def read(folder: Path) -> pl.DataFrame:
     """`similarity` of every photo of a local copy of `caption_embeddings/`, one Gemma file at a time."""
-    sources = sorted(path.name for path in (folder / layout.GEMMA).glob("*"))
-    frames = [
-        frame
-        for name in sources
-        for frame in _source(folder / layout.GEMMA / name, folder / layout.LFM / name)
-    ]
+    frames = [similarity(gemma, lfm) for gemma, lfm in file_pairs(folder)]
     return pl.concat([pl.DataFrame(schema=_SCHEMA), *frames])
+
+
+def download(work: Path, revision: hub.Revision = hub.MAIN) -> Path:  # pragma: no cover
+    """A local copy of both caption embedding folders at `revision`, as `caption_embeddings/`."""
+    folders = [f"{FOLDER}/{model}" for model in layout.CAPTION_MODELS]
+    return hub.download_folders(folders, work / "caption-similarity-hub", revision) / FOLDER
 
 
 def compute(work: Path) -> pl.DataFrame:  # pragma: no cover
     """`similarity` of every photo, from one download of both caption embedding folders."""
-    folders = [f"{FOLDER}/{model}" for model in layout.CAPTION_MODELS]
-    local = hub.download_folders(folders, work / "caption-similarity-hub", hub.MAIN)
-    return read(local / FOLDER)
+    return read(download(work))
