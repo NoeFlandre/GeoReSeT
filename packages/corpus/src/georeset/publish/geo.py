@@ -6,23 +6,15 @@ same cells: each text counts once, in its cell, and each cell shows the mean of 
 """
 
 import itertools
-import json
 from functools import cache
-from importlib.resources import files
 
 import h3
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
+from georeset_common.world import LATITUDES, equal_earth, land
 
 CELL_RESOLUTION = 4  # the one resolution of every count and map: cells of about 1,770 km²
-LATITUDES = (-60, 85)  # the maps' latitude range
-# Natural Earth 1:110m land (public domain, v5.1.2).
-LAND = files("georeset.publish").joinpath("assets/ne_110m_land.geojson")
-# Equal Earth (Šavrič, Patterson and Jenny, 2018).
-_A1, _A2, _A3, _A4 = 1.340264, -0.081106, 0.000893, 0.003796
-HALF_TURN = 180  # degrees of longitude: a ring wider than this crosses the antimeridian
-_M = np.sqrt(3) / 2
 
 
 def cell_area_km2(resolution: int = CELL_RESOLUTION) -> str:
@@ -43,15 +35,6 @@ def hex_counts(points: pl.DataFrame) -> pl.DataFrame:
     return counts.group_by("cell").agg(pl.col("n").sum())
 
 
-def equal_earth(lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Equal Earth coordinates of each (lon, lat) in degrees, on a unit sphere."""
-    theta = np.arcsin(_M * np.sin(np.radians(lat)))
-    t2 = theta**2
-    t6 = t2**3
-    x = np.radians(lon) * np.cos(theta) / (_M * (_A1 + 3 * _A2 * t2 + t6 * (7 * _A3 + 9 * _A4 * t2)))
-    return x, theta * (_A1 + _A2 * t2 + t6 * (_A3 + _A4 * t2))
-
-
 def outline(steps: int = 181) -> np.ndarray:
     """The projected edge of the map: the ±180° meridians over ``LATITUDES``, as one closed ring.
 
@@ -61,28 +44,11 @@ def outline(steps: int = 181) -> np.ndarray:
     return np.concatenate([np.column_stack([x, y]), np.column_stack([-x, y])[::-1]])
 
 
-def cell_rings(cells: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
-    """Each cell's projected outline and the index of the cell each ring draws.
-
-    A cell across ±180° gets a ring on each side; drawing clips them to the ``outline``.
-    """
-    rings, owners = [], []
-    for i, cell in enumerate(cells):
-        lat, lon = np.array(h3_int.cell_to_boundary(int(cell))).T
-        if lon.max() - lon.min() > HALF_TURN:
-            lon = np.where(lon < 0, lon + 360, lon)
-            rings.append(np.column_stack(equal_earth(lon - 360, lat)))
-            owners.append(i)
-        rings.append(np.column_stack(equal_earth(lon, lat)))
-        owners.append(i)
-    return rings, np.array(owners, dtype=np.int64)
-
-
 @cache
 def land_cells(resolution: int = CELL_RESOLUTION) -> np.ndarray:
     """Cells whose centre is on land (south of the maps' range left out), sorted."""
     cells: set[int] = set()
-    for feature in json.loads(LAND.read_text())["features"]:
+    for feature in land()["features"]:
         if feature["bbox"][3] >= LATITUDES[0]:
             cells.update(h3.str_to_int(c) for c in h3.geo_to_cells(feature["geometry"], resolution))
     return np.array(sorted(cells), dtype=np.uint64)

@@ -1558,7 +1558,7 @@ name = "georeset"
 version = "2.0.0"
 source = { editable = "." }
 dependencies = [
-    { name = "georeset-common" },
+    { name = "georeset-common", extra = ["maps"] },
     { name = "h3" },
     { name = "huggingface-hub", version = "1.33.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
     { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
@@ -1635,7 +1635,7 @@ requires-dist = [
     { name = "faiss-cpu", marker = "extra == 'explorer'", specifier = ">=1.12" },
     { name = "fasttext-turbo", marker = "extra == 'translate'", specifier = "==0.1.1" },
     { name = "flash-attn-4", marker = "extra == 'label'", specifier = ">=4.0.0b18" },
-    { name = "georeset-common", editable = "../common" },
+    { name = "georeset-common", extras = ["maps"], editable = "../common" },
     { name = "georeset-common", extras = ["tracking"], marker = "extra == 'tracking'", editable = "../common" },
     { name = "h3", specifier = ">=4.5.0" },
     { name = "huggingface-hub", specifier = ">=1.5.0" },
@@ -1688,6 +1688,11 @@ version = "0.9.1"
 source = { editable = "../common" }
 
 [package.optional-dependencies]
+maps = [
+    { name = "h3" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
+]
 tools = [
     { name = "huggingface-hub", version = "1.33.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-label'" },
     { name = "huggingface-hub", version = "2.4.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-georeset-embed' or extra != 'extra-8-georeset-label' or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-split') or (extra == 'extra-8-georeset-label' and extra == 'extra-8-georeset-translate')" },
@@ -1700,17 +1705,19 @@ tracking = [
 
 [package.metadata]
 requires-dist = [
+    { name = "h3", marker = "extra == 'maps'", specifier = ">=4.1.0" },
     { name = "huggingface-hub", marker = "extra == 'tools'", specifier = ">=1.5.0" },
+    { name = "numpy", marker = "extra == 'maps'", specifier = ">=2.0.0" },
     { name = "polars", marker = "extra == 'tools'", specifier = ">=2.0.0" },
     { name = "radon", marker = "extra == 'tools'", specifier = ">=6.0.1" },
     { name = "trackio", marker = "extra == 'tracking'", specifier = ">=0.46.0" },
 ]
-provides-extras = ["tools", "tracking"]
+provides-extras = ["tools", "tracking", "maps"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["tools", "tracking"] },
+    { name = "georeset-common", extras = ["maps", "tools", "tracking"] },
     { name = "hypothesis", specifier = ">=6.170.9" },
     { name = "mkdocs", specifier = ">=1.6,<2" },
     { name = "mkdocs-material", specifier = ">=9.7.7" },

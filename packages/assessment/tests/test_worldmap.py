@@ -10,31 +10,12 @@ from georeset_corpus_assessment.geometry import (
     count_limits,
     frame,
     hexagons,
-    land_rings,
-    load_land,
     outline,
     polygon_rings,
 )
 from georeset_corpus_assessment.worldmap import draw, draw_polygons, draw_split
 
 LAND = [[(0.0, 40.0), (15.0, 40.0), (15.0, 50.0), (0.0, 40.0)]]
-
-
-def test_land_rings_reads_polygons_and_multipolygons() -> None:
-    square = [[0, 0], [1, 0], [1, 1], [0, 0]]
-    geojson = {
-        "features": [
-            {"geometry": {"type": "Polygon", "coordinates": [square, square]}},
-            {"geometry": {"type": "MultiPolygon", "coordinates": [[square], [square]]}},
-        ]
-    }
-    rings = land_rings(geojson)
-    assert len(rings) == 3
-    assert rings[0][1] == (1, 0)
-
-
-def test_the_packaged_land_outlines_load() -> None:
-    assert len(load_land()) > 100
 
 
 def test_bounds_add_a_margin_and_stay_on_the_globe() -> None:

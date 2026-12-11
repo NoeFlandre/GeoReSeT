@@ -231,7 +231,7 @@ def test_redrawing_the_maps_reports_their_count_as_progress(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(published, "hub", MagicMock())
-    _stub(monkeypatch, published, None, "load_land", "commit_to_hub")
+    _stub(monkeypatch, published, None, "land_rings", "commit_to_hub")
     _stub(monkeypatch, published, ["map-a", "map-b"], "redraw_operations")
 
     published._redraw_maps(tmp_path)

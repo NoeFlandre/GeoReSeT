@@ -14,7 +14,6 @@ Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos maps   (then upload
 
 from __future__ import annotations
 
-import json
 import textwrap
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -22,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
+from georeset_common.world import LATITUDES, cell_rings, equal_earth, land_rings
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
@@ -45,9 +45,6 @@ FULL_COUNT = 100  # photos (or captions) a cell needs to be drawn at full colour
 FADE_FLOOR = 0.2  # the opacity of a cell with one photo: every cell stays visible
 PLATFORMS: tuple[str, ...] = tuple(source for source in ALL_SOURCES if source != LANDSCAPE)
 LANDSCAPE_LABEL = "the landscape subset of the source"
-LATITUDES = (-60, 85)
-HALF_TURN = 180  # degrees of longitude: a ring wider than this crosses the antimeridian
-LAND = Path(__file__).parent / "assets" / "ne_110m_land.geojson"
 ASSETS = Path("dataset") / "assets"
 _EMPTY_PHOTOS = pl.DataFrame(schema={"photo_id": pl.String, "lat": pl.Float64, "lon": pl.Float64})
 RAMP = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281", "#0d2b5e"]
@@ -55,34 +52,6 @@ SURFACE = "#fcfcfb"
 EMPTY = "#e3e2de"
 TEXT_SECONDARY = "#52514e"
 DPI = 200
-_A1, _A2, _A3, _A4 = 1.340264, -0.081106, 0.000893, 0.003796
-_M = np.sqrt(3) / 2
-
-
-def equal_earth(lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Equal Earth coordinates of each (lon, lat) in degrees, on a unit sphere."""
-    theta = np.arcsin(_M * np.sin(np.radians(lat)))
-    t2 = theta**2
-    t6 = t2**3
-    x = np.radians(lon) * np.cos(theta) / (_M * (_A1 + 3 * _A2 * t2 + t6 * (7 * _A3 + 9 * _A4 * t2)))
-    return x, theta * (_A1 + _A2 * t2 + t6 * (_A3 + _A4 * t2))
-
-
-def cell_rings(cells: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
-    """Each cell's projected outline, and the index of the cell each ring draws.
-
-    A cell across ±180° gets a second ring on the other side of the map; the axes crop what lies outside.
-    """
-    rings, owners = [], []
-    for i, cell in enumerate(cells):
-        lat, lon = np.array(h3_int.cell_to_boundary(int(cell))).T
-        if lon.max() - lon.min() > HALF_TURN:
-            lon = np.where(lon < 0, lon + 360, lon)
-            rings.append(np.column_stack(equal_earth(lon - 360, lat)))
-            owners.append(i)
-        rings.append(np.column_stack(equal_earth(lon, lat)))
-        owners.append(i)
-    return rings, np.array(owners, dtype=np.int64)
 
 
 def normalised(weights: np.ndarray | None, n: int) -> np.ndarray:
@@ -128,23 +97,14 @@ def new_figure() -> tuple[Figure, Any]:
     return fig, ax
 
 
-def _polygons(geojson: dict[str, Any]) -> list[np.ndarray]:
+def _polygons(geojson: dict[str, Any] | None = None) -> list[np.ndarray]:
     """The outer ring of every land polygon, projected."""
-    polygons = []
-    for feature in geojson["features"]:
-        geometry = feature["geometry"]
-        groups = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-        for group in groups:
-            lon, lat = np.array(group[0]).T
-            polygons.append(np.column_stack(equal_earth(lon, lat)))
-    return polygons
+    return [np.column_stack(equal_earth(*np.array(ring).T)) for ring in land_rings(geojson)]
 
 
 def draw_land(ax: Axes) -> None:
     """The land, as the background of the cells."""
-    ax.add_collection(
-        PolyCollection(_polygons(json.loads(LAND.read_text())), facecolors=EMPTY, edgecolors="none")
-    )
+    ax.add_collection(PolyCollection(_polygons(), facecolors=EMPTY, edgecolors="none"))
 
 
 def set_extent(ax: Axes) -> None:
