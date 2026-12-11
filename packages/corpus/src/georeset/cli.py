@@ -447,6 +447,18 @@ def geofabrik_fetch(
         typer.echo(path)
 
 
+@app.command("geofabrik-index")
+def geofabrik_index(
+    pbf: Annotated[Path, typer.Option(help="The directory geofabrik-fetch wrote.")],
+    manifests: Annotated[Path, typer.Option(help="The Corpus's sources/description/manifests/ directory.")],
+    out: Annotated[Path, typer.Option(help="The CSV to write.")] = Path(geofabrik.INDEX),
+) -> None:
+    """Write the extracts dataset's index: each extract's header, size, SHA-256, polygons (needs osmium)."""
+    index = geofabrik.index(pbf.glob("*.osm.pbf"), manifests)
+    index.write_csv(out)
+    typer.echo(f"{index.height} extracts")
+
+
 @app.command("geofabrik-count")
 def geofabrik_count(
     out: Annotated[Path, typer.Option(help="Directory of the per-extract cell files.")],

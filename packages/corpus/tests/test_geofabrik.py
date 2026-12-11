@@ -100,19 +100,32 @@ def test_count_regions_downloads_counts_and_deletes_each_extract(tmp_path, monke
     def download(repo, path, rev, dest):
         assert (repo, rev, dest) == (geofabrik.EXTRACTS, "v1.0", work)
         downloaded.append(path)
-        pbf = dest / path
-        pbf.parent.mkdir(parents=True, exist_ok=True)
-        pbf.write_bytes(b"pbf")
-        return pbf
+        target = dest / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(_index(**{"new-latest.osm.pbf": b"pbf"}) if path == geofabrik.INDEX else b"pbf")
+        return target
 
     monkeypatch.setattr(hub, "download", download)
     monkeypatch.setattr(geofabrik, "count", lambda pbf, target: target.touch() or 0)
     out.mkdir()
     (out / "done-latest.parquet").touch()
     geofabrik.count_regions(["done-latest", "new-latest"], out, work)
-    assert downloaded == ["new-latest.osm.pbf"]
+    assert downloaded == ["extracts.csv", "new-latest.osm.pbf"]
     assert (out / "new-latest.parquet").exists()
-    assert not list(work.iterdir())
+    assert not list(work.glob("*.osm.pbf"))
+
+
+def test_count_regions_refuses_an_extract_that_differs(tmp_path, monkeypatch):
+    def download(repo, path, rev, dest):
+        target = dest / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(_index(**{"x-latest.osm.pbf": b"pbf"}) if path == geofabrik.INDEX else b"changed")
+        return target
+
+    monkeypatch.setattr(hub, "download", download)
+    monkeypatch.setattr(geofabrik, "count", lambda pbf, target: pytest.fail("counted a file that differs"))
+    with pytest.raises(ValueError, match=r"^SHA-256 differs from extracts.csv: x-latest.osm.pbf$"):
+        geofabrik.count_regions(["x-latest"], tmp_path / "cells", tmp_path / "work")
 
 
 def _cells_file(path: Path, *rows: tuple[str, int, tuple[float, float]]) -> Path:
@@ -193,3 +206,106 @@ def test_the_fetch_command_prints_each_file(tmp_path, monkeypatch):
     result = CliRunner().invoke(cli.app, ["geofabrik-fetch", "--out", str(tmp_path), "--region", "x-latest"])
     assert result.exit_code == 0, result.output
     assert result.output == f"{tmp_path / 'x-latest.osm.pbf'}\n"
+
+
+ANDORRA_INFO = {
+    "file": {"name": "andorra-latest.osm.pbf", "format": "PBF", "compression": "none", "size": 3},
+    "header": {
+        "boxes": [[1.412368, 42.4276, 1.787481, 42.65717]],
+        "with_history": False,
+        "option": {
+            "generator": "osmium/1.16.0",
+            "osmosis_replication_base_url": "https://download.geofabrik.de/europe/andorra-updates",
+            "osmosis_replication_sequence_number": "4827",
+            "osmosis_replication_timestamp": "2026-06-25T20:21:15Z",
+        },
+    },
+}
+
+
+def _fake_fileinfo(monkeypatch) -> None:
+    script = f"import sys; sys.stdout.write({json.dumps(ANDORRA_INFO)!r})"
+    monkeypatch.setattr(geofabrik, "fileinfo_command", lambda pbf: [sys.executable, "-c", script])
+
+
+def _manifest(manifests: Path, name: str, data: bytes, polygons: int) -> None:
+    manifests.mkdir(parents=True, exist_ok=True)
+    source = {"name": name, "sha256": hashlib.sha256(data).hexdigest(), "size_bytes": len(data)}
+    manifest = {"source": source, "counts": {"emitted_features": polygons}}
+    (manifests / f"{name.removesuffix('.osm.pbf')}.manifest.json").write_text(json.dumps(manifest))
+
+
+def test_the_fileinfo_command_reads_only_the_header():
+    assert geofabrik.fileinfo_command(Path("x.osm.pbf")) == ["osmium", "fileinfo", "--json", "x.osm.pbf"]
+
+
+def test_header_gives_the_region_date_and_bounding_box(monkeypatch):
+    _fake_fileinfo(monkeypatch)
+    assert geofabrik.header(Path("andorra-latest.osm.pbf")) == {
+        "geofabrik_region": "europe/andorra",
+        "continent": "europe",
+        "osm_timestamp": "2026-06-25T20:21:15Z",
+        "replication_sequence": 4827,
+        "bbox_west": 1.412368,
+        "bbox_south": 42.4276,
+        "bbox_east": 1.787481,
+        "bbox_north": 42.65717,
+    }
+
+
+def test_index_has_one_row_per_extract_with_its_polygons(tmp_path, monkeypatch):
+    _fake_fileinfo(monkeypatch)
+    pbf = tmp_path / "andorra-latest.osm.pbf"
+    pbf.write_bytes(b"pbf")
+    _manifest(tmp_path / "manifests", pbf.name, b"pbf", 15043)
+    index = geofabrik.index([pbf], tmp_path / "manifests")
+    assert index.columns == list(geofabrik.INDEX_SCHEMA)
+    assert index.row(0, named=True) == {
+        "file": "andorra-latest.osm.pbf",
+        "geofabrik_region": "europe/andorra",
+        "continent": "europe",
+        "size_bytes": 3,
+        "sha256": hashlib.sha256(b"pbf").hexdigest(),
+        "osm_timestamp": "2026-06-25T20:21:15Z",
+        "replication_sequence": 4827,
+        "bbox_west": 1.412368,
+        "bbox_south": 42.4276,
+        "bbox_east": 1.787481,
+        "bbox_north": 42.65717,
+        "polygons": 15043,
+    }
+
+
+def test_index_refuses_an_extract_the_corpus_did_not_read(tmp_path, monkeypatch):
+    _fake_fileinfo(monkeypatch)
+    pbf = tmp_path / "andorra-latest.osm.pbf"
+    pbf.write_bytes(b"changed")
+    _manifest(tmp_path / "manifests", pbf.name, b"pbf", 1)
+    with pytest.raises(
+        ValueError, match=r"^SHA-256 differs from the Corpus manifest: andorra-latest.osm.pbf$"
+    ):
+        geofabrik.index([pbf], tmp_path / "manifests")
+
+
+def test_the_index_command_writes_the_csv(tmp_path, monkeypatch):
+    _fake_fileinfo(monkeypatch)
+    pbfs = tmp_path / "pbf"
+    pbfs.mkdir()
+    (pbfs / "andorra-latest.osm.pbf").write_bytes(b"pbf")
+    _manifest(tmp_path / "manifests", "andorra-latest.osm.pbf", b"pbf", 15043)
+    out = tmp_path / "extracts.csv"
+    args = [
+        "geofabrik-index",
+        "--pbf",
+        str(pbfs),
+        "--manifests",
+        str(tmp_path / "manifests"),
+        "--out",
+        str(out),
+    ]
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    assert result.output == "1 extracts\n"
+    lines = out.read_text().splitlines()
+    assert lines[0] == ",".join(geofabrik.INDEX_SCHEMA)
+    assert lines[1].endswith(",2026-06-25T20:21:15Z,4827,1.412368,42.4276,1.787481,42.65717,15043")
