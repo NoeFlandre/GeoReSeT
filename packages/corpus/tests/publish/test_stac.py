@@ -2,6 +2,7 @@ import json
 
 import polars as pl
 import pystac
+import pystac.validation
 
 from georeset.publish import card, stac
 
@@ -33,10 +34,12 @@ def test_collection_describes_the_dataset():
     links = {link.rel: link.href for link in collection.links if link.rel != "license"}
     assert links["self"] == "https://huggingface.co/datasets/me/data/resolve/main/stac/collection.json"
     assert links["describedby"] == "https://huggingface.co/datasets/me/data"
-    licences = [link.href for link in collection.get_links("license")]
+    described = [(link.media_type, link.title) for link in collection.get_links("describedby")]
+    assert described == [("text/html", "Dataset card")]
+    licences = [(link.href, link.media_type, link.title) for link in collection.get_links("license")]
     assert licences == [
-        "https://opendatacommons.org/licenses/odbl/1-0/",
-        "https://creativecommons.org/licenses/by-sa/4.0/",
+        ("https://opendatacommons.org/licenses/odbl/1-0/", "text/html", "ODbL-1.0"),
+        ("https://creativecommons.org/licenses/by-sa/4.0/", "text/html", "CC-BY-SA-4.0"),
     ]
 
 
