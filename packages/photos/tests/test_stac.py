@@ -49,7 +49,7 @@ def test_collection_is_valid_stac_and_describes_the_dataset():
     links = {link["rel"]: link["href"] for link in json.loads(json.dumps(document["links"]))}
     assert links["self"] == "https://huggingface.co/datasets/me/photos/resolve/main/stac/collection.json"
     assert links["describedby"] == "https://huggingface.co/datasets/me/photos"
-    assert links["license"] == "https://huggingface.co/datasets/me/photos#licenses-and-limits"
+    assert links["license"] == "https://huggingface.co/datasets/me/photos#license"
 
 
 def test_write_puts_the_collection_at_its_path(tmp_path):

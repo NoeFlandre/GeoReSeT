@@ -107,7 +107,7 @@ def status_table(index: pl.DataFrame) -> str:
 def citation(card_text: str) -> str:
     """The dataset's ``CITATION.cff``, at the version of the card's newest changelog row.
 
-    It names no license: each photo keeps its own, in its row (the card's "Licenses and limits").
+    It names no license: each photo keeps its own, in its row (the card's "License").
     """
     return dataset_cff(
         repo_id=hub.REPO,
@@ -117,6 +117,22 @@ def citation(card_text: str) -> str:
         licenses=[],
         keywords=stac.KEYWORDS,
     )
+
+
+def hub_licenses(index: pl.DataFrame) -> str:
+    """The items of the card metadata's ``license`` list, the template writing the first ``- ``.
+
+    The Hub ids of the stored photos' licenses, most photos first, then ``other`` for the licenses the Hub
+    has no id for and for the photos whose image stays private.
+    """
+    stored = index.filter(pl.col("status") == "ok").group_by("license").len()
+    counts: dict[str, int] = {}
+    for raw, photos in stored.iter_rows():
+        hub_id = attribution.hub_license(raw)
+        if hub_id:
+            counts[hub_id] = counts.get(hub_id, 0) + photos
+    ids = sorted(counts, key=lambda hub_id: (-counts[hub_id], hub_id))
+    return "\n- ".join([*ids, "other"])
 
 
 def license_table(index: pl.DataFrame) -> str:
@@ -409,6 +425,7 @@ def render(
         embedded=f"{embedded:,}",
         platform_table=platform_table(index),
         status_table=status_table(index),
+        licenses=hub_licenses(index),
         license_table=license_table(index),
         **license_kinds(index),
         **landscape_stats(index),
