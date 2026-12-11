@@ -24,9 +24,10 @@ if TYPE_CHECKING:
     from georeset_corpus_assessment.scoring import Summary
 
 # The predictions quote corpus texts, which keep their licenses: ODbL (OpenStreetMap), CC BY-SA 4.0
-# (Wikipedia, Wikivoyage) and other (websites, photos). The MIT code license does not apply.
+# (Wikipedia, Wikivoyage) and other (websites, photos); the truth comes from the EUNIS habitat maps and
+# ESA WorldCover, both CC BY 4.0. The MIT code license does not apply.
 META = """---
-license: [odbl, cc-by-sa-4.0, other]
+license: [odbl, cc-by-sa-4.0, other, cc-by-4.0]
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M

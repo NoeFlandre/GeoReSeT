@@ -23,7 +23,7 @@ TRANSLATION_TEMPLATE = files("georeset.publish").joinpath("templates/translation
 TRANSLATION_PARTS = ("headline", "quickstart", "fields", "section", "files", "method", "license")
 PCA_TEMPLATE = files("georeset.publish").joinpath("templates/pca.md")
 EXTRAS_TEMPLATE = files("georeset.publish").joinpath("templates/extras.md")
-EXTRAS_PARTS = ("files", "section")
+EXTRAS_PARTS = ("files", "section", "license")
 WORLDCOVER_TEMPLATE = files("georeset.publish").joinpath("templates/worldcover.md")
 WORLDCOVER_PARTS = ("files", "section", "license")
 ENGLISH_TEMPLATE = files("georeset.publish").joinpath("templates/english.md")
@@ -253,7 +253,7 @@ LICENSES = ("odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0")  # cc0: Wik
 TAGS = ("openstreetmap", "land-use", "land-cover", "geospatial", "multilingual")
 EUNIS_DIR = "polygons/eunis"
 WORLDCOVER_DIR = "polygons/worldcover"
-WORLDCOVER_LICENSE = "cc-by-4.0"
+CC_BY_4 = "cc-by-4.0"  # the EUNIS habitat maps and ESA WorldCover
 
 
 def vectors_path(folder: str) -> str:
@@ -294,7 +294,7 @@ def _config_names(ctx: Context) -> str:
 
 def _front_matter(ctx: Context) -> str:
     meta = {
-        "license": [*LICENSES, *((WORLDCOVER_LICENSE,) if ctx.worldcover else ())],
+        "license": [*LICENSES, *((CC_BY_4,) if ctx.extras or ctx.worldcover else ())],
         "pretty_name": TITLE,
         "language": iso_codes([lang for _, lang in ctx.partitions]),
         "task_categories": ["text-classification"],

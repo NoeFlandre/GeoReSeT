@@ -1,5 +1,5 @@
 ---
-license: ["odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0"]
+license: ["odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0", "cc-by-4.0"]
 pretty_name: "GeoReSeT Corpus"
 language: ["fra"]
 task_categories: ["text-classification"]
@@ -206,6 +206,7 @@ The model was chosen on [`benchmarks/translation/`](https://huggingface.co/datas
 
 `polygons/eunis` gives each polygon the share of each [EUNIS](https://zenodo.org/records/16985100) habitat class over the pixels of the EUNIS wall-to-wall map whose centre lies inside it (`eunis_code`, `eunis_shares`, `max_eunis_share_code`, `max_eunis_share_label`), with the polygon's fields; join on `polygon_id`. If no pixel centre lies inside, the pixel under the polygon's centroid is used (`label_method` = `centroid`; otherwise `polygon`), with shares `[1.0]`. `unlabelled_reason` gives why a polygon has no label. Labels are null outside the map's coverage and on nodata pixels: 6 of the 7 polygons have one.
 
+
 ## Files
 
 ```
@@ -274,6 +275,7 @@ Every row of `data/` has the four translation columns (see [English translations
 * Wikipedia and Wikivoyage text: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `url` points to the exact revision for attribution.
 * Website text (`license = other`): © the respective site owners, included for research. To have content removed, open a discussion on this repository.
 * `text_en` of a `nllb` row is a machine translation of `text` and keeps `text`'s license. NLLB-200's weights are CC-BY-NC 4.0; the translations were produced for research.
+* EUNIS labels (`polygons/eunis`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), derived from the [EUNIS habitat maps](https://zenodo.org/records/16985100) of Si-moussi et al. (2025).
 * Wikidata facts (`sources/wiki/`): [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The rest of `sources/` keeps the terms above: OpenStreetMap data ODbL, Wikipedia and Wikivoyage text CC BY-SA 4.0, website text the rights of each site.
 * `benchmarks/relevance/` holds corpus sentences, under the terms above. `benchmarks/translation/` adds benchmark text under its own licences, FLORES+ ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), Tatoeba ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)), NTREX and WMT (per their dataset cards), and the models' outputs.
 

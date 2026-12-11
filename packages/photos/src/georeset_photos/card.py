@@ -107,11 +107,25 @@ def status_table(index: pl.DataFrame) -> str:
 
 
 def license_table(index: pl.DataFrame) -> str:
-    """Licenses of the stored photos, most common first."""
+    """Licenses of the stored photos, most common first, each counted once whatever its spelling."""
     stored = index.filter(pl.col("status") == "ok")
-    counts = stored.group_by("license").len().sort("len", descending=True).head(TOP_LICENSES)
-    rows = [[r["license"] or "n/a", f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
+    raw = stored.group_by("license").len()
+    names = [_license_name(r) for r in raw["license"].cast(pl.String).to_list()]
+    counts = (
+        raw.with_columns(pl.Series("license", names, dtype=pl.String))
+        .group_by("license")
+        .agg(pl.col("len").sum())
+        .sort(["len", "license"], descending=[True, False])
+        .head(TOP_LICENSES)
+    )
+    rows = [[r["license"], f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
     return _markdown(["license", "stored photos"], rows)
+
+
+def _license_name(raw: str | None) -> str:
+    """The name a license shows in the card: its normalised name when known, else as written, or n/a."""
+    found = attribution.license_of(raw)
+    return found.name if found else (raw or "n/a")
 
 
 def _kinds(raw: str | None) -> set[str]:

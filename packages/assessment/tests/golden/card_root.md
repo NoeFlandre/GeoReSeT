@@ -1,5 +1,5 @@
 ---
-license: [odbl, cc-by-sa-4.0, other]
+license: [odbl, cc-by-sa-4.0, other, cc-by-4.0]
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M
@@ -321,7 +321,7 @@ Runs that are not published yet. This card is updated as they land.
 
 ## License
 
-Results and code are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) and the [photo dataset card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos). To have a text removed, open a discussion on this repository.
+Results and code are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) and the [photo dataset card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos). The [EUNIS habitat maps](https://zenodo.org/records/16985100) and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (WorldCover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium). To have a text removed, open a discussion on this repository.
 
 ## Changelog
 
