@@ -629,7 +629,7 @@ def test_card_lists_the_wiki_polygon_ids_as_a_known_issue_to_be_fixed_in_v4_1():
         "The polygons linked to all Wikipedia and Wikivoyage rows carry libosmium area ids" in considerations
     )
     assert "relation's 2 \N{MULTIPLICATION SIGN} id + 1" in considerations
-    assert "/issues/226" in considerations
+    assert "/issues/229" in considerations
 
 
 def test_card_says_how_many_polygons_of_shapes_have_a_sentence():

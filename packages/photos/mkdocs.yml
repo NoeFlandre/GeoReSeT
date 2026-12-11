@@ -1,4 +1,4 @@
-INHERIT: mkdocs.base.yml
+INHERIT: ../common/mkdocs.base.yml
 site_name: GeoReSeT geotagged photos
 site_description: Recover the geotagged photos behind the GeoReSeT corpus and describe each one.
 site_url: https://noeflandre.github.io/GeoReSeT/photos/

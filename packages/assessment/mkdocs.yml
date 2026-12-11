@@ -1,4 +1,4 @@
-INHERIT: mkdocs.base.yml
+INHERIT: ../common/mkdocs.base.yml
 site_name: GeoReSeT Corpus Assessment
 site_description: Corpus assessment tooling for the GeoReSeT project
 site_url: https://noeflandre.github.io/GeoReSeT/assessment/

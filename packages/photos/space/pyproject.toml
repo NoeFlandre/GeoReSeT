@@ -64,3 +64,5 @@ testpaths = ["tests"]
 [tool.coverage.run]
 branch = true
 source = ["photos_explorer"]
+# encoder.py is a link to packages/common/shared/encoder.py: measured under its link, not twice.
+omit = ["*/common/shared/*"]
