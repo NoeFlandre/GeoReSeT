@@ -16,7 +16,7 @@ test:
 	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json --cov-fail-under=100
 
 crap: test
-	uv run --project .. python -m georeset_common.crap coverage.json 6  # the parent's environment: GeoReSeT-common needs 3.13
+	uv run --project .. python -m georeset_common.crap coverage.json 6  # the parent's environment: georeset-common needs 3.13
 
 # The Space image installs gradio (its sdk_version), spaces and torch with its own extras and pins, and
 # resolves requirements.txt together with them: so it lists only our other direct dependencies, as ranges.

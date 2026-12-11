@@ -1,6 +1,6 @@
-# GeoReSeT-common
+# georeset-common
 
-The code and tooling that the GeoReSeT repositories share, written once and pinned by tag in each of
+The code and tooling that the GeoReSeT packages share, written once and used, as a path dependency, by
 [`packages/corpus`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus),
 [`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment) and
 [`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).

@@ -1,10 +1,10 @@
-"""Job logs: one timestamped line per step, and one folder per repository that old logs leave.
+"""Job logs: one timestamped line per step, and one folder per package that old logs leave.
 
 ``say`` is the one way a GeoReSeT job reports progress: a line on standard output, led by the UTC
 time and flushed at once, so OAR's ``.out`` file shows where a long job is and when it got there.
 Command-line results stay plain ``print`` or ``typer.echo`` output. Every Grid'5000 job writes its
 OAR logs to ``log_dir(repo)``, ``~/georeset-logs/<repo>/<job id>.{out,err}``, on whatever site it
-runs; the cleanup step of each repository then runs ``python -m georeset_common.log prune`` so that
+runs; the cleanup step of each package then runs ``python -m georeset_common.log prune`` so that
 logs older than ``KEEP_DAYS`` go. Stdlib only.
 """
 
