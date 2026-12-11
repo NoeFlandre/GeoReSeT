@@ -66,11 +66,6 @@ ENGLISH_POOL = replace(
 CORPORA = {corpus.name: corpus for corpus in (LANDUSE, ENGLISH, ENGLISH_POOL)}
 
 
-def shard_name(i: int, shards: int) -> str:
-    """The file name of shard ``i`` of ``shards``."""
-    return f"train-{i:05d}-of-{shards:05d}.parquet"
-
-
 KEYS = ("id", "text_sha256", "text_en_sha256")  # what a vectors shard is keyed by, older layouts first
 
 

@@ -15,6 +15,7 @@ from typer.testing import CliRunner, Result
 
 from georeset import cli, contracts, hub
 from georeset.build import release, stage
+from georeset.publish import card as card_module
 from georeset.sources.base import Source, Staged
 
 REGIONS = {"italy-latest": (42.0, 12.5), "centro-latest": (43.0, 12.0), "kenya-latest": (0.0, 37.9)}
@@ -78,8 +79,8 @@ class _DryRunApi:
     def upload_folder(self, *, folder_path, path_in_repo, **options):
         self.pushed.append((path_in_repo, folder_path))
 
-    def upload_file(self, *, path_or_fileobj, path_in_repo, **options):
-        self.pushed.append((path_in_repo, path_or_fileobj))
+    def create_commit(self, *, operations, **options):
+        self.pushed += [(op.path_in_repo, op.path_or_fileobj) for op in operations]
 
 
 @pytest.fixture
@@ -114,11 +115,11 @@ def test_a_tiny_corpus_goes_from_the_downloads_to_a_dry_run_push(tmp_path, dry_r
     assert result.exit_code == 0, result.output
     out = tmp_path / "out"
     units = hub.upload_units(out)
-    assert [path for path, _ in dry_run.pushed] == [*units, "README.md"]
+    assert [path for path, _ in dry_run.pushed] == [*units, "README.md", "CITATION.cff"]
     assert said[0].startswith(f"committed {units[0]} to ")
     assert said[0].endswith(f" (1/{len(units)})")
     assert len(said) == len(units) + 1
-    assert said[-1].startswith("committed the card to ")
+    assert said[-1].startswith("committed the card and its citation to ")
     assert contracts.problems(out) == []
     rows = pl.read_parquet(out / "data" / "*" / "*" / "*.parquet")
     unlabelled = pl.read_parquet(out / "unlabelled" / "*.parquet")
@@ -129,6 +130,7 @@ def test_a_tiny_corpus_goes_from_the_downloads_to_a_dry_run_push(tmp_path, dry_r
     assert card.data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
     assert f"**{rows.height:,} sentences" in card.text
     assert release.REPO in card.text
+    assert f'version: "{card_module.version()}"' in (out / "CITATION.cff").read_text()
 
 
 def test_a_tiny_corpus_that_breaks_its_contracts_is_never_pushed(tmp_path, dry_run, monkeypatch):

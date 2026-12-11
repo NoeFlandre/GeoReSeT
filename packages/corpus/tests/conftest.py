@@ -20,6 +20,7 @@ def pytest_configure() -> None:
     for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
         os.environ.pop(name, None)
     os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["CODE_COMMIT"] = "0123abc"  # the commit a job exports (shared/image.sh), named in footers
     constants.HF_HUB_OFFLINE = True
     constants.HF_TOKEN_PATH = os.devnull
 

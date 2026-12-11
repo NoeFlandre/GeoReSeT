@@ -1,7 +1,8 @@
 """The labelling rounds published with the corpus, and the relevant flag of a corpus row.
 
-A round is named from its model slug and its prompt hash, e.g. ``lfm25-dspark-p2fb4856``, and lives in
-``labels/<round>/`` of the dataset (its configuration is in ``labels/rounds.json``).
+A round is named from its model slug and its prompt hash, e.g. ``lfm25-dspark-p2fb4856`` (its configuration
+is in ``labels/rounds.json``, under that name), and lives in ``labels/<alias>/`` of the dataset, its model's
+alias (``georeset_common.layout.MODEL_ALIASES``).
 
 A release before v2.0 carries ``landuse`` inline. From v2.0 the labels live in the current round's sidecar,
 so the flag is the round's ``yes`` decision, joined on id: ``corpus`` reads either.
@@ -20,10 +21,16 @@ def _round(slug: str) -> str:
 
 CURRENT = _round("lfm25-dspark")  # LFM2.5-2.6B with its DSpark draft: the round ``landuse`` reads
 GEMMA = _round("gemma4-e4b")  # Gemma 4 E4B-it, the second round
+ALIASES = {CURRENT: "lfm25", GEMMA: "gemma4"}
+
+
+def folder(round_name: str) -> str:
+    """The round's folder in the dataset, e.g. ``labels/lfm25``."""
+    return f"labels/{ALIASES[round_name]}"
 
 
 def _decisions(release: Path, round_name: str) -> pl.LazyFrame:
-    return pl.scan_parquet(release / "labels" / round_name / "decisions.parquet")
+    return pl.scan_parquet(release / folder(round_name) / "decisions.parquet")
 
 
 def corpus(release: Path) -> pl.LazyFrame:
@@ -39,6 +46,6 @@ def corpus(release: Path) -> pl.LazyFrame:
             "id", landuse=decision == "yes", lfm_failed=~decision.is_in(["yes", "no"])
         )
         data = data.join(labels, on="id", how="left")
-    if (release / "labels" / GEMMA / "decisions.parquet").is_file():
+    if (release / folder(GEMMA) / "decisions.parquet").is_file():
         data = data.join(_decisions(release, GEMMA).select("id", gemma="decision"), on="id", how="left")
     return data

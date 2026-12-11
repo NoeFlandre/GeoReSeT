@@ -1,11 +1,37 @@
 ---
-license: ["odbl", "cc-by-sa-4.0", "other", "cc0-1.0", "cc-by-2.0"]
-pretty_name: "GeoReSeT Corpus"
-language: ["fra"]
-task_categories: ["text-classification"]
-tags: ["openstreetmap", "land-use", "land-cover", "geospatial", "multilingual"]
-size_categories: ["n<1K"]
-configs: [{"config_name": "sentences", "data_files": [{"split": "train", "path": "data/*/*/*.parquet"}], "default": true}, {"config_name": "labels_lfm25", "data_files": [{"split": "train", "path": "labels/lfm25-dspark-p2fb4856/decisions.parquet"}]}, {"config_name": "shapes", "data_files": [{"split": "train", "path": "polygons/shapes/*.parquet"}]}]
+license:
+- odbl
+- cc-by-sa-4.0
+- other
+- cc0-1.0
+- cc-by-2.0
+pretty_name: GeoReSeT Corpus
+language:
+- fra
+task_categories:
+- text-classification
+tags:
+- openstreetmap
+- land-use
+- land-cover
+- geospatial
+- multilingual
+size_categories:
+- "n<1K"
+configs:
+- config_name: sentences
+  data_files:
+  - split: train
+    path: "data/*/*/*.parquet"
+  default: true
+- config_name: labels_lfm25
+  data_files:
+  - split: train
+    path: labels/lfm25/decisions.parquet
+- config_name: shapes
+  data_files:
+  - split: train
+    path: "polygons/shapes/*.parquet"
 ---
 
 # GeoReSeT Corpus
@@ -53,7 +79,7 @@ Join the relevant sentences to their polygon shapes with DuckDB, reading only wh
 ```sql
 SELECT s.text, p.osm_tag, p.geometry
 FROM 'hf://datasets/me/data/data/wikipedia/*/*.parquet' s
-JOIN 'hf://datasets/me/data/labels/lfm25-dspark-p2fb4856/decisions.parquet' l USING (id)
+JOIN 'hf://datasets/me/data/labels/lfm25/decisions.parquet' l USING (id)
 JOIN 'hf://datasets/me/data/polygons/shapes/*.parquet' p ON p.polygon_id = s.polygon_ids[1]
 WHERE s.region = 'afghanistan' AND l.decision = 'yes';
 ```
@@ -150,7 +176,7 @@ The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id
 
 ### Labels
 
-Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`, loaded by the round's config, `labels_` and its model (`labels_lfm25`):
+Each labelling round has its folder in `labels/`, named by its model's alias (`lfm25` is [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B); see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`, loaded by the round's config, `labels_` and its model (`labels_lfm25`):
 
 | Field | Type | Description |
 |---|---|---|
@@ -206,10 +232,11 @@ The model was chosen on [`benchmarks/translation/`](https://huggingface.co/datas
 
 ```
 data/<source>/<language>/train-*.parquet   labelled sentences, sorted by region
-labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
-labels/<round>/raw/train-*.parquet         the model's full outputs, by round
+labels/<model>/decisions.parquet           one label per sentence, by model (see [Labels](#labels))
+labels/<model>/raw/train-*.parquet         the model's full outputs
 polygons/shapes/train-*.parquet             polygon shapes (GeoParquet)
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
+CITATION.cff                               how to cite this version of the dataset
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
 sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
@@ -236,7 +263,7 @@ Every row of `data/` has the four translation columns (see [English translations
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
-   | Folder | `labels/lfm25-dspark-p2fb4856/` | `labels/gemma4-e4b-p2fb4856/` |
+   | Folder | `labels/lfm25/` | `labels/gemma4/` |
    | Code | [`filter-osm-datasets-llms-landuse`](https://huggingface.co/datasets/me/data/tree/main/provenance/code) (archived) | [`src/georeset/label/` @ `30271d9`](https://github.com/NoeFlandre/GeoReSeT/tree/30271d9356be0c1797a1ed10fa54f01037d49e3b/src/georeset/label) |
    | GPU-hours | about 3,100, from each job's first to last output | not recorded |
    | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |

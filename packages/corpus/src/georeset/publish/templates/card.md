@@ -127,7 +127,7 @@ The `shapes` config holds one row per polygon: `polygon_id`, `osm_type`, `osm_id
 
 ### Labels
 
-Each labelling round has its folder in `labels/` (see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`, loaded by the round's config, `labels_` and its model (`labels_lfm25`):
+Each labelling round has its folder in `labels/`, named by its model's alias ($models; see [Methodology](#methodology)), with one row per sentence of `data/` in `decisions.parquet`, loaded by the round's config, `labels_` and its model (`labels_lfm25`):
 
 | Field | Type | Description |
 |---|---|---|
@@ -160,10 +160,11 @@ $pca_section$translation_section$extras_section$worldcover_section
 
 ```
 data/<source>/<language>/train-*.parquet   labelled sentences, sorted by region
-labels/<round>/decisions.parquet           one label per sentence, by round (see [Labels](#labels))
-labels/<round>/raw/train-*.parquet         the model's full outputs, by round
+labels/<model>/decisions.parquet           one label per sentence, by model (see [Labels](#labels))
+labels/<model>/raw/train-*.parquet         the model's full outputs
 $polygons_files polygon shapes (GeoParquet)$themes_files$extras_files$worldcover_files$english_files
 stac/collection.json                       the corpus's area and dates, as a STAC Collection
+CITATION.cff                               how to cite this version of the dataset
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
 sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
@@ -188,7 +189,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
    | | [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B) | [`google/gemma-4-E4B-it`](https://huggingface.co/google/gemma-4-E4B-it) |
    |---|---|---|
-   | Folder | `labels/lfm25-dspark-p2fb4856/` | `labels/gemma4-e4b-p2fb4856/` |
+   | Folder | `labels/lfm25/` | `labels/gemma4/` |
    | Code | [`filter-osm-datasets-llms-landuse`](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code) (archived) | [`src/georeset/label/` @ `30271d9`](https://github.com/NoeFlandre/GeoReSeT/tree/30271d9356be0c1797a1ed10fa54f01037d49e3b/src/georeset/label) |
    | GPU-hours | about 3,100, from each job's first to last output | not recorded |
    | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |

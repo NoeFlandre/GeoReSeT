@@ -336,7 +336,7 @@ def parquet_files(repo: str, rev: str, folder: str) -> list[str]:  # pragma: no 
 
 def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path) -> Path:  # pragma: no cover
     """Gemma's outputs in this shard's raw files, read again: those not answered after thinking."""
-    files = parquet_files(REPO, corpus, f"labels/{ROUNDS['gemma4'].name}/raw/")
+    files = parquet_files(REPO, corpus, f"{attach.folder(ROUNDS['gemma4'].name)}/raw/")
     parts = [pl.DataFrame(schema=REREAD)]
     for name in mine(files, index, count):
         hub.PACER.wait()

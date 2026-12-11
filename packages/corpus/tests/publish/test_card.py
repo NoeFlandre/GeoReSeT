@@ -33,8 +33,8 @@ def test_configs_give_one_config_per_kind_of_table():
     assert configs[0]["default"] is True
     assert [c["data_files"][0]["path"] for c in configs] == [
         "data/*/*/*.parquet",
-        "labels/lfm25-dspark-p2fb4856/decisions.parquet",
-        "labels/gemma4-e4b-p2fb4856/decisions.parquet",
+        "labels/lfm25/decisions.parquet",
+        "labels/gemma4/decisions.parquet",
         "polygons/shapes/*.parquet",
     ]
 
@@ -147,8 +147,8 @@ def test_card_presents_both_labelling_rounds_alike():
     """LFM2.5 and Gemma each get their model, round folder, benchmark scores and relevant share."""
     text = card.render(_context())
     for model, folder in (
-        ("LiquidAI/LFM2.5-2.6B", "labels/lfm25-dspark-p2fb4856/"),
-        ("google/gemma-4-E4B-it", "labels/gemma4-e4b-p2fb4856/"),
+        ("LiquidAI/LFM2.5-2.6B", "labels/lfm25/"),
+        ("google/gemma-4-E4B-it", "labels/gemma4/"),
     ):
         assert f"[`{model}`](https://huggingface.co/{model})" in text
         assert f"`{folder}`" in text
@@ -224,10 +224,10 @@ def test_card_documents_no_label_column_on_the_rows():
 
 def test_card_reads_the_labels_from_the_current_rounds_decisions():
     text = card.render(_context())
-    decisions = "hf://datasets/me/data/labels/lfm25-dspark-p2fb4856/decisions.parquet"
+    decisions = "hf://datasets/me/data/labels/lfm25/decisions.parquet"
     assert f"JOIN '{decisions}' l USING (id)" in text
     assert "l.decision = 'yes'" in text
-    assert '"path": "labels/lfm25-dspark-p2fb4856/decisions.parquet"' in text
+    assert "path: labels/lfm25/decisions.parquet" in text
 
 
 def test_card_describes_the_columns_of_the_decisions():

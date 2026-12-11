@@ -2,6 +2,7 @@ import json
 
 import polars as pl
 import pyarrow.parquet as pq
+from georeset_common.layout import provenance, read_provenance
 
 from georeset.build.write import write_stream
 
@@ -78,3 +79,17 @@ def test_geo_metadata_is_exactly_geoparquet_1_1(tmp_path):
         "primary_column": "g",
         "columns": {"g": {"encoding": "WKB", "geometry_types": []}},
     }
+
+
+def test_stream_puts_the_provenance_in_every_shard_footer_beside_geo(tmp_path):
+    footer = provenance(model="org/model", model_revision="abc1234", code_commit="def5678")
+    frames = [pl.DataFrame({"geometry": [b"\x01", b"\x02", b"\x03"]})]
+    paths = write_stream(frames, 3, tmp_path / "p", rows_per_shard=2, geometry="geometry", metadata=footer)
+    for path in paths:
+        metadata = pq.read_schema(path).metadata
+        assert b"geo" in metadata
+        assert read_provenance(metadata) == {
+            "model": "org/model",
+            "model_revision": "abc1234",
+            "code_commit": "def5678",
+        }
