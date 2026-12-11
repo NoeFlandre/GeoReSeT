@@ -1,0 +1,80 @@
+# The targets every GeoReSeT package shares. A package's Makefile sets its variables, then includes this file:
+#   MUTATION_FLOOR  the mutation score the nightly gate keeps (it only goes up)
+#   DATASET         the package's Hub dataset, and SKELETON its card's frozen structure (`card`)
+#   HAS_SPACE       1 when space/ holds a Hugging Face Space with its own environment and checks
+#   LIBRARY         1 for common: no import contracts, and its API counts the tests as users (`dead-code`)
+# and adds the targets that are its own.
+
+.PHONY: sync format check lint spelling imports deps dead-code duplicates type test crap mutate docs
+
+CHECK := lint type test crap $(if $(HAS_SPACE),space) docs
+LINT := spelling dead-code duplicates $(if $(LIBRARY),,imports) deps
+
+sync:
+	uv sync
+
+format:
+	uv run ruff format .
+	uv run ruff check --fix .
+
+check: $(CHECK)  ## Everything CI runs
+
+lint: $(LINT)
+	uv run ruff format --check .
+	uv run ruff check .
+
+spelling:  ## Typos in code, docs and comments
+	uv run typos
+
+imports:  ## Import boundaries: the contracts in pyproject.toml
+	uv run lint-imports
+
+deps:  ## Every import declared, every declared dependency used
+	uv run deptry src
+
+dead-code:  ## Unused code, then (except in a library) code only the tests use
+	uv run vulture
+	$(if $(LIBRARY),,uv run vulture src)
+
+# Four processes find the same duplicates in about half the time (GitHub's runners have 4 vCPUs; -j 0 did not
+# parallelise in a container).
+duplicates:
+	uv run pylint --disable=all --enable=duplicate-code --jobs=4 src tests
+
+type:
+	uv run ty check --error-on-warning src tests
+
+test:
+	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json
+
+crap: test
+	uv run python -m georeset_common.crap coverage.json 6
+
+# Mutation testing: too slow for every pull request, so the Mutation workflow runs it every night.
+mutate:
+	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES uv run mutmut run --max-children 4  # macOS: forked children may touch Objective-C
+	uv run mutmut results
+	uv run mutmut export-cicd-stats
+	uv run python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
+
+ifdef DATASET
+.PHONY: card hero
+# The dataset card's promises about the Hub files (configs, documented columns) and its frozen structure;
+# the Card workflow runs it every night.
+card:
+	uv run python -m georeset_common.card_check $(DATASET) --skeleton $(SKELETON)
+
+# The pipeline drawing at the top of the dataset card (Node, rough.js): test it and render it (tools/hero).
+hero:
+	cd tools/hero && npm ci && npm test && npm run build
+endif
+
+ifdef HAS_SPACE
+.PHONY: space
+# The Space in space/ has its own environment (space/.venv: Python 3.12, Gradio) and the same checks.
+space:
+	env -u UV_PROJECT_ENVIRONMENT -u UV_PYTHON $(MAKE) -C space check
+endif
+
+docs:
+	uv run mkdocs build --strict
