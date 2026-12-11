@@ -191,7 +191,16 @@ def language_bars(top: pl.DataFrame, path: Path) -> Path:
     return _save(fig, path)
 
 
-AREA_TICKS = {1.0: "1 m²", 1e2: "100 m²", 1e4: "1 ha", 1e6: "1 km²", 1e8: "100 km²", 1e10: "10,000 km²"}
+AREA_TICKS = {
+    1.0: "1 m²",
+    1e2: "100 m²",
+    1e4: "1 ha",
+    1e6: "1 km²",
+    1e8: "100 km²",
+    1e10: "10,000 km²",
+    1e12: "1M km²",
+    1e14: "100M km²",
+}
 
 
 def _thousands(y: float, _: object) -> str:
@@ -210,7 +219,10 @@ def area_histogram(bins: pl.DataFrame, median_m2: float, path: Path) -> Path:
     ax.axvline(median_m2, color=TEXT, linewidth=1, linestyle="--")
     ax.text(median_m2, ax.get_ylim()[1], " median", va="top", fontsize=8, color=TEXT)
     ax.set_title(
-        f"Polygons per area, {int(bins['polygons'].sum()):,} polygons", loc="left", fontsize=10, color=TEXT
+        f"Polygons with text per area, {int(bins['polygons'].sum()):,} polygons",
+        loc="left",
+        fontsize=10,
+        color=TEXT,
     )
     ax.set_xlabel("area (log scale)", fontsize=8, color=TEXT_SECONDARY)
     ax.set_ylabel("polygons", fontsize=8, color=TEXT_SECONDARY)

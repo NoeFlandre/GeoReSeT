@@ -95,7 +95,7 @@ $continents
 
 *Table: sentences and the distinct polygons they link to, per continent, most sentences first.*
 
-How much ground the text covers: the area of each of the $polygons polygons of `shapes`, on an equal-area plane centred on the polygon. $areas
+How much ground the text covers: the area of each polygon with text, the $polygons_with_text that sentences link to, on an equal-area plane centred on the polygon. $areas
 
 ![Polygons per area, on a log scale of area](assets/areas.png)
 

@@ -132,7 +132,7 @@ Sentences per continent: a sentence counts toward the continent of its first pol
 
 *Table: sentences and the distinct polygons they link to, per continent, most sentences first.*
 
-How much ground the text covers: the area of each of the 7 polygons of `shapes`, on an equal-area plane centred on the polygon. Half the polygons cover between 25 m² and 2.0 ha (median 500 m²); one in ten is under 10 m², one in ten over 3.0 km².
+How much ground the text covers: the area of each polygon with text, the 3 that sentences link to, on an equal-area plane centred on the polygon. Half the polygons cover between 25 m² and 2.0 ha (median 500 m²); one in ten is under 10 m², one in ten over 3.0 km².
 
 ![Polygons per area, on a log scale of area](assets/areas.png)
 
