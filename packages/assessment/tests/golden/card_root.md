@@ -116,7 +116,7 @@ One folder per run, each with its own card. Each config holds one kind of table 
 
 ## How it works
 
-- **Texts.** English corpus sentences from [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) at tag `v2.2` (revision `2d89d7c`, unless the folder table names another), linked to one OpenStreetMap polygon and split by a labelling model (LFM2.5-2.6B or Gemma 4 E4B-it) into those that describe land use (`yes`) and the others (`no`); the same sentences machine-translated from other languages; and captions by Gemma 4 E4B-it and LFM3-VL-2B of the same photos, from [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) at tag `v2.0` (revision `f5e6790`), whose captions are those of `67fb36d`, the revision the photo results were computed at and the folder table names, which no longer exists.
+- **Texts.** English corpus sentences from [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) at tag `v2.2` (revision `2d89d7c`, unless the folder table names another), linked to one OpenStreetMap polygon and split by a labelling model (LFM2.5-2.6B or Gemma 4 E4B-it) into those that describe land use (`yes`) and the others (`no`); the same sentences machine-translated from other languages; and captions by Gemma 4 E4B-it and LFM3-VL-2B of the same photos, from [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) at tag `v2.0` (revision `f5e6790`). The photo results were computed at revision `67fb36d`, which the folder table names; the history rewrite of `v2.0` removed that revision, and its captions are the ones at `v2.0`.
 - **Truth.** A sentence's truth is every class covering at least 10% of its place's polygon; a photo's is the class of the pixel under it.
 - **Sample.** 100,000 texts per pool, spread over the map: H3 cells (resolution 5) take turns in a fixed random order (seed 42).
 - **Language model.** Zero-shot, the full class list in the prompt, greedy decoding (`Qwen/Qwen3.5-9B` at `c202236`, `vllm==0.34.0`).
@@ -341,7 +341,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 ```bibtex
 @misc{flandre2026georesetassessment,
-  author       = {Flandre, No{\'e}},
+  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
   title        = {GeoReSeT Corpus Assessment},
   year         = {2026},
   publisher    = {Hugging Face},

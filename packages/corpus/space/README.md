@@ -88,7 +88,7 @@ EXPLORER_DATA=/path/to/data uv run python app.py   # needs a GPU for the query e
 ```bibtex
 @misc{flandre2026georeset,
   title  = {GeoReSeT Corpus},
-  author = {Flandre, No{\'e}},
+  author = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
   year   = {2026},
   url    = {https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus}
 }

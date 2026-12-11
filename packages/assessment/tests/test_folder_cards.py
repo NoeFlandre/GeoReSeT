@@ -153,8 +153,8 @@ def test_card_names_the_photo_tag_and_the_revision_the_photo_results_were_comput
     yes = Variant("yes", score_prefixes(rows, legend, (1, 3)), summarize(rows), 10)
     text = render_comparison([yes])
     assert (
-        f"at tag `{settings.PHOTO_DATASET_TAG}` (revision `{settings.PHOTO_DATASET_REVISION[:7]}`), "
-        f"whose captions are those of `{settings.PHOTO_RESULTS_REVISION}`"
+        f"at tag `{settings.PHOTO_DATASET_TAG}` (revision `{settings.PHOTO_DATASET_REVISION[:7]}`). "
+        f"The photo results were computed at revision `{settings.PHOTO_RESULTS_REVISION}`"
     ) in text
 
 
