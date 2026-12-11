@@ -286,3 +286,37 @@ def test_texts_partitions_exits_1_unless_every_configuration_is_derived(monkeypa
     result = runner.invoke(cli.app, ["texts-partitions", "--pr", "5"])
     assert result.exit_code == code
     assert result.output == f"wikipedia_documents_by_language: 10 rows, {missing} missing, extra []\n"
+
+
+def test_provenance_copies_keep_every_provenance_file_under_provenance_sources():
+    files = [
+        "sources/website/README.md",
+        "sources/wiki/manifests/run.json",
+        "sources/wiki/wikipedia/sentences/a.parquet",
+        "sources/website/rejections/x.parquet",
+    ]
+    assert texts.provenance_copies(files) == {
+        "provenance/sources/website/README.md": "sources/website/README.md",
+        "provenance/sources/wiki/manifests/run.json": "sources/wiki/manifests/run.json",
+    }
+
+
+def test_the_provenance_command_copies_and_records_the_listing(tmp_path, monkeypatch):
+    listing = tmp_path / "files.csv"
+    listing.write_text(
+        "path,size\nsources/website/README.md,3\nsources/wiki/wikipedia/sentences/a.parquet,10\n"
+    )
+    commits = []
+    monkeypatch.setattr(
+        hub, "commit_to_pr", lambda repo, pr, ops, message: commits.append((pr, ops, message))
+    )
+    result = runner.invoke(cli.app, ["texts-provenance", "--pr", "31", str(listing)])
+    assert result.exit_code == 0, result.output
+    ((pr, ops, message),) = commits
+    assert message.startswith("provenance/sources/")
+    assert pr == 31
+    assert sorted(op.path_in_repo for op in ops) == [
+        "provenance/sources/files.csv",
+        "provenance/sources/website/README.md",
+    ]
+    assert "1 files" in result.output

@@ -332,6 +332,25 @@ def inventory(files: pl.DataFrame) -> pl.DataFrame:
     return fates.group_by("fate").agg(files=pl.len(), bytes=pl.col("size").sum()).sort("fate")
 
 
+def provenance_copies(files: Iterable[str]) -> dict[str, str]:
+    """``provenance/sources/<path>`` -> ``sources/<path>`` for every provenance file of ``files``."""
+    return {f"provenance/{path}": path for path in files if fate(path) == PROVENANCE}
+
+
+def keep_provenance(pr: int, listing: Path) -> int:
+    """Copy (on the Hub, byte for byte) the provenance files of ``sources/`` into pull request ``pr``.
+
+    ``listing`` (path, size, sha256, ... of every file of ``sources/``) goes along as
+    ``provenance/sources/files.csv``, so what ``sources/`` held stays on record. Returns the files copied.
+    """
+    copies = provenance_copies(pl.read_csv(listing)["path"])
+    operations = hub.operations({"provenance/sources/files.csv": listing}, [], copies)
+    hub.commit_to_pr(
+        REPO, pr, operations, "provenance/sources/: the provenance files of sources/, as they were"
+    )
+    return len(copies)
+
+
 # --- sources/wiki/language_splits: the tables again, by language ------------------------------------------
 
 # Each configuration of ``language_splits`` re-partitions one upstream table that ``repack`` keeps.
