@@ -245,7 +245,17 @@ The polygons come from the 386 Geofabrik extracts kept as
 [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts)
 (tag `v1.0`). Geofabrik serves only current extracts, so `georeset geofabrik-fetch --out <dir>` is how to get
 these inputs again: it downloads the snapshot (or the `--region` extracts) and checks each file's SHA-256 against
-the dataset's `extracts.csv`. `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
+the dataset's `extracts.csv`. `georeset geofabrik-index` rebuilds that index from the fetched files and the
+Corpus manifests: each extract's region, OSM data timestamp, replication sequence and bounding box from its
+header (`osmium fileinfo`), its size and SHA-256 (which must match its manifest), and its polygon count (the
+manifest's `emitted_features`). On real extracts it gives the published rows byte for byte.
+
+```bash
+hf download NoeFlandre/GeoReSeT-Corpus --repo-type dataset --include "sources/description/manifests/*" --local-dir corpus
+georeset geofabrik-index --pbf pbf/ --manifests corpus/sources/description/manifests/ --out extracts.csv
+```
+
+`georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
 the Corpus extraction (`src/georeset/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
 (resolution 4, from its centroid) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
 object once, even when it is in several extracts, and draws polygons per cell in the style of the card's maps.
