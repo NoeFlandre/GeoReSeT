@@ -139,10 +139,30 @@ def test_tagged_operations_tag_the_uploads_of_listed_tables_only(tmp_path: Path)
     other = CommitOperationAdd("eunis/sentences/yes/lfm25/filters/rerun.parquet", str(table))
     listed = CommitOperationAdd("eunis/sentences/yes/lfm25/metrics.parquet", str(table))
     out = tagged_operations([readme, gone, other, listed], summary_of)
-    assert out[:3] == [readme, gone, other]
+    assert out[:2] == [readme, gone]
+    assert isinstance(out[2], CommitOperationAdd)
+    assert isinstance(out[2].path_or_fileobj, bytes)
+    assert pl.read_parquet(io.BytesIO(out[2].path_or_fileobj)).columns == ["k"]  # not listed: not tagged
     assert asked == ["eunis/sentences/yes/lfm25"]
     assert isinstance(out[3], CommitOperationAdd)
     assert out[3].path_in_repo == listed.path_in_repo
     assert isinstance(out[3].path_or_fileobj, bytes)
     rows = pl.read_parquet(io.BytesIO(out[3].path_or_fileobj))
     assert rows.columns == [*TAGS, "k"]
+
+
+def test_every_table_upload_names_the_code_commit_in_its_footer(tmp_path: Path) -> None:
+    table = tmp_path / "rerun.parquet"
+    pl.DataFrame({"k": [1]}).write_parquet(table)
+    other = CommitOperationAdd("eunis/sentences/yes/lfm25/filters/rerun.parquet", str(table))
+    listed = CommitOperationAdd("eunis/sentences/yes/lfm25/metrics.parquet", str(table))
+    for upload in tagged_operations([other, listed], lambda _: SUMMARY):
+        assert isinstance(upload, CommitOperationAdd)
+        assert isinstance(upload.path_or_fileobj, bytes)
+        assert pl.read_parquet_metadata(io.BytesIO(upload.path_or_fileobj))["code_commit"] == "0123abc"
+
+
+def test_uploads_other_than_tables_are_kept_as_they_are() -> None:
+    card = CommitOperationAdd("README.md", b"card")
+    figure = CommitOperationAdd("eunis/sentences/yes/lfm25/worldmap.png", b"png")
+    assert tagged_operations([card, figure], lambda _: SUMMARY) == [card, figure]

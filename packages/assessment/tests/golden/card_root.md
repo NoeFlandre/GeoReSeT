@@ -107,7 +107,7 @@ These results describe the corpus at tag `v2.2` and the photos at tag `v2.0`, th
 - **Nearest neighbours, with no language model, beat it on micro F1 in 0 of 2 evals.**
 - **Sentences labelled as describing land use against the others**: micro F1 +0.000 to +0.000 against the other sentences, per eval and labeller.
 
-## Use it
+## Quick start
 
 ```python
 from datasets import load_dataset
@@ -334,7 +334,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
-| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root; also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | v1.0.0 |
+| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root, every table's footer names the code commit that wrote it (`code_commit`); also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | v1.0.0 |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |

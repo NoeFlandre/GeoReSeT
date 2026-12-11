@@ -1,7 +1,7 @@
 # GeoReSeT Corpus Assessment
 ## Results
 | Eval and best pool | Language model, micro FN | Macro FN | Nearest neighbours, micro FN | Macro FN | Baseline, micro FN | Macro FN |
-## Use it
+## Quick start
 ## How it works
 ## More results
 ### EUNIS habitats, corpus sentences

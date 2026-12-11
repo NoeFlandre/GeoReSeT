@@ -153,7 +153,7 @@ def test_no_pending_section_when_nothing_is_pending(legend: Legend) -> None:
 
 def test_card_goes_from_purpose_to_results_to_use(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    order = ["> **Can a language model", "## Results", "## Use it", "## How it works"]
+    order = ["> **Can a language model", "## Results", "## Quick start", "## How it works"]
     assert [text.index(part) for part in order] == sorted(text.index(part) for part in order)
     assert "## Table of contents" not in text
 
@@ -671,7 +671,9 @@ def test_knn_regions_are_a_dataset_config_and_the_card_has_a_size(
 
 def test_quick_start_filters_on_columns_every_config_has(legend: Legend) -> None:
     quick = (
-        render_comparison([make_variant(legend, "yes", 10)]).split("## Use it", 1)[1].split("## How", 1)[0]
+        render_comparison([make_variant(legend, "yes", 10)])
+        .split("## Quick start", 1)[1]
+        .split("## How", 1)[0]
     )
     filtered = re.findall(r'row\["(\w+)"\]', quick)
     assert filtered
@@ -688,7 +690,7 @@ def test_every_table_and_figure_of_the_breakdown_and_landscape_sections_has_a_le
 
 def test_root_card_says_which_corpus_and_photo_releases_its_results_describe(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 50)])
-    results = text[text.index("## Results") : text.index("## Use it")]
+    results = text[text.index("## Results") : text.index("## Quick start")]
 
     assert f"tag `{settings.SOURCE_DATASET_TAG}`" in results
     assert f"tag `{settings.PHOTO_DATASET_TAG}`" in results
