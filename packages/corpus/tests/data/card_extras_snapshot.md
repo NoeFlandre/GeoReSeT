@@ -147,13 +147,11 @@ Sentences per continent: a sentence counts toward the continent of its first pol
 
 *Table: sentences and the distinct polygons they link to, per continent, most sentences first.*
 
-Polygon areas, over all 7 polygons:
+How much ground the text covers: the area of each of the 7 polygons of `shapes`, on an equal-area plane centred on the polygon. Half the polygons cover between 25 m² and 2.0 ha (median 500 m²); one in ten is under 10 m², one in ten over 3.0 km².
 
-| 10% | 25% | Median | 75% | 90% |
-|---:|---:|---:|---:|---:|
-| 10 m² | 25 m² | 500 m² | 2.0 ha | 3.0 km² |
+![Polygons per area, on a log scale of area](assets/areas.png)
 
-*Table: percentiles of polygon area, in m², hectares (ha) or km², over all 7 polygons of `shapes`.*
+*Figure: polygons with text per area, four bins per power of ten, from 1 m² to the largest; the dashed line is the median. Polygons overlap (a park in a city), so their areas are not summed.*
 
 ### Fields
 
@@ -301,7 +299,6 @@ Every row of `data/` has the four translation columns (see [English translations
 * **Uneven coverage.** Text follows where OpenStreetMap is mapped and where websites and Wikipedia articles exist, so some regions and languages hold far more sentences than others.
 * **Linked, not grounded.** A sentence is linked to a polygon by an OpenStreetMap tag, not by what it says; many sentences speak of something other than the place's land.
 * **Labels are model outputs.** The two labelling models disagree on about one sentence in six (see [Methodology](#methodology)); treat the labels as noisy.
-* **Known issue: Wikipedia and Wikivoyage polygon ids.** The polygons linked to all Wikipedia and Wikivoyage rows carry libosmium area ids instead of OpenStreetMap ids, in `polygon_ids` and in the `shapes` columns `polygon_id` and `osm_id`: a way's id is 2 × id and a relation's 2 × id + 1, so links built from them point at the wrong objects, and such a polygon may not be matched with the same polygon from another source. The text, labels and geometry are unaffected. To be fixed in v4.1 ([#229](https://github.com/NoeFlandre/GeoReSeT/issues/229)).
 
 ## License
 

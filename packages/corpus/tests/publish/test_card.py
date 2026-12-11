@@ -623,15 +623,10 @@ def test_card_closes_with_considerations_licence_changelog_and_citation():
     assert "| v2.6 | 2026-12-05 |" in text
 
 
-def test_card_lists_the_wiki_polygon_ids_as_a_known_issue_to_be_fixed_in_v4_1():
+def test_the_wiki_polygon_ids_are_no_longer_a_known_issue():
+    """v5.0 takes the wiki polygons from the extracts with their OpenStreetMap ids (#226, #229)."""
     text = card.render(_context())
-    considerations = text[text.index("## Considerations") : text.index("## License")]
-    assert "**Known issue: Wikipedia and Wikivoyage polygon ids.**" in considerations
-    assert (
-        "The polygons linked to all Wikipedia and Wikivoyage rows carry libosmium area ids" in considerations
-    )
-    assert "relation's 2 \N{MULTIPLICATION SIGN} id + 1" in considerations
-    assert "/issues/229" in considerations
+    assert "libosmium area ids" not in text[text.index("## Considerations") : text.index("## License")]
 
 
 def test_card_says_how_many_polygons_of_shapes_have_a_sentence():

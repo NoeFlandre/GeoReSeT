@@ -134,13 +134,18 @@ def build_card(layout: Layout, repo_id: str) -> Path:
     )
     polygons = pl.scan_parquet(layout.out / "polygons" / "shapes" / "*.parquet")
     labels = labels_context(layout.out)
+    texts = stats.with_text(data, polygons)
+    areas = stats.polygon_areas(texts)
+    figures.area_histogram(
+        stats.area_histogram(texts), areas["p50"].item(), layout.out / "assets" / "areas.png"
+    )
     context = card.Context(
         repo_id=repo_id,
         by_source=stats.by_source(data),
         continents=stats.by_continent(data),
         partitions=partitions(layout.out),
         polygons=polygons.select(pl.len()).collect().item(),
-        areas=stats.polygon_areas(polygons),
+        areas=areas,
         code_url=code_reference(),
         labels=labels,
         themes=theme_context(layout.work, layout.out),

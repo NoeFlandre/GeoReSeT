@@ -95,11 +95,11 @@ $continents
 
 *Table: sentences and the distinct polygons they link to, per continent, most sentences first.*
 
-Polygon areas, over all $polygons polygons:
+How much ground the text covers: the area of each of the $polygons polygons of `shapes`, on an equal-area plane centred on the polygon. $areas
 
-$areas
+![Polygons per area, on a log scale of area](assets/areas.png)
 
-*Table: percentiles of polygon area, in m², hectares (ha) or km², over all $polygons polygons of `shapes`.*
+*Figure: polygons with text per area, four bins per power of ten, from 1 m² to the largest; the dashed line is the median. Polygons overlap (a park in a city), so their areas are not summed.*
 
 ### Fields
 
@@ -211,7 +211,6 @@ $method_steps
 * **Uneven coverage.** Text follows where OpenStreetMap is mapped and where websites and Wikipedia articles exist, so some regions and languages hold far more sentences than others.
 * **Linked, not grounded.** A sentence is linked to a polygon by an OpenStreetMap tag, not by what it says; many sentences speak of something other than the place's land.
 * **Labels are model outputs.** The two labelling models disagree on about one sentence in six (see [Methodology](#methodology)); treat the labels as noisy.
-* **Known issue: Wikipedia and Wikivoyage polygon ids.** The polygons linked to all Wikipedia and Wikivoyage rows carry libosmium area ids instead of OpenStreetMap ids, in `polygon_ids` and in the `shapes` columns `polygon_id` and `osm_id`: a way's id is 2 × id and a relation's 2 × id + 1, so links built from them point at the wrong objects, and such a polygon may not be matched with the same polygon from another source. The text, labels and geometry are unaffected. To be fixed in v4.1 ([#229](https://github.com/NoeFlandre/GeoReSeT/issues/229)).
 
 ## License
 
