@@ -1,6 +1,5 @@
 # The look and setup that every GeoReSeT documentation site shares. A repository's mkdocs.yml starts with
-# `INHERIT: mkdocs.base.yml` and adds its own site_name, site_url, repo_url and nav. Written into each
-# repository by `python -m georeset_common.sync`: edit it in GeoReSeT-common, never in place.
+# `INHERIT: mkdocs.base.yml` and adds its own site_name, site_url, repo_url and nav. One copy, here.
 theme:
   name: material
   features:

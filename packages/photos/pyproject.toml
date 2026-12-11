@@ -33,13 +33,6 @@ Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
 Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 
-# The files shared with the other GeoReSeT repositories, written by `python -m georeset_common.sync`.
-[tool.georeset-common.files]
-"scripts/g5k/image.sh" = "image.sh"
-"docs/abaca.md" = "abaca.md"
-"mkdocs.base.yml" = "mkdocs.base.yml"
-"space/photos_explorer/encoder.py" = "encoder.py"
-
 [project.scripts]
 georeset-photos = "georeset_photos.cli:app"
 

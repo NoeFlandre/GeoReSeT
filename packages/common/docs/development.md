@@ -16,5 +16,4 @@ The same toolchain and gates as the other GeoReSeT repositories: [uv](https://do
 
 1. Bump `version` in `pyproject.toml` in a pull request; merge it.
 2. Run the Release workflow on `main`: it tags `vX.Y.Z` and publishes the release.
-3. In each repository, bump the tag in `[tool.uv.sources]`, run `uv lock` and
-   `uv run python -m georeset_common.sync`, and open a pull request.
+3. In each package, run `uv lock` and open a pull request.

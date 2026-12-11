@@ -22,7 +22,6 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Workflows | zizmor (`make workflows` at the root) | least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Tests | pytest | 100% branch coverage; any warning fails |
 | CRAP | `georeset_common.crap` | every function under 6 |
-| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md`, `mkdocs.base.yml` and the Space's `encoder.py` match the pinned [`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common) |
 | Docs | mkdocs | `--strict` |
 
 Every push to the Hub (`hub.publish`, `hub.propose`, `reshard`, the explorer's data) first runs

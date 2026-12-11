@@ -40,6 +40,8 @@ addopts = ["-p", "language_data.name_data"]
 [tool.coverage.run]
 branch = true
 source = ["explorer"]
+# encoder.py is a link to packages/common/shared/encoder.py: measured under its link, not twice.
+omit = ["*/common/shared/*"]
 
 # Its own ty settings (ZeroGPU's Python), so the parent repository's strict rules do not apply here yet.
 [tool.ty.environment]

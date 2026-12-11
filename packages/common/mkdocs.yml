@@ -1,4 +1,4 @@
-INHERIT: src/georeset_common/files/mkdocs.base.yml
+INHERIT: mkdocs.base.yml
 site_name: GeoReSeT-common
 site_description: Shared code and tooling of the GeoReSeT repositories.
 site_url: https://noeflandre.github.io/GeoReSeT/common/

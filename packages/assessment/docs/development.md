@@ -20,7 +20,6 @@ project requirements.
 | Workflows | [zizmor](https://docs.zizmor.sh) (`make workflows` at the root) | Least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Test coverage | Coverage.py, branch coverage | 100% |
 | Function risk (CRAP) | `georeset_common.crap` ([`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common)) | Every function CRAP < 6 |
-| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md` and `mkdocs.base.yml` match the pinned GeoReSeT-common |
 | Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
 | Documentation builds | MkDocs Material | `mkdocs build --strict` passes |
 
