@@ -50,7 +50,7 @@ How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https
 | `src/georeset_photos/explorer.py`, `attribution.py` | the sample of the explorer Space; licenses and credits of the photos shown |
 | `space/` | the [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): map, search, caption comparison (its own README) |
 | `src/georeset_photos/shape.py` | the 360° check: `is_360` and its edge score in `flags/` |
-| `src/georeset_photos/cap.py`, `camera_traps_audit.py` | density cap; audits in `meta/audits/` |
+| `src/georeset_photos/cap.py` | density cap |
 | `scripts/g5k/` | job scripts: dispatcher, worker, site preparation, CPU steps; `caption-env/` (vLLM) |
 | `dataset/TEMPLATE.md` | prose of the dataset card |
 | `../common/tools/hero/`, `dataset/assets/pipeline.png` | the hand-drawn pipeline at the top of the card (Node, rough.js; `make hero`) |
