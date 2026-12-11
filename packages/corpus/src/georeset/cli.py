@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Annotated
 
+import polars as pl
 import typer
 
 from georeset import (
@@ -17,6 +18,7 @@ from georeset import (
     next_release,
     pca,
     reshard,
+    texts,
     translation_drop,
 )
 from georeset.bucket import Bucket
@@ -504,3 +506,29 @@ def sources_extracts(
     )
     table = extracts.write(work / "corpus", work / index, out)
     typer.echo(f"{table.height:,} records to {out}")
+
+
+@app.command("texts-open")
+def texts_open() -> None:
+    """Open the pull request that stages texts/ (v5.0), and print its number."""
+    typer.echo(hub.open_pull_request(REPO, "v5.0: texts/, repacked from sources/ (staging)"))
+
+
+@app.command("texts-repack")
+def texts_repack(
+    table: Annotated[str, typer.Option(help=f"One of: {', '.join(texts.TABLES)}.")],
+    pr: Annotated[int, typer.Option(help="The staging pull request (texts-open).")],
+    ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose sources/ to read.")] = "v4.0.2",
+    work: Work = Path("/tmp/georeset-texts"),
+) -> None:
+    """Repack one table of sources/ into texts/, check nothing was lost, and add it to the pull request."""
+    manifest = texts.publish(texts.TABLES[table], ref, pr, work)
+    typer.echo(f"{table}: {manifest.rows_in:,} rows in, {manifest.rows_out:,} out, nothing lost")
+
+
+@app.command("texts-inventory")
+def texts_inventory(
+    files: Annotated[Path, typer.Argument(help="A CSV listing of sources/ with path and size columns.")],
+) -> None:
+    """Where every file of sources/ goes in v5.0: files and bytes per fate."""
+    typer.echo(texts.inventory(pl.read_csv(files)))

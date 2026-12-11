@@ -157,6 +157,26 @@ again in its place, and commits the rewritten files to a new pull request; no ot
 bash scripts/g5k/translate_recheck_job.sh       # CPU job, 2 GB of RAM per worker; then card_render_job.sh on its PR
 ```
 
+## The fetched text: `texts/` (v5.0)
+
+From v5.0 the Corpus is built from the Geofabrik extracts and `texts/`, the one input the extracts cannot give
+back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata facts, and what the upstream models
+said about them (languages, sentences, the first LFM2.5 labels). Up to v4.0.2 they sat in `sources/`, one file
+per extract, so text held by two overlapping extracts was stored twice.
+
+`texts-repack` (`georeset.texts`) moves one upstream table to `texts/<table>/` without losing a row: one row per
+distinct upstream row, with `extracts`, the extracts that held it. A key fetched apart in two extracts (a page
+that failed in one and loaded in the other) keeps both rows. Before anything is uploaded it checks, for every
+extract, that the rows naming it are exactly the rows of its upstream file (two 64-bit row hashes, counted), and
+that the website pages dropped no fetched field. Its manifest (`provenance/texts/<table>.json`) records the
+revision read, the row counts, the columns a file lacked and the types it widened. `texts-inventory` says where
+every file of `sources/` goes: `texts/`, `provenance/sources/` as is, back from the extracts, or derived.
+
+```bash
+georeset texts-open                                                     # the staging pull request
+PR=<n> TABLES="wikipedia/documents wikidata/facts" bash scripts/g5k/texts_repack_job.sh  # CPU job, per tables
+```
+
 ## What places talk about
 
 Two PCA maps on the card: the relevant sentences (multilingual, `embeddings`) and the relevant sentences in
