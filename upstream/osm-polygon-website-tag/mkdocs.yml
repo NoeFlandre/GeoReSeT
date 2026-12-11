@@ -1,0 +1,29 @@
+INHERIT: mkdocs.base.yml
+site_name: OSM Polygon Website Tag
+site_description: A reproducible pipeline for OSM polygons with website tags.
+site_url: https://noeflandre.github.io/osm-polygon-website-tag/
+repo_name: NoeFlandre/osm-polygon-website-tag
+repo_url: https://github.com/NoeFlandre/osm-polygon-website-tag
+edit_uri: edit/main/docs/
+
+exclude_docs: |
+  .DS_Store
+  # docs/superpowers/ is a gitignored, local-only agent scratch directory.
+  superpowers/
+
+nav:
+  - Home: index.md
+  - Getting started: setup.md
+  - CLI reference: cli.md
+  - Operations and resume: operations.md
+  - Architecture: architecture.md
+  - Data and remotes: data-and-remotes.md
+  - Shared SaT capabilities: sat-capabilities.md
+  - Glossary: glossary.md
+  - Reference: reference.md
+  - Tech debt: tech-debt.md
+  - Quality:
+      - Duplication review: quality/duplication-review.md
+  - Archive:
+      - Language detection design: history/language-detection-design.md
+      - Language detection plan: history/language-detection-plan.md

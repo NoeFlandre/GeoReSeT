@@ -1,0 +1,564 @@
+"""Offline, resumable Grid'5000 bundles for GlotLID detection."""
+
+from __future__ import annotations
+
+import shutil
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from osm_polygon_website_tag.contracts.polygon_schema import (
+    POLYGON_PUBLIC_SCHEMA_V1_4,
+    is_current_public_polygon_schema,
+    schema_matches,
+)
+from osm_polygon_website_tag.pipeline.checkpoint_storage import Checkpoint
+from osm_polygon_website_tag.pipeline.detect_languages import (
+    LanguageDetectionResult,
+    detect_language_shard,
+    shard_needs_language_detection,
+)
+from osm_polygon_website_tag.pipeline.glotlid import (
+    MODEL_FILENAME,
+    MODEL_REPOSITORY,
+    MODEL_REVISION,
+    ModelIdentity,
+    load_glotlid_detector_from_path,
+    model_identity_for_path,
+)
+from osm_polygon_website_tag.pipeline.grid5000_bundle import (
+    BUNDLE_MANIFEST_NAME,
+    BUNDLE_SCHEMA_VERSION,
+    DEFAULT_GRID_JOB_SECONDS,
+    DEFAULT_GRID_LANGUAGE_BATCH_ROWS,
+    DEFAULT_GRID_TIME_BUDGET_SECONDS,
+    RESULT_NAME,
+    create_bundle_directory,
+    install_validated_shard,
+    is_unfinished_source_shard,
+    model_from_payload,
+    model_payload,
+    nonnegative_int,
+    optional_job_id,
+    positive_int,
+    prepare_stage_run_state,
+    read_object,
+    replace_directory,
+    required_bool,
+    required_string,
+    safe_filename,
+    schema_version,
+    sha256_value,
+    stage_model_file,
+    validate_commit,
+    validate_grid_options,
+    validate_job_id,
+    validate_stage_sync_state,
+    write_sync_history,
+)
+from osm_polygon_website_tag.pipeline.language_detection_checkpoint import (
+    language_checkpoint_store,
+    load_language_checkpoint,
+)
+from osm_polygon_website_tag.pipeline.stage_sync import copy_checkpoint, validate_completed_shard
+from osm_polygon_website_tag.runtime.run_state import (
+    STATUS_ENRICHED,
+    STATUS_ENRICHING,
+    RunState,
+    atomic_write_json,
+    hash_shard,
+    load_run,
+    transition_status,
+    update_public_shard_metadata,
+)
+
+_POLYGONS_DIRECTORY = "polygons"
+_MANIFESTS_DIRECTORY = "manifests"
+_GRID5000_DIRECTORY = "grid5000"
+
+
+@dataclass(frozen=True)
+class Grid5000Bundle:
+    """Source/model/configuration identity for one staged job."""
+
+    run_id: str
+    source_shard: str
+    source_row_count: int
+    source_shard_sha256: str
+    model: ModelIdentity
+    commit: str
+    time_budget_seconds: int
+    batch_rows: int
+    schema_version: int = BUNDLE_SCHEMA_VERSION
+
+    def payload(self) -> dict[str, object]:
+        """Return the stable JSON representation of this bundle contract."""
+        return {
+            "batch_rows": self.batch_rows,
+            "commit": self.commit,
+            "model": model_payload(self.model),
+            "run_id": self.run_id,
+            "schema_version": self.schema_version,
+            "source_row_count": self.source_row_count,
+            "source_shard": self.source_shard,
+            "source_shard_sha256": self.source_shard_sha256,
+            "time_budget_seconds": self.time_budget_seconds,
+        }
+
+
+@dataclass(frozen=True)
+class Grid5000Result:
+    """Validated result receipt produced by one offline job."""
+
+    run_id: str
+    source_shard: str
+    source_row_count: int
+    shard_sha256: str
+    model: ModelIdentity
+    commit: str
+    completed: bool
+    changed: bool
+    processed_rows: int
+    max_batch_rows: int
+    job_id: str | None
+    schema_version: int = BUNDLE_SCHEMA_VERSION
+
+    def payload(self) -> dict[str, object]:
+        """Return the stable JSON representation of this result receipt."""
+        return {
+            "changed": self.changed,
+            "commit": self.commit,
+            "completed": self.completed,
+            "job_id": self.job_id,
+            "max_batch_rows": self.max_batch_rows,
+            "model": model_payload(self.model),
+            "processed_rows": self.processed_rows,
+            "run_id": self.run_id,
+            "schema_version": self.schema_version,
+            "source_row_count": self.source_row_count,
+            "source_shard": self.source_shard,
+            "shard_sha256": self.shard_sha256,
+        }
+
+
+def prepare_language_bundle(
+    run_dir: Path | str,
+    bundle_dir: Path | str,
+    *,
+    model_path: Path | str,
+    commit: str,
+    time_budget_seconds: int = DEFAULT_GRID_TIME_BUDGET_SECONDS,
+    batch_rows: int = DEFAULT_GRID_LANGUAGE_BATCH_ROWS,
+    shard_name: str | None = None,
+) -> Grid5000Bundle:
+    """Stage one unfinished shard, its checkpoint, and the pinned model."""
+    validate_grid_options(time_budget_seconds, batch_rows)
+    validate_commit(commit)
+    root = Path(run_dir)
+    target = Path(bundle_dir)
+    state = load_run(root)
+    source = _select_source_shard(state, shard_name=shard_name)
+    source_row_count = pq.ParquetFile(source).metadata.num_rows
+    source_hash = hash_shard(source)
+    model = model_identity_for_path(model_path)
+    bundle = Grid5000Bundle(
+        run_id=state.run_id,
+        source_shard=source.name,
+        source_row_count=source_row_count,
+        source_shard_sha256=source_hash,
+        model=model,
+        commit=commit,
+        time_budget_seconds=time_budget_seconds,
+        batch_rows=batch_rows,
+    )
+    create_bundle_directory(target)
+    try:
+        shutil.copy2(source, target / bundle.source_shard)
+        stage_model_file(model_path, target / model.filename)
+        _copy_checkpoint(source, target, bundle)
+        atomic_write_json(target / BUNDLE_MANIFEST_NAME, bundle.payload())
+        _prepare_run_state(state)
+    except BaseException:
+        shutil.rmtree(target)
+        raise
+    return bundle
+
+
+def run_language_bundle(
+    bundle_dir: Path | str,
+    *,
+    time_budget_seconds: float | None = None,
+    batch_rows: int | None = None,
+    job_id: str | None = None,
+    clock: Callable[[], float] | None = None,
+) -> Grid5000Result:
+    """Run one staged bundle without downloading or fetching anything."""
+    root = Path(bundle_dir)
+    bundle = _load_bundle(root)
+    result_path = root / RESULT_NAME
+    source = root / bundle.source_shard
+    model_path = root / bundle.model.filename
+    if result_path.exists():
+        result = _load_result(result_path, bundle)
+        _validate_existing_result_artifacts(source, model_path, bundle, result)
+        return result
+    _validate_bundle_source(source, bundle)
+    actual_model = model_identity_for_path(model_path)
+    if actual_model != bundle.model:
+        raise ValueError("staged model identity does not match bundle")
+    effective_budget = (
+        bundle.time_budget_seconds if time_budget_seconds is None else time_budget_seconds
+    )
+    effective_batch_rows = bundle.batch_rows if batch_rows is None else batch_rows
+    validate_grid_options(effective_budget, effective_batch_rows)
+    detector = load_glotlid_detector_from_path(model_path)
+    detection = detect_language_shard(
+        source,
+        detector=detector,
+        batch_rows=effective_batch_rows,
+        time_budget_seconds=effective_budget,
+        clock=clock,
+    )
+    receipt = _result_from_detection(bundle, detection, job_id=job_id)
+    atomic_write_json(result_path, receipt.payload())
+    return receipt
+
+
+def _validate_existing_result_artifacts(
+    source: Path,
+    model_path: Path,
+    bundle: Grid5000Bundle,
+    result: Grid5000Result,
+) -> None:
+    """Validate staged artifacts before reusing a prior job receipt."""
+    actual_model = model_identity_for_path(model_path)
+    if actual_model != bundle.model:
+        raise ValueError("staged model identity does not match bundle")
+    if result.completed:
+        _validate_completed_shard(source, result)
+    else:
+        _validate_bundle_source(source, bundle)
+
+
+def sync_language_bundle(
+    bundle_dir: Path | str,
+    run_dir: Path | str,
+) -> Grid5000Result:
+    """Install one paused checkpoint or completed shard into the canonical run."""
+    bundle_root = Path(bundle_dir)
+    bundle = _load_bundle(bundle_root)
+    result = _load_result(bundle_root / RESULT_NAME, bundle)
+    state = load_run(Path(run_dir))
+    _validate_sync_state(state, bundle)
+    local = Path(run_dir) / _POLYGONS_DIRECTORY / bundle.source_shard
+    remote = bundle_root / bundle.source_shard
+    if not local.is_file():
+        raise FileNotFoundError(local)
+    if result.completed:
+        _sync_completed_shard(state, local, remote, bundle, result)
+    else:
+        _sync_paused_checkpoint(local, remote, bundle, result)
+    _write_sync_history(Path(run_dir), bundle, result)
+    return result
+
+
+def _select_source_shard(state: RunState, *, shard_name: str | None) -> Path:
+    """Select the first unfinished source shard in stable order."""
+    paths = sorted((state.run_dir / _POLYGONS_DIRECTORY).glob("*.parquet"))
+    if shard_name is None:
+        return _select_first_unfinished_shard(state, paths)
+    return _select_named_unfinished_shard(state, paths, shard_name)
+
+
+def _select_first_unfinished_shard(state: RunState, paths: list[Path]) -> Path:
+    """Return the first unfinished shard from a sorted path list."""
+    for path in paths:
+        if _is_unfinished_source_shard(state, path):
+            return path
+    raise ValueError("all public shards already contain complete language results")
+
+
+def _select_named_unfinished_shard(
+    state: RunState,
+    paths: list[Path],
+    shard_name: str,
+) -> Path:
+    """Return a requested unfinished shard or a precise selection error."""
+    name = safe_filename(shard_name)
+    matches = [path for path in paths if path.name == name]
+    if not matches:
+        raise ValueError(f"selected language shard does not exist: {name}")
+    path = matches[0]
+    if not _is_unfinished_source_shard(state, path):
+        raise ValueError(f"selected language shard is already complete: {path.name}")
+    return path
+
+
+def _is_unfinished_source_shard(state: RunState, path: Path) -> bool:
+    """Validate run membership and return whether one shard needs detection."""
+    return is_unfinished_source_shard(
+        state, path, label="language", needs_work=shard_needs_language_detection
+    )
+
+
+# Enter the resumable language stage while preserving frozen snapshots.
+_prepare_run_state = partial(prepare_stage_run_state, action="add languages to")
+
+
+def _validate_sync_state(state: RunState, bundle: Grid5000Bundle) -> None:
+    """Ensure a receipt can only mutate its original, unfrozen run."""
+    validate_stage_sync_state(state, bundle.run_id, action="sync languages into")
+
+
+def _copy_checkpoint(source: Path, target: Path, bundle: Grid5000Bundle) -> None:
+    """Validate and copy an existing source-bound checkpoint prefix."""
+
+    def load() -> Checkpoint:
+        checkpoint = load_language_checkpoint(
+            source,
+            source_row_count=bundle.source_row_count,
+            source_shard_sha256=bundle.source_shard_sha256,
+            model=bundle.model,
+        )
+        if checkpoint.completed_rows > bundle.source_row_count:
+            raise ValueError("language checkpoint exceeds bundle row count")
+        return checkpoint
+
+    copy_checkpoint(source, target, store=language_checkpoint_store(), label="language", load=load)
+
+
+def _sync_completed_shard(
+    state: RunState,
+    local: Path,
+    remote: Path,
+    bundle: Grid5000Bundle,
+    result: Grid5000Result,
+) -> None:
+    """Validate and atomically install one completed v1.4 shard."""
+    local_hash = hash_shard(local)
+    if local_hash == result.shard_sha256:
+        _validate_completed_shard(local, result)
+    else:
+        if local_hash != bundle.source_shard_sha256:
+            raise ValueError("canonical shard changed since bundle preparation")
+        install_validated_shard(
+            local,
+            remote,
+            validate=lambda staged: _validate_completed_shard(staged, result),
+            checkpoint_directory=language_checkpoint_store().directory_for(local),
+        )
+    update_public_shard_metadata(
+        state,
+        filename=f"{local.stem}.osm.pbf",
+        row_count=result.source_row_count,
+        shard_sha256=result.shard_sha256,
+    )
+    if (
+        _all_language_shards_complete(state.run_dir, installed=local)
+        and state.metadata.get("status") == STATUS_ENRICHING
+    ):
+        transition_status(state, STATUS_ENRICHED)
+
+
+def _sync_paused_checkpoint(
+    local: Path,
+    remote: Path,
+    bundle: Grid5000Bundle,
+    result: Grid5000Result,
+) -> None:
+    """Install only a validated checkpoint for a paused job."""
+    if hash_shard(local) != bundle.source_shard_sha256:
+        raise ValueError("canonical shard changed since bundle preparation")
+    if hash_shard(remote) != bundle.source_shard_sha256:
+        raise ValueError("paused bundle source changed unexpectedly")
+    if not is_current_public_polygon_schema(pq.read_schema(remote)):
+        raise ValueError("paused bundle source schema is unsupported")
+    checkpoint = load_language_checkpoint(
+        remote,
+        source_row_count=bundle.source_row_count,
+        source_shard_sha256=bundle.source_shard_sha256,
+        model=bundle.model,
+    )
+    if checkpoint.completed_rows != result.processed_rows:
+        raise ValueError("paused result does not match checkpoint progress")
+    replace_directory(checkpoint.directory, language_checkpoint_store().directory_for(local))
+
+
+def _validate_completed_shard(path: Path, result: Grid5000Result) -> None:
+    """Validate schema, row count, digest, and language completeness."""
+    validate_completed_shard(
+        path,
+        row_count=result.source_row_count,
+        sha256=result.shard_sha256,
+        schema=POLYGON_PUBLIC_SCHEMA_V1_4,
+        label="language",
+    )
+    if shard_needs_language_detection(path):
+        raise ValueError("completed language shard still needs detection")
+
+
+def _all_language_shards_complete(run_dir: Path, *, installed: Path) -> bool:
+    """Return whether every public shard in a run has a complete result.
+
+    ``installed`` was just validated as complete, so it is not rescanned. The
+    remaining shards are checked cheapest first: a pre-language schema is
+    decided from the footer alone, so the row scan of v1.4 shards only runs
+    once no shard is still waiting for its first language result.
+    """
+    paths = sorted((run_dir / _POLYGONS_DIRECTORY).glob("*.parquet"))
+    pending = sorted(
+        (path for path in paths if path != installed),
+        key=lambda path: schema_matches(pq.read_schema(path), POLYGON_PUBLIC_SCHEMA_V1_4),
+    )
+    return bool(paths) and all(not shard_needs_language_detection(path) for path in pending)
+
+
+def _write_sync_history(run_dir: Path, bundle: Grid5000Bundle, result: Grid5000Result) -> None:
+    """Record a receipt-bound synchronization event without source text."""
+    write_sync_history(
+        run_dir / _MANIFESTS_DIRECTORY / _GRID5000_DIRECTORY,
+        Path(bundle.source_shard).stem,
+        bundle.payload(),
+        result.payload(),
+        completed=result.completed,
+    )
+
+
+def _result_from_detection(
+    bundle: Grid5000Bundle,
+    detection: LanguageDetectionResult,
+    *,
+    job_id: str | None,
+) -> Grid5000Result:
+    """Project the detector result into the portable receipt contract."""
+    validate_job_id(job_id)
+    return Grid5000Result(
+        run_id=bundle.run_id,
+        source_shard=bundle.source_shard,
+        source_row_count=detection.row_count,
+        shard_sha256=detection.shard_sha256,
+        model=bundle.model,
+        commit=bundle.commit,
+        completed=detection.completed,
+        changed=detection.changed,
+        processed_rows=detection.processed_rows,
+        max_batch_rows=detection.max_batch_rows,
+        job_id=job_id,
+    )
+
+
+def _load_bundle(directory: Path) -> Grid5000Bundle:
+    """Load and validate a bundle manifest from a staged directory."""
+    payload = read_object(directory / BUNDLE_MANIFEST_NAME, "bundle")
+    bundle = _bundle_from_payload(payload)
+    safe_filename(bundle.source_shard)
+    if bundle.model.filename != MODEL_FILENAME:
+        raise ValueError("bundle model filename is not the pinned GlotLID binary")
+    return bundle
+
+
+def _load_result(path: Path, bundle: Grid5000Bundle) -> Grid5000Result:
+    """Load a result receipt and bind it to its bundle identity."""
+    result = _result_from_payload(read_object(path, "result"))
+    _validate_result_binding(result, bundle)
+    if result.completed is False and result.shard_sha256 != bundle.source_shard_sha256:
+        raise ValueError("paused result source hash does not match bundle")
+    return result
+
+
+def _validate_result_binding(result: Grid5000Result, bundle: Grid5000Bundle) -> None:
+    """Require receipt identity fields to equal the bundle contract."""
+    for actual, expected in (
+        (result.run_id, bundle.run_id),
+        (result.source_shard, bundle.source_shard),
+        (result.model, bundle.model),
+        (result.commit, bundle.commit),
+        (result.schema_version, bundle.schema_version),
+    ):
+        if actual != expected:
+            raise ValueError("result identity does not match bundle")
+    if result.source_row_count != bundle.source_row_count:
+        raise ValueError("result row count does not match bundle")
+
+
+def _bundle_from_payload(payload: Mapping[str, object]) -> Grid5000Bundle:
+    """Parse one validated bundle JSON object."""
+    bundle = Grid5000Bundle(
+        run_id=required_string(payload, "run_id"),
+        source_shard=safe_filename(required_string(payload, "source_shard")),
+        source_row_count=nonnegative_int(payload, "source_row_count"),
+        source_shard_sha256=sha256_value(payload, "source_shard_sha256"),
+        model=model_from_payload(payload.get("model")),
+        commit=required_string(payload, "commit"),
+        time_budget_seconds=positive_int(payload, "time_budget_seconds"),
+        batch_rows=positive_int(payload, "batch_rows"),
+        schema_version=schema_version(payload),
+    )
+    _validate_model(bundle.model)
+    validate_grid_options(bundle.time_budget_seconds, bundle.batch_rows)
+    return bundle
+
+
+def _result_from_payload(payload: Mapping[str, object]) -> Grid5000Result:
+    """Parse one validated result JSON object."""
+    result = Grid5000Result(
+        run_id=required_string(payload, "run_id"),
+        source_shard=safe_filename(required_string(payload, "source_shard")),
+        source_row_count=nonnegative_int(payload, "source_row_count"),
+        shard_sha256=sha256_value(payload, "shard_sha256"),
+        model=model_from_payload(payload.get("model")),
+        commit=required_string(payload, "commit"),
+        completed=required_bool(payload, "completed"),
+        changed=required_bool(payload, "changed"),
+        processed_rows=nonnegative_int(payload, "processed_rows"),
+        max_batch_rows=nonnegative_int(payload, "max_batch_rows"),
+        job_id=optional_job_id(payload.get("job_id")),
+        schema_version=schema_version(payload),
+    )
+    _validate_model(result.model)
+    if result.processed_rows > result.source_row_count:
+        raise ValueError("result progress exceeds source row count")
+    if result.max_batch_rows > result.source_row_count and result.source_row_count > 0:
+        raise ValueError("result batch size exceeds source row count")
+    return result
+
+
+def _validate_bundle_source(path: Path, bundle: Grid5000Bundle) -> None:
+    """Validate the staged source before loading the model."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    parquet = pq.ParquetFile(path)
+    if parquet.metadata.num_rows != bundle.source_row_count:
+        raise ValueError("staged source row count does not match bundle")
+    if not is_current_public_polygon_schema(parquet.schema_arrow):
+        raise ValueError("staged source schema is unsupported")
+    if hash_shard(path) != bundle.source_shard_sha256:
+        raise ValueError("staged source hash does not match bundle")
+
+
+def _validate_model(model: ModelIdentity) -> None:
+    """Require the exact pinned GlotLID repository, file, and revision."""
+    if (model.repository, model.filename, model.revision) != (
+        MODEL_REPOSITORY,
+        MODEL_FILENAME,
+        MODEL_REVISION,
+    ):
+        raise ValueError("bundle model is not the pinned GlotLID revision")
+
+
+__all__ = [
+    "BUNDLE_MANIFEST_NAME",
+    "BUNDLE_SCHEMA_VERSION",
+    "DEFAULT_GRID_JOB_SECONDS",
+    "DEFAULT_GRID_LANGUAGE_BATCH_ROWS",
+    "DEFAULT_GRID_TIME_BUDGET_SECONDS",
+    "RESULT_NAME",
+    "Grid5000Bundle",
+    "Grid5000Result",
+    "prepare_language_bundle",
+    "run_language_bundle",
+    "sync_language_bundle",
+]

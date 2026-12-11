@@ -1,0 +1,61 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
+
+# Unit test / coverage reports
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.cache/
+.mypy_cache/
+.ruff_cache/
+mutants/
+.mutation-checkpoint/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local agent planning notes (never publish)
+docs/superpowers/
+.worktrees/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OSM / data artifacts (kept out of git; real data lives on the Seagate drive)
+data/
+*.pbf
+*.osm
+*.osm.pbf
+*.parquet
+*.geojson
+*.geojsonl
+!src/osm_polygon_website_tag/reporting/geographic/ne_110m_admin_0_countries.geojson
+
+# uv
+uv.lock.local
+site/
+.hypothesis/
+coverage.json
+.coverage
