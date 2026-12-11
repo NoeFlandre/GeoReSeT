@@ -218,13 +218,13 @@ def cell_means(
 
 
 def with_h3_cells(photos: pl.DataFrame) -> pl.DataFrame:
-    """The photos (photo_id, lat, lon) with their H3 cell at CELL_RESOLUTION; no-coordinate photos go."""
+    """The photos (with lat, lon) and their H3 cell at CELL_RESOLUTION, `h3_cell`; no-coordinate photos go."""
     photos = photos.drop_nulls(["lat", "lon"])
     cells = [
         h3_int.latlng_to_cell(lat, lon, CELL_RESOLUTION)
         for lat, lon in zip(photos["lat"].to_list(), photos["lon"].to_list(), strict=True)
     ]
-    return photos.with_columns(h3_cell=pl.Series(cells, dtype=pl.UInt64)).select("photo_id", "h3_cell")
+    return photos.with_columns(h3_cell=pl.Series(cells, dtype=pl.UInt64))
 
 
 def platform_photos(api: HubApi, fs: HubFs, source: str) -> pl.DataFrame:
