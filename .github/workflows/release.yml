@@ -2,6 +2,8 @@
 # on main and pick the package. It tags the commit <package>-vX.Y.Z and publishes a GitHub release with the
 # sdist, the wheel and notes generated from the merged pull requests. By default the commit is main's head;
 # `commit` releases an earlier commit of main instead, such as the one that built a dataset's Hub tag.
+# The package's container images of that commit (built by the Image workflow) get the release's tag too
+# (`label-<tag>` for the corpus's label image), so the release names the exact image that ran it.
 name: Release
 
 on:
@@ -19,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write  # the OIDC token that the Hub exchanges for a push token, to tag the images
 
 jobs:
   release:
@@ -53,3 +56,37 @@ jobs:
         run: |
           tag="$PACKAGE-v$VERSION"
           gh release create "$tag" dist/* --title "$tag" --target "$(git rev-parse HEAD)" --generate-notes
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Tag the package's images of the commit with the release's tag
+        if: inputs.package != 'common'
+        env:
+          PACKAGE: ${{ inputs.package }}
+        # The Image workflow tags each image with the last commit that touched its package or common (before
+        # the monorepo, with the commit it built, when its files changed): the newest such commit with an image.
+        run: |
+          if [ -d "packages/$PACKAGE" ]; then
+            candidates="$(git rev-list -n 50 HEAD -- "packages/$PACKAGE" packages/common)"
+          else
+            candidates="$(git rev-list -n 50 HEAD)"
+          fi
+          case "$PACKAGE" in
+            corpus) images="georeset-corpus: georeset-corpus:label-" ;;
+            assessment) images="georeset-corpus-assessment:" ;;
+            photos) images="georeset-geotagged-photos:" ;;
+          esac
+          for entry in $images; do
+            name="${entry%%:*}" prefix="${entry#*:}"
+            image="cr.hf.co/noeflandre/$name"
+            HF_OIDC_RESOURCE="containers/NoeFlandre/$name" uvx --from huggingface-hub hf auth token \
+              | docker login cr.hf.co -u oauth2 --password-stdin
+            built=""
+            for commit in $candidates; do
+              if docker buildx imagetools inspect "$image:$prefix$commit" > /dev/null 2>&1; then
+                built="$commit"
+                break
+              fi
+            done
+            [ -n "$built" ] || { echo "no image of $name for $(git rev-parse HEAD)" >&2; exit 1; }
+            docker buildx imagetools create --tag "$image:$prefix$TAG" "$image:$prefix$built"
+            echo "Tagged \`$image:$prefix$built\` as \`$prefix$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          done

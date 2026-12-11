@@ -48,7 +48,11 @@ rest in the job:
 | GeoReSeT-Corpus-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling, quality) |
 | GeoReSeT-geotagged-photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
 
-The images hold no model weights: those stay on the Hub at pinned revisions. Pulls use the Hub token, so
+Each image is tagged `<sha>`, the last commit that touched its package or `packages/common`. A release
+(Release workflow) also tags the images of its commit with its own tag, such as `corpus-v3.1.0` and
+`label-corpus-v3.1.0`, so a release names the exact images that ran it. Anyone can pull them without a token.
+
+The images hold no model weights: those stay on the Hub at pinned revisions. The jobs pull with the Hub token, so
 they count against the account's rate limits rather than the site's address.
 
 No script names a machine path. Each place comes from an environment variable with a default:
