@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import polars as pl
 from typer.testing import CliRunner
 
 from georeset import cli, hub
@@ -250,3 +251,33 @@ def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
     args = ["leftovers-shard", "--round", "gemma4", "--pr", "9", "--index", "1", "--count", "4"]
     assert runner.invoke(cli.app, [*args, "--scratch", str(tmp_path)]).exit_code == 0
     assert calls == [("plan", 9, tmp_path), ("shard", "gemma4", 1, 4, 9, tmp_path)]
+
+
+def test_sources_extracts_reads_the_pinned_corpus_and_snapshot(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(hub, "revision_of", lambda repo, ref: f"{repo}@{ref}")
+    monkeypatch.setattr(
+        hub, "snapshot", lambda repo, rev, dest, patterns: calls.append((rev, dest, patterns))
+    )
+    written = []
+    monkeypatch.setattr(
+        cli.extracts,
+        "write",
+        lambda sources, index, out: written.append((sources, index, out)) or pl.DataFrame({"x": range(1158)}),
+    )
+    result = runner.invoke(cli.app, ["sources-extracts", "--out", "e.csv", "--ref", "v4.0", "--work", "w"])
+    assert result.exit_code == 0, result.output
+    assert calls == [
+        (
+            f"{cli.REPO}@v4.0",
+            Path("w/corpus"),
+            [
+                "sources/description/manifests/*",
+                "sources/website/manifests/sources.json",
+                "sources/wiki/manifests/processed_pbfs.json",
+            ],
+        ),
+        (f"{cli.geofabrik.EXTRACTS}@{cli.geofabrik.EXTRACTS_REVISION}", Path("w"), ["extracts.csv"]),
+    ]
+    assert result.output == "1,158 records to e.csv\n"
+    assert written == [(Path("w/corpus"), Path("w/extracts.csv"), Path("e.csv"))]
