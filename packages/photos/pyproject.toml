@@ -57,7 +57,7 @@ explicit = true
 
 [tool.uv.sources]
 # The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.9.1" }
+georeset-common = { path = "../common", editable = true }
 torch = { index = "pytorch-cpu" }
 
 [dependency-groups]

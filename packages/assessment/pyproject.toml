@@ -53,7 +53,7 @@ quality = ["fasttext-wheel>=0.9.2 ; sys_platform == 'linux'"]
 
 [tool.uv.sources]
 # The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.9.1" }
+georeset-common = { path = "../common", editable = true }
 
 # The files shared with the other GeoReSeT repositories, written by `python -m georeset_common.sync`.
 [tool.georeset-common.files]
