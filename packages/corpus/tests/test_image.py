@@ -28,7 +28,8 @@ def test_the_dependencies_install_from_the_exported_lock_not_from_pyproject() ->
 
 
 def test_ci_caches_every_stage_of_the_image() -> None:
-    workflow = (ROOT.parents[1] / ".github" / "workflows" / "image.yml").read_text()  # the monorepo's
+    monorepo = next(path for path in ROOT.parents if (path / ".github").is_dir())  # also from mutants/
+    workflow = (monorepo / ".github" / "workflows" / "image.yml").read_text()
 
     cache_to = workflow.split("cache-to:")[1].split("- name:")[0]
 
