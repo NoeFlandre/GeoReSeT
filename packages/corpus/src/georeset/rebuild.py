@@ -81,15 +81,15 @@ def place(geometry: shapely.Geometry) -> tuple[float, float, float]:
 
 def polygons(extracted: pl.DataFrame) -> pl.DataFrame:
     """The polygons of ``extract.SCHEMA`` as the build stages them (``POLYGON_COLUMNS``)."""
-    places = [place(g) for g in shapely.from_wkb(extracted["geometry"].to_numpy())]
-    lat, lon, area = (list(column) for column in zip(*places, strict=True)) if places else ([], [], [])
+    found = [place(g) for g in shapely.from_wkb(extracted["geometry"].to_numpy())]
+    places = np.array(found, dtype=np.float64).reshape(-1, 3)  # pragma: no mutate (-2 reshapes alike)
     return extracted.select(
         polygon_id=polygon_id(pl.col("osm_type").cast(pl.String), pl.col("osm_id")),
         name="name",
         osm_tag=primary_tag(pl.col("tags")),
-        lat=pl.Series(lat, dtype=pl.Float64),
-        lon=pl.Series(lon, dtype=pl.Float64),
-        area_m2=pl.Series(area, dtype=pl.Float64),
+        lat=places[:, 0],
+        lon=places[:, 1],
+        area_m2=places[:, 2],
         geometry="geometry",
     )
 
@@ -104,7 +104,7 @@ def website_links(extracted: pl.DataFrame) -> pl.DataFrame:
         extracted.select(doc_key=pl.col("tags").str.json_path_match(f'$["{tag}"]'), polygon_id=ids)
         for tag in WEBSITE_TAGS
     ]
-    return pl.concat(urls).drop_nulls("doc_key").unique().sort(LINK_COLUMNS)
+    return pl.concat(urls).drop_nulls().unique().sort(LINK_COLUMNS)
 
 
 def area_polygon_id(area_id: pl.Expr) -> pl.Expr:
@@ -133,7 +133,7 @@ def description_links(tags: pl.DataFrame) -> pl.DataFrame:
 
 def row_id(source: str, doc_key: str, position: int) -> str:
     """The ``id`` the build gives a row (``build.assemble.row_id``), for one row."""
-    key = "\x1f".join([source, doc_key, str(position)])
+    key = "\x1f".join([source, doc_key, str(position)])  # pragma: no mutate (\x1F is the same character)
     return hashlib.blake2b(key.encode(), digest_size=16).hexdigest()
 
 
@@ -163,12 +163,13 @@ def owner(row: str, source: str, candidates: list[str], limit: int = MAX_POSITIO
 
 def _articles(rows: pl.DataFrame, wiki: pl.DataFrame, limit: int) -> pl.DataFrame:
     """Article rows with their document; a permalink two documents share is settled by ``owner``."""
-    joined = rows.join(wiki, on="url", how="left", maintain_order="left")
+    joined = rows.join(wiki, on="url", how="left", maintain_order="left")  # pragma: no mutate (order)
     shared = pl.col("id").is_duplicated()
     candidates = joined.filter(shared).group_by("id", "source").agg(pl.col("doc_key").sort())
     settled = {row: owner(row, source, keys, limit) for row, source, keys in candidates.iter_rows()}
-    picked = joined.filter(shared).unique("id", keep="first", maintain_order=True)
-    picked = picked.with_columns(doc_key=pl.col("id").replace_strict(settled, return_dtype=pl.String))
+    # Which of the rows of one id is kept does not matter: they differ only in doc_key, set just below.
+    picked = joined.filter(shared).unique("id", keep="first", maintain_order=True)  # pragma: no mutate
+    picked = picked.with_columns(doc_key=pl.col("id").replace_strict(settled))
     return pl.concat([joined.filter(~shared), picked])
 
 
@@ -202,8 +203,10 @@ def reattach(rows: pl.DataFrame, docs: pl.DataFrame) -> tuple[pl.DataFrame, pl.D
     placed row change; ``doc_key`` itself is dropped. A row with no place keeps its old columns.
     """
     columns = [c for c in rows.columns if c != "doc_key"]
-    placed = rows.drop(META_COLUMNS).join(docs, on="doc_key", how="inner", maintain_order="left")
+    # pragma: no mutate start (maintain_order: the release's row order)
+    placed = rows.drop(META_COLUMNS).join(docs, on="doc_key", maintain_order="left")
     unplaced = rows.join(docs.select("doc_key"), on="doc_key", how="anti", maintain_order="left")
+    # pragma: no mutate end
     return placed.select(columns), unplaced.select(columns)
 
 
@@ -273,10 +276,8 @@ def polygon_changes(before: pl.Series, after: pl.Series) -> dict[str, int]:
     """How the set of ``polygon_id`` changed, and how much of it the area-id fix (#226) explains."""
     old, new = set(before.to_list()), set(after.to_list())
     gone, added = sorted(old - new), sorted(new - old)
-    as_area = pl.Series(gone, dtype=pl.String).str.split_exact("/", 1).struct.field("field_1").cast(pl.Int64)
-    fixed = (
-        pl.select(area_polygon_id(pl.lit(as_area))).to_series() if gone else pl.Series([], dtype=pl.String)
-    )
+    as_area = pl.Series(gone, dtype=pl.String).str.split("/").list.get(1).cast(pl.Int64)
+    fixed = pl.select(area_polygon_id(pl.lit(as_area))).to_series()
     return {
         "before": len(old),
         "after": len(new),

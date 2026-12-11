@@ -108,7 +108,7 @@ def test_a_shard_is_sorted_by_key(tmp_path):
 )
 def test_the_check_finds_any_change_to_the_written_shards(tmp_path, tamper):
     files = _docs(tmp_path)
-    done = texts.split(DOCS, files, tmp_path / "work")
+    done = texts.split(DOCS, files, tmp_path / "work", "rev")
     texts.write_shards(DOCS, done, tmp_path / "work", tmp_path / "out")
     shard = next((tmp_path / "out" / "docs").glob("*.parquet"))
     assert texts.mismatches(done.upstream, texts.written(DOCS, tmp_path / "out")).is_empty()
@@ -308,15 +308,97 @@ def test_the_provenance_command_copies_and_records_the_listing(tmp_path, monkeyp
     )
     commits = []
     monkeypatch.setattr(
-        hub, "commit_to_pr", lambda repo, pr, ops, message: commits.append((pr, ops, message))
+        hub, "commit_to_pr", lambda repo, pr, ops, message: commits.append((repo, pr, ops, message))
     )
     result = runner.invoke(cli.app, ["texts-provenance", "--pr", "31", str(listing)])
     assert result.exit_code == 0, result.output
-    ((pr, ops, message),) = commits
+    ((repo, pr, ops, message),) = commits
+    assert repo == texts.REPO
     assert message.startswith("provenance/sources/")
     assert pr == 31
+    assert sorted(type(op).__name__ for op in ops) == ["CommitOperationAdd", "CommitOperationCopy"]
     assert sorted(op.path_in_repo for op in ops) == [
         "provenance/sources/files.csv",
         "provenance/sources/website/README.md",
     ]
     assert "1 files" in result.output
+
+
+# --- the tables, and the details the checks above rely on ---------------------------------------------------
+
+
+def test_the_tables_of_texts_and_where_each_comes_from():
+    assert {(t.name, t.folder, t.key) for t in texts.TABLES.values()} == {
+        ("website/pages", "website/polygons", ("url", "field")),
+        ("wikipedia/documents", "wiki/wikipedia/documents", ("document_id",)),
+        ("wikipedia/sections", "wiki/wikipedia/sections", ("section_id",)),
+        ("wikipedia/sentences", "wiki/wikipedia/sentences", ("sentence_id",)),
+        ("wikivoyage/documents", "wiki/wikivoyage/documents", ("document_id",)),
+        ("wikivoyage/sections", "wiki/wikivoyage/sections", ("section_id",)),
+        ("wikivoyage/sentences", "wiki/wikivoyage/sentences", ("sentence_id",)),
+        ("wikidata/facts", "wiki/wikidata/facts", ("fact_id",)),
+        ("wiki/links", "wiki/polygon_document_links", ("polygon_id", "document_id")),
+        ("osm_description/tags", "description/language-v1/data", ("description_identity",)),
+        ("website/labels", "website/labels/polygons", ("label_id",)),
+        ("wikipedia/labels", "wiki/labels/wikipedia/sentences", ("label_id",)),
+        ("wikivoyage/labels", "wiki/labels/wikivoyage/sentences", ("label_id",)),
+        ("osm_description/labels", "description/labels/language-v1/data", ("label_id",)),
+    }
+    assert all(name == table.name for name, table in texts.TABLES.items())
+
+
+def test_hashes_and_counts_have_their_columns():
+    assert texts.hashes(pl.DataFrame({"a": [1, 2]}), ["a"]).columns == ["h1", "h2"]
+    assert texts.written(DOCS, Path("missing")).schema == pl.Schema(
+        {"h1": pl.UInt64, "h2": pl.UInt64, "len": pl.UInt32, texts.REGION: pl.String}
+    )
+
+
+def test_a_mismatch_names_its_extract_hash_and_both_counts():
+    upstream = pl.DataFrame({texts.REGION: ["r"], "h1": [1], "h2": [2], "len": [1]})
+    found = texts.mismatches(upstream, upstream.head(0))
+    assert found.columns == [texts.REGION, "h1", "h2", "upstream", "texts"]
+    assert found.rows() == [("r", 1, 2, 1, 0)]
+
+
+def test_a_repack_records_its_table_and_by_default_no_revision(tmp_path):
+    manifest = texts.repack(DOCS, _docs(tmp_path), tmp_path / "work", tmp_path / "out")
+    assert (manifest.table, manifest.revision, manifest.rows_out) == ("docs", "", 5)
+    again = texts.repack(DOCS, _docs(tmp_path), tmp_path / "work2", tmp_path / "out")  # the folder exists
+    assert again.ok
+
+
+def test_rows_lost_are_counted_over_every_file(tmp_path):
+    losing = texts.Table("docs", "wiki/docs", ("document_id",), dropped=lambda frame: frame.head(1))
+    manifest = texts.repack(losing, _docs(tmp_path), tmp_path / "work", tmp_path / "out")
+    assert manifest.lost == 2
+    assert not manifest.ok
+
+
+def test_rows_written_are_counted_over_every_shard(tmp_path, monkeypatch):
+    monkeypatch.setattr(texts, "SHARD_BYTES", 1)
+    manifest = texts.repack(DOCS, _docs(tmp_path), tmp_path / "work", tmp_path / "out")
+    assert manifest.rows_out == 5
+
+
+def test_the_manifest_is_written_as_sorted_indented_json_in_new_folders(tmp_path):
+    manifest = texts.Manifest("docs", "wiki/docs", "rev", 1, 2)
+    path = tmp_path / "a" / "b" / "docs.json"
+    manifest.write(path)
+    manifest.write(path)  # again, over the folders it made
+    expected = json.dumps(json.loads(path.read_text()), indent=2, sort_keys=True) + "\n"
+    assert path.read_text() == expected
+    assert path.read_text().startswith('{\n  "files": 1,')
+
+
+def test_a_partition_counts_rows_and_columns_over_every_file(tmp_path):
+    texts.repack(DOCS, _docs(tmp_path), tmp_path / "work", tmp_path / "out")
+    packed = sorted((tmp_path / "out" / "docs").glob("*.parquet"))
+    rows = {"document_id": ["a", "z"], "text": ["A", "Z"], "n": [1, 9]}
+    files = [
+        _write(tmp_path / "s" / "one.parquet", pl.DataFrame({**rows, "language": ["it", "it"]})),
+        _write(tmp_path / "s" / "two.parquet", pl.DataFrame({**rows, "script": ["Latn", "Latn"]})),
+    ]
+    result = texts.partition("wikipedia_documents_by_language", files, packed)
+    assert result.configuration == "wikipedia_documents_by_language"
+    assert (result.rows, result.missing, result.extra) == (4, 2, ["language", "script"])

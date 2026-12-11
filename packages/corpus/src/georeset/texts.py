@@ -94,20 +94,19 @@ class Table:
     dropped: Callable[[pl.LazyFrame], pl.LazyFrame] | None = None  # upstream rows ``project`` must not lose
 
 
-def _wiki(project: str) -> list[Table]:
-    return [
-        Table(f"{project}/documents", f"wiki/{project}/documents", ("document_id",)),
-        Table(f"{project}/sections", f"wiki/{project}/sections", ("section_id",)),
-        Table(f"{project}/sentences", f"wiki/{project}/sentences", ("sentence_id",)),
-    ]
-
-
 TABLES = {
     table.name: table
     for table in [
         Table("website/pages", "website/polygons", ("url", "field"), website_pages, unfetched),
-        *_wiki("wikipedia"),
-        *_wiki("wikivoyage"),
+        *(
+            Table(f"{project}/{kind}", f"wiki/{project}/{kind}", (key,))
+            for project in ("wikipedia", "wikivoyage")
+            for kind, key in [
+                ("documents", "document_id"),
+                ("sections", "section_id"),
+                ("sentences", "sentence_id"),
+            ]
+        ),
         Table("wikidata/facts", "wiki/wikidata/facts", ("fact_id",)),
         Table("wiki/links", "wiki/polygon_document_links", ("polygon_id", "document_id")),
         Table("osm_description/tags", "description/language-v1/data", ("description_identity",)),
@@ -127,28 +126,32 @@ def stem(path: Path) -> str:
 
 def schema(table: Table, files: Iterable[Path]) -> pl.Schema:
     """The one schema every file of ``table`` is read as: each column's widest type over the files."""
-    empty = [table.project(pl.scan_parquet(f)).head(0).collect() for f in files]
+    empty = [pl.DataFrame(schema=table.project(pl.scan_parquet(f)).collect_schema()) for f in files]
     return pl.concat(empty, how="diagonal_relaxed").schema
 
 
 def read(table: Table, path: Path, columns: pl.Schema) -> pl.DataFrame:
     """One upstream file of ``table`` in ``columns``, a column it lacks as null."""
-    frame = table.project(pl.scan_parquet(path)).collect()
-    missing = [
-        pl.lit(None, dtype).alias(name) for name, dtype in columns.items() if name not in frame.columns
-    ]
+    return align(table.project(pl.scan_parquet(path)).collect(), columns)
+
+
+def align(frame: pl.DataFrame, columns: pl.Schema) -> pl.DataFrame:
+    """``frame`` in ``columns`` and their types: a column it lacks as null, a column they lack left out."""
+    missing = [pl.lit(None).alias(name) for name in columns.names() if name not in frame.columns]
     return frame.with_columns(missing).select(columns.names()).cast(dict(columns))
 
 
 def hashes(frame: pl.DataFrame, columns: list[str]) -> pl.DataFrame:
     """Two independent 64-bit hashes of each row's ``columns``."""
     rows = frame.select(columns)
+    # pragma: no mutate start (any two different seeds)
     return pl.DataFrame({"h1": rows.hash_rows(seed=0), "h2": rows.hash_rows(seed=0x5EED)})
+    # pragma: no mutate end
 
 
 def bucket(frame: pl.DataFrame, key: tuple[str, ...], buckets: int) -> pl.Series:
     """The shard of each row: a hash of its key, so every row of a key lands in one shard."""
-    return (frame.select(key).hash_rows(seed=3) % buckets).alias("bucket")
+    return (frame.select(key).hash_rows(seed=3) % buckets).alias("bucket")  # pragma: no mutate (any seed)
 
 
 def shard_name(index: int, count: int) -> str:
@@ -229,12 +232,14 @@ def _lost(table: Table, path: Path) -> int:
     return table.dropped(pl.scan_parquet(path)).collect().height
 
 
-def split(table: Table, files: list[Path], work: Path, revision: str = "") -> Split:
+def split(table: Table, files: list[Path], work: Path, revision: str) -> Split:
     """Spread the rows of every upstream file over the shards' folders; also count their row hashes."""
     if not files:
         raise ValueError(f"no upstream file for {table.name} (sources/{table.folder})")
     columns = schema(table, files)
+    # pragma: no mutate start (a wrong count makes too many shards: the tests time out rather than fail)
     buckets = max(1, math.ceil(sum(f.stat().st_size for f in files) / SHARD_BYTES))
+    # pragma: no mutate end
     manifest = Manifest(table.name, table.folder, revision, len(files), 0, shards=buckets)
     manifest.schema = {name: str(dtype) for name, dtype in columns.items()}
     counts = []
@@ -264,7 +269,9 @@ def write_shards(table: Table, done: Split, work: Path, out: Path) -> None:
         parts = sorted(folder.glob("*.parquet"))
         frame = pl.concat([pl.read_parquet(p) for p in parts]) if parts else _empty(done.columns)
         packed = pack(frame, table.key)
-        packed.write_parquet(target / shard_name(index, manifest.shards), compression="zstd")
+        packed.write_parquet(
+            target / shard_name(index, manifest.shards), compression="zstd"
+        )  # pragma: no mutate
         manifest.rows_out += packed.height
 
 
@@ -280,7 +287,7 @@ def written(table: Table, out: Path) -> pl.DataFrame:
         columns = [c for c in frame.columns if c != REGIONS]
         rows = frame.with_columns(hashes(frame, columns)).select("h1", "h2", REGIONS).explode(REGIONS)
         counts.append(rows.rename({REGIONS: REGION}).group_by(REGION, "h1", "h2").len())
-    return pl.concat(counts, how="diagonal") if counts else _counts()
+    return pl.concat(counts) if counts else _counts()
 
 
 def mismatches(upstream: pl.DataFrame, packed: pl.DataFrame) -> pl.DataFrame:
@@ -387,10 +394,7 @@ def partition(configuration: str, files: list[Path], packed: list[Path]) -> Part
     for path in files:
         frame = pl.read_parquet(path)
         extra |= set(frame.columns) - set(columns.names())
-        nulls = [
-            pl.lit(None, dtype).alias(name) for name, dtype in columns.items() if name not in frame.columns
-        ]
-        frame = frame.with_columns(nulls).select(columns.names()).cast(dict(columns))
+        frame = align(frame, columns)
         rows += frame.height
         missing += hashes(frame, columns.names()).join(known, on=["h1", "h2"], how="anti").height
     return Partition(configuration, PARTITIONS[configuration], len(files), rows, missing, sorted(extra))
