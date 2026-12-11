@@ -11,7 +11,7 @@ The code and tooling that the GeoReSeT packages share, written once and used, as
   `front_matter` (each card's YAML header, block style) and `layout` (the shard file names and footer
   metadata of the [column vocabulary](vocabulary.md)).
 - **Job tracking**, with the `[tracking]` extra: `tracking` logs a long job's progress and metrics to
-  Trackio, in the shared Space `NoeFlandre/GeoReSeT-trackio`, when the job sets `GEORESET_TRACKIO`.
+  Trackio, in the Space that the job names in `GEORESET_TRACKIO` (unset: no tracking).
 - **Development checks**, with the `[tools]` extra: `crap`, `mutation` and `card_check`.
 
 The [reference](reference.md) documents every function from its docstring.

@@ -1,8 +1,8 @@
 """Log the progress and metrics of a long job to Trackio, when the job asks for it.
 
-A job opts in by naming a Trackio Space in ``GEORESET_TRACKIO``, as the Grid'5000 job scripts do; tests,
-local runs and command-line tools leave it unset, so they log nothing and need no token or network. The
-GeoReSeT jobs share one Space, ``NoeFlandre/GeoReSeT-trackio``, with one Trackio project per package.
+A job opts in by naming a Trackio Space in ``GEORESET_TRACKIO``, which the Grid'5000 job scripts pass
+through when it is set; by default it is unset, so jobs, tests and command-line tools log
+nothing and need no token or network. Each package logs to its own Trackio project in that Space.
 
 Tracking never changes what a job writes and never fails it: if Trackio cannot start, the run goes
 untracked; if a later call fails, logging stops. Each case is one line on standard error. Log once per

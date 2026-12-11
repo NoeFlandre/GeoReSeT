@@ -16,6 +16,6 @@ IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus CODE="$SRC" IMAGE_PATHS=". ../com
 source "$SRC/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"
 export HF_TOKEN
-export GEORESET_TRACKIO="${GEORESET_TRACKIO-NoeFlandre/GeoReSeT-trackio}"  # the GPU workers' progress; empty: none
+export GEORESET_TRACKIO="${GEORESET_TRACKIO-}"  # a Trackio Space for the GPU workers' progress; empty: none
 georeset() { in_image georeset "$@"; }
 echo "node: $(hostname)  job: ${OAR_JOB_ID:-none}  code: $(git -C "$SRC" rev-parse --short HEAD)  start: $(date)"
