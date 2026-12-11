@@ -62,6 +62,14 @@ def test_the_status_is_read_from_a_hub_or_urllib_error(error, status):
     assert retry.status(error) == status
 
 
+class TransportError(Exception):
+    """As httpx (and huggingface_hub's httpx2) names the failures where no answer came back."""
+
+
+class ConnectError(TransportError):
+    """httpx's reset or refused connection: not an OSError."""
+
+
 @pytest.mark.parametrize(
     ("error", "expected"),
     [
@@ -72,6 +80,7 @@ def test_the_status_is_read_from_a_hub_or_urllib_error(error, status):
         (TimeoutError(), True),
         (DroppedError("connection aborted"), True),
         (URLError("name or service not known"), True),
+        (ConnectError("[Errno 104] Connection reset by peer"), True),
         (HttpError(404), False),
         (HttpError(401), False),
         (HttpError(412), False),

@@ -1,10 +1,11 @@
 """Retry a call to the Hub, or to any HTTP server, while its failure is worth waiting out.
 
 A failure is transient when no answer came back (an ``OSError`` such as a reset connection, a timeout or
-an unknown host, as ``requests`` and ``urllib`` raise), when the server asks to slow down (429 Too Many
-Requests) or when it failed (5xx). Any other answer is final and raised at once: a missing file stays
-missing, a refused token stays refused. The server's ``Retry-After`` sets the wait; otherwise it doubles
-from ``first_s``, up to ``MAX_WAIT_S``. Each wait is logged to standard error, so a job's log shows it.
+an unknown host, as ``requests`` and ``urllib`` raise, or the ``TransportError`` of ``httpx``), when the
+server asks to slow down (429 Too Many Requests) or when it failed (5xx). Any other answer is final and raised
+at once: a missing file stays missing, a refused token stays refused. The server's ``Retry-After`` sets the
+wait; otherwise it doubles from ``first_s``, up to ``MAX_WAIT_S``. Each wait is logged to standard error, so a
+job's log shows it.
 """
 
 from __future__ import annotations
@@ -27,11 +28,24 @@ def status(error: BaseException) -> int | None:
     return cast("int | None", code)  # pragma: no mutate (types only)
 
 
+def _no_answer(error: BaseException) -> bool:
+    """A dropped connection or a timeout: an ``OSError`` or an ``httpx`` ``TransportError``.
+
+    ``requests`` and ``urllib`` raise the first; ``httpx`` (and the ``httpx2`` of ``huggingface_hub``) the
+    second, matched by its name so that neither library is a dependency.
+    """
+    if isinstance(error, FileNotFoundError):
+        return False
+    return isinstance(error, OSError) or any(
+        kind.__name__ == "TransportError" for kind in type(error).__mro__
+    )
+
+
 def transient(error: BaseException) -> bool:
     """True when no answer came back, or the server answered 429 or 5xx; a missing local file is final."""
     code = status(error)
     if code is None:
-        return isinstance(error, OSError) and not isinstance(error, FileNotFoundError)
+        return _no_answer(error)
     return code == HTTPStatus.TOO_MANY_REQUESTS or code >= HTTPStatus.INTERNAL_SERVER_ERROR
 
 
