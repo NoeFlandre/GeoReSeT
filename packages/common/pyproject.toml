@@ -1,7 +1,7 @@
 [project]
 name = "georeset-common"
 version = "0.12.0"
-description = "Shared code and tooling of the GeoReSeT packages: Hub retry, Grid'5000 helper and GPU dispatcher, Trackio tracking, CRAP, mutation and card checks."
+description = "Shared code and tooling of the GeoReSeT packages: Hub retry, Grid'5000 helper and GPU dispatcher, CRAP, mutation and card checks."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -24,8 +24,6 @@ dependencies = []
 [project.optional-dependencies]
 # The development checks: CRAP (radon) and the dataset-card check (polars, huggingface_hub).
 tools = ["huggingface-hub>=1.5.0", "polars>=2.0.0", "radon>=6.0.1"]
-# Trackio logging of the long Grid'5000 jobs (georeset_common.tracking).
-tracking = ["trackio>=0.46.0"]
 # The world maps of the dataset cards (georeset_common.world).
 maps = ["h3>=4.1.0", "numpy>=2.0.0"]
 
@@ -39,7 +37,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "georeset-common[maps,tools,tracking]",
+    "georeset-common[maps,tools]",
     "deptry>=0.25.1",
     "hypothesis>=6.170.15",
     "mkdocs>=1.6,<2",

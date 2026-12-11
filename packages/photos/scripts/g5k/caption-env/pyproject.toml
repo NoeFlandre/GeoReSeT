@@ -5,7 +5,7 @@ description = "Environment of the caption GPU jobs (Gemma 4 E4B under vLLM). The
 requires-python = ">=3.13,<3.14"  # the nodes' system Python (prepare.sh), as georeset-common needs
 # The versions of llms-xx-to-en-translation, which runs Gemma 4 E4B under vLLM on the same Grid'5000 GPUs.
 dependencies = [
-    "georeset-common[tracking]",  # the Hub retry policy and Trackio logging (georeset_photos.caption)
+    "georeset-common",  # the Hub retry policy (georeset_photos.caption)
     "huggingface-hub>=0.34",
     "numpy>=1.26",
     "pillow>=11.0.0",

@@ -20,7 +20,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 # runs again whenever pyproject.toml changes (a lint setting, the version), but its output changes only with
 # the dependencies.
 FROM base AS lock
-ARG EXTRAS="--extra gpu --extra labelling --extra quality --extra tracking"
+ARG EXTRAS="--extra gpu --extra labelling --extra quality"
 RUN --mount=type=bind,source=assessment/pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=assessment/uv.lock,target=uv.lock \
     uv export --frozen --no-dev --no-emit-project --no-emit-local --no-header $EXTRAS -o /pylock.toml

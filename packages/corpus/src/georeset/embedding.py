@@ -35,11 +35,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common.layout import code_commit, provenance, shard_file
 from georeset_common.log import say
-from georeset_common.tracking import tracked
 
 from georeset import hub, workqueue
 from georeset.bucket import Bucket
-from georeset.build.release import REPO, TRACKIO_PROJECT
+from georeset.build.release import REPO
 from georeset.build.write import COMPRESSION
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
@@ -85,11 +84,7 @@ def encoder(dtype: str, model_path: str = themes.MODEL, revision: str = themes.M
 def work(scratch: Path, offset: int, budget_s: float) -> int:
     """Embed work shards until the queue is empty or ``budget_s`` runs out; return the shards done."""
     encode = encoder(torch_dtype(os.environ.get("DTYPE")))
-    with tracked(TRACKIO_PROJECT, f"embed from shard {offset}", {"budget_s": budget_s}) as log:
-        run = workqueue.Worker(
-            Bucket(BUCKET), partial(embed_shard, encode), scratch, offset, budget_s, log=log
-        )
-        return run.run()
+    return workqueue.Worker(Bucket(BUCKET), partial(embed_shard, encode), scratch, offset, budget_s).run()
 
 
 def vector_column(vectors: np.ndarray) -> pa.FixedSizeListArray:

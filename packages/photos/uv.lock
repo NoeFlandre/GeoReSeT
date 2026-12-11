@@ -523,14 +523,13 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'maps'", specifier = ">=2.0.0" },
     { name = "polars", marker = "extra == 'tools'", specifier = ">=2.0.0" },
     { name = "radon", marker = "extra == 'tools'", specifier = ">=6.0.1" },
-    { name = "trackio", marker = "extra == 'tracking'", specifier = ">=0.46.0" },
 ]
-provides-extras = ["tools", "tracking", "maps"]
+provides-extras = ["tools", "maps"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["maps", "tools", "tracking"] },
+    { name = "georeset-common", extras = ["maps", "tools"] },
     { name = "hypothesis", specifier = ">=6.170.15" },
     { name = "mkdocs", specifier = ">=1.6,<2" },
     { name = "mkdocs-material", specifier = ">=9.8.1" },

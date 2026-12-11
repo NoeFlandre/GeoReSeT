@@ -26,10 +26,9 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
-from georeset_common.tracking import Log, tracked, untracked
 
 from georeset import hub
-from georeset.build.release import REPO, TRACKIO_PROJECT
+from georeset.build.release import REPO
 from georeset.label import attach, config, prompt, tokenizer
 from georeset.label.engine import SGLangEngine
 from georeset.label.parse import (
@@ -184,14 +183,12 @@ async def resolve(
     rows: Sequence[Mapping[str, Any]],
     rnd: Round,
     encode: Encoder,
-    *,
-    log: Log = untracked,
 ) -> pl.DataFrame:
     """Rows of ``RESULT`` for rows of ``TODO``: each text labelled, read with the round's markers."""
     template = prompt.text()
     ids = encode([prompt.render(template, row["text"]) for row in rows])
     items = [Item(row["text_sha256"], row["text"], ids_) for row, ids_ in zip(rows, ids, strict=True)]
-    generations = await label(engine, items, window(rnd.engine, len(items)), log=log)
+    generations = await label(engine, items, window(rnd.engine, len(items)))
     records = [_record(row, g, _verdict(g, rnd.markers)) for row, g in zip(rows, generations, strict=True)]
     return pl.DataFrame(records, schema=RESULT, orient="row")
 
@@ -213,12 +210,10 @@ def _labels(verdict: Verdict) -> tuple[str | None, ...]:
     )
 
 
-def work(
-    todo_path: Path, out: Path, engine: AsyncEngine, rnd: Round, encode: Encoder, *, log: Log = untracked
-) -> int:
+def work(todo_path: Path, out: Path, engine: AsyncEngine, rnd: Round, encode: Encoder) -> int:
     """Resolve the rows of ``todo_path`` and write their results to ``out``; returns the rows still failed."""
     rows = pl.read_parquet(todo_path).to_dicts()
-    results = asyncio.run(resolve(engine, rows, rnd, encode, log=log))
+    results = asyncio.run(resolve(engine, rows, rnd, encode))
     out.parent.mkdir(parents=True, exist_ok=True)
     results.write_parquet(out)
     return results.filter(pl.col("decision") == str(Decision.FAILED)).height
@@ -271,8 +266,7 @@ def shard(key: str, index: int, count: int, pr: int, scratch: Path) -> None:  # 
     failed = failed_texts(pl.scan_parquet(scratch / "corpus" / "unlabelled" / "*.parquet"))
     out = scratch / "out"
     todo(share(failed, index, count)).collect().write_parquet(scratch / "todo.parquet")
-    with tracked(TRACKIO_PROJECT, f"repair {key} {index}/{count}", {"pr": pr}) as log:
-        work_on_gpu(ROUNDS[key], scratch / "todo.parquet", out / f"{key}.parquet", log)
+    work_on_gpu(ROUNDS[key], scratch / "todo.parquet", out / f"{key}.parquet")
     files = {names[key]: out / f"{key}.parquet"}
     if "gemma4-reread" in names:
         files[names["gemma4-reread"]] = _reread_gemma(corpus, index, count, scratch, out / "reread.parquet")
@@ -306,15 +300,14 @@ def residual(pr: int, keys: Sequence[str], index: int, count: int, scratch: Path
     )
     out = scratch / "out"
     files = {}
-    with tracked(TRACKIO_PROJECT, f"repair residual {index}/{count}", {"pr": pr}) as log:
-        targets = {"lfm25": pl.concat([failed, added]), "gemma4": gemma_texts}
-        for key in keys:
-            texts_of = targets[key]
-            verdicts = staged(scratch / "staged", KINDS[key])
-            part = share(undecided(texts_of, verdicts), index, count)
-            todo(part).collect().write_parquet(scratch / f"{key}.parquet")
-            work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet", log)
-            files[names[key]] = out / f"{key}.parquet"
+    targets = {"lfm25": pl.concat([failed, added]), "gemma4": gemma_texts}
+    for key in keys:
+        texts_of = targets[key]
+        verdicts = staged(scratch / "staged", KINDS[key])
+        part = share(undecided(texts_of, verdicts), index, count)
+        todo(part).collect().write_parquet(scratch / f"{key}.parquet")
+        work_on_gpu(ROUNDS[key], scratch / f"{key}.parquet", out / f"{key}.parquet")
+        files[names[key]] = out / f"{key}.parquet"
     hub.add_to_pr(REPO, pr, files, f"Repair residual {index}")
 
 
@@ -348,15 +341,12 @@ def _reread_gemma(corpus: str, index: int, count: int, scratch: Path, out: Path)
     return out
 
 
-def work_on_gpu(rnd: Round, todo_path: Path, out: Path, log: Log = untracked) -> int:  # pragma: no cover
+def work_on_gpu(rnd: Round, todo_path: Path, out: Path) -> int:  # pragma: no cover
     """``work`` with the round's SGLang engine and chat template; GPU memory is released at the end."""
     encode = tokenizer.chat_encoder(rnd.model, rnd.revision, rnd.template)
     engine = SGLangEngine(rnd.engine, rnd.sampling)
     try:
-        start = time.perf_counter()
-        failed = work(todo_path, out, engine, rnd, encode, log=log)
-        log({"label_seconds": time.perf_counter() - start})
-        return failed
+        return work(todo_path, out, engine, rnd, encode)
     finally:
         engine.shutdown()
 
@@ -416,9 +406,10 @@ def benchmark(
     rows.select(TODO.names()).write_parquet(scratch / "todo.parquet")
     reports = {}
     for key in keys:
-        timing: dict[str, Any] = {}
         rnd = variant(MODES[key], running=running, draft=draft)
-        work_on_gpu(rnd, scratch / "todo.parquet", scratch / f"{key}.parquet", timing.update)
+        start = time.perf_counter()
+        work_on_gpu(rnd, scratch / "todo.parquet", scratch / f"{key}.parquet")
+        seconds = time.perf_counter() - start
         results = pl.read_parquet(scratch / f"{key}.parquet")
-        reports[key] = {**benchmark_report(rows, results), "speed": speed(results, timing["label_seconds"])}
+        reports[key] = {**benchmark_report(rows, results), "speed": speed(results, seconds)}
     return reports

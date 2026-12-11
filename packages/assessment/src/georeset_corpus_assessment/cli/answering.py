@@ -12,13 +12,12 @@ from typing import Annotated
 import polars as pl
 import typer
 from georeset_common.log import say
-from georeset_common.tracking import tracked
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.cli.files import write_atomic
 from georeset_corpus_assessment.cli.options import Folder, Root, Workers
 from georeset_corpus_assessment.cli.runs import finish
-from georeset_corpus_assessment.control import Setup, cycle, progress
+from georeset_corpus_assessment.control import Setup, cycle
 from georeset_corpus_assessment.controller import dump_memory, load_memory
 from georeset_corpus_assessment.engine import max_num_seqs
 from georeset_corpus_assessment.g5k import CommandError, Grid, home_relative
@@ -31,9 +30,6 @@ app = typer.Typer()
 
 
 CYCLE_SECONDS = 60
-
-
-TRACKIO_PROJECT = "GeoReSeT-Corpus-Assessment"  # the controller logs each cycle's progress there
 
 
 STOP_BEFORE_END_MINUTES = 20
@@ -114,15 +110,12 @@ def _control(
     grid = Grid(run=_run, root=home_relative(root, Path.home()))
     memory_file = root / "controller.json"
     stop_at = time.monotonic() + hours * 3600
-    config = {"items": setup.items, "item_size": setup.item_size, "model": settings.MODEL_ID}
-    with tracked(TRACKIO_PROJECT, f"answer {root.name}", config) as log:
-        while time.monotonic() < stop_at:
-            memory = load_memory(memory_file.read_text() if memory_file.exists() else "")
-            report = cycle(grid, setup, memory, datetime.now().astimezone())
-            write_atomic(memory_file, dump_memory(memory))
-            write_atomic(root / "status.json", json.dumps(report, indent=1))
-            log(progress(report))
-            if report["finished"]:
-                finish(root, publish=publish)
-                return
-            time.sleep(CYCLE_SECONDS)
+    while time.monotonic() < stop_at:
+        memory = load_memory(memory_file.read_text() if memory_file.exists() else "")
+        report = cycle(grid, setup, memory, datetime.now().astimezone())
+        write_atomic(memory_file, dump_memory(memory))
+        write_atomic(root / "status.json", json.dumps(report, indent=1))
+        if report["finished"]:
+            finish(root, publish=publish)
+            return
+        time.sleep(CYCLE_SECONDS)

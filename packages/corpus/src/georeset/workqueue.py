@@ -15,7 +15,6 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common.log import say
-from georeset_common.tracking import Log, untracked
 
 from georeset.bucket import Bucket
 
@@ -91,7 +90,6 @@ class Worker:
     offset: int
     budget_s: float
     clock: Callable[[], float] = time.time
-    log: Log = untracked  # each shard's texts and seconds
 
     def next_shard(self) -> str | None:
         """A shard neither claimed nor done, or None."""
@@ -118,4 +116,3 @@ class Worker:
         self.bucket.delete([f"work/{shard}.parquet", claim])
         seconds = self.clock() - started
         say(f"{shard}: {table.num_rows} texts in {seconds:.0f} s")
-        self.log({"texts": table.num_rows, "shard_seconds": seconds})

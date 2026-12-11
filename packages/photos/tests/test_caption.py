@@ -2,7 +2,6 @@ import hashlib
 import io
 import sys
 import types
-from contextlib import contextmanager
 from typing import Any
 
 import pyarrow.parquet as pq
@@ -286,53 +285,6 @@ def test_a_missing_shard_is_not_read_again(tmp_path, monkeypatch):
     with pytest.raises(FileNotFoundError):
         caption.read_shard(FakeHub(tmp_path / "empty"), "flickr/shard-00000.parquet")
     assert len(calls) == 1
-
-
-def test_work_logs_each_batch(tmp_path):
-    hub = _hub_with_shards(tmp_path, 5, photos=2)
-    site = WorkSite(tmp_path / "work")
-    site.enqueue(_items(5))
-    logged = []
-    caption.work(site, "7", FakeCaptioner(), hub, SETTINGS, photos_per_batch=3, idle_s=0, log=logged.append)
-    assert [(step["shards"], step["photos"]) for step in logged] == [(2, 4), (2, 4), (1, 2)]
-    assert all(step["photos_per_s"] > 0 for step in logged)
-
-
-def test_main_tracks_its_worker_on_trackio(tmp_path, monkeypatch):
-    hub = _hub_with_shards(tmp_path, 1)
-    WorkSite(tmp_path / "work").enqueue(_items(1))
-    runs, logged = [], []
-
-    @contextmanager
-    def tracked(project, name, config):
-        runs.append((project, name, config))
-        yield logged.append
-
-    monkeypatch.setattr(caption, "tracked", tracked)
-    monkeypatch.setattr(caption, "VllmCaptioner", lambda prompt, model_dir, tuning: FakeCaptioner())
-    monkeypatch.setattr(caption.hub, "connect", lambda: (None, hub))
-    monkeypatch.setattr(caption, "IDLE_S", 0)
-    caption.main(
-        work_dir=tmp_path / "work",
-        job="9",
-        model_dir=tmp_path,
-        gpu_memory_gb=96,
-        budget_minutes=30,
-        code_commit="c0",
-    )
-    assert runs == [
-        (
-            "GeoReSeT-geotagged-photos",
-            "caption gemma job 9",
-            {
-                "model": "gemma",
-                "prompt_version": caption.PROMPT_VERSION,
-                "code_commit": "c0",
-                "gpu_memory_gb": 96,
-            },
-        )
-    ]
-    assert [step["shards"] for step in logged] == [1]
 
 
 def test_main_runs_a_worker_and_drops_the_model_weights(tmp_path, monkeypatch):

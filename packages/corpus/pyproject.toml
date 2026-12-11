@@ -39,8 +39,6 @@ Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
 Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 
 [project.optional-dependencies]
-# Trackio logging of the Grid'5000 workers (georeset_common.tracking), in both job images.
-tracking = ["georeset-common[tracking]"]
 # Grid'5000 job environments only: NLLB on CTranslate2 and GlotLID.
 translate = [
     "ctranslate2>=4.6",

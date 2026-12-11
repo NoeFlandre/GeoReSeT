@@ -254,11 +254,6 @@ georeset translate-finalize --pr <number>   # after reviewing the pull request t
 (`configs/translate.toml`, `configs/embed.toml`) are described in
 [georeset-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
 
-With `GEORESET_TRACKIO=<user>/<space>` set in the job's environment, the GPU workers (`label-work`, `translate-work`,
-`embed-work`) log their progress, per shard or every 1,000 texts, to that Trackio Space, project
-`GeoReSeT-Corpus`, one run per job. It is off by default; tracking never changes an output or fails a
-job.
-
 ## Reshard a folder
 
 `georeset reshard --folder <folder>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet` files
