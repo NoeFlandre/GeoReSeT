@@ -144,6 +144,19 @@ the relevant sentences in `embeddings` (`text_sha256`) and of their NLLB transla
 and Gemma said yes. The files holding vectors no text needs are rewritten without them, the other files are
 renamed on the Hub (copied, nothing uploaded), and the new vectors go in new files.
 
+### Checking the translations' language again
+
+`wrong_language` in `translation_flags` is the one check that depends on the language identifier. It is GlotLID
+v3 (`model_v3.bin` at a pinned revision), the model of the corpus's `language` labels and of the benchmark.
+Up to v4.0 the code loaded the repo's `model.bin`, which became v4 on 2026-12-10, so v4.0's new and edited rows
+were checked with v4 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)). `translate-recheck`
+(`georeset.translate.recheck`) runs v3 on every NLLB translation of `data/` on `main`, sets `wrong_language`
+again in its place, and commits the rewritten files to a new pull request; no other column changes:
+
+```bash
+bash scripts/g5k/translate_recheck_job.sh       # CPU job, 2 GB of RAM per worker; then card_render_job.sh on its PR
+```
+
 ## What places talk about
 
 Two PCA maps on the card: the relevant sentences (multilingual, `embeddings`) and the relevant sentences in
@@ -165,7 +178,7 @@ variance, with no axis names or axis reports.
 with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) and the settings of the benchmark
 that chose it ([`benchmarks/translation/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/benchmarks/translation), code in
 [`provenance/code/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code): greedy,
-float16, output budget 3× the source tokens in [32, 2048] capped at 1,020 decoder positions, its failure checks, GlotLID v4).
+float16, output budget 3× the source tokens in [32, 2048] capped at 1,020 decoder positions, its failure checks, GlotLID v3).
 The budget and the checks are kept in `translate/checks.py`, unchanged from the benchmark.
 Everything runs on Grid'5000; working files live in a private Hub bucket, deleted at the end.
 

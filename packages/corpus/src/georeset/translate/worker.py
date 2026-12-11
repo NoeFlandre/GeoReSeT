@@ -1,7 +1,7 @@
 """Translate work shards on a GPU until the job's time budget runs out.
 
 Settings are those of the benchmark that chose the model (``llms-xx-to-en-translation``): greedy decoding,
-float16, and its generation budget and failure checks (``checks``), with GlotLID v4 for the output language.
+float16, and its generation budget and failure checks (``checks``), with GlotLID v3 for the output language.
 
 Jobs share the work shards through ``georeset.workqueue``.
 """
