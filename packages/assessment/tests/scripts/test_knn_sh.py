@@ -7,25 +7,33 @@ from pathlib import Path
 
 import pytest
 
+from georeset_corpus_assessment import embedding
+
 G5K = Path(__file__).parents[2] / "scripts" / "g5k"
 # A stand-in for common.sh: no image, a copy for rsync (not installed everywhere the tests run), and each
 # command logs itself and writes what the real one would.
-FAKE_COMMON = """
-start_image() { :; }
-rsync() {  # rsync -a SOURCE DEST: a folder SOURCE/ copies its contents
-  if [ -d "$2" ]; then mkdir -p "$3" && cp -a "$2/." "$3"; else cp -a "$2" "$3"; fi
-}
-georeset-assess() {
-  echo "$1" >> "$LOG"
-  root="${@: -1}"
+FAKE_COMMON = f"""
+start_image() {{ :; }}
+in_image() {{  # python: the embedding model; hf download ID --revision REV --local-dir DIR: logs, makes DIR
   case "$1" in
-    knn-embed) echo '{}' > "$root/embedded.json" ;;
+    python) echo "{embedding.MODEL_ID} {embedding.MODEL_REVISION}" ;;
+    hf) echo "$3 $5 $(basename "$7")" >> "$LOG.models" && mkdir -p "$7" ;;
+  esac
+}}
+rsync() {{  # rsync -a SOURCE DEST: a folder SOURCE/ copies its contents
+  if [ -d "$2" ]; then mkdir -p "$3" && cp -a "$2/." "$3"; else cp -a "$2" "$3"; fi
+}}
+georeset-assess() {{
+  echo "$1" >> "$LOG"
+  root="${{@: -1}}"
+  case "$1" in
+    knn-embed) echo '{{}}' > "$root/embedded.json" ;;
     knn) mkdir -p "$root/knn" && touch "$root/knn/metrics.parquet" ;;
     knn-places) mkdir -p "$root/knn_places" && touch "$root/knn_places/metrics.parquet" ;;
     ablate-knn) mkdir -p "$root/filters" && touch "$root/filters/rerun.parquet" ;;
     knn-geo) ls "$root" > "$LOG.staged" ;;
   esac
-}
+}}
 """
 
 
@@ -40,7 +48,6 @@ def home(tmp_path: Path) -> Path:
     root.mkdir()
     for name in ("order.parquet", "legend.parquet", "variant.json", "pool.parquet"):
         (root / name).touch()
-    (tmp_path / "base" / "harrier").mkdir(parents=True)
     return tmp_path
 
 
@@ -72,6 +79,15 @@ def test_knn_sh_runs_the_command_it_is_given_on_the_same_vectors(home: Path) -> 
     ]
     assert (home / "root" / "filters" / "rerun.parquet").exists()
     assert not (home / "root" / "knn").exists()
+
+
+def test_knn_sh_downloads_the_embedding_model_at_its_pinned_revision(home: Path) -> None:
+    knn_sh(home)
+    assert (home / "log.models").read_text().split() == [
+        embedding.MODEL_ID,
+        embedding.MODEL_REVISION,
+        "harrier",
+    ]
 
 
 def test_knn_geo_sh_runs_the_baseline_on_the_staged_root_and_brings_nothing_home(home: Path) -> None:

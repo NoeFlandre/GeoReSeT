@@ -18,8 +18,10 @@ export HF_HOME="$W/hf" HF_XET_HIGH_PERFORMANCE=1
 source "$(dirname "${BASH_SOURCE[0]}")/stage.sh"
 R="$W/root"
 stage_root "$R"
-mkdir -p "$W/harrier"
-rsync -a "$BASE/harrier/" "$W/harrier/"
+# The embedding model at the revision that embedded the corpus (embedding.MODEL_REVISION), on node-local storage.
+embedder="$(in_image python -c 'from georeset_corpus_assessment import embedding as e; print(e.MODEL_ID, e.MODEL_REVISION)')"
+read -r embed_id embed_rev <<< "$embedder"
+in_image hf download "$embed_id" --revision "$embed_rev" --local-dir "$W/harrier" > /dev/null
 run() { georeset-assess "$@" --root "$R"; }
 run knn-vectors
 rm -rf "$HF_HOME"

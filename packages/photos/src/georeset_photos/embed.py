@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from georeset_photos.hub import HubApi, HubFs
 
 MODEL = "google/siglip2-base-patch16-224"
+REVISION = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"  # the revision that embedded and scored the photos
 DIM = 768
 BATCH = 32
 DECODE_WORKERS = 4
@@ -56,14 +57,16 @@ class Encoder(Protocol):  # pragma: no mutate block (signatures only)
 class SiglipEncoder:  # pragma: no cover
     """SigLIP2 image encoder in bfloat16, on the first CUDA device when there is one, else on CPU."""
 
-    def __init__(self, name: str = MODEL) -> None:
+    def __init__(self, name: str = MODEL, revision: str = REVISION) -> None:
         import torch
         from transformers import AutoModel, AutoProcessor
 
         self._torch = torch
         self._device = "cuda" if torch.cuda.is_available() else "cpu"
-        self._processor = AutoProcessor.from_pretrained(name)
-        self._model = AutoModel.from_pretrained(name, dtype=torch.bfloat16).eval().to(self._device)
+        self._processor = AutoProcessor.from_pretrained(name, revision=revision)
+        self._model = (
+            AutoModel.from_pretrained(name, revision=revision, dtype=torch.bfloat16).eval().to(self._device)
+        )
 
     def __call__(self, images: list[Image.Image]) -> np.ndarray:
         """One unit-length embedding per image, as rows of an array."""
