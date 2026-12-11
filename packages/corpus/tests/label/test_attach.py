@@ -6,7 +6,7 @@ from georeset.label import attach
 
 
 def _round_folder(out: Path) -> Path:
-    folder = out / "labels" / attach.CURRENT
+    folder = out / attach.folder(attach.CURRENT)
     folder.mkdir(parents=True)
     pl.DataFrame(
         {"id": ["a", "b"], "text_sha256": ["x", "y"], "decision": ["yes", "no"], "failure": [None, None]}
@@ -40,7 +40,7 @@ def test_rounds_are_named_from_their_model_slug_and_the_prompt_hash():
 
 def test_corpus_adds_the_gemma_decision_when_the_release_has_that_round(tmp_path):
     out = _data(_round_folder(tmp_path), pl.DataFrame({"id": ["a", "b"]}))
-    gemma = out / "labels" / attach.GEMMA
+    gemma = out / attach.folder(attach.GEMMA)
     gemma.mkdir()
     pl.DataFrame({"id": ["a", "b"], "decision": ["failed", "yes"]}).write_parquet(gemma / "decisions.parquet")
     joined = attach.corpus(out).sort("id").collect()

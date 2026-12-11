@@ -410,7 +410,12 @@ def explorer_build(
 ) -> None:
     """Download a release and write the explorer Space's data: cells, sample, index, manifest (CPU job)."""
     revision = hub.revision_of(REPO, release)
-    patterns = ["data/*", "embeddings/*", "embeddings_en/*", f"labels/{attach.CURRENT}/decisions.parquet"]
+    patterns = [
+        "data/*",
+        "embeddings/*",
+        "embeddings_en/*",
+        f"{attach.folder(attach.CURRENT)}/decisions.parquet",
+    ]
     hub.snapshot(REPO, revision, scratch, patterns)
     typer.echo(json.dumps(explorer.build(scratch, out, revision, target), indent=1))
 

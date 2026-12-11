@@ -16,6 +16,8 @@
 # After sourcing:
 #   IMAGE          the image pinned to its digest, cr.hf.co/<owner>/<repo>@sha256:<hex>; it is exported
 #                  to the container as GEORESET_IMAGE, which the dataset cards record
+#   CODE_COMMIT    the commit the image was built from, exported for the tables' footers
+#                  (georeset_common.layout.code_commit)
 #   in_image CMD   run CMD in the image with Apptainer: the GPU when the node has one, the home and /tmp
 #                  mounted as they are outside, and the site's ssh configuration (known hosts) for the
 #                  commands that reach other frontends
@@ -105,4 +107,5 @@ fi
 IMAGE="cr.hf.co/$image_name@$image_hex"
 IMAGE_SIF="$(image_pull "$IMAGE")" || exit 6
 export GEORESET_IMAGE="$IMAGE"
+export CODE_COMMIT="$image_commit"
 echo "image: $IMAGE (tag $image_tag)"

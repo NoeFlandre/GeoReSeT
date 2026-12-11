@@ -33,6 +33,7 @@ import numpy as np
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.layout import code_commit, provenance, shard_file
 from georeset_common.log import say
 from georeset_common.tracking import tracked
 
@@ -50,7 +51,7 @@ ROWS_PER_SHARD = 50_000  # a few minutes on one GPU
 BATCH = 256
 MEMORY_GB = 16
 # What planning reads, besides the vectors of its folders: the rows, both rounds' decisions.
-READ = ["data/*", *(f"labels/{name}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA))]
+READ = ["data/*", *(f"{attach.folder(name)}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA))]
 MESSAGE = "Vectors of the new and edited relevant sentences in {folder}; vectors no sentence uses dropped"
 
 Encode = Callable[[list[str]], np.ndarray]
@@ -140,7 +141,7 @@ class Layout:
 
 def _names(folder: str, total: int) -> list[str]:
     """The ``total`` file names of ``folder``."""
-    return [f"{folder}/{themes.shard_name(i, total)}" for i in range(total)]
+    return [f"{folder}/{shard_file(i, total)}" for i in range(total)]
 
 
 def layout(folder: str, old: list[str], dirty: set[str], new_files: int) -> Layout:
@@ -232,6 +233,12 @@ def _plan_folders(pr: int, folders: list[str], bucket: Bucket, scratch: Path) ->
     }
 
 
+def stamped(table: pa.Table) -> pa.Table:
+    """``table`` with the encoder and this code's commit in its footer, beside what it already holds."""
+    footer = provenance(model=themes.MODEL, model_revision=themes.MODEL_REVISION, code_commit=code_commit())
+    return table.replace_schema_metadata({**(table.schema.metadata or {}), **footer})
+
+
 def _column(table: pa.Table, name: str) -> pl.Series:
     """Column ``name`` of an Arrow table, as a Polars series (the vectors stay in Arrow: float16)."""
     return pl.DataFrame(table.select([name]))[name]
@@ -242,7 +249,7 @@ def _without(path: Path, key: str, dropped: pl.Series, out: Path) -> Path:
     table = pq.read_table(path)
     kept = table.filter(_column(table, key).is_in(dropped.implode()).not_().to_arrow())
     out.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(kept, out, compression=COMPRESSION)
+    pq.write_table(stamped(kept), out, compression=COMPRESSION)
     return out
 
 
@@ -253,7 +260,7 @@ def _new_files(new: pa.Table, names: list[str], schema: pa.Schema, out: Path) ->
     for i, name in enumerate(names):
         files[name] = out / name
         files[name].parent.mkdir(parents=True, exist_ok=True)
-        pq.write_table(new.slice(i * size, size).cast(schema), files[name], compression=COMPRESSION)
+        pq.write_table(stamped(new.slice(i * size, size).cast(schema)), files[name], compression=COMPRESSION)
     return files
 
 

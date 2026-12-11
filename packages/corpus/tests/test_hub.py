@@ -30,8 +30,9 @@ class _FakeApi:
     def delete_folder(self, *args, **kwargs):
         self.calls.append(("delete_folder", args, kwargs))
 
-    def upload_file(self, *args, **kwargs):
-        self.calls.append(("upload_file", args, kwargs))
+    def create_commit(self, *args, **kwargs):
+        ops = [(type(op).__name__, op.path_in_repo, op.path_or_fileobj) for op in kwargs.pop("operations")]
+        self.calls.append(("create_commit", args, {**kwargs, "operations": ops}))
 
     def create_pull_request(self, *args, **kwargs):
         self.calls.append(("create_pull_request", args, kwargs))
@@ -59,6 +60,7 @@ def _out(tmp_path):
     for d in ["data/wikipedia/fra_Latn", "data/website/eng_Latn", "polygons", "assets"]:
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "README.md").write_text("card")
+    (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0")
     return tmp_path
 
 
@@ -121,14 +123,16 @@ def test_publish_creates_public_repo_uploads_units_then_card(tmp_path, monkeypat
     )
     assert [c[2]["path_in_repo"] for c in folders] == hub.upload_units(out)
     assert api.calls[-1] == (
-        "upload_file",
+        "create_commit",
         (),
         {
             "repo_id": "me/d",
             "repo_type": "dataset",
-            "path_or_fileobj": out / "README.md",
-            "path_in_repo": "README.md",
-            "commit_message": "Update dataset card",
+            "operations": [
+                ("CommitOperationAdd", "README.md", str(out / "README.md")),
+                ("CommitOperationAdd", "CITATION.cff", str(out / "CITATION.cff")),
+            ],
+            "commit_message": "Update dataset card and citation",
             "revision": None,
         },
     )
@@ -244,12 +248,14 @@ def test_propose_uploads_to_a_new_pull_request(tmp_path, monkeypatch):
     card = {
         "repo_id": "me/d",
         "repo_type": "dataset",
-        "path_or_fileobj": out / "README.md",
-        "path_in_repo": "README.md",
-        "commit_message": "Update dataset card",
+        "operations": [
+            ("CommitOperationAdd", "README.md", str(out / "README.md")),
+            ("CommitOperationAdd", "CITATION.cff", str(out / "CITATION.cff")),
+        ],
+        "commit_message": "Update dataset card and citation",
         "revision": "refs/pr/3",
     }
-    assert api.calls[1:] == [*folders, ("upload_file", (), card)]
+    assert api.calls[1:] == [*folders, ("create_commit", (), card)]
 
 
 def test_release_opens_a_draft_merges_then_tags(monkeypatch):

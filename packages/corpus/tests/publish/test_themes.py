@@ -8,6 +8,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from georeset_common.layout import shard_file
 
 from georeset.publish import card, geo, stats, themes
 
@@ -22,7 +23,7 @@ def _write_sentences(data: pl.LazyFrame, out, shards: int) -> int:
     out.mkdir(parents=True, exist_ok=True)
     size = -(-rows.height // shards)
     for i in range(shards):
-        rows.slice(i * size, size).write_parquet(out / themes.shard_name(i, shards))
+        rows.slice(i * size, size).write_parquet(out / shard_file(i, shards))
     return rows.height
 
 
@@ -69,7 +70,7 @@ def test_landuse_sentences_are_the_distinct_relevant_rows(tmp_path):
     n = _write_sentences(_data(12), tmp_path, 4)
     assert n == 60
     names = sorted(p.name for p in tmp_path.glob("*.parquet"))
-    assert names == [themes.shard_name(i, 4) for i in range(4)]
+    assert names == [shard_file(i, 4) for i in range(4)]
     assert names[0] == "train-00000-of-00004.parquet"
     rows = pl.read_parquet(tmp_path / "*.parquet")
     assert rows.columns == ["id", "text", "language", "lat", "lon"]

@@ -28,7 +28,6 @@ dependencies = [
     "numpy>=2.3",
     "polars>=2.0.0",
     "pyarrow>=26.0.0",
-    "pystac-core>=1.16.1",
     "shapely>=2.2.0",
     "typer>=0.27.3",
 ]
@@ -95,6 +94,7 @@ dev = [
     "mkdocstrings[python]>=1.0.8",
     "mutmut>=3.8.0",
     "pylint>=4.1.4",
+    "pystac-core>=1.16.1",  # validates the STAC Collection in the tests
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",

@@ -6,6 +6,7 @@ table says in its footer which model, at which commit, and which code made it.
 
 from __future__ import annotations
 
+import os
 import re
 from typing import TYPE_CHECKING
 
@@ -55,6 +56,15 @@ def provenance(*, model: str, model_revision: str, code_commit: str, **extra: st
             raise ValueError(msg)
     fields = {"model": model, "model_revision": model_revision, "code_commit": code_commit, **extra}
     return {key.encode(): value.encode() for key, value in fields.items()}
+
+
+def code_commit(environ: Mapping[str, str] = os.environ) -> str:
+    """The commit of the code that runs, as the job exports it in ``CODE_COMMIT`` (``shared/image.sh``)."""
+    commit = environ.get("CODE_COMMIT", "")
+    if not _COMMIT.match(commit):
+        msg = f"CODE_COMMIT must be the commit the job runs, got {commit!r}"
+        raise ValueError(msg)
+    return commit
 
 
 def read_provenance(footer: Mapping[bytes, bytes]) -> dict[str, str]:
