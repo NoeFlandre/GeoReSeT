@@ -71,7 +71,7 @@ class RunRecord:
         return f"Publish {self.prefix.rstrip('/')}: {title}"
 
     @property
-    def dataset_revision(self) -> Revision:
+    def read_revision(self) -> Revision:
         """Return the revision of the run's source: its own, or the pinned corpus."""
         return Revision(self.source_revision) if self.source_revision else settings.SOURCE_DATASET_REVISION
 

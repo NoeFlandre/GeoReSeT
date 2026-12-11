@@ -43,35 +43,35 @@ TAGS = (
     "captioner",
     "source_dataset",
     "source_revision",
-    "llm",
-    "llm_revision",
+    "model",
+    "model_revision",
 )
 # A pool folder and the file in it; photo folders have no pool.
 _FOLDER = re.compile(
     r"^(?P<task>eunis|worldcover)/(?P<unit>sentences|photos)/(?:(?P<pool>yes|no|matched|translated)/)?"
-    r"(?P<model>lfm|gemma)/(?P<file>.+\.parquet)$"
+    r"(?P<alias>lfm25|lfm3_vl|gemma4)/(?P<file>.+\.parquet)$"
 )
 TRANSLATED = "translated"
 # (config, file in the folder), in the card's order.
 METRICS = "metrics.parquet"
 KINDS = (
     ("predictions", PREDICTIONS),
-    (f"{TRANSLATED}-predictions", PREDICTIONS),
+    (f"{TRANSLATED}_predictions", PREDICTIONS),
     ("metrics", METRICS),
-    ("knn-predictions", f"{KNN_DIR}/{PREDICTIONS}"),
-    ("knn-neighbours", f"{KNN_DIR}/neighbours.parquet"),
-    ("knn-metrics", f"{KNN_DIR}/{METRICS}"),
-    ("knn-regions", f"{KNN_DIR}/regions.parquet"),
-    ("places-predictions", f"{PLACES_DIR}/{PREDICTIONS}"),
-    ("places-metrics", f"{PLACES_DIR}/{METRICS}"),
-    ("by-source", BY_SOURCE),
-    ("gold-labels", GOLD_LABELS),
-    ("landscape-metrics", LANDSCAPE_SCORES),
-    ("landscape-gold-labels", LANDSCAPE_GOLD),
-    ("landscape-classes", LANDSCAPE_CLASSES),
-    ("shared-metrics", SHARED_SCORES),
+    ("knn_predictions", f"{KNN_DIR}/{PREDICTIONS}"),
+    ("knn_neighbours", f"{KNN_DIR}/neighbours.parquet"),
+    ("knn_metrics", f"{KNN_DIR}/{METRICS}"),
+    ("knn_regions", f"{KNN_DIR}/regions.parquet"),
+    ("places_predictions", f"{PLACES_DIR}/{PREDICTIONS}"),
+    ("places_metrics", f"{PLACES_DIR}/{METRICS}"),
+    ("by_source", BY_SOURCE),
+    ("gold_labels", GOLD_LABELS),
+    ("landscape_metrics", LANDSCAPE_SCORES),
+    ("landscape_gold_labels", LANDSCAPE_GOLD),
+    ("landscape_classes", LANDSCAPE_CLASSES),
+    ("shared_metrics", SHARED_SCORES),
     ("languages", LANGUAGES),
-    ("languages-knn", f"{KNN_DIR}/{LANGUAGES}"),
+    ("languages_knn", f"{KNN_DIR}/{LANGUAGES}"),
 )
 DEFAULT = KINDS[0][0]  # the config the Hub viewer opens on
 _KIND_OF_FILE = {file: name for name, file in reversed(KINDS)}
@@ -83,7 +83,7 @@ def kind(path: str) -> str | None:
     if match is None or match["file"] not in _KIND_OF_FILE:
         return None
     name = _KIND_OF_FILE[match["file"]]
-    return f"{TRANSLATED}-{name}" if name == "predictions" and match["pool"] == TRANSLATED else name
+    return f"{TRANSLATED}_{name}" if name == "predictions" and match["pool"] == TRANSLATED else name
 
 
 def folder(path: str) -> str | None:
@@ -117,8 +117,8 @@ def _inputs(summary: Mapping[str, str], *, photos: bool) -> dict[str, str | None
         "captioner": None,
         **source,
         "source_revision": _loadable(summary["source_revision"]),
-        "llm": summary["model"],
-        "llm_revision": summary["model_revision"],
+        "model": summary["model"],
+        "model_revision": summary["model_revision"],
     }
 
 

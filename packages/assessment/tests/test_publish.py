@@ -44,15 +44,15 @@ def _results(tmp_path: Path) -> tuple[Path, Path]:
 def test_operations_put_every_upload_under_the_variant_folder(tmp_path: Path) -> None:
     out, knn = _results(tmp_path)
 
-    paths = sorted(op.path_in_repo for op in operations(out, [knn], prefix="eunis/sentences/no/lfm/"))
+    paths = sorted(op.path_in_repo for op in operations(out, [knn], prefix="eunis/sentences/no/lfm25/"))
 
     assert paths == [
-        "eunis/sentences/no/lfm/README.md",
-        "eunis/sentences/no/lfm/breakdown/by_source.parquet",
-        "eunis/sentences/no/lfm/breakdown/gold_labels.parquet",
-        "eunis/sentences/no/lfm/knn/metrics.parquet",
-        "eunis/sentences/no/lfm/metrics.parquet",
-        "eunis/sentences/no/lfm/predictions.parquet",
+        "eunis/sentences/no/lfm25/README.md",
+        "eunis/sentences/no/lfm25/breakdown/by_source.parquet",
+        "eunis/sentences/no/lfm25/breakdown/gold_labels.parquet",
+        "eunis/sentences/no/lfm25/knn/metrics.parquet",
+        "eunis/sentences/no/lfm25/metrics.parquet",
+        "eunis/sentences/no/lfm25/predictions.parquet",
     ]
 
 
@@ -60,7 +60,7 @@ def test_operations_refuse_results_that_break_their_contracts(tmp_path: Path) ->
     out, knn = _results(tmp_path)
     pl.DataFrame({"id": ["a", "a"], "k": [5, 5]}).write_parquet(knn / "predictions.parquet")
     with pytest.raises(ContractError, match=r"knn/predictions.parquet: id, k: 1 repeated"):
-        operations(out, [knn], prefix="eunis/sentences/no/lfm/")
+        operations(out, [knn], prefix="eunis/sentences/no/lfm25/")
 
 
 def test_legacy_deletions_clear_the_root_except_the_card_and_its_image() -> None:
@@ -71,7 +71,7 @@ def test_legacy_deletions_clear_the_root_except_the_card_and_its_image() -> None
         "data/item-00000.parquet",
         "assets/worldmap.png",
         HERO,
-        "eunis/sentences/yes/lfm/README.md",
+        "eunis/sentences/yes/lfm25/README.md",
     ]
 
     deleted = sorted(op.path_in_repo for op in legacy_deletions(paths))
@@ -105,28 +105,28 @@ def test_redraw_operations_redraw_every_published_map(tmp_path: Path) -> None:
     from shapely.geometry import box  # noqa: PLC0415
 
     snapshot = tmp_path / "snapshot"
-    _published_folder(snapshot, "eunis/photos/lfm", "photo")
-    knn = _published_folder(snapshot, "worldcover/sentences/yes/lfm", "sentence") / "knn"
+    _published_folder(snapshot, "eunis/photos/lfm3_vl", "photo")
+    knn = _published_folder(snapshot, "worldcover/sentences/yes/lfm25", "sentence") / "knn"
     knn.mkdir()
     paris = h3.latlng_to_cell(48.85, 2.35, 2)
     pl.DataFrame({"parent": [paris], "test": [True]}).write_parquet(knn / "regions.parquet")
     (snapshot / "README.md").write_text("root card", encoding="utf-8")
 
-    shapes = {"worldcover/sentences/yes/lfm": [box(2.3, 48.8, 2.4, 48.9)]}
+    shapes = {"worldcover/sentences/yes/lfm25": [box(2.3, 48.8, 2.4, 48.9)]}
     ops = redraw_operations(snapshot, LAND, shapes)
 
     assert [op.path_in_repo for op in ops] == [
-        "eunis/photos/lfm/assets/worldmap.png",
-        "worldcover/sentences/yes/lfm/assets/worldmap.png",
-        "worldcover/sentences/yes/lfm/assets/polygons.png",
-        "worldcover/sentences/yes/lfm/assets/knn_split.png",
+        "eunis/photos/lfm3_vl/assets/worldmap.png",
+        "worldcover/sentences/yes/lfm25/assets/worldmap.png",
+        "worldcover/sentences/yes/lfm25/assets/polygons.png",
+        "worldcover/sentences/yes/lfm25/assets/knn_split.png",
     ]
     assert all(Path(str(op.path_or_fileobj)).stat().st_size > 0 for op in ops)
 
 
 def test_photo_folder_is_under_eunis_or_worldcover() -> None:
-    assert photo_folder("gemma", "eunis") == "eunis/photos/gemma"
-    assert photo_folder("lfm", "worldcover") == "worldcover/photos/lfm"
+    assert photo_folder("gemma4", "eunis") == "eunis/photos/gemma4"
+    assert photo_folder("lfm3_vl", "worldcover") == "worldcover/photos/lfm3_vl"
 
 
 def _card_of_the_skeleton() -> str:
@@ -158,5 +158,5 @@ def test_a_root_card_with_a_table_without_a_legend_is_refused() -> None:
 
 
 def test_only_the_root_card_is_held_to_the_skeleton() -> None:
-    commit = [CommitOperationAdd("eunis/photos/gemma/README.md", b"# Any folder card\n")]
+    commit = [CommitOperationAdd("eunis/photos/gemma4/README.md", b"# Any folder card\n")]
     assert locked(commit) == commit

@@ -250,7 +250,7 @@ def location_configs(pools: Collection[str]) -> str:
     """Return the card's dataset configs of the gap tables, one per eval that has a compared pool."""
     tasks = {name.split("/", 1)[0] for name in pools}
     return "".join(
-        f"- config_name: location-{task}-gap\n  data_files: {task}/*/*/{GEO_DIR}/{GAP}\n"
+        f"- config_name: location_{task}_gap\n  data_files: {task}/*/*/{GEO_DIR}/{GAP}\n"
         for task in TASKS
         if task in tasks
     )

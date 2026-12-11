@@ -216,23 +216,23 @@ def gap_rows(text: float, location: float) -> pl.DataFrame:
 
 def test_location_section_gives_one_row_per_pool_and_a_place_table() -> None:
     results = {
-        "eunis/sentences/yes/lfm": Located(gap_rows(0.37, 0.30), gap_rows(0.48, 0.40), 120.0),
-        "eunis/photos/gemma": Located(gap_rows(0.42, 0.45), None, 3.5),
+        "eunis/sentences/yes/lfm25": Located(gap_rows(0.37, 0.30), gap_rows(0.48, 0.40), 120.0),
+        "eunis/photos/gemma4": Located(gap_rows(0.42, 0.45), None, 3.5),
     }
     section = location_section(results)
     assert section.startswith("## Location only\n")
     assert missing_legends(section) == []
-    assert "| `eunis/sentences/yes/lfm` | 0.370 | 0.300 | +0.070 [+0.060, +0.080] |" in section
-    assert "| `eunis/photos/gemma` | 0.420 | 0.450 | -0.030 [-0.040, -0.020] |" in section
+    assert "| `eunis/sentences/yes/lfm25` | 0.370 | 0.300 | +0.070 [+0.060, +0.080] |" in section
+    assert "| `eunis/photos/gemma4` | 0.420 | 0.450 | -0.030 [-0.040, -0.020] |" in section
     assert "| 120 km |" in section
     per_place = section.split("### Per place")[1]
-    assert "eunis/sentences/yes/lfm" in per_place
-    assert "eunis/photos/gemma" not in per_place
+    assert "eunis/sentences/yes/lfm25" in per_place
+    assert "eunis/photos/gemma4" not in per_place
 
 
 def test_location_configs_list_one_gap_config_per_eval_with_pools() -> None:
-    assert location_configs(["eunis/sentences/yes/lfm", "eunis/photos/gemma"]) == (
-        "- config_name: location-eunis-gap\n  data_files: eunis/*/*/knn_geo/gap.parquet\n"
+    assert location_configs(["eunis/sentences/yes/lfm25", "eunis/photos/gemma4"]) == (
+        "- config_name: location_eunis_gap\n  data_files: eunis/*/*/knn_geo/gap.parquet\n"
     )
 
 
@@ -278,24 +278,26 @@ def test_read_located_skips_a_pool_without_the_baseline(tmp_path: Path, legend: 
 
 
 def test_location_inputs_name_the_card_and_every_test_file_of_each_pool() -> None:
-    inputs = location_inputs(["eunis/photos/gemma"])
+    inputs = location_inputs(["eunis/photos/gemma4"])
     assert inputs[0] == "README.md"
-    assert "eunis/photos/gemma/knn/predictions.parquet" in inputs
-    assert "eunis/photos/gemma/knn_places_geo/metrics.parquet" in inputs
-    assert "eunis/photos/gemma/knn_geo/summary.json" in inputs
+    assert "eunis/photos/gemma4/knn/predictions.parquet" in inputs
+    assert "eunis/photos/gemma4/knn_places_geo/metrics.parquet" in inputs
+    assert "eunis/photos/gemma4/knn_geo/summary.json" in inputs
 
 
 def test_compare_pools_writes_each_gap_table_beside_its_baseline(tmp_path: Path, legend: Legend) -> None:
     same = answers(GOLD, GOLD)
-    done = tmp_path / "eunis" / "photos" / "gemma"
+    done = tmp_path / "eunis" / "photos" / "gemma4"
     for name in ("knn", "knn_geo"):
         write_answers(done / name, same, scores({1: 1.0}))
     (done / "knn_geo" / "summary.json").write_text(json.dumps({"nearest_km": 3.0}))
-    write_answers(tmp_path / "eunis" / "photos" / "lfm" / "knn", same, scores({1: 1.0}))
-    pools, written = compare_pools(tmp_path, ["eunis/photos/gemma", "eunis/photos/lfm"], {"eunis": legend})
-    assert list(pools) == ["eunis/photos/gemma"]
+    write_answers(tmp_path / "eunis" / "photos" / "lfm3_vl" / "knn", same, scores({1: 1.0}))
+    pools, written = compare_pools(
+        tmp_path, ["eunis/photos/gemma4", "eunis/photos/lfm3_vl"], {"eunis": legend}
+    )
+    assert list(pools) == ["eunis/photos/gemma4"]
     assert written == [done / "knn_geo" / "gap.parquet"]
-    assert pl.read_parquet(written[0]).height == pools["eunis/photos/gemma"].texts.height
+    assert pl.read_parquet(written[0]).height == pools["eunis/photos/gemma4"].texts.height
 
 
 def capital_pool() -> pl.DataFrame:

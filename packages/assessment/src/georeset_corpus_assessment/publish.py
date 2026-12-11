@@ -146,7 +146,7 @@ def _card(
 
 def answers_revision(rows: pl.DataFrame) -> str:
     """Return the one source revision the answers were read at, or nothing."""
-    revisions = rows["dataset_revision"].unique() if "dataset_revision" in rows else []
+    revisions = rows["source_revision"].unique() if "source_revision" in rows else []
     revision = revisions[0] if len(revisions) == 1 else ""
     return cast("str", revision)  # pragma: no mutate (types only)
 
@@ -278,7 +278,7 @@ def sentences_folder(task: str, sentences: str, labelling_round: str) -> str:
     """Return the folder of a yes pool's run on other sentences than the English.
 
     ``sentences`` is ``translated`` or ``matched`` (``card.SENTENCES``), for example
-    ``eunis/sentences/translated/lfm`` or ``worldcover/sentences/matched/gemma``.
+    ``eunis/sentences/translated/lfm25`` or ``worldcover/sentences/matched/gemma4``.
     """
     model = settings.ROUND_FOLDERS[labelling_round]
     top = WORLDCOVER_FOLDER if task == "worldcover" else EUNIS_FOLDER

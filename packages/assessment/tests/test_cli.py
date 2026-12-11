@@ -69,7 +69,7 @@ def test_command_line_is_unchanged() -> None:
         ["no-such-command"],
         ["fetch"],  # --root is missing
         ["prepare", "--root", "r", "--round", "r", "--landuse", "maybe"],
-        ["photo-root", "--prepared", "p", "--root", "r", "--captioner", "lfm"],  # no --legend
+        ["photo-root", "--prepared", "p", "--root", "r", "--captioner", "lfm3_vl"],  # no --legend
     ],
 )
 def test_usage_errors_exit_2(args: list[str]) -> None:
@@ -118,9 +118,9 @@ def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict[str, Any]) ->
             {
                 "landuse": "photos",
                 "unit": "photo",
-                "captioner": "lfm",
+                "captioner": "lfm3_vl",
                 "task": "worldcover",
-                "folder": "worldcover/photos/lfm",
+                "folder": "worldcover/photos/lfm3_vl",
                 "source_revision": "abcdef0123",
             },
         ),
@@ -230,25 +230,28 @@ def test_photo_sources_are_their_platforms(tmp_path: Path) -> None:
 
 def test_languages_are_kept_by_hub_folder_for_the_roots_that_scored_them(tmp_path: Path) -> None:
     scored, unscored = tmp_path / "a", tmp_path / "b"
-    for root, folder in ((scored, "eunis/sentences/translated/lfm"), (unscored, "eunis/sentences/yes/lfm")):
+    for root, folder in (
+        (scored, "eunis/sentences/translated/lfm25"),
+        (unscored, "eunis/sentences/yes/lfm25"),
+    ):
         (root / "final").mkdir(parents=True)
         (root / "variant.json").write_text(json.dumps({"landuse": "yes", "folder": folder}), encoding="utf-8")
     pl.DataFrame({"language": ["fr"]}).write_parquet(scored / "final" / LANGUAGES)
 
     found = runs._languages_of([scored, unscored])
 
-    assert list(found) == ["eunis/sentences/translated/lfm"]
-    assert found["eunis/sentences/translated/lfm"]["language"].to_list() == ["fr"]
+    assert list(found) == ["eunis/sentences/translated/lfm25"]
+    assert found["eunis/sentences/translated/lfm25"]["language"].to_list() == ["fr"]
 
 
 def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None:
-    path = tmp_path / "eunis" / "photos" / "gemma" / "landscape" / "metrics.parquet"
+    path = tmp_path / "eunis" / "photos" / "gemma4" / "landscape" / "metrics.parquet"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"table")
 
     (upload,) = uploads_of([path], tmp_path)
 
-    assert upload.path_in_repo == "eunis/photos/gemma/landscape/metrics.parquet"
+    assert upload.path_in_repo == "eunis/photos/gemma4/landscape/metrics.parquet"
 
 
 def test_the_entry_point_runs_the_app(

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from georeset_common.layout import glossary
+
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import (
     LEGEND_RECORD,
@@ -91,13 +93,14 @@ answers = load_dataset("{settings.RESULTS_DATASET}", "predictions", split="train
 eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "{settings.DEFAULT_ROUND}"))
 ```
 
-One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn-predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `llm` and `llm_revision`. To read many files, download the repository once with `snapshot_download` and read them locally.
+One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn_predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `model` and `model_revision` (the model that answers). To read many files, download the repository once with `snapshot_download` and read them locally.
 
 ## How it works
 
 - **Texts.** {_texts_line()}
 - **Truth.** A sentence's truth is every class covering at least 10% of its place's polygon; a photo's is the class of the pixel under it.
 - **Sample.** {settings.LIMIT:,} texts per pool, spread over the map: H3 cells (resolution 5) take turns in a fixed random order (seed {settings.SEED}).
+- **Models.** Folders and the `captioner` column name the labelling and captioning models by alias: {glossary(["gemma4", "lfm25", "lfm3_vl"])}, at the revisions the source datasets' cards give.
 - **Language model.** Zero-shot, the full class list in the prompt, greedy decoding (`{settings.MODEL_ID}` at `{settings.MODEL_REVISION[:7]}`, `{settings.ENGINE}`).
 - **Nearest neighbours.** Each test text takes the classes of its k most similar texts from other regions (H3 resolution {SPLIT_RESOLUTION}, {TEST_SHARE:.0%} of regions held out), by [`{EMBEDDING_MODEL}`](https://huggingface.co/{EMBEDDING_MODEL}) embeddings; a class wins with {VOTE_SHARE:.0%} of the votes. k in {", ".join(str(k) for k in KS)}; the table shows the best.
 - **Scores.** Micro F1 pools every answer; macro F1 averages over classes, so rare classes count as much as common ones. EUNIS is a three-level tree, scored at every level; WorldCover has one level. Intervals: {RESAMPLES:,} bootstrap resamples of the texts; overlapping intervals are not told apart.
@@ -123,6 +126,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root; also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | v1.0.0 |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
