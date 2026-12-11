@@ -247,3 +247,17 @@ def test_extract_reads_a_real_extract(tmp_path, source, kept):
     polygons = pl.read_parquet(out)
     assert polygons.select("osm_type", "osm_id").rows() == kept
     assert polygons["name"][0] == NAME
+
+
+@pytest.mark.parametrize(
+    "polygons",
+    [
+        [("way", 1, {"name": "no description"}, _hex(SQUARE))],  # no polygon carries the marker
+        [("way", 3, {"description": " "}, _hex(SQUARE))],  # one carries it and is dropped
+        [("relation", 5, {"description:en": "d"}, _hex(SQUARE))],  # one is kept, without a name
+    ],
+)
+def test_select_keeps_the_schema_whatever_it_keeps(polygons):
+    # Each chunk's columns keep their types even when every value is missing, so chunks concatenate.
+    selected = extract.select(geofabrik.rows(_rows(*polygons)), extract.RULES[extract.Source.DESCRIPTION])
+    assert selected.schema == pl.Schema(extract.SCHEMA)

@@ -17,7 +17,7 @@ from georeset.embedding import vector_column
 from georeset.hub import Revision
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
-from georeset.publish import stats
+from georeset.publish import geo, stats
 
 SPACE_TESTS = Path(__file__).parents[1] / "space" / "tests"
 
@@ -528,3 +528,13 @@ def test_publish_data_checks_each_file_as_its_own_table(tmp_path, monkeypatch):
     pl.DataFrame({"id": [1], "lat": [1.0], "lon": [2.0]}).write_parquet(tmp_path / "sentences.parquet")
     explorer.publish_data(tmp_path)
     assert sent == ["explorer"]
+
+
+def test_build_keeps_to_its_target_and_can_rebuild_into_a_new_nested_folder(release, tmp_path):
+    out = tmp_path / "builds" / "space-data"  # neither folder exists yet
+    for _ in range(2):  # a second build overwrites the first
+        manifest = explorer.build(release, out, revision=Revision("abc123"), target=3, factory="IVF1,Flat")
+    assert manifest["sentences"] < 6  # the sample keeps near the target, not every relevant sentence
+    assert (out / "manifest.json").read_text() == json.dumps(manifest, indent=1)
+    assert manifest["areas"] == {str(r): geo.cell_area_km2(r) for r in explorer.RESOLUTIONS}
+    assert list(manifest["areas"]) == ["2", "3", "4", "5", "6"]

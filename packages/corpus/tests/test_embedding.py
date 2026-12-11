@@ -290,18 +290,26 @@ def test_fill_drops_orphans_renames_clean_files_and_adds_the_new_vectors(bucket,
         [("embeddings", old[1], "gone")],
         [("embeddings", ["d", "e"]), ("embeddings_en", [])],
     )
-    commits, added = [], {}
+    commits, added, downloads, written = [], {}, [], []
+    here = tmp_path / "scratch" / "embeddings"
 
     def download(repo, path, rev, dest):
-        assert (repo, rev) == (embedding.REPO, "head")
+        assert (repo, rev, dest) == (embedding.REPO, "head", here / "old")
+        downloads.append(path)
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         return Path(shutil.copy(hub_files[path], dest / path))
 
     def commit(repo, pr, operations, message):
+        assert repo == embedding.REPO
         commits.append((pr, message, [(type(op).__name__, op.path_in_repo) for op in operations]))
         added.update({op.path_in_repo: pq.read_table(op.path_or_fileobj) for op in operations[:2]})
+        written.extend(Path(op.path_or_fileobj).parent for op in operations[:2])
 
-    monkeypatch.setattr(embedding.hub, "pull_request_revision", lambda repo, pr: Revision("head"))
+    def revision(repo, pr):
+        assert (repo, pr) == (embedding.REPO, 9)
+        return Revision("head")
+
+    monkeypatch.setattr(embedding.hub, "pull_request_revision", revision)
     monkeypatch.setattr(embedding.hub, "download", download)
     monkeypatch.setattr(embedding.hub, "commit_to_pr", commit)
     embedding.fill(9, tmp_path / "scratch", bucket)
@@ -322,6 +330,8 @@ def test_fill_drops_orphans_renames_clean_files_and_adds_the_new_vectors(bucket,
     new = added["embeddings/train-00002-of-00003.parquet"]
     assert new.column("text_sha256").to_pylist() == ["d", "e"]
     assert new.schema == pq.read_schema(hub_files[old[0]])
+    assert downloads == [old[0], old[1]]  # the first file gives the schema, then the one to rewrite
+    assert written == [here / "out" / "embeddings"] * 2  # every file built in scratch, then cleaned up
 
 
 def test_fill_refuses_results_that_miss_texts(bucket, tmp_path):
