@@ -553,6 +553,15 @@ def texts_inventory(
     typer.echo(texts.inventory(pl.read_csv(files)))
 
 
+@app.command("texts-provenance")
+def texts_provenance(
+    pr: Annotated[int, typer.Option(help="The staging pull request holding texts/.")],
+    files: Annotated[Path, typer.Argument(help="The CSV listing of sources/ (path, size, sha256, ...).")],
+) -> None:
+    """Keep the provenance files of sources/ under provenance/sources/, with the listing as files.csv."""
+    typer.echo(f"{texts.keep_provenance(pr, files)} files copied to provenance/sources/")
+
+
 @app.command("texts-partitions")
 def texts_partitions(
     pr: Annotated[int, typer.Option(help="The staging pull request holding texts/.")],
