@@ -1,0 +1,407 @@
+"""The Corpus from the Geofabrik extracts and ``texts/`` (v5.0), with no ``sources/`` in between.
+
+Up to v4.0.2 the build read its polygons and their links to texts from ``sources/``: three upstream datasets,
+each with its own polygon table, id scheme and centroid. From v5.0 they come from one place:
+
+* **polygons**: ``georeset extract`` on each Geofabrik extract, the three selections in one ``osmium export``.
+  Every polygon gets its attributes by one rule (``places``), whichever source kept it.
+* **links** from a text to its polygons: a website's URL is the polygon's own ``website`` or
+  ``contact:website`` tag; an article's polygons are those its fetch resolved (``texts/wiki/links``, OSM ids
+  taken back from libosmium's area ids, #226); a description's polygon is the one whose tag it is
+  (``texts/osm_description/tags``).
+* **sentences** and everything the models gave them (labels, translations, vectors) are the release's own,
+  keyed by row ``id``: they are not made again. ``doc_keys`` finds each row's text again, so that the row
+  takes its places from the links above (``reattach``).
+
+The sentences are kept as the release has them because they are not a function of ``texts/`` alone: v4.0
+split the pages SaT had left whole and stripped Wikipedia's edit links (``georeset.leftovers``).
+"""
+
+import hashlib
+import json
+from collections.abc import Iterable, Mapping
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+from multiprocessing import get_context
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import polars as pl
+import shapely
+from georeset_common.log import say
+
+from georeset import extract, geofabrik, hub
+from georeset.build.assemble import META_COLUMNS, doc_meta, pick_polygons, region_priority
+from georeset.build.pipeline import POLYGONS_PER_SHARD, ROWS_PER_SHARD
+from georeset.build.release import REPO
+from georeset.build.write import write_stream
+from georeset.normalize.osm import polygon_id, primary_tag
+
+RADIUS = 6_371_007.181  # metres: the authalic sphere, whose areas equal the WGS84 ellipsoid's
+POLYGON_COLUMNS = ["polygon_id", "name", "osm_tag", "lat", "lon", "area_m2", "geometry"]
+LINK_COLUMNS = ["doc_key", "polygon_id"]
+WEBSITE_TAGS = ("website", "contact:website")
+
+
+# --- polygons -----------------------------------------------------------------------------------------------
+
+
+def _laea(lon: np.ndarray, lat: np.ndarray, lon0: float, lat0: float) -> tuple[np.ndarray, np.ndarray]:
+    """Lambert azimuthal equal-area projection of the sphere, centred on (``lon0``, ``lat0``), in metres."""
+    lam, phi, lam0, phi0 = np.radians(lon), np.radians(lat), np.radians(lon0), np.radians(lat0)
+    cos_c = np.sin(phi0) * np.sin(phi) + np.cos(phi0) * np.cos(phi) * np.cos(lam - lam0)
+    k = np.sqrt(2 / (1 + cos_c))
+    x = RADIUS * k * np.cos(phi) * np.sin(lam - lam0)
+    y = RADIUS * k * (np.cos(phi0) * np.sin(phi) - np.sin(phi0) * np.cos(phi) * np.cos(lam - lam0))
+    return x, y
+
+
+def _inverse(x: float, y: float, lon0: float, lat0: float) -> tuple[float, float]:
+    """The (lon, lat) in degrees of a point of ``_laea``'s plane."""
+    rho = float(np.hypot(x, y))
+    if rho == 0:
+        return lon0, lat0
+    c = 2 * np.arcsin(rho / (2 * RADIUS))
+    phi0, lam0 = np.radians(lat0), np.radians(lon0)
+    phi = np.arcsin(np.cos(c) * np.sin(phi0) + y * np.sin(c) * np.cos(phi0) / rho)
+    lam = lam0 + np.arctan2(x * np.sin(c), rho * np.cos(phi0) * np.cos(c) - y * np.sin(phi0) * np.sin(c))
+    return float(np.degrees(lam)), float(np.degrees(phi))
+
+
+def place(geometry: shapely.Geometry) -> tuple[float, float, float]:
+    """(lat, lon, area in m²) of a polygon: its centroid and area on an equal-area plane centred on it."""
+    west, south, east, north = shapely.bounds(geometry)
+    lon0, lat0 = (west + east) / 2, (south + north) / 2
+    plane = shapely.transform(geometry, lambda xy: np.column_stack(_laea(xy[:, 0], xy[:, 1], lon0, lat0)))
+    centre = shapely.centroid(plane)
+    lon, lat = _inverse(shapely.get_x(centre), shapely.get_y(centre), lon0, lat0)
+    return lat, lon, float(shapely.area(plane))
+
+
+def polygons(extracted: pl.DataFrame) -> pl.DataFrame:
+    """The polygons of ``extract.SCHEMA`` as the build stages them (``POLYGON_COLUMNS``)."""
+    places = [place(g) for g in shapely.from_wkb(extracted["geometry"].to_numpy())]
+    lat, lon, area = (list(column) for column in zip(*places, strict=True)) if places else ([], [], [])
+    return extracted.select(
+        polygon_id=polygon_id(pl.col("osm_type").cast(pl.String), pl.col("osm_id")),
+        name="name",
+        osm_tag=primary_tag(pl.col("tags")),
+        lat=pl.Series(lat, dtype=pl.Float64),
+        lon=pl.Series(lon, dtype=pl.Float64),
+        area_m2=pl.Series(area, dtype=pl.Float64),
+        geometry="geometry",
+    )
+
+
+# --- links --------------------------------------------------------------------------------------------------
+
+
+def website_links(extracted: pl.DataFrame) -> pl.DataFrame:
+    """(URL, polygon) for each ``website`` and ``contact:website`` tag: as the upstream fetched them."""
+    ids = polygon_id(pl.col("osm_type").cast(pl.String), pl.col("osm_id"))
+    urls = [
+        extracted.select(doc_key=pl.col("tags").str.json_path_match(f'$["{tag}"]'), polygon_id=ids)
+        for tag in WEBSITE_TAGS
+    ]
+    return pl.concat(urls).drop_nulls("doc_key").unique().sort(LINK_COLUMNS)
+
+
+def area_polygon_id(area_id: pl.Expr) -> pl.Expr:
+    """The ``polygon_id`` of a libosmium area id: 2 x a way's id, or 2 x a relation's id + 1 (#226)."""
+    osm_type = pl.when(area_id % 2 == 0).then(pl.lit("way")).otherwise(pl.lit("relation"))
+    return polygon_id(osm_type, area_id // 2)
+
+
+def wiki_links(links: pl.DataFrame) -> pl.DataFrame:
+    """(document, polygon) of ``texts/wiki/links``, whose ``osm_id`` holds libosmium area ids."""
+    return (
+        links.select(doc_key="document_id", polygon_id=area_polygon_id(pl.col("osm_id")))
+        .unique()
+        .sort(LINK_COLUMNS)
+    )
+
+
+def description_links(tags: pl.DataFrame) -> pl.DataFrame:
+    """(description, polygon) of ``texts/osm_description/tags``."""
+    ids = polygon_id(pl.col("osm_type"), pl.col("osm_id"))
+    return tags.select(doc_key="description_identity", polygon_id=ids).unique().sort(LINK_COLUMNS)
+
+
+# --- each row's text again ----------------------------------------------------------------------------------
+
+
+def row_id(source: str, doc_key: str, position: int) -> str:
+    """The ``id`` the build gives a row (``build.assemble.row_id``), for one row."""
+    key = "\x1f".join([source, doc_key, str(position)])
+    return hashlib.blake2b(key.encode(), digest_size=16).hexdigest()
+
+
+def permalinks(documents: pl.DataFrame) -> pl.DataFrame:
+    """(``url``, ``doc_key``) of Wikipedia and Wikivoyage documents; a row's ``url`` is their permalink."""
+    url = pl.format("https://{}.{}.org/w/index.php?oldid={}", "language", "project", "revision_id")
+    return documents.select(url=url, doc_key="document_id").unique()
+
+
+def description_ids(labels: pl.DataFrame) -> pl.DataFrame:
+    """(``id``, ``doc_key``) of every sentence the description upstream labelled."""
+    keys = labels.select("description_identity", "sentence_index").unique()
+    ids = [row_id("osm_description", key, position) for key, position in keys.iter_rows()]
+    return keys.select(id=pl.Series(ids, dtype=pl.String), doc_key="description_identity")
+
+
+MAX_POSITION = 20_000  # more sentences than any one article holds
+
+
+def owner(row: str, source: str, candidates: list[str], limit: int = MAX_POSITION) -> str | None:
+    """Which of ``candidates`` holds row ``row``: the document whose ``row_id`` at some position it is."""
+    for doc_key in candidates:
+        if any(row_id(source, doc_key, position) == row for position in range(limit)):
+            return doc_key
+    return None
+
+
+def _articles(rows: pl.DataFrame, wiki: pl.DataFrame, limit: int) -> pl.DataFrame:
+    """Article rows with their document; a permalink two documents share is settled by ``owner``."""
+    joined = rows.join(wiki, on="url", how="left", maintain_order="left")
+    shared = pl.col("id").is_duplicated()
+    candidates = joined.filter(shared).group_by("id", "source").agg(pl.col("doc_key").sort())
+    settled = {row: owner(row, source, keys, limit) for row, source, keys in candidates.iter_rows()}
+    picked = joined.filter(shared).unique("id", keep="first", maintain_order=True)
+    picked = picked.with_columns(doc_key=pl.col("id").replace_strict(settled, return_dtype=pl.String))
+    return pl.concat([joined.filter(~shared), picked])
+
+
+def doc_keys(
+    rows: pl.DataFrame, wiki: pl.DataFrame, descriptions: pl.DataFrame, limit: int = MAX_POSITION
+) -> pl.DataFrame:
+    """``rows`` of ``data/`` with the ``doc_key`` of their text; a row whose text is not found has none.
+
+    A website row's text is its ``url``; an article's, the document of its permalink (``permalinks``); a
+    description's, the one whose sentence has its ``id`` (``description_ids``).
+    """
+    website = rows.filter(pl.col("source") == "website").with_columns(doc_key="url")
+    articles = _articles(rows.filter(pl.col("source").is_in(["wikipedia", "wikivoyage"])), wiki, limit)
+    tags = rows.filter(pl.col("source") == "osm_description").join(descriptions, on="id", how="left")
+    return pl.concat([website, articles, tags])
+
+
+def unknown_sources(rows: pl.DataFrame) -> list[str]:
+    """Sources of ``rows`` that ``doc_keys`` does not know: must be none."""
+    known = {"website", "wikipedia", "wikivoyage", "osm_description"}
+    return sorted(set(rows["source"].unique()) - known)
+
+
+# --- places of each row -------------------------------------------------------------------------------------
+
+
+def reattach(rows: pl.DataFrame, docs: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """(rows with their places from ``docs``, rows whose text has no polygon left), as columns of ``rows``.
+
+    ``docs`` is ``build.assemble.doc_meta``'s: per ``doc_key``, its ``META_COLUMNS``. Only those columns of a
+    placed row change; ``doc_key`` itself is dropped. A row with no place keeps its old columns.
+    """
+    columns = [c for c in rows.columns if c != "doc_key"]
+    placed = rows.drop(META_COLUMNS).join(docs, on="doc_key", how="inner", maintain_order="left")
+    unplaced = rows.join(docs.select("doc_key"), on="doc_key", how="anti", maintain_order="left")
+    return placed.select(columns), unplaced.select(columns)
+
+
+# --- staging an extract, and the polygons and documents of all of them --------------------------------------
+
+
+def stage(extracted: Mapping[extract.Source, pl.DataFrame], stem: str) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """(the candidate polygons of one extract, with ``source`` and ``stem``; its website links)."""
+    candidates = [
+        polygons(frame).with_columns(source=pl.lit(str(source)), stem=pl.lit(stem))
+        for source, frame in extracted.items()
+    ]
+    return pl.concat(candidates), website_links(extracted[extract.Source.WEBSITE])
+
+
+def places(candidates: pl.LazyFrame, links: pl.LazyFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """(one row per polygon, as ``build.assemble.POLYGON_COLUMNS``; each document's places).
+
+    The smallest extract holding a polygon gives its region, as in every release (``assemble``).
+    """
+    priority = region_priority(candidates.group_by("stem").agg(n=pl.len())).collect().lazy()
+    kept = pick_polygons(candidates, priority).sort("region", "polygon_id").collect()
+    return kept, doc_meta(links, kept.lazy()).collect()
+
+
+# --- what changed against the release -----------------------------------------------------------------------
+
+
+def unchanged(before: pl.DataFrame, after: pl.DataFrame) -> bool:
+    """Whether every column but the places is the same, row for row by ``id``."""
+    columns = sorted(c for c in before.columns if c not in META_COLUMNS)
+    old = before.select(columns).sort("id")
+    new = after.select(columns).sort("id")
+    return old.height == new.height and bool((old.hash_rows() == new.hash_rows()).all())
+
+
+def row_changes(before: pl.DataFrame, after: pl.DataFrame) -> pl.DataFrame:
+    """Per source: rows, and how many changed polygons, region, and how far their centroid moved (degrees)."""
+    old = before.select(
+        "id", "source", *(pl.col(c).alias(f"old_{c}") for c in ["polygon_ids", "region", "lat", "lon"])
+    )
+    joined = after.select("id", "polygon_ids", "region", "lat", "lon").join(old, on="id")
+    same = pl.col("polygon_ids") == pl.col("old_polygon_ids")
+    moved = pl.max_horizontal(
+        (pl.col("lat") - pl.col("old_lat")).abs(), (pl.col("lon") - pl.col("old_lon")).abs()
+    )
+    return (
+        joined.group_by("source")
+        .agg(
+            rows=pl.len(),
+            polygons_changed=(~same).sum(),
+            region_changed=(pl.col("region") != pl.col("old_region")).sum(),
+            moved_p99=moved.filter(same).quantile(0.99),
+            moved_max=moved.filter(same).max(),
+        )
+        .sort("source")
+    )
+
+
+def summed(changes: pl.DataFrame) -> pl.DataFrame:
+    """``row_changes`` of several partitions, per source: counts summed, the farthest moves kept."""
+    counts = pl.col("rows", "polygons_changed", "region_changed").sum()
+    return changes.group_by("source").agg(counts, pl.col("moved_p99", "moved_max").max()).sort("source")
+
+
+def polygon_changes(before: pl.Series, after: pl.Series) -> dict[str, int]:
+    """How the set of ``polygon_id`` changed, and how much of it the area-id fix (#226) explains."""
+    old, new = set(before.to_list()), set(after.to_list())
+    gone, added = sorted(old - new), sorted(new - old)
+    as_area = pl.Series(gone, dtype=pl.String).str.split_exact("/", 1).struct.field("field_1").cast(pl.Int64)
+    fixed = (
+        pl.select(area_polygon_id(pl.lit(as_area))).to_series() if gone else pl.Series([], dtype=pl.String)
+    )
+    return {
+        "before": len(old),
+        "after": len(new),
+        "gone": len(gone),
+        "gone_were_area_ids": int(fixed.is_in(list(new)).sum()),
+        "added": len(added),
+        "added_were_area_ids": len(set(added) & set(fixed.to_list())),
+    }
+
+
+# --- Grid'5000 job: the Hub I/O around the functions above --------------------------------------------------
+
+RELEASE = "v4.0.2"  # the release whose sentences v5.0 keeps
+TEXTS = (  # what the build reads of texts/: the links and the keys of the documents
+    "texts/wiki/links/*",
+    "texts/osm_description/tags/*",
+    "texts/osm_description/labels/*",
+    "texts/wikipedia/documents/*",
+    "texts/wikivoyage/documents/*",
+)
+
+
+def _stage_extract(stem: str, work: Path, index: Path) -> None:  # pragma: no cover
+    """Extract, check and stage one Geofabrik extract into ``work/stage``; skip it if already staged."""
+    polygons_out, links_out = work / "stage" / f"{stem}.parquet", work / "links" / f"{stem}.parquet"
+    if links_out.exists():
+        return
+    pbf = hub.download(
+        geofabrik.EXTRACTS, f"{stem}.osm.pbf", geofabrik.EXTRACTS_REVISION, work / "pbf" / stem
+    )
+    geofabrik.check([pbf], index)
+    candidates, links = stage(extract.extract_all(pbf), stem)
+    polygons_out.parent.mkdir(parents=True, exist_ok=True)
+    links_out.parent.mkdir(parents=True, exist_ok=True)
+    candidates.write_parquet(polygons_out)
+    links.write_parquet(links_out)
+    pbf.unlink()
+    say(f"{stem}: {candidates.height:,} candidate polygons, {links.height:,} website links")
+
+
+def _texts_links(texts: Path) -> tuple[pl.LazyFrame, pl.DataFrame, pl.DataFrame]:  # pragma: no cover
+    """(wiki and description links, permalink keys, description ids) from ``texts/``."""
+    read = lambda table, columns: pl.read_parquet(texts / "texts" / table / "*.parquet", columns=columns)  # noqa: E731
+    tags = read("osm_description/tags", ["description_identity", "osm_type", "osm_id"])
+    links = pl.concat([wiki_links(read("wiki/links", ["document_id", "osm_id"])), description_links(tags)])
+    columns = ["document_id", "language", "project", "revision_id"]
+    documents = pl.concat([read(f"{p}/documents", columns) for p in ("wikipedia", "wikivoyage")])
+    ids = description_ids(read("osm_description/labels", ["description_identity", "sentence_index"]))
+    return links.lazy(), permalinks(documents), ids
+
+
+def replaced(files: Iterable[str], adds: Mapping[str, object]) -> list[str]:
+    """The ``data/`` and ``polygons/shapes/`` files of ``files`` that ``adds`` does not write again."""
+    return sorted(f for f in files if f.startswith(("data/", "polygons/shapes/")) and f not in adds)
+
+
+def rebuild_report(
+    pr: int, done: list[tuple[list[str], pl.DataFrame]], old: pl.Series, new: pl.Series
+) -> dict[str, Any]:
+    """The rebuild's report: row and polygon changes against the release, and every problem found."""
+    return {
+        "release": RELEASE,
+        "pr": pr,
+        "rows": summed(pl.concat(changes for _, changes in done)).to_dicts(),
+        "polygons": polygon_changes(old, new),
+        "problems": [problem for found, _ in done for problem in found],
+    }
+
+
+def _stage_all(work: Path, workers: int) -> None:  # pragma: no cover
+    """Stage the 386 extracts, ``workers`` at a time, each in its own process."""
+    index = hub.download(geofabrik.EXTRACTS, geofabrik.INDEX, geofabrik.EXTRACTS_REVISION, work)
+    stems = sorted(pl.read_csv(index)["file"].str.strip_suffix(".osm.pbf").to_list())
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        list(pool.map(partial(_stage_extract, work=work, index=index), stems))
+
+
+def _partition(
+    folder: Path, release: Path, keys: tuple[pl.DataFrame, pl.DataFrame], docs: pl.DataFrame, out: Path
+) -> tuple[list[str], pl.DataFrame]:  # pragma: no cover
+    """Write one ``data/<source>/<language>/`` with its new places; return its problems and changes."""
+    name = folder.relative_to(release)
+    before = pl.read_parquet(folder / "*.parquet")
+    placed, unplaced = reattach(doc_keys(before, *keys), docs)
+    problems = [f"{name}: unknown sources {unknown_sources(before)}"] * bool(unknown_sources(before))
+    problems += [f"{name}: {unplaced.height:,} rows without places"] * bool(unplaced.height)
+    problems += [f"{name}: columns other than the places changed"] * (not unchanged(before, placed))
+    write_stream([placed.sort("region", maintain_order=True)], placed.height, out / name, ROWS_PER_SHARD)
+    return problems, row_changes(before, placed)
+
+
+def _upload(pr: int, out: Path) -> None:  # pragma: no cover
+    """Stage ``out`` in pull request ``pr``, deleting there the shards of the release it replaces."""
+    adds = {str(p.relative_to(out)): p for p in sorted(out.rglob("*")) if p.is_file()}
+    stale = replaced(hub.list_files(REPO, hub.pull_request_revision(REPO, pr)), adds)
+    hub.commit_to_pr(
+        REPO, pr, hub.operations(adds, stale), "v5.0: data/ and polygons/shapes/ from the extracts"
+    )
+
+
+def run(pr: int, work: Path, workers: int) -> dict[str, Any]:  # pragma: no cover
+    """Build v5.0's ``data/`` and ``polygons/shapes/`` from the extracts and ``texts/`` of PR ``pr``.
+
+    Nothing is uploaded unless every row of the release finds its text and its places, and every column but
+    the places is unchanged. Returns the report it also stages (``provenance/v5/rebuild.json``).
+    """
+    _stage_all(work, workers)
+    texts = hub.snapshot(REPO, hub.pull_request_revision(REPO, pr), work / "texts", list(TEXTS))
+    release = hub.snapshot(
+        REPO, hub.revision_of(REPO, RELEASE), work / "release", ["data/*", "polygons/shapes/*"]
+    )
+    text_links, wiki, descriptions = _texts_links(texts)
+    links = pl.concat([pl.scan_parquet(work / "links" / "*.parquet"), text_links])
+    kept, docs = places(pl.scan_parquet(work / "stage" / "*.parquet"), links)
+    out = work / "out"
+    done = [
+        _partition(f, release, (wiki, descriptions), docs, out)
+        for f in sorted((release / "data").glob("*/*"))
+    ]
+    write_stream([kept], kept.height, out / "polygons" / "shapes", POLYGONS_PER_SHARD, geometry="geometry")
+    old = pl.read_parquet(release / "polygons" / "shapes" / "*.parquet", columns=["polygon_id"])["polygon_id"]
+    report = rebuild_report(pr, done, old, kept["polygon_id"])
+    (out / "provenance" / "v5").mkdir(parents=True, exist_ok=True)
+    (out / "provenance" / "v5" / "rebuild.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+    if report["problems"]:
+        raise SystemExit("v5.0 rebuild: " + "; ".join(report["problems"]))
+    _upload(pr, out)
+    return report
