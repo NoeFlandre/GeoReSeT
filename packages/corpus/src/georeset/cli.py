@@ -26,7 +26,7 @@ from georeset.label import attach, repair
 from georeset.label import config as label_config
 from georeset.label import jobs as labelling
 from georeset.publish import report
-from georeset.sources import description, website, wiki
+from georeset.sources import description, extracts, website, wiki
 from georeset.translate import fill, recheck
 from georeset.translate import jobs as translation
 
@@ -475,3 +475,20 @@ def extract_polygons(
 ) -> None:
     """Write the polygons of an extract that one upstream dataset kept (needs osmium)."""
     typer.echo(f"{extract.extract(pbf, source, out):,} {source} polygons")
+
+
+@app.command("sources-extracts")
+def sources_extracts(
+    out: Annotated[Path, typer.Option(help="The CSV to write (sources/extracts.csv in the Corpus).")],
+    ref: Annotated[str, typer.Option(help="Branch, tag or commit of the Corpus to read.")] = "main",
+    work: Work = Path("/tmp/georeset-sources-extracts"),
+) -> None:
+    """Write one record per source and Geofabrik extract, from the three sources' own manifests."""
+    patterns = [f"{extracts.DESCRIPTION}/*", extracts.WEBSITE, extracts.WIKI]
+    hub.snapshot(REPO, hub.revision_of(REPO, ref), work / "corpus", patterns)
+    index = geofabrik.INDEX
+    hub.snapshot(
+        geofabrik.EXTRACTS, hub.revision_of(geofabrik.EXTRACTS, geofabrik.EXTRACTS_REVISION), work, [index]
+    )
+    table = extracts.write(work / "corpus", work / index, out)
+    typer.echo(f"{table.height:,} records to {out}")
