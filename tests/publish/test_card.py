@@ -153,6 +153,7 @@ def test_card_presents_both_labelling_rounds_alike():
         assert f"[`{model}`](https://huggingface.co/{model})" in text
         assert f"`{folder}`" in text
     assert "| Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |" in text
+    assert "| GPU-hours | about 3,100, from each job's first to last output | not recorded |" in text
     assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
     assert "| No usable answer | 3,619,673 (3.6%), kept (see Repair below) | 181 after the repair |" in text
     assert "On the 96,267,323 sentences both models labelled, they agree on 84.3% (81,173,363)." in text
@@ -253,7 +254,6 @@ def test_both_rounds_are_cited_side_by_side_from_the_corpus_alone():
     """Code, GPU-hours and per-source labels are rows of the rounds table; no per-source dataset is cited."""
     text = card.render(_context())
     assert "| Code | [`filter-osm-datasets-llms-landuse`](" in text
-    assert "| GPU-hours | about 4,500 | not recorded |" in text
     assert "| Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |" in text
     assert not [d for d in ("website-tag", "description-tag", "wikipedia") if f"{d}-landuse" in text]
     assert "per source dataset" not in text

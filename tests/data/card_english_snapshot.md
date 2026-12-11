@@ -243,7 +243,7 @@ Every row of `data/` has the four translation columns (see [English translations
    |---|---|---|
    | Folder | `labels/lfm25-dspark-p2fb4856/` | `labels/gemma4-e4b-p2fb4856/` |
    | Code | [`filter-osm-datasets-llms-landuse`](https://huggingface.co/datasets/me/data/tree/main/provenance/code) (archived) | [`src/georeset/label/` @ `30271d9`](https://github.com/NoeFlandre/GeoReSeT-Corpus/tree/30271d9356be0c1797a1ed10fa54f01037d49e3b/src/georeset/label) |
-   | GPU-hours | about 4,500 | not recorded |
+   | GPU-hours | about 3,100, from each job's first to last output | not recorded |
    | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
