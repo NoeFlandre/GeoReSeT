@@ -146,7 +146,7 @@ def translate_fill(
 
 @app.command("translate-pending")
 def translate_pending() -> None:
-    """Work items for g5k-dispatch: the work shards left in the bucket."""
+    """Work items for the GPU dispatcher (georeset_common.dispatch): the work shards left in the bucket."""
     typer.echo(translation.pending(Bucket()))
 
 
@@ -207,7 +207,7 @@ def embed_plan(
 
 @app.command("embed-pending")
 def embed_pending() -> None:
-    """Work items for g5k-dispatch: the work shards left in the bucket."""
+    """Work items for the GPU dispatcher (georeset_common.dispatch): the work shards left in the bucket."""
     typer.echo(embedding.pending(Bucket(embedding.BUCKET)))
 
 
