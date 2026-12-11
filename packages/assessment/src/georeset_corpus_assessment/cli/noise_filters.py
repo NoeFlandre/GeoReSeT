@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Annotated
 
 import polars as pl
@@ -32,9 +34,13 @@ from georeset_corpus_assessment.cli.hub_io import (
 )
 from georeset_corpus_assessment.cli.neighbours import neighbour_sets
 from georeset_corpus_assessment.cli.options import Root, Snapshot, choice
+from georeset_corpus_assessment.cli.published import PHOTO_POOLS
 from georeset_corpus_assessment.comparison import best_k
 from georeset_corpus_assessment.legend import load_legend
+from georeset_corpus_assessment.photo_flags import photo_flags, report, score_pool
 from georeset_corpus_assessment.publish import (
+    KNN_DIR,
+    PREDICTIONS,
     comparison_operations,
 )
 from georeset_corpus_assessment.search import GpuNearest
@@ -102,3 +108,50 @@ def _ablation_card(snapshot: Snapshot) -> None:  # pragma: no cover
     readme = (snapshot / "README.md").read_text(encoding="utf-8")
     card = splice(readme, filters_section(pools), filters_configs(files))
     commit_to_hub(comparison_operations(card), "Add the noise-filter audit to the root card", parent=head)
+
+
+@app.command(
+    "photo-flags",
+    help="Score the photo evals on the photos dataset's flags (360° and location flags) into one JSON",
+)
+def _photo_flags(
+    snapshot: Snapshot,
+    out: Annotated[
+        Path, typer.Option(help="The JSON to write, e.g. the photos card's dataset/assessment_flags.json")
+    ],
+    revision: Annotated[
+        str | None, typer.Option(help="Revision of the Assessment dataset (default: head)")
+    ] = None,
+    photos_revision: Annotated[
+        str | None, typer.Option(help="Revision of the photos dataset (default: head)")
+    ] = None,
+) -> None:  # pragma: no cover
+    # One download of each dataset's files, at a revision the JSON records.
+    api = HfApi(token=hub_token())
+    revisions = {
+        "assessment_revision": api.dataset_info(settings.RESULTS_DATASET, revision=revision).sha,
+        "photos_revision": api.dataset_info(settings.PHOTO_DATASET, revision=photos_revision).sha,
+    }
+    paths = [f"{pool}/{name}" for pool in PHOTO_POOLS for name in (PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")]
+    hub.snapshot(
+        settings.RESULTS_DATASET, paths, revision=revisions["assessment_revision"], local_dir=snapshot
+    )
+    photos = hub.snapshot(
+        settings.PHOTO_DATASET,
+        ["flags/*"],
+        revision=revisions["photos_revision"],
+        local_dir=snapshot / "photos",
+    )
+    flags = photo_flags(pl.read_parquet(photos / "flags/*/*.parquet"))
+    legends = load_legends(snapshot)
+    pools, ids = {}, []
+    for pool in PHOTO_POOLS:
+        task, _, captioner = pool.split("/")
+        llm = pl.read_parquet(snapshot / pool / PREDICTIONS)
+        knn = pl.read_parquet(snapshot / pool / KNN_DIR / PREDICTIONS)
+        pools[task, captioner] = score_pool(llm, knn, flags, legends[task])
+        ids.append(llm["id"])
+        typer.echo(f"{pool}: scored")
+    result = {**revisions, **report(pools, pl.concat(ids), flags)}
+    out.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    typer.echo(f"wrote {out}")

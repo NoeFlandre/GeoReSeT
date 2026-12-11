@@ -29,6 +29,7 @@ INDEX = pl.DataFrame(
 DAY = date(2026, 1, 1)
 # The caption agreement measured by `caption_agreement` and kept beside the template.
 AGREEMENT = json.loads((card.CARD_DIR / layout.CAPTION_AGREEMENT).read_text(encoding="utf-8"))
+EVALS = json.loads((card.CARD_DIR / layout.ASSESSMENT_EVALS).read_text(encoding="utf-8"))
 TEMPLATE = (
     "{generated} {index_rows} {stored} {photos} {share} {embedded}\n"
     "{platform_table}\n{status_table}\n{license_table}\n"
@@ -194,7 +195,11 @@ def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
 
 def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
     text = card.render(
-        INDEX, (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8"), DAY, agreement=AGREEMENT
+        INDEX,
+        (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8"),
+        DAY,
+        agreement=AGREEMENT,
+        evals=EVALS,
     )
     rows = [line for line in text.splitlines() if line.startswith(("| most |", "| least |"))]
     assert [row.split(" | ")[0] for row in rows] == ["| most"] * 10 + ["| least"] * 10
@@ -226,13 +231,19 @@ def test_main_refuses_to_upload_a_table_without_a_legend(tmp_path, monkeypatch, 
 
 def test_every_table_and_figure_of_the_card_has_a_legend():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    assert missing_legends(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT)) == []
+    assert (
+        missing_legends(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT, evals=EVALS))
+        == []
+    )
 
 
 def test_the_template_renders_the_frozen_structure_of_the_live_card():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     snapshot = (card.CARD_DIR / card.SKELETON).read_text(encoding="utf-8")
-    assert changes(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT), snapshot) == []
+    assert (
+        changes(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT, evals=EVALS), snapshot)
+        == []
+    )
 
 
 SHAPE = pl.DataFrame(
@@ -393,7 +404,7 @@ def test_the_card_front_matter_opens_with_every_photo_as_its_default_config():
 
 def test_the_card_links_the_assessment_and_ends_with_its_citation():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    text = card.render(INDEX, template, DAY, agreement=AGREEMENT)
+    text = card.render(INDEX, template, DAY, agreement=AGREEMENT, evals=EVALS)
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
     assert "\n## Citation\n\n```bibtex\n@misc{flandre2026georesetphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
@@ -464,11 +475,12 @@ def test_template_points_at_the_inaturalist_copy():
     assert "tree/main/sources/inaturalist)" in text
 
 
-def test_template_links_the_records_of_its_evaluation_sections():
-    """Every number of the two Assessment sections traces to code and results on the Hub."""
+def test_template_links_the_code_and_results_of_its_evaluation_sections():
+    """Every number of the two Assessment sections traces to the monorepo: its command and its JSON."""
     text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
-    for folder in ("meta/audits/shape360_eval", "meta/audits/location_flags_eval"):
-        assert f"tree/main/{folder})" in text
+    assert "`photo-flags` command" in text
+    assert "blob/main/packages/photos/dataset/assessment_flags.json)" in text
+    assert "meta/audits/" + "shape360_eval" not in text
 
 
 def test_the_card_says_how_to_have_a_photo_removed():
@@ -501,14 +513,13 @@ def test_the_card_has_considerations_for_using_the_data_before_its_licenses():
     assert "Some photos show people." not in template  # said once, under Considerations
 
 
-def test_the_location_flag_evaluation_names_the_frozen_audit_lists_it_was_scored_on():
+def test_the_location_flag_evaluation_is_scored_on_the_published_flags():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     section = template[
         template.index("### Location flags in the Assessment evaluations") : template.index("## Maps")
     ]
-    assert "scored against the location flags." not in section
-    assert "frozen" in section
-    assert "20,298" in section
+    assert "scored on the `flags` table above" in section
+    assert "frozen" not in section
 
 
 def test_the_inaturalist_subset_says_how_it_was_preselected_and_embedded():

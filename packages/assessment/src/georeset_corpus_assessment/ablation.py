@@ -38,7 +38,7 @@ from georeset_corpus_assessment.scoring import label_sets
 from georeset_corpus_assessment.settings import SEED
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from numpy.typing import NDArray
 
@@ -207,27 +207,39 @@ def rescore(
     flags: pl.DataFrame,
     legend: Legend,
     *,
+    names: Iterable[str] = FILTERS,
     draws: int = DRAWS,
     resamples: int = RESAMPLES,
 ) -> pl.DataFrame:
     """Score published ``answers`` without each filter's sentences, at every level.
 
-    ``answers`` holds ``id``, ``gold_identifiers`` and ``predicted``; ``flags`` the
-    output of ``filters.corpus_flags``. Answers without flags are left out of every arm.
+    ``answers`` holds ``id``, ``gold_identifiers`` and ``predicted``; ``flags`` holds
+    ``id``, ``source`` and one boolean column per name in ``names`` (by default the
+    output of ``filters.corpus_flags``). Answers without flags are left out of every arm.
     """
-    rows = answers.join(flags, on="id", how="inner", maintain_order="left")
-    gold = label_sets(rows["gold_identifiers"])
-    counts = level_counts(gold, label_sets(rows["predicted"]), legend)
-    groups = strata(rows["source"].to_list(), gold, legend)
+    rows, counts, groups = flagged_answers(answers, flags, legend)
     records = [
         record
-        for name in FILTERS
+        for name in names
         for record in flatten(
             {"filter": name},
             _rescore_filter(counts, rows[name].to_numpy(), groups, draws, resamples),
         )
     ]
     return with_holm(pl.DataFrame(records, schema=_RECORD_SCHEMA), ["level", "metric"])
+
+
+def flagged_answers(
+    answers: pl.DataFrame, flags: pl.DataFrame, legend: Legend
+) -> tuple[pl.DataFrame, dict[int, NDArray[np.float32]], NDArray[np.int64]]:
+    """Return the answers that have flags, joined with them, their label counts per level and their strata."""
+    rows = answers.join(flags, on="id", how="inner", maintain_order="left")
+    gold = label_sets(rows["gold_identifiers"])
+    return (
+        rows,
+        level_counts(gold, label_sets(rows["predicted"]), legend),
+        strata(rows["source"].to_list(), gold, legend),
+    )
 
 
 def _rescore_filter(
@@ -266,7 +278,9 @@ def level_counts(
     }
 
 
-def flatten(key: dict[str, str], by_level: dict[int, dict[str, dict[str, float]]]) -> list[dict[str, object]]:
+def flatten(
+    key: Mapping[str, object], by_level: dict[int, dict[str, dict[str, float]]]
+) -> list[dict[str, object]]:
     """Return one record per level and metric of a comparison, each starting with ``key``."""
     return [
         {**key, "level": level, "metric": metric, **values}
