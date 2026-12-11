@@ -49,6 +49,15 @@ def test_status_and_license_tables_count_the_rows():
     assert "CC BY 4.0" not in licenses
 
 
+def test_license_table_counts_each_license_once_whatever_its_spelling():
+    spellings = ["CC BY-SA 4.0", "CC BY SA 4.0", "cc-by-sa-4.0", "All Rights Reserved"]
+    stored = pl.DataFrame({"status": ["ok"] * 4, "license": spellings})
+    table = card.license_table(stored)
+    assert "| CC BY-SA 4.0 | 3 |" in table
+    assert "| All Rights Reserved | 1 |" in table
+    assert "CC BY SA" not in table
+
+
 def test_license_table_shows_missing_licenses_as_a_dash():
     stored_without_license = pl.DataFrame(
         {
