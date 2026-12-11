@@ -8,5 +8,5 @@ and describes each one: SigLIP2 embeddings, a landscape score, and a one-paragra
 - [Running on Grid'5000](grid5000.md): settings, the caption dispatcher and the other heavy jobs.
 - [Development](development.md): the standards every change must meet, and the layout of the code.
 - [API reference](reference.md): the package's modules.
-- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT repositories.
+- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT packages.
 - [Status](status.md): what is done and what is next.

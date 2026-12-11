@@ -5,7 +5,7 @@ The skeleton is a card's headings and table columns, in order.
 A card's prose lives in its template and its numbers come from the data; what readers navigate by is
 its structure. The skeleton keeps that structure and nothing else: each heading with its level, and
 the header row of each table, with every number written ``N``. Front matter and code blocks are left
-out. A repository commits its card's skeleton as a snapshot, and its publisher and CI refuse a card
+out. A package commits its card's skeleton as a snapshot, and its publisher and CI refuse a card
 whose skeleton differs: a structural change then needs a deliberate update of the snapshot.
 
 A legend is the paragraph just before a table or figure, which introduces it, and the italic

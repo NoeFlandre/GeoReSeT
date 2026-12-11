@@ -70,7 +70,7 @@ its owners, shown for research. English translations are by NLLB-200. Basemap ©
 ## How it is built
 
 The code lives in [`space/`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus/space) of the
-GeoReSeT-Corpus repository. `georeset explorer-build` (run on [Grid'5000](https://www.grid5000.fr)) reads one
+GeoReSeT repository. `georeset explorer-build` (run on [Grid'5000](https://www.grid5000.fr)) reads one
 release and writes its data: the map cells, the sample, its index and a manifest with the release's revision and
 the query model. The data is published to the `explorer/` folder of the dataset `NoeFlandre/GeoReSeT-Corpus`, and the app
 downloads that folder at startup.

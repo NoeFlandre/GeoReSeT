@@ -5,7 +5,7 @@ Status: Accepted (2026-12-08)
 ## Context
 
 The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job of the three
-GeoReSeT repositories. Hundreds of GPU workers start at once on Grid'5000: if each one reads files one by one,
+GeoReSeT packages. Hundreds of GPU workers start at once on Grid'5000: if each one reads files one by one,
 the account is rate limited (HTTP 429) and every job stalls.
 
 ## Decision
@@ -20,4 +20,4 @@ the account is rate limited (HTTP 429) and every job stalls.
 ## Consequences
 
 - The retry policy changes in one place, and tests replace one module.
-- The back-off is `georeset_common.retry`, the policy shared by every GeoReSeT repository.
+- The back-off is `georeset_common.retry`, the policy shared by every GeoReSeT package.

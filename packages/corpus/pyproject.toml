@@ -75,7 +75,7 @@ conflicts = [
 ]
 
 [tool.uv.sources]
-# The code and tooling shared by the GeoReSeT repositories, pinned by release tag.
+# The code and tooling shared by the GeoReSeT packages, from this repository's packages/common.
 georeset-common = { path = "../common", editable = true }
 
 [project.scripts]

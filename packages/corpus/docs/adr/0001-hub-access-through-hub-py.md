@@ -5,7 +5,7 @@ Status: Accepted (2026-12-08)
 ## Context
 
 The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job of the three
-GeoReSeT repositories. A loop that reads one file at a time, or an `hf://` glob, uses that budget in minutes:
+GeoReSeT packages. A loop that reads one file at a time, or an `hf://` glob, uses that budget in minutes:
 an `hf://` scan caused a storm of HTTP 429 answers once. A read without a pinned revision can also mix two
 releases in one run.
 
