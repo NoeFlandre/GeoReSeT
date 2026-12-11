@@ -106,7 +106,7 @@ its share of those texts in one round (`repair/<round>-leftovers/`).
 `repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
 the sentences of `data/` whose stored output still fails). `repair-assemble`
 (`georeset.repair_release`, a one-time migration from v3.x, kept in git history at
-[`9bf460c`](https://github.com/NoeFlandre/GeoReSeT-Corpus/tree/9bf460c2/src/georeset/repair_release.py), the code that
+[`e515977`](https://github.com/NoeFlandre/GeoReSeT/blob/e5159772/packages/corpus/src/georeset/repair_release.py), the code that
 built v4.0) then moved LFM2.5's failed rows and the new rows into `data/`, applied the edits,
 deleted `unlabelled/`, gave each round's `decisions.parquet` a row per sentence and an `answer` column
 (`reasoned` or `direct`), rewrote each round's `raw/` with one output per text in the same columns
