@@ -176,7 +176,17 @@ every file of `sources/` goes: `texts/`, `provenance/sources/` as is, back from 
 georeset texts-open                                                     # the staging pull request
 PR=<n> TABLES="wikipedia/documents wikidata/facts" bash scripts/g5k/texts_repack_job.sh  # CPU job, per tables
 PR=<n> bash scripts/g5k/texts_partitions_job.sh  # CPU job: language_splits holds nothing texts/ lacks
+PR=<n> WORKERS=16 bash scripts/g5k/rebuild_job.sh  # CPU job: data/ and polygons/shapes/ from the extracts
 ```
+
+`rebuild` (`georeset.rebuild`) then builds v5.0 without `sources/`. The polygons come from `extract_all` on each
+of the 386 extracts (one `osmium export`, the three selections), each with its centroid and area on an
+equal-area plane centred on it, whichever source kept it. A website's polygons are those tagged with its URL;
+an article's, those its fetch resolved (`texts/wiki/links`, with OSM ids instead of libosmium's area ids,
+#226); a description's, the polygon whose tag it is. The sentences, their labels, translations and vectors are
+the release's, keyed by row `id`: each row finds its text again (its URL, its permalink's document, or its
+description's id) and only its places change. Nothing is uploaded unless every row keeps its text and finds
+its places, and every other column is unchanged; `provenance/v5/rebuild.json` reports what changed.
 
 ## What places talk about
 

@@ -234,10 +234,19 @@ def select(polygons: pl.DataFrame, rule: Rule) -> pl.DataFrame:
     ).filter(pl.Series(kept, dtype=pl.Boolean))
 
 
+def extract_all(pbf: Path) -> dict[Source, pl.DataFrame]:
+    """The polygons of ``pbf`` each source kept, as ``SCHEMA``, from one ``osmium export``."""
+    frames: dict[Source, list[pl.DataFrame]] = {source: [pl.DataFrame(schema=SCHEMA)] for source in Source}
+    for chunk in geofabrik.export(pbf):
+        polygons = geofabrik.rows(chunk)
+        for source, rule in RULES.items():
+            frames[source].append(select(polygons, rule))
+    return {source: pl.concat(parts) for source, parts in frames.items()}
+
+
 def extract(pbf: Path, source: Source, out: Path) -> int:
     """Write the polygons of ``pbf`` that ``source`` kept to ``out`` (Parquet); return how many."""
-    frames = [select(geofabrik.rows(chunk), RULES[source]) for chunk in geofabrik.export(pbf)]
-    polygons = pl.concat([pl.DataFrame(schema=SCHEMA), *frames])
+    polygons = extract_all(pbf)[source]
     out.parent.mkdir(parents=True, exist_ok=True)
     polygons.write_parquet(out)
     return polygons.height
