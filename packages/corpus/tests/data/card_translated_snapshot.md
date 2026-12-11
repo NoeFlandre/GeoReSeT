@@ -198,7 +198,7 @@ Labels follow GlotLID: ISO 639-3 + ISO 15924 script. How the language was found 
 * `osm_description`: [Lingua](https://github.com/pemistahl/lingua-py), with GlotLID v3 as fallback.
 * `wikipedia`, `wikivoyage`: the language edition of the article (`fr.wikipedia.org` → `fra_Latn`), not detected.
 
-Why two detectors: descriptions are a few words long, and Lingua was chosen for its documented suitability on short text; GlotLID v3 only settles the ones Lingua leaves `uncertain`. Websites are whole pages, and GlotLID gives the card's label (ISO 639-3 + script) directly. Neither detector was benchmarked on this corpus (see the [`sources/description/` README](https://huggingface.co/datasets/me/data/blob/main/sources/description/README.md)).
+Why two detectors: descriptions are a few words long, and Lingua was chosen for its documented suitability on short text; GlotLID v3 only settles the ones Lingua leaves `uncertain`. Websites are whole pages, and GlotLID gives the card's label (ISO 639-3 + script) directly. Neither detector was benchmarked on this corpus (see the [description upstream's README](https://huggingface.co/datasets/me/data/blob/main/provenance/sources/description/README.md)).
 
 The corpus covers **1 languages**: every language the [SaT](https://huggingface.co/segment-any-text/sat-3l-sm) sentence splitter supports,
 with Chinese, Norwegian and Kurdish each split into its two languages (`cmn`/`yue`, `nob`/`nno`, `kmr`/`ckb`).
@@ -239,12 +239,12 @@ stac/collection.json                       the corpus's area and dates, as a STA
 CITATION.cff                               how to cite this version of the dataset
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
-sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
-sources/extracts.csv                       one record per source and Geofabrik extract: its input's SHA-256 and the polygon file written
+texts/<source>/<table>/train-*.parquet     the fetched text the sentences come from: website pages, Wikipedia and Wikivoyage documents, sections and sentences, Wikidata facts, wiki links, OSM descriptions, and the first-round LFM2.5 labels (see [Methodology](#methodology))
+provenance/sources/                        the upstream text datasets' cards, manifests and analyses, byte for byte, with files.csv listing every file sources/ held up to v4.0.2
 explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
-Configs, one per kind of table: `sentences` (default), `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/`, `sources/` and `explorer/` are folders, not configs: read their files directly (each folder's README lists them).
+Configs, one per kind of table: `sentences` (default), `labels_lfm25`, `shapes`. Languages and sources are columns of `sentences`; read one with the `data_files` of its folder (see [Quick start](#quick-start)). `benchmarks/`, `texts/`, `provenance/` and `explorer/` are folders, not configs: read their files directly (each folder's README lists them).
 
 The [STAC Collection](stac/collection.json) lets Earth-observation catalogues and tools such as pystac-client find the corpus by area and date. It is metadata only: the rows stay in the files above.
 
@@ -252,11 +252,11 @@ Every row of `data/` has the four translation columns (see [English translations
 
 ## Methodology
 
-1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/). The extracts are kept on the Hub as [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33) (revision `9424ac4`): [`sources/extracts.csv`](https://huggingface.co/datasets/me/data/blob/main/sources/extracts.csv) gives, for each source and extract, the input file and its SHA-256, how the source's own record ties to it, and the polygon file the source wrote, with its SHA-256 and rows.
-2. **Text.** Three kinds of text attached to a polygon:
-   * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): [`sources/website/`](https://huggingface.co/datasets/me/data/tree/main/sources/website) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
-   * `description` and `description:*` tags: [`sources/description/`](https://huggingface.co/datasets/me/data/tree/main/sources/description) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
-   * Wikipedia and Wikivoyage articles reached through the `wikidata` tag: [`sources/wiki/`](https://huggingface.co/datasets/me/data/tree/main/sources/wiki) ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)).
+1. **Polygons.** Closed ways and multipolygon relations from the 386 regional [Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap, assembled with [osmium](https://osmcode.org/libosmium/). The extracts are kept on the Hub as [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/tree/9424ac4df21cc9c14566d1f0ab3a92d17699cf33) (revision `9424ac4`). Since v5.0 the polygons, their places and the links to their text are taken from the extracts themselves by [`georeset extract` and `georeset rebuild`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus): one `osmium export` per extract applies the three sources' selection rules, and every polygon's centroid and area come from one rule, an equal-area plane centred on its bounding box. [`provenance/sources/extracts.csv`](https://huggingface.co/datasets/me/data/blob/main/provenance/sources/extracts.csv) records, for each source and extract, the input file the upstream read and its SHA-256.
+2. **Text.** Three kinds of text attached to a polygon, fetched once by the upstream datasets and kept in [`texts/`](https://huggingface.co/datasets/me/data/tree/main/texts), one row per page or document with the `extracts` it was found in:
+   * websites in `website` / `contact:website` tags, fetched and extracted with [Trafilatura](https://trafilatura.readthedocs.io): `texts/website/` ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
+   * `description` and `description:*` tags: `texts/osm_description/` ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code));
+   * Wikipedia and Wikivoyage articles reached through the `wikidata` tag, at a pinned revision: `texts/wikipedia/`, `texts/wikivoyage/`, with `texts/wikidata/facts/` and the polygon links in `texts/wiki/links/` ([code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)).
 3. **Language.** [GlotLID v3](https://huggingface.co/cis-lmu/glotlid) for websites, [Lingua](https://github.com/pemistahl/lingua-py) with GlotLID fallback for descriptions, the language edition for Wikipedia and Wikivoyage (see [Languages](#languages)).
 4. **Sentences.** Split with [SaT `sat-3l-sm`](https://huggingface.co/segment-any-text/sat-3l-sm); in languages it does not support, website pages are split all the same, descriptions are kept whole, and Wikipedia and Wikivoyage paragraphs are left out (see [Languages](#languages)).
 5. **Labels.** Each sentence is classified twice, by two LLMs with the same prompt: does it describe land use, land cover or a geographic environment observable by remote sensing? Both models were chosen on [`benchmarks/relevance/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/relevance) (53 models, 25,500 labelled sentences in 85 languages), on [Grid'5000](https://www.grid5000.fr) GPUs. Each round's decisions (see [Labels](#labels)) and raw outputs, with reasoning, are in its folder; shares are of the 99,887,086 labelled sentences:
@@ -266,7 +266,7 @@ Every row of `data/` has the four translation columns (see [English translations
    | Folder | `labels/lfm25/` | `labels/gemma4/` |
    | Code | [`filter-osm-datasets-llms-landuse`](https://huggingface.co/datasets/me/data/tree/main/provenance/code) (archived) | [`src/georeset/label/` @ `30271d9`](https://github.com/NoeFlandre/GeoReSeT/tree/30271d9356be0c1797a1ed10fa54f01037d49e3b/src/georeset/label) |
    | GPU-hours | about 3,100, from each job's first to last output | not recorded |
-   | Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |
+   | Per-source labels | `texts/<source>/labels/` | none: labelled on the corpus |
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
    | Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |
@@ -294,7 +294,7 @@ Every row of `data/` has the four translation columns (see [English translations
 * Wikipedia and Wikivoyage text: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `url` points to the exact revision for attribution.
 * Website text (`license = other`): © the respective site owners, included for research. To have content removed, open a discussion on this repository.
 * `text_en` of a `nllb` row is a machine translation of `text` and keeps `text`'s license. NLLB-200's weights are CC-BY-NC 4.0; the translations were produced for research.
-* Wikidata facts (`sources/wiki/`): [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The rest of `sources/` keeps the terms above: OpenStreetMap data ODbL, Wikipedia and Wikivoyage text CC BY-SA 4.0, website text the rights of each site.
+* Wikidata facts (`texts/wikidata/`): [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The rest of `texts/` keeps the terms above: OpenStreetMap data ODbL, Wikipedia and Wikivoyage text CC BY-SA 4.0, website text the rights of each site.
 * `benchmarks/relevance/` holds corpus sentences, under the terms above. `benchmarks/translation/` adds benchmark text under its own licences, FLORES+ ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), Tatoeba ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)), NTREX and WMT (per their dataset cards), and the models' outputs.
 
 ## Changelog

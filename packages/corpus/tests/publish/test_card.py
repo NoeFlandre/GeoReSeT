@@ -260,7 +260,7 @@ def test_both_rounds_are_cited_side_by_side_from_the_corpus_alone():
     """Code, GPU-hours and per-source labels are rows of the rounds table; no per-source dataset is cited."""
     text = card.render(_context())
     assert "| Code | [`filter-osm-datasets-llms-landuse`](" in text
-    assert "| Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |" in text
+    assert "| Per-source labels | `texts/<source>/labels/` | none: labelled on the corpus |" in text
     assert not [d for d in ("website-tag", "description-tag", "wikipedia") if f"{d}-landuse" in text]
     assert "per source dataset" not in text
 
@@ -717,21 +717,23 @@ def test_render_refuses_a_table_or_figure_without_a_legend(tmp_path, monkeypatch
 HUB = "https://huggingface.co/datasets/me/data/tree/main"
 
 
-def test_card_points_at_the_folded_in_sources_and_benchmarks():
+def test_card_points_at_the_texts_the_provenance_and_the_benchmarks():
     text = card.render(replace(_context(), translation=_translation()))
-    for folder in ("sources/website", "sources/description", "sources/wiki", "benchmarks/relevance"):
+    for folder in ("texts", "benchmarks/relevance"):
         assert f"[`{folder}/`]({HUB}/{folder})" in text
     assert f"[`benchmarks/translation/`]({HUB}/benchmarks/translation)" in text
     assert "datasets/NoeFlandre/osm-polygon-website-tag)" not in text
     assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
     assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
-    assert "\nsources/{website,description,wiki}/        the three upstream text datasets" in text
-    assert "`benchmarks/`, `sources/` and `explorer/` are folders, not configs" in text
+    assert "\ntexts/<source>/<table>/train-*.parquet     the fetched text the sentences come from" in text
+    assert "\nprovenance/sources/                        the upstream text datasets' cards" in text
+    assert "`benchmarks/`, `texts/`, `provenance/` and `explorer/` are folders, not configs" in text
+    assert "/sources/" not in text.replace("provenance/sources/", "")
 
 
 def test_card_licence_covers_the_sources_and_benchmarks():
     licence = card.render(_context()).split("## License\n", 1)[1].split("\n## ", 1)[0]
-    assert "Wikidata facts (`sources/wiki/`): [CC0 1.0]" in licence
+    assert "Wikidata facts (`texts/wikidata/`): [CC0 1.0]" in licence
     assert "`benchmarks/relevance/` holds corpus sentences, under the terms above" in licence
     assert "Tatoeba ([CC BY 2.0 FR]" in licence
 
