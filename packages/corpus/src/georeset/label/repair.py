@@ -229,12 +229,6 @@ def work(
 RELEASE = "v3.0"  # the release whose failures are repaired
 STAGING = "repair"  # folder of the staging pull request: one file per shard and kind
 LEFTOVERS = f"{STAGING}/leftovers"  # the rows, edits and texts to label that v4.0 adds (georeset.leftovers)
-# The LFM2.5 generations, at the revisions the corpus card pins: the tokens of its outputs.
-GENERATIONS = {
-    "NoeFlandre/osm-polygon-website-tag-landuse": "e6524c711ee0033c3cd5990e5fdbbe4b89992dfb",
-    "NoeFlandre/osm-polygon-description-tag-landuse": "ce98b328f3c6543800a3d931877b51eb3f0cf768",
-    "NoeFlandre/osm-polygon-wikidata-and-wikipedia-landuse": "49307aeb05b6dcc8a5d393f77f59a1e6d13a967a",
-}
 # The relevance benchmark the rounds were chosen on, in this dataset, at the revision that holds it.
 BENCHMARK = "benchmarks/relevance"
 BENCHMARK_REVISION = hub.Revision("e2faa73bd86931ce9fe89ceb9bbc6c067be651fc")

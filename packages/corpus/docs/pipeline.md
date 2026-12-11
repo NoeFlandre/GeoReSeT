@@ -94,7 +94,6 @@ ROUND=gemma4 PR=<n> COUNT=8 bash scripts/g5k/repair_submit.sh 0 3  # on each sit
 PR=<n> bash scripts/g5k/leftovers_plan_job.sh                      # GPU job: the rows, edits and texts v4.0 adds
 ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3  # their shards, a slice per site
 ROUND=gemma4 PR=<n> COUNT=16 JOB=repair_residual bash scripts/g5k/repair_submit.sh 0 15  # after the shards
-PR=<n> bash scripts/g5k/repair_assemble_job.sh         # CPU job: the release's pull request, from main and the staging
 ```
 
 v4.0 also adds what v3.0 left out (`georeset.leftovers`). `leftovers-plan` makes rows of the texts the splitter
@@ -106,16 +105,19 @@ its share of those texts in one round (`repair/<round>-leftovers/`).
 
 `repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
 the sentences of `data/` whose stored output still fails). `repair-assemble`
-(`georeset.repair_release`) then moves LFM2.5's failed rows and the new rows into `data/`, applies the edits,
-deletes `unlabelled/`, gives each round's `decisions.parquet` a row per sentence and an `answer` column
-(`reasoned` or `direct`), rewrites each round's `raw/` with one output per text in the same columns
-(LFM2.5's `generated_tokens` from its upstream generations), parses every output again for `agreement.json`, records each
-round's GPU-hours in `rounds.json` (first to last output of each job, summed; null where unknown), and opens the
-release's pull request on the Hub.
+(`georeset.repair_release`, a one-time migration from v3.x, kept in git history at
+[`9bf460c`](https://github.com/NoeFlandre/GeoReSeT-Corpus/tree/9bf460c2/src/georeset/repair_release.py), the code that
+built v4.0) then moved LFM2.5's failed rows and the new rows into `data/`, applied the edits,
+deleted `unlabelled/`, gave each round's `decisions.parquet` a row per sentence and an `answer` column
+(`reasoned` or `direct`), rewrote each round's `raw/` with one output per text in the same columns
+(LFM2.5's `generated_tokens` and the last output of each text it failed on, from the per-source generations it was
+first run in), parsed every output again for `agreement.json`, recorded each round's GPU-hours in `rounds.json` (first
+to last output of each job, summed; null where unknown), and opened the release's pull request on the Hub. Since
+v4.0, `labels/<round>/raw/` holds every output, so nothing reads those per-source generations any more.
 
 ### Translations and vectors of the release's new rows
 
-The rows `repair-assemble` adds or edits have no translation, and the vectors of the texts it edits or removes
+The rows `repair-assemble` added or edited had no translation, and the vectors of the texts it edited or removed
 no longer match a sentence. Both are filled in the release's pull request with the same models and settings as
 the rest, on Grid'5000. The GPU jobs claim work shards from the bucket themselves, so any number of them
 can run on any sites at once:

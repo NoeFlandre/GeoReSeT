@@ -16,7 +16,6 @@ from georeset import (
     leftovers,
     next_release,
     pca,
-    repair_release,
     reshard,
     translation_drop,
 )
@@ -392,15 +391,6 @@ def repair_residual(
 ) -> None:
     """Label again what no staged shard decided, in each round given; stage it (GPU job, after the shards)."""
     repair.residual(pr, rounds, index, count, scratch)
-
-
-@app.command("repair-assemble")
-def repair_assemble(
-    staging: Annotated[int, typer.Option(help="The staging pull request (repair-open).")],
-    scratch: Scratch = Path("/tmp/georeset-repair-assemble"),
-) -> None:
-    """Merge the staged repair into the release, open its pull request and print its URL (CPU job)."""
-    typer.echo(repair_release.assemble(staging, scratch))
 
 
 @app.command("explorer-build")
