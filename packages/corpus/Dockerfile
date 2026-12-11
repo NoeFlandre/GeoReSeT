@@ -56,7 +56,7 @@ RUN uv build --wheel --out-dir /dist common && uv build --wheel --out-dir /dist 
 
 FROM base
 ARG FLAVOUR
-# osmium-tool (jobs): the polygons of the Geofabrik extracts (georeset geofabrik-count).
+# osmium-tool (jobs): the polygons and headers of the Geofabrik extracts (georeset geofabrik-count, geofabrik-index).
 RUN [ "$FLAVOUR" != jobs ] || { apt-get update && apt-get install -y --no-install-recommends osmium-tool \
     && rm -rf /var/lib/apt/lists/*; }
 COPY --from=deps /opt/venv /opt/venv
