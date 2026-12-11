@@ -201,6 +201,26 @@ def test_extract_writes_the_polygons_a_source_keeps(tmp_path, monkeypatch):
     assert shapely.from_wkb(polygons["geometry"][0]).equals(SQUARE)
 
 
+def test_extract_all_applies_every_rule_to_one_export(monkeypatch):
+    runs = []
+    output = _rows(
+        ("way", 1, {"description": "d", "website": "https://a.org", "wikidata": "Q1"}, _hex(SQUARE)),
+        ("relation", 2, {"website": "https://b.org"}, _hex(SQUARE)),  # website keeps no relation
+    )
+    script = f"import sys; sys.stdout.buffer.write({output!r})"
+    monkeypatch.setattr(
+        geofabrik, "export_command", lambda pbf: runs.append(pbf) or [sys.executable, "-c", script]
+    )
+    kept = extract.extract_all(Path("x.osm.pbf"))
+    assert runs == [Path("x.osm.pbf")]
+    assert {source: frame["osm_id"].to_list() for source, frame in kept.items()} == {
+        extract.Source.DESCRIPTION: [1],
+        extract.Source.WEBSITE: [1],
+        extract.Source.WIKI: [1],
+    }
+    assert all(frame.schema == pl.Schema(extract.SCHEMA) for frame in kept.values())
+
+
 def test_extract_writes_a_source_without_polygons(tmp_path, monkeypatch):
     _fake_osmium(monkeypatch, _rows(("relation", 1, {"website": "https://example.org"}, _hex(SQUARE))))
     out = tmp_path / "x.parquet"

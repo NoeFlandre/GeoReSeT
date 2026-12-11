@@ -1,0 +1,333 @@
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+import pytest
+import shapely
+from typer.testing import CliRunner
+
+from georeset import cli, rebuild
+from georeset.build import assemble
+
+
+def _box_area(west: float, south: float, east: float, north: float) -> float:
+    """The area of a box of meridians and parallels on the authalic sphere."""
+    r = rebuild.RADIUS
+    return r * r * math.radians(east - west) * (math.sin(math.radians(north)) - math.sin(math.radians(south)))
+
+
+# --- polygons -----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("lon", "lat"), [(0, 0), (12.47, 41.9), (-70.6, -33.4), (25.0, 69.9), (179.9, 1.0)])
+def test_a_small_box_has_its_spherical_area_and_its_centre(lon, lat):
+    box = shapely.box(lon, lat, lon + 0.01, lat + 0.01)
+    centre_lat, centre_lon, area = rebuild.place(box)
+    assert area == pytest.approx(_box_area(lon, lat, lon + 0.01, lat + 0.01), rel=1e-5)
+    assert (centre_lat, centre_lon) == pytest.approx((lat + 0.005, lon + 0.005), abs=1e-5)
+
+
+def test_a_large_box_keeps_its_equal_area():
+    centre_lat, _, area = rebuild.place(shapely.box(10, 40, 12, 42))
+    assert area == pytest.approx(
+        _box_area(10, 40, 12, 42), rel=2e-3
+    )  # straight edges on the plane, not parallels
+    assert 40.9 < centre_lat < 41.1
+
+
+def test_the_projection_goes_back_to_where_it_came_from():
+    lon, lat = np.array([12.0, 12.4, 11.7]), np.array([41.0, 41.3, 40.8])
+    x, y = rebuild._laea(lon, lat, 12.1, 41.1)
+    back = [rebuild._inverse(float(a), float(b), 12.1, 41.1) for a, b in zip(x, y, strict=True)]
+    flat = [value for point in back for value in point]
+    assert flat == pytest.approx(np.column_stack([lon, lat]).ravel(), abs=1e-9)
+    assert rebuild._inverse(0.0, 0.0, 12.1, 41.1) == (12.1, 41.1)
+
+
+EXTRACTED = pl.DataFrame(
+    {
+        "osm_type": ["way", "relation"],
+        "osm_id": [7, 9],
+        "name": ["Park", None],
+        "tags": [
+            '{"leisure":"park","website":"https://park.org","contact:website":"https://city.org/park"}',
+            '{"landuse":"forest","contact:website":"https://forest.org","name:en":"x"}',
+        ],
+        "geometry": [
+            shapely.to_wkb(shapely.box(0, 0, 0.01, 0.01)),
+            shapely.to_wkb(shapely.box(1, 1, 1.02, 1.01)),
+        ],
+    },
+    schema_overrides={"osm_type": pl.Enum(["way", "relation"])},
+)
+
+
+def test_polygons_take_their_id_tag_and_place_from_the_extract():
+    staged = rebuild.polygons(EXTRACTED)
+    assert staged.columns == rebuild.POLYGON_COLUMNS
+    assert staged.select("polygon_id", "name", "osm_tag").rows() == [
+        ("way/7", "Park", "leisure=park"),
+        ("relation/9", None, "landuse=forest"),
+    ]
+    assert staged["lat"].to_list() == pytest.approx([0.005, 1.005], abs=1e-5)
+    assert staged["area_m2"][1] == pytest.approx(2 * staged["area_m2"][0], rel=1e-3)
+    assert staged["geometry"].to_list() == EXTRACTED["geometry"].to_list()
+
+
+def test_no_polygon_stages_to_an_empty_table():
+    assert rebuild.polygons(EXTRACTED.head(0)).height == 0
+
+
+# --- links --------------------------------------------------------------------------------------------------
+
+
+def test_website_links_are_the_tags_values_as_they_are():
+    assert rebuild.website_links(EXTRACTED).rows() == [
+        ("https://city.org/park", "way/7"),
+        ("https://forest.org", "relation/9"),
+        ("https://park.org", "way/7"),
+    ]
+
+
+def test_wiki_links_take_osm_ids_back_from_area_ids():
+    links = pl.DataFrame({"document_id": ["d1", "d1", "d2", "d2"], "osm_id": [74, 74, 31, 74283118]})
+    assert rebuild.wiki_links(links).rows() == [
+        ("d1", "way/37"),
+        ("d2", "relation/15"),
+        ("d2", "way/37141559"),
+    ]
+
+
+def test_description_links_are_the_tags_polygon():
+    tags = pl.DataFrame(
+        {"description_identity": ["a", "a", "b"], "osm_type": ["way", "way", "relation"], "osm_id": [1, 1, 2]}
+    )
+    assert rebuild.description_links(tags).rows() == [("a", "way/1"), ("b", "relation/2")]
+
+
+# --- each row's text again ----------------------------------------------------------------------------------
+
+
+def test_row_id_is_the_builds():
+    expected = assemble.hashed(pl.Series(["website\x1fhttps://a.org\x1f3"]))[0]
+    assert rebuild.row_id("website", "https://a.org", 3) == expected
+
+
+def test_permalinks_map_a_revision_url_to_its_document():
+    documents = pl.DataFrame(
+        {
+            "document_id": ["Q1:wikipedia:it:Roma:42"],
+            "language": ["it"],
+            "project": ["wikipedia"],
+            "revision_id": [42],
+        }
+    )
+    assert rebuild.permalinks(documents).rows() == [
+        ("https://it.wikipedia.org/w/index.php?oldid=42", "Q1:wikipedia:it:Roma:42")
+    ]
+
+
+def test_description_ids_are_the_rows_the_build_made():
+    labels = pl.DataFrame({"description_identity": ["a", "a", "a"], "sentence_index": [0, 1, 1]})
+    ids = rebuild.description_ids(labels).sort("id")
+    assert ids.height == 2
+    assert set(ids["id"]) == {
+        rebuild.row_id("osm_description", "a", 0),
+        rebuild.row_id("osm_description", "a", 1),
+    }
+    assert ids["doc_key"].to_list() == ["a", "a"]
+
+
+ROWS = pl.DataFrame(
+    {
+        "id": ["w1", "p1", "v1", "d1", "d2"],
+        "source": ["website", "wikipedia", "wikivoyage", "osm_description", "osm_description"],
+        "url": [
+            "https://a.org",
+            "https://it.wikipedia.org/w/index.php?oldid=42",
+            "https://v",
+            "https://osm/w1",
+            "https://osm/w2",
+        ],
+    }
+)
+
+
+def test_doc_keys_find_each_rows_text():
+    wiki = pl.DataFrame(
+        {"url": ["https://it.wikipedia.org/w/index.php?oldid=42"], "doc_key": ["Q1:wikipedia:it:Roma:42"]}
+    )
+    descriptions = pl.DataFrame({"id": ["d1"], "doc_key": ["a"]})
+    keyed = rebuild.doc_keys(ROWS, wiki, descriptions).sort("id")
+    assert keyed.select("id", "doc_key").rows() == [
+        ("d1", "a"),
+        ("d2", None),
+        ("p1", "Q1:wikipedia:it:Roma:42"),
+        ("v1", None),
+        ("w1", "https://a.org"),
+    ]
+
+
+def test_unknown_sources_are_listed():
+    assert rebuild.unknown_sources(ROWS) == []
+    assert rebuild.unknown_sources(pl.DataFrame({"source": ["website", "geograph"]})) == ["geograph"]
+
+
+# --- places of each row -------------------------------------------------------------------------------------
+
+
+def test_reattach_changes_only_the_places_of_rows_whose_text_has_polygons():
+    meta = {c: [None, None] for c in assemble.META_COLUMNS}
+    rows = pl.DataFrame({"id": ["r1", "r2"], "text": ["A", "B"], **meta, "doc_key": ["k1", None]})
+    rows = rows.with_columns(pl.col(c).cast(pl.String) for c in assemble.META_COLUMNS)
+    docs = pl.DataFrame({"doc_key": ["k1"], **{c: ["new"] for c in assemble.META_COLUMNS}})
+    placed, unplaced = rebuild.reattach(rows, docs)
+    assert placed.columns == ["id", "text", *assemble.META_COLUMNS]
+    assert placed.row(0) == ("r1", "A", *["new"] * len(assemble.META_COLUMNS))
+    assert unplaced["id"].to_list() == ["r2"]
+
+
+# --- staging an extract, and the polygons and documents of all of them --------------------------------------
+
+
+def test_stage_gives_every_sources_polygons_and_the_website_links():
+    extracted = {source: EXTRACTED.head(0) for source in rebuild.extract.Source}
+    extracted[rebuild.extract.Source.WEBSITE] = EXTRACTED
+    extracted[rebuild.extract.Source.WIKI] = EXTRACTED.head(1)
+    candidates, links = rebuild.stage(extracted, "x-latest")
+    assert candidates.select("polygon_id", "source", "stem").rows() == [
+        ("way/7", "website", "x-latest"),
+        ("relation/9", "website", "x-latest"),
+        ("way/7", "wiki", "x-latest"),
+    ]
+    assert links.height == 3
+
+
+def test_places_keep_one_row_per_polygon_from_the_smallest_extract():
+    small = rebuild.polygons(EXTRACTED.head(1)).with_columns(
+        source=pl.lit("wiki"), stem=pl.lit("centro-latest")
+    )
+    big = rebuild.polygons(EXTRACTED).with_columns(source=pl.lit("website"), stem=pl.lit("italy-latest"))
+    links = pl.DataFrame({"doc_key": ["https://park.org", "Q1:doc"], "polygon_id": ["way/7", "relation/9"]})
+    kept, docs = rebuild.places(pl.concat([small, big]).lazy(), links.lazy())
+    assert kept.select("polygon_id", "region").sort("polygon_id").rows() == [
+        ("relation/9", "italy"),
+        ("way/7", "centro"),
+    ]
+    assert kept.columns == assemble.POLYGON_COLUMNS
+    assert docs.sort("doc_key").select("doc_key", "polygon_ids", "region").rows() == [
+        ("Q1:doc", ["relation/9"], "italy"),
+        ("https://park.org", ["way/7"], "centro"),
+    ]
+
+
+# --- what changed against the release -----------------------------------------------------------------------
+
+BEFORE = pl.DataFrame(
+    {
+        "id": ["a", "b", "c"],
+        "source": ["website", "wikipedia", "wikipedia"],
+        "text": ["A", "B", "C"],
+        "polygon_ids": [["way/1"], ["way/74"], ["way/74"]],
+        "region": ["albania", "albania", "albania"],
+        "lat": [1.0, 2.0, 2.0],
+        "lon": [1.0, 2.0, 2.0],
+    }
+)
+AFTER = BEFORE.with_columns(
+    polygon_ids=pl.Series([["way/1"], ["way/37"], ["way/37"]]),
+    region=pl.Series(["albania", "albania", "greece"]),
+    lat=pl.Series([1.5, 2.0, 2.0]),
+)
+
+
+def test_unchanged_compares_every_column_but_the_places():
+    assert rebuild.unchanged(BEFORE, AFTER.reverse())
+    assert not rebuild.unchanged(BEFORE, AFTER.with_columns(text=pl.lit("x")))
+    assert not rebuild.unchanged(BEFORE, AFTER.head(2))
+
+
+def test_row_changes_count_per_source():
+    changes = rebuild.row_changes(BEFORE, AFTER)
+    assert changes.rows() == [("website", 1, 0, 0, 0.5, 0.5), ("wikipedia", 2, 2, 1, None, None)]
+
+
+def test_polygon_changes_explain_the_area_ids():
+    before = pl.Series(["way/1", "way/74", "relation/31"])
+    after = pl.Series(["way/1", "way/37", "relation/15", "way/5"])
+    assert rebuild.polygon_changes(before, after) == {
+        "before": 3,
+        "after": 4,
+        "gone": 2,
+        "gone_were_area_ids": 2,
+        "added": 3,
+        "added_were_area_ids": 2,
+    }
+    assert rebuild.polygon_changes(after.head(1), after.head(1))["gone"] == 0
+
+
+def test_summed_adds_counts_and_keeps_the_farthest_moves():
+    parts = pl.DataFrame(
+        {
+            "source": ["wikipedia", "wikipedia", "website"],
+            "rows": [2, 3, 1],
+            "polygons_changed": [2, 3, 0],
+            "region_changed": [1, 0, 0],
+            "moved_p99": [None, 0.2, 0.1],
+            "moved_max": [None, 0.3, 0.1],
+        }
+    )
+    assert rebuild.summed(parts).rows() == [("website", 1, 0, 0, 0.1, 0.1), ("wikipedia", 5, 5, 1, 0.2, 0.3)]
+
+
+def test_replaced_lists_the_old_shards_not_written_again():
+    files = [
+        "data/website/en/a.parquet",
+        "data/website/en/b.parquet",
+        "polygons/shapes/s.parquet",
+        "README.md",
+    ]
+    assert rebuild.replaced(files, {"data/website/en/a.parquet": "p"}) == [
+        "data/website/en/b.parquet",
+        "polygons/shapes/s.parquet",
+    ]
+
+
+def test_rebuild_report_gathers_changes_and_problems():
+    change = pl.DataFrame(
+        {"source": ["website"], "rows": [2], "polygons_changed": [0], "region_changed": [0]}
+    ).with_columns(moved_p99=pl.lit(0.0), moved_max=pl.lit(0.1))
+    done = [(["data/website/en: 1 rows without places"], change), ([], change)]
+    report = rebuild.rebuild_report(31, done, pl.Series(["way/1"]), pl.Series(["way/1"]))
+    assert report["release"] == rebuild.RELEASE
+    assert report["pr"] == 31
+    assert report["rows"][0]["rows"] == 4
+    assert report["polygons"]["gone"] == 0
+    assert report["problems"] == ["data/website/en: 1 rows without places"]
+
+
+def test_the_rebuild_command_prints_the_report(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        rebuild, "run", lambda pr, work, workers: calls.append((pr, work, workers)) or {"pr": pr}
+    )
+    result = CliRunner().invoke(cli.app, ["rebuild", "--pr", "31", "--work", "w", "--workers", "4"])
+    assert result.exit_code == 0, result.output
+    assert calls == [(31, Path("w"), 4)]
+    assert json.loads(result.output) == {"pr": 31}
+
+
+def test_a_permalink_two_documents_share_goes_to_the_one_whose_row_it_is():
+    url = "https://en.wikipedia.org/w/index.php?oldid=7"
+    wiki = pl.DataFrame({"url": [url, url], "doc_key": ["Q1:doc", "Q2:doc"]})
+    mine = rebuild.row_id("wikipedia", "Q2:doc", 3)
+    rows = pl.DataFrame({"id": [mine, "lost"], "source": ["wikipedia", "wikipedia"], "url": [url, url]})
+    keyed = rebuild.doc_keys(
+        rows,
+        wiki,
+        pl.DataFrame({"id": [], "doc_key": []}, schema={"id": pl.String, "doc_key": pl.String}),
+        limit=5,
+    )
+    assert dict(keyed.select("id", "doc_key").iter_rows()) == {mine: "Q2:doc", "lost": None}

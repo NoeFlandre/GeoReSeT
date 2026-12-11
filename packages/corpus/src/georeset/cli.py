@@ -17,6 +17,7 @@ from georeset import (
     leftovers,
     next_release,
     pca,
+    rebuild,
     reshard,
     texts,
     translation_drop,
@@ -553,3 +554,14 @@ def texts_partitions(
         )
     if not all(result.derived for result in results):
         raise typer.Exit(1)
+
+
+@app.command("rebuild")
+def rebuild_cmd(
+    pr: Annotated[int, typer.Option(help="The v5.0 pull request holding texts/ (texts-open).")],
+    work: Work = Path("/tmp/georeset-rebuild"),
+    workers: Workers = 8,
+) -> None:
+    """Build v5.0's data/ and polygons/shapes/ from the Geofabrik extracts and texts/, in the pull request."""
+    report = rebuild.run(pr, work, workers)
+    typer.echo(json.dumps(report, indent=2, default=str))
