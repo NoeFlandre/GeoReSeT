@@ -170,7 +170,7 @@ def test_read_embedded_lists_the_photos_with_an_embedding(hub_root, write_table,
         {
             "platform": ["flickr", "flickr", "mapillary"],
             "photo_id": ["1", "2", "9"],
-            "embedding": [[0.0], [0.0], [0.0]],
+            "vector": [[0.0], [0.0], [0.0]],
         },
     )
     fake = FakeHub(hub_root, {"embeddings/flickr/shard-00000.parquet": shard})

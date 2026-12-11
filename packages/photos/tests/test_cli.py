@@ -105,7 +105,7 @@ WITH_OPTIONS = [
         ["caption-pca", "--source", "flickr"],
         "caption_pca",
         "main",
-        {"source": "flickr", "model": "gemma-4-E4B-it"},
+        {"source": "flickr", "model": "gemma4"},
     ),
     (
         [
@@ -113,7 +113,7 @@ WITH_OPTIONS = [
             "--source",
             "flickr",
             "--model",
-            "LFM3-VL-2B",
+            "lfm3_vl",
             "--part",
             "1/4",
             "--budget-minutes",
@@ -121,7 +121,7 @@ WITH_OPTIONS = [
         ],
         "caption_embed",
         "main",
-        {"source": "flickr", "model": "LFM3-VL-2B", "part": Part(1, 4), "budget_minutes": 5.0},
+        {"source": "flickr", "model": "lfm3_vl", "part": Part(1, 4), "budget_minutes": 5.0},
     ),
     (
         ["embed", "--source", "mapillary", "--part", "0/8", "--budget-minutes", "200", "--reverse"],
@@ -139,6 +139,7 @@ WITH_OPTIONS = [
     (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
+    (["harmonise", "--work", "w"], "harmonise", "main", {"work": Path("w")}),
     (["private", "--part", "1/4"], "private", "main", {"part": Part(1, 4), "check_only": False}),
     (["private", "--check"], "private", "main", {"part": Part(0, 1), "check_only": True}),
     (
@@ -149,7 +150,7 @@ WITH_OPTIONS = [
             "--job",
             "7",
             "--model",
-            "gemma-4-E4B-it",
+            "gemma4",
             "--model-dir",
             "m",
             "--budget-minutes",
@@ -160,7 +161,7 @@ WITH_OPTIONS = [
         {
             "work_dir": WORK,
             "job": "7",
-            "model": "gemma-4-E4B-it",
+            "model": "gemma4",
             "model_dir": Path("m"),
             "budget_minutes": 30.0,
         },

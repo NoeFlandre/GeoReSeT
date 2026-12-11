@@ -26,7 +26,7 @@ from georeset_photos.config import work_root
 from georeset_photos.embed import DIM, SCHEMA, normalise
 from georeset_photos.index import INDEX_PREFIX
 from georeset_photos.landscape import UPSTREAM, UPSTREAM_REVISION, upstream_file
-from georeset_photos.schema import LANDSCAPE
+from georeset_photos.schema import LANDSCAPE, VECTOR
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -40,7 +40,7 @@ PACK_SCHEMA = pa.schema(
     [
         pa.field("platform", pa.string()),
         pa.field("photo_id", pa.string()),
-        pa.field("embedding", pa.list_(pa.float16(), DIM)),
+        pa.field(VECTOR, pa.list_(pa.float16(), DIM)),
         pa.field("shard", pa.string()),
     ],
     metadata=SCHEMA.metadata,
@@ -72,7 +72,7 @@ def copy_source_file(table: pa.Table, remaining: set[int]) -> tuple[list[int], n
             remaining.discard(photo)
             rows.append(row)
             copied.append(photo)
-    return copied, normalise(float_rows(table["embedding"], rows)).astype(np.float16)
+    return copied, normalise(float_rows(table[VECTOR], rows)).astype(np.float16)
 
 
 def copy_files(
@@ -89,9 +89,7 @@ def copy_files(
         if remaining.isdisjoint(photo_ids):
             continue
         with open_file(path) as handle:
-            copied, vectors = copy_source_file(
-                pq.read_table(handle, columns=["photo_id", "embedding"]), remaining
-            )
+            copied, vectors = copy_source_file(pq.read_table(handle, columns=["photo_id", VECTOR]), remaining)
         ids += copied
         chunks.append(vectors)
         say(f"{Path(path).name}: {len(copied)} copied, {len(remaining)} left")
@@ -104,7 +102,7 @@ def embedding_table(ids: list[int], vectors: np.ndarray, shard_of: dict[int, str
     columns = {
         "platform": [LANDSCAPE] * len(ids),
         "photo_id": [str(photo) for photo in ids],
-        "embedding": embedding,
+        VECTOR: embedding,
         "shard": [shard_of[photo] for photo in ids],
     }
     return pa.table(columns, schema=PACK_SCHEMA)

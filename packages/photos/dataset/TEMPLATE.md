@@ -7,7 +7,7 @@ task_categories:
 - image-to-text
 - image-feature-extraction
 language:
-- en
+- eng
 tags:
 - geospatial
 - street-level-imagery
@@ -42,14 +42,14 @@ configs:
   data_files: "scores/*/*.parquet"
 - config_name: flags
   data_files: "flags/*/*.parquet"
-- config_name: captions_gemma-4-E4B-it
-  data_files: "captions/gemma-4-E4B-it/*/*.parquet"
-- config_name: captions_LFM3-VL-2B
-  data_files: "captions/LFM3-VL-2B/*/*.parquet"
-- config_name: caption_embeddings_gemma-4-E4B-it
-  data_files: "caption_embeddings/gemma-4-E4B-it/*/*.parquet"
-- config_name: caption_embeddings_LFM3-VL-2B
-  data_files: "caption_embeddings/LFM3-VL-2B/*/*.parquet"
+- config_name: captions_gemma4
+  data_files: "captions/gemma4/*/*.parquet"
+- config_name: captions_lfm3_vl
+  data_files: "captions/lfm3_vl/*/*.parquet"
+- config_name: caption_embeddings_gemma4
+  data_files: "caption_embeddings/gemma4/*/*.parquet"
+- config_name: caption_embeddings_lfm3_vl
+  data_files: "caption_embeddings/lfm3_vl/*/*.parquet"
 ---
 # GeoReSeT geotagged photos
 
@@ -86,7 +86,7 @@ Statistics updated {generated}.
 from datasets import load_dataset
 
 photos = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "mapillary", split="train", streaming=True)
-captions = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "captions_gemma-4-E4B-it", split="train")
+captions = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "captions_gemma4", split="train")
 flags = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "flags", split="train")
 
 flat = flags.filter(lambda row: not row["is_360"])  # then join on platform and photo_id
@@ -99,8 +99,8 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 | config | one row per | content |
 |---|---|---|
 | `photos` (default), or one platform: `flickr`, `mapillary`, `wikimedia`, `inaturalist`, ... | photo | the image, coordinates, date, license and source link |
-| `captions_gemma-4-E4B-it`, `captions_LFM3-VL-2B` | photo | a one-paragraph English description, by each model |
-| `caption_embeddings_gemma-4-E4B-it`, `caption_embeddings_LFM3-VL-2B` | caption | a Harrier text embedding, 1,024 numbers |
+| `captions_gemma4`, `captions_lfm3_vl` | photo | a one-paragraph English description, by each model |
+| `caption_embeddings_gemma4`, `caption_embeddings_lfm3_vl` | caption | a Harrier text embedding, 1,024 numbers |
 | `embeddings` | photo | a SigLIP2 image embedding, 768 numbers |
 | `scores` | photo | the landscape score, from 0 to 1 |
 | `flags` | photo | `is_360`, location artifacts and `caption_similarity` |
@@ -120,7 +120,12 @@ photos, so that Earth-observation catalogues and tools such as pystac-client can
 `data/<platform>/shard-NNNNN.parquet` holds about 40 MB of photos. The tables made from them are packed:
 `shards-AAAAA-BBBBB.parquet` holds the rows of photo shards AAAAA to BBBBB, and its `shard` column names the photo
 shard of each row as the index does (`<platform>/shard-NNNNN.parquet`). New rows may sit in single
-`shard-NNNNN.parquet` files until the next pack. No file is larger than 50 MB.
+`shard-NNNNN.parquet` files until the next pack. No file is larger than 50 MB. Shards are numbered in the order
+they were added, so new photos never rename the files already published.
+
+Caption folders are named by model: {models}. The files of `embeddings`, `scores` and
+`caption_embeddings` name the model, its revision and the commit of the code that wrote them in their Parquet
+footer (`model`, `model_revision`, `code_commit`); captions carry them on each row.
 
 </details>
 
@@ -190,7 +195,7 @@ The two caption models and how they ran:
 
 | | Gemma | LFM |
 |---|---|---|
-| config | `captions_gemma-4-E4B-it` | `captions_LFM3-VL-2B` |
+| config | `captions_gemma4` | `captions_lfm3_vl` |
 | model | [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it), revision `4ecc2ba63bcac23ba4a767fc87025b1450f84c9c` | [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B), revision `23387beda43c60310348e83e25f78f33c3140d3a` |
 | serving | vLLM, bfloat16, 280 visual tokens per photo | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
 | new tokens | 1,024 | 1,024; the 311 captions cut there were generated again with 2,048, and 18 of them with 4,096 |
@@ -404,14 +409,14 @@ Every map, per platform:
 
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 |---|---|---|---|---|
-| Flickr | [map](assets/photos_counts_flickr.png) | [map](assets/photos_pca_flickr.png) | [map](assets/captions_gemma_pca_flickr.png) | [map](assets/captions_lfm_pca_flickr.png) |
-| Mapillary | [map](assets/photos_counts_mapillary.png) | [map](assets/photos_pca_mapillary.png) | [map](assets/captions_gemma_pca_mapillary.png) | [map](assets/captions_lfm_pca_mapillary.png) |
-| Wikimedia | [map](assets/photos_counts_wikimedia.png) | [map](assets/photos_pca_wikimedia.png) | [map](assets/captions_gemma_pca_wikimedia.png) | [map](assets/captions_lfm_pca_wikimedia.png) |
-| iNaturalist | [map](assets/photos_counts_inaturalist.png) | [map](assets/photos_pca_inaturalist.png) | [map](assets/captions_gemma_pca_inaturalist.png) | [map](assets/captions_lfm_pca_inaturalist.png) |
-| WildObs | [map](assets/photos_counts_wildobs.png) | [map](assets/photos_pca_wildobs.png) | [map](assets/captions_gemma_pca_wildobs.png) | [map](assets/captions_lfm_pca_wildobs.png) |
-| Wildlife Insights | [map](assets/photos_counts_wildlife_insights.png) | [map](assets/photos_pca_wildlife_insights.png) | [map](assets/captions_gemma_pca_wildlife_insights.png) | [map](assets/captions_lfm_pca_wildlife_insights.png) |
-| iWildCam | [map](assets/photos_counts_iwildcam.png) | [map](assets/photos_pca_iwildcam.png) | [map](assets/captions_gemma_pca_iwildcam.png) | [map](assets/captions_lfm_pca_iwildcam.png) |
-| Snapshot USA | [map](assets/photos_counts_snapshotusa.png) | [map](assets/photos_pca_snapshotusa.png) | [map](assets/captions_gemma_pca_snapshotusa.png) | [map](assets/captions_lfm_pca_snapshotusa.png) |
+| Flickr | [map](assets/photos_counts_flickr.png) | [map](assets/photos_pca_flickr.png) | [map](assets/captions_gemma4_pca_flickr.png) | [map](assets/captions_lfm3_vl_pca_flickr.png) |
+| Mapillary | [map](assets/photos_counts_mapillary.png) | [map](assets/photos_pca_mapillary.png) | [map](assets/captions_gemma4_pca_mapillary.png) | [map](assets/captions_lfm3_vl_pca_mapillary.png) |
+| Wikimedia | [map](assets/photos_counts_wikimedia.png) | [map](assets/photos_pca_wikimedia.png) | [map](assets/captions_gemma4_pca_wikimedia.png) | [map](assets/captions_lfm3_vl_pca_wikimedia.png) |
+| iNaturalist | [map](assets/photos_counts_inaturalist.png) | [map](assets/photos_pca_inaturalist.png) | [map](assets/captions_gemma4_pca_inaturalist.png) | [map](assets/captions_lfm3_vl_pca_inaturalist.png) |
+| WildObs | [map](assets/photos_counts_wildobs.png) | [map](assets/photos_pca_wildobs.png) | [map](assets/captions_gemma4_pca_wildobs.png) | [map](assets/captions_lfm3_vl_pca_wildobs.png) |
+| Wildlife Insights | [map](assets/photos_counts_wildlife_insights.png) | [map](assets/photos_pca_wildlife_insights.png) | [map](assets/captions_gemma4_pca_wildlife_insights.png) | [map](assets/captions_lfm3_vl_pca_wildlife_insights.png) |
+| iWildCam | [map](assets/photos_counts_iwildcam.png) | [map](assets/photos_pca_iwildcam.png) | [map](assets/captions_gemma4_pca_iwildcam.png) | [map](assets/captions_lfm3_vl_pca_iwildcam.png) |
+| Snapshot USA | [map](assets/photos_counts_snapshotusa.png) | [map](assets/photos_pca_snapshotusa.png) | [map](assets/captions_gemma4_pca_snapshotusa.png) | [map](assets/captions_lfm3_vl_pca_snapshotusa.png) |
 
 *Table: one row per platform, a link to each of its four maps.*
 
@@ -426,7 +431,8 @@ The columns of the configs:
 |---|---|
 | `platform`, `photo_id` | the photo on its platform; joins every config |
 | `image` | the photo (Hugging Face `Image`); empty when its license does not allow sharing it |
-| `lat`, `lon`, `captured_at`, `country`, `continent` | as in the source table |
+| `lat`, `lon`, `country`, `continent` | as in the source table |
+| `captured_at` | when the photo was taken, as its platform gives it, in text: iNaturalist gives the date only, and Flickr the camera's local time (its `Z` is not a real time zone) |
 | `license` | the license of the photo |
 | `url`, `fetch_url` | link in the source table, link downloaded |
 | `status` | `ok`, or why there is no photo (`http_404`, ...) |
@@ -434,7 +440,7 @@ The columns of the configs:
 | `scene_id`, `cluster_id` | scene and cluster in the GeoReSeT corpus, when known |
 | `origin` | where the row came from: `raw`, `cluster_sample` or `inaturalist` |
 | `caption`, `finish_reason`, `n_new_tokens` | captions: the paragraph, why it stopped, its length in tokens |
-| `embedding` | `embeddings`: 768 numbers; caption embeddings: 1,024 numbers |
+| `vector` | `embeddings`: 768 numbers; caption embeddings: 1,024 numbers |
 | `score_landscape` | `scores`: the landscape score |
 | `shard` | `index`, `flags`: the file that holds the photo |
 | `width`, `height`, `edge_score`, `is_360` | `flags`: image size, how well its edges join (2:1 photos only), 360° panorama |
@@ -490,6 +496,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: caption settings, a license table, the seven authors, and the iNaturalist flags counted without orphan rows (2,187,097) | v1.0.0 |
 | v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |

@@ -4,6 +4,7 @@ import re
 import numpy as np
 import pyarrow.parquet as pq
 from fakes import FakeHub
+from georeset_common.layout import read_provenance
 from PIL import Image
 from tables import photo_table, put
 
@@ -72,9 +73,15 @@ def test_embed_table_has_one_unit_vector_per_stored_image():
     out = embed.embed_table(FakeEncoder(), table)
     assert out.schema == embed.SCHEMA
     assert out["photo_id"].to_pylist() == ["1", "9"]
-    vectors = np.array(out["embedding"].to_pylist())
+    vectors = np.array(out["vector"].to_pylist())
     assert vectors.shape == (2, embed.DIM)
     assert np.allclose(np.linalg.norm(vectors, axis=1), 1.0)
+    assert read_provenance(out.schema.metadata) == {
+        "model": embed.MODEL,
+        "model_revision": embed.REVISION,
+        "code_commit": "0123abc",
+        "normalised": "true",
+    }
 
 
 def test_embed_table_runs_the_encoder_in_batches(monkeypatch):

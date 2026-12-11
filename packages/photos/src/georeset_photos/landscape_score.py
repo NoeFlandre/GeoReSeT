@@ -33,7 +33,7 @@ from georeset_common.log import say
 from georeset_photos import embed, hub, shards
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
-from georeset_photos.schema import ALL_SOURCES
+from georeset_photos.schema import ALL_SOURCES, VECTOR, stamped
 
 POSITIVE = "a photo of a landscape"
 NEGATIVES: tuple[str, ...] = (
@@ -161,14 +161,15 @@ def score_shard(
 
     Also the strongest negative of each row (its index into NEGATIVES).
     """
-    embeddings = table["embedding"].combine_chunks().flatten().to_numpy().reshape(-1, embed.DIM)
+    embeddings = table[VECTOR].combine_chunks().flatten().to_numpy().reshape(-1, embed.DIM)
     probs = probabilities(embeddings, prompts, calibration)
     columns = {
         "platform": table["platform"],
         "photo_id": table["photo_id"],
         SCORE: combined(probs),
     }
-    return pa.table(columns, schema=SCHEMA), negative_maxima(probs)
+    table = stamped(pa.table(columns, schema=SCHEMA), model=embed.MODEL, model_revision=embed.REVISION)
+    return table, negative_maxima(probs)
 
 
 def load_prompts(name: str = embed.MODEL, revision: str = embed.REVISION) -> Prompts:  # pragma: no cover
@@ -211,7 +212,7 @@ def run(
     strongest = np.zeros(len(NEGATIVES), dtype=np.int64)
     for start in range(0, len(pending), READ_BATCH):
         batch = pending[start : start + READ_BATCH]
-        tables = hub.read_each(fs, batch, ["platform", "photo_id", "embedding"])
+        tables = hub.read_each(fs, batch, ["platform", "photo_id", VECTOR])
         for path, table in zip(batch, tables, strict=True):
             name = Path(path).name
             local = work / SCORES_DIR / source / name
@@ -285,9 +286,9 @@ def calibrate(api: HubApi, fs: HubFs, prompts: Prompts) -> tuple[Calibration, li
     for source in SCORED_SOURCES:
         paths = hub.list_files(api, f"embeddings/{source}/")
         sample += calibration_sample(paths, per_source=CALIBRATION_PER_SOURCE, seed=CALIBRATION_SEED)
-    tables = hub.read_each(fs, sample, ["embedding"], workers=hub.READ_WORKERS)
+    tables = hub.read_each(fs, sample, [VECTOR], workers=hub.READ_WORKERS)
     embeddings = np.concatenate(
-        [t["embedding"].combine_chunks().flatten().to_numpy().reshape(-1, embed.DIM) for t in tables]
+        [t[VECTOR].combine_chunks().flatten().to_numpy().reshape(-1, embed.DIM) for t in tables]
     )
     calibration = fit_calibration(logits(embeddings, prompts))
     strongest = negative_maxima(probabilities(embeddings, prompts, calibration))

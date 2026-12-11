@@ -22,6 +22,7 @@ import polars as pl
 
 from georeset_photos import hub, layout
 from georeset_photos.embed import normalise
+from georeset_photos.schema import VECTOR
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -29,7 +30,6 @@ if TYPE_CHECKING:
 
 KEYS = ["platform", "photo_id"]
 FOLDER = "caption_embeddings"
-VECTOR = "embedding"  # the column of the caption embeddings
 COLUMNS = pl.Schema({"caption_similarity": pl.Float32})
 _SCHEMA = pl.Schema({"platform": pl.String, "photo_id": pl.String, **COLUMNS})
 

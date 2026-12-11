@@ -7,11 +7,11 @@ cells with fewer than 100 captions are drawn fainter. The photo maps use the sam
 The captions at both ends of each axis are kept for naming it.
 
 Writes the map and its report (the variance per axis and the captions at each end) on the Hub, as
-assets/captions_gemma_pca_<source>.png and .json for the Gemma captions,
-and assets/captions_lfm_pca_<source>.png and .json for the LFM captions.
+assets/captions_gemma4_pca_<source>.png and .json for the Gemma captions,
+and assets/captions_lfm3_vl_pca_<source>.png and .json for the LFM captions.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-pca --source mapillary
-      [--model LFM3-VL-2B]
+      [--model lfm3_vl]
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from georeset_common.log import say
 from georeset_photos import hub, layout, maps
 from georeset_photos.caption_embed import DIM
 from georeset_photos.config import work_root
+from georeset_photos.schema import VECTOR
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,7 +37,7 @@ LOW, HIGH = 2, 98
 EXTREMES = 5
 AXES = 3
 MODEL_NAMES = {layout.GEMMA: "Gemma 4 E4B", layout.LFM: "LFM3-VL-2B"}
-ASSET_STEMS = {layout.GEMMA: "captions_gemma_pca_{source}", layout.LFM: "captions_lfm_pca_{source}"}
+ASSET_STEMS = {model: f"captions_{model}_pca_{{source}}" for model in layout.CAPTION_MODELS}
 
 
 def with_metadata(report: dict[str, Any], source: str, model: str) -> dict[str, Any]:
@@ -126,7 +127,7 @@ def track_extremes(
     for start in range(0, len(names), hub.READ_BATCH):
         batch = names[start : start + hub.READ_BATCH]
         for embedded, captioned in zip(
-            hub.read_each(fs, batch, ["photo_id", "embedding"]),
+            hub.read_each(fs, batch, ["photo_id", VECTOR]),
             hub.read_each(
                 fs, [n.replace("caption_embeddings/", "captions/") for n in batch], ["photo_id", "caption"]
             ),
@@ -134,7 +135,7 @@ def track_extremes(
         ):
             text = dict(zip(captioned["photo_id"].to_pylist(), captioned["caption"].to_pylist(), strict=True))
             ids = embedded["photo_id"].to_pylist()
-            vectors = maps.float_rows(embedded["embedding"], list(range(len(ids))), DIM)
+            vectors = maps.float_rows(embedded[VECTOR], list(range(len(ids))), DIM)
             tracker.update(ids, [text[i] for i in ids], (vectors - mean) @ axes)
     return tracker
 

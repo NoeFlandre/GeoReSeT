@@ -145,6 +145,16 @@ def rewrite_cap(
 
 
 @app.command()
+def harmonise(
+    work: Annotated[Path, typer.Option(help="empty scratch folder, one folder of tables at a time")],
+) -> None:
+    """One-off: move the published tables to the v4.0 naming (GeoReSeT#273); the photo data stay."""
+    from georeset_photos import harmonise as step
+
+    step.main(work=work)
+
+
+@app.command()
 def private(
     part: PartOption = NO_PART,
     check: Annotated[
