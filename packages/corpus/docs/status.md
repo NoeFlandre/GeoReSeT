@@ -4,7 +4,7 @@ What is done and what is next. Last update: 2026-12-11. Open items are GitHub is
 
 ## Done
 
-Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), tag **v4.0** (version 0 of the preprint):
+Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), tag **v4.0.2**:
 
 - **v2.2:** relevance labels from two rounds, LFM2.5 (31.9M sentences labelled yes) and Gemma (34.7M yes; 4.65M rows failed and stay out of the yes pool).
 - **v2.3:** vectors in top-level folders keyed by text: `embeddings/` by `text_sha256`, `embeddings_en/` by `text_en_sha256`.
@@ -24,7 +24,9 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/da
 
 ## Next
 
-Version 0 of the preprint is frozen on these releases: new work waits until after the preprint. Issues labelled
-`post-v0` list what comes next, each with its plan.
+Version 0 of the preprint uses **v5.0**: the Corpus rebuilt straight from the Geofabrik extracts, with the source
+texts under `texts/` instead of the copies under `sources/`
+([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)). Other new work waits until after the preprint; issues
+labelled `post-v0` list it, each with its plan.
 
 Not planned: retrying Gemma's 4,652,060 failed rows. Nearly all are unclosed thinking that stopped on its own, so a larger token budget would not recover them ([#8](https://github.com/NoeFlandre/GeoReSeT/issues/8)).
