@@ -46,7 +46,7 @@ def test_photo_and_worldcover_cards_are_unchanged(legend: Legend) -> None:
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(1, 3))
     summary = summarize(rows)
-    photo = render_photo_card(metrics, summary, 10, "gemma", "abcdef0123", task="eunis")
+    photo = render_photo_card(metrics, summary, 10, "gemma4", "abcdef0123", task="eunis")
     check_golden("card_photo.md", photo)
     worldcover = render_worldcover_card(metrics, summary, 10, "gemma4-e4b-p2fb4856", "no")
     check_golden("card_worldcover.md", worldcover)
@@ -64,16 +64,16 @@ def _root_pools(legend: Legend) -> list[Variant]:
             yes,
             knn=None,
             places=None,
-            folder="worldcover/sentences/yes/lfm/",
+            folder="worldcover/sentences/yes/lfm25/",
             task="worldcover",
         ),
         replace(
             yes,
             landuse="photos",
             places=None,
-            folder="eunis/photos/lfm/",
+            folder="eunis/photos/lfm3_vl/",
             unit="photo",
-            captioner="lfm",
+            captioner="lfm3_vl",
             polygon_map=True,
         ),
     ]
@@ -89,7 +89,7 @@ def test_every_table_and_figure_of_the_root_card_has_a_legend(legend: Legend) ->
 
 def test_root_card_states_the_license_of_both_land_cover_maps(legend: Legend) -> None:
     text = render_comparison(_root_pools(legend), ["A run still to come"])
-    assert text.startswith("---\nlicense: [odbl, cc-by-sa-4.0, other, cc-by-4.0]\n")
+    assert text.startswith("---\nlicense:\n- odbl\n- cc-by-sa-4.0\n- cc-by-4.0\n- other\n")
     assert "and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0]" in text
 
 

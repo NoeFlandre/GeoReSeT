@@ -24,8 +24,8 @@ BUDGET_CUT = "length"
 # Captioner key -> (name on the card, model repository). The photo dataset keeps each
 # model's captions under ``captions/<model name>/`` and writes the model in every row.
 CAPTIONERS = {
-    "gemma": ("Gemma 4 E4B-it", "google/gemma-4-E4B-it"),
-    "lfm": ("LFM3-VL-2B", "LiquidAI/LFM3-VL-2B"),
+    "gemma4": ("Gemma 4 E4B-it", "google/gemma-4-E4B-it"),
+    "lfm3_vl": ("LFM3-VL-2B", "LiquidAI/LFM3-VL-2B"),
 }
 
 
@@ -89,9 +89,9 @@ def paired_photos(index: pl.DataFrame, gemma: pl.DataFrame, lfm: pl.DataFrame) -
         (pl.col("status") == "ok") & pl.col("lat").is_not_null() & pl.col("lon").is_not_null()
     ).unique(subset=["platform", "photo_id"], keep="first")
     return (
-        stored.join(_finished(gemma, "gemma"), on=["platform", "photo_id"], how="inner")
-        .join(_finished(lfm, "lfm"), on=["platform", "photo_id"], how="inner")
-        .select("platform", "photo_id", "lat", "lon", "gemma", "lfm")
+        stored.join(_finished(gemma, "gemma4"), on=["platform", "photo_id"], how="inner")
+        .join(_finished(lfm, "lfm3_vl"), on=["platform", "photo_id"], how="inner")
+        .select("platform", "photo_id", "lat", "lon", "gemma4", "lfm3_vl")
     )
 
 
@@ -156,8 +156,8 @@ def texts_of(photos: pl.DataFrame) -> pl.DataFrame:
     """Return id and both captions for each photo."""
     return photos.select(
         pl.concat_str([pl.col("platform"), pl.col("photo_id")], separator="/").alias("id"),
-        "gemma",
-        "lfm",
+        "gemma4",
+        "lfm3_vl",
     )
 
 

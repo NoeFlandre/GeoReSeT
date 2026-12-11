@@ -43,9 +43,9 @@ class Engine(Protocol):  # pragma: no mutate block (signatures only)
 class RunConfig:
     """Everything that must be recorded with each result for reproducibility."""
 
-    model_id: str
+    model: str
     model_revision: Revision
-    dataset_revision: Revision
+    source_revision: Revision
     seed: int
     engine: str
     gpu: str
@@ -96,9 +96,9 @@ def build_rows(
                 "invalid": list(prediction.invalid),
                 "parse_error": prediction.error or "",
                 "prompt_version": TASKS[config.task][0],
-                "model_id": config.model_id,
+                "model": config.model,
                 "model_revision": config.model_revision,
-                "dataset_revision": config.dataset_revision,
+                "source_revision": config.source_revision,
                 "seed": config.seed,
                 "engine": config.engine,
                 "gpu": config.gpu,
@@ -126,9 +126,9 @@ RESULT_SCHEMA = {
     "invalid": pl.List(pl.String),
     "parse_error": pl.String,
     "prompt_version": pl.String,
-    "model_id": pl.String,
+    "model": pl.String,
     "model_revision": pl.String,
-    "dataset_revision": pl.String,
+    "source_revision": pl.String,
     "seed": pl.Int64,
     "engine": pl.String,
     "gpu": pl.String,

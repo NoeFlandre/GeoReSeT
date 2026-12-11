@@ -57,7 +57,7 @@ def removed() -> pl.DataFrame:
 def test_the_section_has_one_table_per_shown_pool_and_a_row_per_filter() -> None:
     pool = PoolFilters(results(("model", "knn")), removed(), results(("knn", "knn_places"), p_holm=0.2))
 
-    section = filters_section({"eunis/sentences/yes/lfm": pool, "eunis/sentences/no/lfm": pool})
+    section = filters_section({"eunis/sentences/yes/lfm25": pool, "eunis/sentences/no/lfm25": pool})
 
     assert section.startswith("## Noise filters\n")
     assert missing_legends(section) == []
@@ -71,7 +71,7 @@ def test_the_section_has_one_table_per_shown_pool_and_a_row_per_filter() -> None
 
 def test_a_pool_whose_search_has_not_run_shows_it_as_pending() -> None:
     section = filters_section(
-        {"worldcover/sentences/yes/lfm": PoolFilters(results(("model",), p_holm=0.3), removed(), None)}
+        {"worldcover/sentences/yes/lfm25": PoolFilters(results(("model",), p_holm=0.3), removed(), None)}
     )
 
     assert "**WorldCover, sentences labelled relevant by LFM2.5-2.6B**" in section
@@ -98,21 +98,21 @@ def test_pool_files_read_back_with_or_without_the_search(tmp_path: Path) -> None
 
 def test_configs_name_the_tables_of_each_eval_that_exist() -> None:
     files = [
-        "eunis/sentences/yes/lfm/filters/rescored.parquet",
-        "eunis/sentences/no/gemma/filters/rerun.parquet",
+        "eunis/sentences/yes/lfm25/filters/rescored.parquet",
+        "eunis/sentences/no/gemma4/filters/rerun.parquet",
     ]
 
     assert filters_configs(files) == (
-        "- config_name: filters-eunis-rescored\n  data_files: eunis/sentences/*/*/filters/rescored.parquet\n"
-        "- config_name: filters-eunis-rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
+        "- config_name: filters_eunis_rescored\n  data_files: eunis/sentences/*/*/filters/rescored.parquet\n"
+        "- config_name: filters_eunis_rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
     )
-    assert filters_configs(["worldcover/sentences/yes/lfm/summary.json"]) == ""
+    assert filters_configs(["worldcover/sentences/yes/lfm25/summary.json"]) == ""
 
 
 def test_the_significant_effects_of_every_pool_are_listed_with_their_count() -> None:
     pool = PoolFilters(results(("model", "knn")), removed(), results(("knn", "knn_places"), p_holm=0.2))
 
-    section = filters_section({"eunis/sentences/no/gemma": pool})
+    section = filters_section({"eunis/sentences/no/gemma4": pool})
 
     assert "Of the 36 level-1 macro F1 effects in 1 pool, 18 are significant" in section
     rows = [line for line in section.splitlines() if line.startswith("| `repeated` | EUNIS")]
@@ -125,7 +125,7 @@ def test_the_significant_effects_of_every_pool_are_listed_with_their_count() -> 
 def test_a_pool_without_significant_effects_lists_none() -> None:
     pool = PoolFilters(results(("model",), p_holm=0.3), removed(), None)
 
-    section = filters_section({"eunis/sentences/yes/lfm": pool})
+    section = filters_section({"eunis/sentences/yes/lfm25": pool})
 
     assert "Of the 9 level-1 macro F1 effects in 1 pool, 0 are significant" in section
     assert "| Filter | Pool | Eval | Effect |" not in section

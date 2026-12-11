@@ -9,13 +9,20 @@ import polars as pl
 import typer
 from georeset_common.log import say
 from georeset_common.world import land_rings
+from huggingface_hub import HfApi
 
-from georeset_corpus_assessment import hub, settings
+from georeset_corpus_assessment import harmonise, hub, root_files, settings
 from georeset_corpus_assessment.breakdown import (
     read_answers,
 )
 from georeset_corpus_assessment.cli.files import published_record, read_shapes
-from georeset_corpus_assessment.cli.hub_io import commit_to_hub, load_legends, snapshot_head, uploads_of
+from georeset_corpus_assessment.cli.hub_io import (
+    commit_to_hub,
+    hub_token,
+    load_legends,
+    snapshot_head,
+    uploads_of,
+)
 from georeset_corpus_assessment.cli.options import Pending, Snapshot
 from georeset_corpus_assessment.landscape import (
     landscape,
@@ -39,6 +46,7 @@ from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
     hub_variant,
     publish_root_card,
+    refresh_operations,
 )
 from georeset_corpus_assessment.shared import shared_ids, shared_scores, write_shared
 
@@ -149,9 +157,9 @@ def _write_landscapes(snapshot: Path, scores: pl.DataFrame, legends: dict[str, L
 
 # The (LFM, Gemma) folders of each eval and kind of sentence.
 SENTENCE_PAIRS = tuple(
-    (f"{name}", f"{name.removesuffix('/lfm')}/gemma")
+    (f"{name}", f"{name.removesuffix('/lfm25')}/gemma4")
     for name in ROOT_POOLS
-    if "/sentences/" in name and name.endswith("/lfm")
+    if "/sentences/" in name and name.endswith("/lfm25")
 )
 
 
@@ -202,3 +210,26 @@ def _photo_scores(folder: Path, ids: pl.Series) -> pl.DataFrame:
         )
         for path in sorted((folder / "scores").rglob("*.parquet"))
     )
+
+
+@app.command("harmonise", help="One-off: move the dataset to the GeoReSeT#273 names (tag v2.0), one commit")
+def _harmonise(
+    snapshot: Snapshot, out: Annotated[Path, typer.Option(help="Empty folder for the new tree")]
+) -> None:  # pragma: no cover
+    head = snapshot_head(snapshot, ["*"])
+    harmonise.migrate(snapshot, out)
+    folders = [*out.glob(f"*/sentences/*/*/{PREDICTIONS}"), *out.glob(f"*/photos/*/{PREDICTIONS}")]
+    points = pl.concat([pl.scan_parquet(path).select("lat", "lon") for path in folders])
+    root_files.write(out, points, harmonise.VERSION)
+    files = [path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file()]
+    for operation in refresh_operations(out, [], files):
+        (out / operation.path_in_repo).write_bytes(operation.path_or_fileobj)  # ty: ignore[invalid-argument-type]
+    info = HfApi(token=hub_token()).upload_folder(
+        repo_id=settings.RESULTS_DATASET,
+        repo_type="dataset",
+        folder_path=out,
+        delete_patterns=["*"],
+        commit_message=f"{harmonise.VERSION}: one naming across the GeoReSeT datasets (GeoReSeT#273)",
+        parent_commit=head,
+    )
+    say(info.oid)

@@ -33,7 +33,7 @@ def test_caption_parts_reads_shards_nested_under_each_platform(tmp_path: Path) -
         }
     ).write_parquet(shard_folder / "part-0.parquet")
 
-    parts = list(_caption_parts(tmp_path, "lfm"))
+    parts = list(_caption_parts(tmp_path, "lfm3_vl"))
 
     assert [part.to_dicts() for part in parts] == [
         [
@@ -55,7 +55,7 @@ def test_caption_parts_refuse_captions_of_another_model(tmp_path: Path) -> None:
     ).write_parquet(shard_folder / "part-0.parquet")
 
     with pytest.raises(ValueError, match="LiquidAI/LFM4-VL"):
-        list(_caption_parts(tmp_path, "lfm"))
+        list(_caption_parts(tmp_path, "lfm3_vl"))
 
 
 def _write(path: Path, frame: pl.DataFrame) -> None:
@@ -107,7 +107,11 @@ def test_sample_refuses_no_parts() -> None:
     ("dataset", "pattern", "shard"),
     [
         ("corpus", "data/**/*.parquet", Path("data/part.parquet")),
-        ("captions-lfm", "captions/LFM3-VL-2B/*.parquet", Path("captions/LFM3-VL-2B/flickr/part.parquet")),
+        (
+            "captions-lfm3_vl",
+            "captions/LFM3-VL-2B/*.parquet",
+            Path("captions/LFM3-VL-2B/flickr/part.parquet"),
+        ),
     ],
 )
 def test_score_dataset_scores_the_sample_of_the_pinned_dataset(
@@ -149,7 +153,7 @@ def test_report_scores_summarises_every_scores_file(tmp_path: Path) -> None:
         "duplicate_trigram_fraction": [0.0],
         "language_confidence": [0.9],
     }
-    for dataset in ("corpus", "captions-gemma"):
+    for dataset in ("corpus", "captions-gemma4"):
         _write(
             tmp_path / "scores" / f"scores-{dataset}.parquet", pl.DataFrame({"dataset": [dataset], **rows})
         )
@@ -157,7 +161,7 @@ def test_report_scores_summarises_every_scores_file(tmp_path: Path) -> None:
     paths = report_scores(tmp_path / "scores", tmp_path / "report")
 
     assert [path.name for path in paths] == ["summary.csv", *FIGURES]
-    assert set(pl.read_csv(paths[0])["dataset"].to_list()) == {"corpus", "captions-gemma"}
+    assert set(pl.read_csv(paths[0])["dataset"].to_list()) == {"corpus", "captions-gemma4"}
 
 
 def test_card_operations_splice_the_section_upload_the_report_and_drop_stale_files(tmp_path: Path) -> None:

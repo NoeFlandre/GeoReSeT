@@ -24,7 +24,7 @@ DPI = 150
 TOP_LANGUAGES = 8
 FONT = 13
 TITLE_FONT = 16
-GEMMA, LFM = CAPTIONERS["gemma"][0], CAPTIONERS["lfm"][0]
+GEMMA, LFM = CAPTIONERS["gemma4"][0], CAPTIONERS["lfm3_vl"][0]
 
 
 class _Series(NamedTuple):
@@ -147,8 +147,8 @@ def corpus_language_confidence(summary: pl.DataFrame) -> Figure:
 
 def _captions_figure(summary: pl.DataFrame, metric: str, phrase: str, width: float = 12.0) -> Figure:
     """Compare the two captioners' medians on each platform, one row per platform."""
-    gemma = _by_group(_groups(summary, "captions-gemma", "source", metric))
-    lfm = _by_group(_groups(summary, "captions-lfm", "source", metric))
+    gemma = _by_group(_groups(summary, "captions-gemma4", "source", metric))
+    lfm = _by_group(_groups(summary, "captions-lfm3_vl", "source", metric))
     platforms = sorted(gemma.keys() & lfm.keys(), key=lambda p: -gemma[p]["median"])
     wins = sum(lfm[p]["median"] > gemma[p]["median"] for p in platforms)
     figure = _figure(
@@ -187,10 +187,10 @@ def captions_lexical_diversity(summary: pl.DataFrame) -> Figure:
 
 
 _BUILDERS: tuple[tuple[str, Callable[[pl.DataFrame], Figure]], ...] = (
-    ("corpus-length.png", corpus_length),
-    ("corpus-language-confidence.png", corpus_language_confidence),
-    ("captions-length.png", captions_length),
-    ("captions-lexical-diversity.png", captions_lexical_diversity),
+    ("corpus_length.png", corpus_length),
+    ("corpus_language_confidence.png", corpus_language_confidence),
+    ("captions_length.png", captions_length),
+    ("captions_lexical_diversity.png", captions_lexical_diversity),
 )
 FIGURES = tuple(name for name, _ in _BUILDERS)
 

@@ -20,7 +20,7 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 def both_evals(legend: Legend) -> list[Variant]:
     return [
         photo_pool(legend, "eunis", [0.9, 0.5, 0.1]),
-        photo_pool(legend, "eunis", [0.9, 0.5, 0.1], "lfm"),
+        photo_pool(legend, "eunis", [0.9, 0.5, 0.1], "lfm3_vl"),
         photo_pool(legend, "worldcover", [0.1, 0.5, 0.9]),
     ]
 

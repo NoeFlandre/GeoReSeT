@@ -93,7 +93,7 @@ def _finalize(root: Root) -> None:
         labelling_round=record.labelling_round,
         unit=record.unit,
         captioner=record.captioner,
-        source_revision=record.dataset_revision,
+        source_revision=record.read_revision,
         task=record.task,
         shapes=read_shapes(root),
         sentences=record.sentences,
@@ -116,7 +116,7 @@ def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:
         return photo_sources(ids)
     path = root / SOURCES_FILE
     if not path.exists():
-        _corpus_sources(ids, record.dataset_revision).write_parquet(path)
+        _corpus_sources(ids, record.read_revision).write_parquet(path)
     return pl.read_parquet(path)
 
 

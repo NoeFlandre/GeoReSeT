@@ -14,9 +14,9 @@ from georeset_corpus_assessment.pipeline import Generation, RunConfig, build_row
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 
 CONFIG = RunConfig(
-    model_id="model",
+    model="model",
     model_revision=Revision("rev"),
-    dataset_revision=Revision("data"),
+    source_revision=Revision("data"),
     seed=1,
     engine="fake",
     gpu="A100",
@@ -36,8 +36,8 @@ def photo_order() -> pl.DataFrame:
     return pl.DataFrame(
         {
             "id": ["flickr/1"],
-            "gemma": ["gemma words"],
-            "lfm": ["lfm words"],
+            "gemma4": ["gemma words"],
+            "lfm3_vl": ["lfm words"],
             "region": ["flickr"],
             "polygon_id": ["flickr/1"],
             "cell": ["8a"],
@@ -198,7 +198,7 @@ def write_raster(path: Path, data: np.ndarray) -> Path:
     return path
 
 
-def photo_pool(legend: Legend, task: str, scores: list[float], captioner: str = "gemma") -> Variant:
+def photo_pool(legend: Legend, task: str, scores: list[float], captioner: str = "gemma4") -> Variant:
     """A photo pool of three photos: s0 is a hit, s1 and s2 are misses."""
     rows = make_results(legend)
     knn = rows.select("id", "gold_identifiers", "predicted").with_columns(k=pl.lit(1))

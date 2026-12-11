@@ -24,7 +24,7 @@
      "--pool"
     ],
     "help": "The pool folder the root's run was published as",
-    "metavar": "eunis/sentences/yes/lfm|eunis/sentences/yes/gemma|eunis/sentences/no/lfm|eunis/sentences/no/gemma|worldcover/sentences/yes/lfm|worldcover/sentences/yes/gemma|worldcover/sentences/no/lfm|worldcover/sentences/no/gemma",
+    "metavar": "eunis/sentences/yes/lfm25|eunis/sentences/yes/gemma4|eunis/sentences/no/lfm25|eunis/sentences/no/gemma4|worldcover/sentences/yes/lfm25|worldcover/sentences/yes/gemma4|worldcover/sentences/no/lfm25|worldcover/sentences/no/gemma4",
     "repeated": false,
     "required": true,
     "type": "<str>"
@@ -161,6 +161,32 @@
     "type": "<path>"
    }
   },
+  "harmonise": {
+   "handler": "_harmonise",
+   "help": "One-off: move the dataset to the GeoReSeT#273 names (tag v2.0), one commit",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": "Empty folder for the new tree",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
   "knn": {
    "handler": "_knn",
    "help": "Run the KNN evaluation on one GPU",
@@ -222,7 +248,7 @@
      "--pool"
     ],
     "help": "The pool folder the root's run was published as",
-    "metavar": "eunis/sentences/yes/lfm|eunis/sentences/no/lfm|eunis/sentences/yes/gemma|eunis/sentences/no/gemma|eunis/photos/gemma|eunis/photos/lfm|worldcover/sentences/yes/lfm|worldcover/sentences/no/lfm|worldcover/sentences/yes/gemma|worldcover/sentences/no/gemma|worldcover/photos/gemma|worldcover/photos/lfm|eunis/sentences/translated/lfm|eunis/sentences/translated/gemma|eunis/sentences/matched/lfm|eunis/sentences/matched/gemma|worldcover/sentences/translated/lfm|worldcover/sentences/translated/gemma|worldcover/sentences/matched/lfm|worldcover/sentences/matched/gemma",
+    "metavar": "eunis/sentences/yes/lfm25|eunis/sentences/no/lfm25|eunis/sentences/yes/gemma4|eunis/sentences/no/gemma4|eunis/photos/gemma4|eunis/photos/lfm3_vl|worldcover/sentences/yes/lfm25|worldcover/sentences/no/lfm25|worldcover/sentences/yes/gemma4|worldcover/sentences/no/gemma4|worldcover/photos/gemma4|worldcover/photos/lfm3_vl|eunis/sentences/translated/lfm25|eunis/sentences/translated/gemma4|eunis/sentences/matched/lfm25|eunis/sentences/matched/gemma4|worldcover/sentences/translated/lfm25|worldcover/sentences/translated/gemma4|worldcover/sentences/matched/lfm25|worldcover/sentences/matched/gemma4",
     "repeated": false,
     "required": true,
     "type": "<str>"
@@ -365,7 +391,7 @@
      "--captioner"
     ],
     "help": null,
-    "metavar": "gemma|lfm",
+    "metavar": "gemma4|lfm3_vl",
     "repeated": false,
     "required": true,
     "type": "<str>"
@@ -862,7 +888,7 @@
        "--dataset"
       ],
       "help": null,
-      "metavar": "corpus|captions-gemma|captions-lfm",
+      "metavar": "corpus|captions-gemma4|captions-lfm3_vl",
       "repeated": false,
       "required": true,
       "type": "<str>"
