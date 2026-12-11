@@ -183,14 +183,20 @@ def _configs(card: str) -> list[dict[str, Any]]:
     return DatasetCard(card).data.to_dict().get("configs", [])
 
 
-def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]], *, repo: str) -> list[str]:
-    """Every broken promise of ``card`` about the ``files`` of ``repo``; ``columns_of`` reads columns."""
-    named = list(dict.fromkeys(named_columns(card)))
+def _held(named: list[str], tables: list[str], columns_of: Callable[[str], list[str]]) -> set[str]:
+    """The columns of ``tables``, read in order only until every ``named`` one is held."""
     held: set[str] = set()
-    for file in table_files(files):  # until every named column is held: a repository can have thousands
+    for file in tables:
         if held.issuperset(named):
             break
         held.update(columns_of(file))
+    return held
+
+
+def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]], *, repo: str) -> list[str]:
+    """Every broken promise of ``card`` about the ``files`` of ``repo``; ``columns_of`` reads columns."""
+    named = list(dict.fromkeys(named_columns(card)))
+    held = _held(named, table_files(files), columns_of)
     missing = [name for name in named if name not in held]
     documented = [f"the card documents `{name}`, which no Parquet file holds" for name in missing]
     return unmatched(_configs(card), files) + documented + snippets(card, repo, files)
