@@ -11,7 +11,7 @@ english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en
 <!-- fields -->
 
 | `text_en` | string | The sentence in English: `text` itself when already English, else its NLLB translation; null when not translated (see [English translations](#english-translations)) |
-| `translation` | string | Where `text_en` comes from: `original`, `nllb`, `unsupported` (language NLLB does not know) or `unsplit` (whole unsplit text, not translated) |
+| `translation` | string | Where `text_en` comes from: `original`, `nllb` or `unsupported` (language NLLB does not know) |
 | `translation_language` | string | NLLB source code the sentence was translated from (`fra_Latn`, `zho_Hant`); null unless `translation = nllb` |
 | `translation_flags` | list[string] | Failed checks on the translation (empty when none): `empty`, `repetition_loop`, `length_ratio_outlier`, `untranslated_copy`, `wrong_language`, `truncated`, `input_truncated` |
 <!-- section -->

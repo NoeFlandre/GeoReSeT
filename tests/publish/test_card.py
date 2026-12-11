@@ -153,9 +153,10 @@ def test_card_presents_both_labelling_rounds_alike():
         assert f"[`{model}`](https://huggingface.co/{model})" in text
         assert f"`{folder}`" in text
     assert "| Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |" in text
-    assert (
-        "| Relevant sentences | {{LFM_YES}} | {{GEMMA_YES}} |" in text
-    )  # v4.0 counts: filled from the assembled release
+    assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
+    assert "| No usable answer | 3,619,673 (3.6%), kept (see Repair below) | 181 after the repair |" in text
+    assert "On the 96,267,323 sentences both models labelled, they agree on 84.3% (81,173,363)." in text
+    assert "{{" not in text
 
 
 def test_source_table_gives_gemma_its_columns_when_by_source_has_them():
@@ -294,6 +295,7 @@ def _themes(corpus=_LANDUSE):
         texts=1234,
         hexagons=56,
         explained=[0.4, 0.2, 0.1],
+        vectors=987,
     )
 
 
@@ -302,7 +304,8 @@ def test_themed_card_lists_the_embeddings():
     assert [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]][-1] == "embeddings"
     assert "\nembeddings/train-*.parquet                 relevant sentences, one vector each" in text
     assert "`shapes`, `embeddings`." in text
-    assert "\n7. **Embeddings of the relevant sentences.** The 1,234 distinct sentences" in text
+    assert "\n7. **Embeddings of the relevant sentences.** The distinct sentences embedded with" in text
+    assert "`embeddings` holds 987 vectors" in text
     assert "`Instruct: x\\nQuery: `" in text
     assert "$" not in text.replace("$ ", "")
     assert "\n\n\n" not in text.split("---", 2)[2].replace("```\n\n", "")
@@ -617,6 +620,11 @@ def test_card_says_how_many_polygons_of_shapes_have_a_sentence():
     assert "3 of the 7 polygons in `shapes` have at least one sentence" in text
     assert "tied to 3 OpenStreetMap polygons (of 7 extracted) in" in text
     assert "v4.1 adds a `has_text` column" in text
+
+
+def test_card_no_longer_lists_unsplit_as_a_translation_kind():
+    text = card.render(replace(_context(), translation=_translation()))
+    assert "`unsplit`" not in text
 
 
 def _with_worldcover(**more):

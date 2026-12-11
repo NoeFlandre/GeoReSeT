@@ -165,6 +165,7 @@ class Themes:
     texts: int
     hexagons: int
     explained: list[float]
+    vectors: int = 0  # rows of its vectors folder in the release, which can hold more texts than the maps
 
 
 @dataclass(frozen=True)
@@ -347,7 +348,7 @@ def _theme_values(themes: Themes, step: int) -> dict[str, str]:
     return {
         "themes_model": themes.model,
         "themes_prompt": themes.prompt.replace("\n", "\\n"),
-        "themes_texts": fmt(themes.texts),
+        "themes_vectors": fmt(themes.vectors),
         "themes_min": fmt(corpus.min_texts),
         "themes_what": corpus.what,
         "themes_unit": corpus.unit,

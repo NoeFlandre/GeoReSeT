@@ -1,5 +1,6 @@
 import json
 import struct
+from dataclasses import replace
 
 import polars as pl
 from conftest import build_all
@@ -57,14 +58,21 @@ def test_hero_alt_text_walks_the_pipeline():
     assert [alt.index(step) for step in steps] == sorted(alt.index(step) for step in steps)
 
 
-def test_theme_context_renders_each_computed_pca(tmp_path, monkeypatch):
-    assert report.theme_context(tmp_path, tmp_path / "assets") == ()
-    (tmp_path / "themes" / "english").mkdir(parents=True)
-    (tmp_path / "themes" / "english" / "summary.json").write_text("{}")
-    monkeypatch.setattr(report.themes, "render", lambda work, assets, corpus: (work, assets, corpus.name))
-    assert report.theme_context(tmp_path, tmp_path / "assets") == (
-        (tmp_path, tmp_path / "assets", "english"),
+def test_theme_context_renders_each_computed_pca_and_counts_its_vectors(tmp_path, monkeypatch):
+    work, out = tmp_path / "work", tmp_path / "out"
+    assert report.theme_context(work, out) == ()
+    (work / "themes" / "english").mkdir(parents=True)
+    (work / "themes" / "english" / "summary.json").write_text("{}")
+    folder = out / report.themes.ENGLISH.folder
+    folder.mkdir(parents=True)
+    pl.DataFrame({"text_sha256": ["a", "b", "c"]}).write_parquet(folder / "train-00000-of-00001.parquet")
+    rendered = card.Themes(report.themes.ENGLISH, "m", "p", 1, 1, [])
+    calls = []
+    monkeypatch.setattr(
+        report.themes, "render", lambda w, assets, corpus: calls.append((w, assets, corpus)) or rendered
     )
+    assert report.theme_context(work, out) == (replace(rendered, vectors=3),)
+    assert calls == [(work, out / "assets", report.themes.ENGLISH)]
 
 
 def _translated(out, folder, rows):
