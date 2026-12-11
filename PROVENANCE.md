@@ -1,0 +1,31 @@
+# Provenance of the earlier code
+
+Before the four packages, ten repositories produced parts of the GeoReSeT datasets: the source fetchers, the
+polygon extraction, the benchmarks, the gold set, the first labelling pipeline, translation, the GPU dispatcher and
+the iNaturalist filter. Their full histories were merged into this repository, so every commit SHA that a dataset
+card, a manifest or a `code_commit` column names resolves at `https://github.com/NoeFlandre/GeoReSeT/commit/<sha>`.
+Their code is no longer on `main`: it ran once, and a stage that must run again is rewritten as tested package code
+(for example `georeset extract` in [`packages/corpus`](packages/corpus) reproduces the polygon selection of the
+three `osm-polygon-*` repositories, and `georeset_common.dispatch` is the dispatcher).
+
+To read one of them as it ran, check out its last commit below (`git checkout <sha>`, or browse
+`https://github.com/NoeFlandre/GeoReSeT/tree/<sha>`). Each history, with its branches and tags, is also kept as a
+git bundle in the Corpus dataset, under
+[`provenance/code/<repository>.bundle`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code)
+(`git clone <repository>.bundle`).
+
+| Repository | Last commit | What it produced | Used by |
+|---|---|---|---|
+| `osm-polygon-description-tag` | [`5068acd`](https://github.com/NoeFlandre/GeoReSeT/tree/5068acd63a9111e0ddde6bd594c854c805efa846) | the polygons with a `description` tag, and their texts | Corpus `sources/description/` |
+| `osm-polygon-website-tag` | [`e1fab8b`](https://github.com/NoeFlandre/GeoReSeT/tree/e1fab8baec9d4c34db5acee199f104cc5f9fc0bb) | the polygons with a website, and their web pages (Trafilatura) | Corpus `sources/website/` |
+| `osm-polygon-wikidata-only` | [`d735ccb`](https://github.com/NoeFlandre/GeoReSeT/tree/d735ccb7cb4cd0466230397db8614e5d494595cf) | the polygons with a Wikidata or Wikipedia tag, and their Wikipedia and Wikivoyage articles (V2) | Corpus `sources/wiki/` |
+| `filter-osm-datasets-llms-landuse` | [`637bec8`](https://github.com/NoeFlandre/GeoReSeT/tree/637bec8b52846c66cd238b9cc9bdb269d84afe3e) | the first land-use labels of the three sources | Corpus `sources/*/labels/` |
+| `benchmark-llms-landuse-relevance` | [`d14f93c`](https://github.com/NoeFlandre/GeoReSeT/tree/d14f93cbd492edd12332d9b1eb1bccbb6fe54c5e) | the relevance benchmark that chose the labelling model, prompt and parser | Corpus `benchmarks/relevance/` |
+| `landuse-sentence-relevance-golden-human-set` | [`23b8919`](https://github.com/NoeFlandre/GeoReSeT/tree/23b891975ea1d5c6b2962630722966088c8d9f41) | the 300 human-labelled sentences of the benchmark | Corpus `benchmarks/relevance/items.parquet` |
+| `llms-xx-to-en-translation` | [`e7f67be`](https://github.com/NoeFlandre/GeoReSeT/tree/e7f67be4ac46912f9ae532b7f6ab25e5d75b990e) | the translation benchmark and its checks | Corpus `benchmarks/translation/`, `georeset/translate/checks.py` |
+| `g5k-dispatch` | [`a5fc5d2`](https://github.com/NoeFlandre/GeoReSeT/tree/a5fc5d2049cd618ffb70d3686ffb889852e0926e) | the Grid'5000 GPU dispatcher of the translation and English-embedding jobs | ported to `georeset_common.dispatch` |
+| `GeoReSeT-Corpus-Eval` | [`0f8d706`](https://github.com/NoeFlandre/GeoReSeT/tree/0f8d706e6ab497279ae123151e05912f70f1180a) | the first polygon labelling of the Assessment | Assessment `labelling.py` (ported from `0f8d706`) |
+| `inat-landscape-filtering` | [`da95d8d`](https://github.com/NoeFlandre/GeoReSeT/tree/da95d8dc42b326cb64f0f0d29820439113c22d01) | the iNaturalist landscape selection ([dataset](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering)) | Photos `landscape.py` |
+
+Until they were removed, all ten sat side by side under `upstream/`:
+[`upstream/` at its last commit](https://github.com/NoeFlandre/GeoReSeT/tree/9a0f244d19950dd91b845ece9c567d640f125c4c/upstream).
