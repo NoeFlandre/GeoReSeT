@@ -13,7 +13,8 @@ Four rules, each a promise the card makes to its readers:
   code repository commits (``georeset_common.skeleton``).
 
 Columns are read from the schema of the first Parquet file of each table: one footer per table, never the
-rows, and never a glob on the Hub. Usage, which exits 1 on any problem:
+rows, and never a glob on the Hub; reading stops once every documented column is found. Usage, which exits 1
+on any problem:
 ``python -m georeset_common.card_check NoeFlandre/GeoReSeT-Corpus [--skeleton dataset/card.skeleton]``.
 """
 
@@ -182,10 +183,21 @@ def _configs(card: str) -> list[dict[str, Any]]:
     return DatasetCard(card).data.to_dict().get("configs", [])
 
 
+def _held(named: list[str], tables: list[str], columns_of: Callable[[str], list[str]]) -> set[str]:
+    """The columns of ``tables``, read in order only until every ``named`` one is held."""
+    held: set[str] = set()
+    for file in tables:
+        if held.issuperset(named):
+            break
+        held.update(columns_of(file))
+    return held
+
+
 def problems(card: str, files: list[str], columns_of: Callable[[str], list[str]], *, repo: str) -> list[str]:
     """Every broken promise of ``card`` about the ``files`` of ``repo``; ``columns_of`` reads columns."""
-    held = set().union(*map(columns_of, table_files(files)))
-    missing = [name for name in dict.fromkeys(named_columns(card)) if name not in held]
+    named = list(dict.fromkeys(named_columns(card)))
+    held = _held(named, table_files(files), columns_of)
+    missing = [name for name in named if name not in held]
     documented = [f"the card documents `{name}`, which no Parquet file holds" for name in missing]
     return unmatched(_configs(card), files) + documented + snippets(card, repo, files)
 

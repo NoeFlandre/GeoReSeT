@@ -1,5 +1,6 @@
 import json
 import runpy
+import typing
 from pathlib import Path
 
 import h3
@@ -204,24 +205,41 @@ def test_the_command_builds_from_the_tagged_release(release, tmp_path, monkeypat
     assert json.loads(result.output)["revision"] == "NoeFlandre/GeoReSeT-Corpus@v2.3"
 
 
+class SpaceApi:
+    """Records the Hub calls of explorer-publish."""
+
+    calls: typing.ClassVar[list[tuple[str, str, object]]] = []
+    folders: typing.ClassVar[list[str | None]] = []
+
+    def create_repo(self, repo_id, **options):
+        self.calls.append(("create", repo_id, options.get("repo_type")))
+
+    def delete_folder(self, path, repo_id, **options):
+        self.calls.append(("delete", repo_id, path))
+
+    def upload_folder(self, **options):
+        self.calls.append(("upload", options["repo_id"], options.get("delete_patterns")))
+        self.folders.append(options.get("path_in_repo"))
+        return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
+
+
+def test_publish_without_data_sends_only_the_app(tmp_path, monkeypatch):
+    # A change to the Space's code reaches the Space without rebuilding its data on Grid'5000.
+    SpaceApi.calls, SpaceApi.folders = [], []
+    monkeypatch.setattr(hub, "HfApi", SpaceApi)
+    result = CliRunner().invoke(cli.app, ["explorer-publish", "--app", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert SpaceApi.calls == [
+        ("create", explorer.SPACE, "space"),
+        ("delete", explorer.SPACE, "data"),
+        ("upload", explorer.SPACE, list(explorer.APP)),
+    ]
+
+
 def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, monkeypatch):
-
-    calls = []
-
-    class Api:
-        def create_repo(self, repo_id, **options):
-            calls.append(("create", repo_id, options.get("repo_type")))
-
-        def delete_folder(self, path, repo_id, **options):
-            calls.append(("delete", repo_id, path))
-
-        def upload_folder(self, **options):
-            calls.append(("upload", options["repo_id"], options.get("delete_patterns")))
-            folders.append(options.get("path_in_repo"))
-            return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
-
-    folders: list[str | None] = []
-    monkeypatch.setattr(hub, "HfApi", Api)
+    SpaceApi.calls, SpaceApi.folders = [], []
+    calls, folders = SpaceApi.calls, SpaceApi.folders
+    monkeypatch.setattr(hub, "HfApi", SpaceApi)
     data = tmp_path / "data"
     data.mkdir()
     (data / "manifest.json").write_text(
