@@ -1684,7 +1684,7 @@ dev = [
 
 [[package]]
 name = "georeset-common"
-version = "0.9.1"
+version = "0.10.0"
 source = { editable = "../common" }
 
 [package.optional-dependencies]
