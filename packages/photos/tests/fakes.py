@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from huggingface_hub import CommitOperationAdd, CommitOperationDelete
+from huggingface_hub import CommitOperationAdd, CommitOperationCopy, CommitOperationDelete
 
 from georeset_photos.hub import REPO
 
@@ -87,12 +87,18 @@ class FakeHub:
             if isinstance(op, CommitOperationDelete) and not (self.root / op.path_in_repo).is_file():
                 raise FileNotFoundError(op.path_in_repo)
         for op in operations:
-            if isinstance(op, CommitOperationAdd):
-                self._store(op.path_in_repo, Path(op.path_or_fileobj).read_bytes())
-                self.uploads.append((op.path_in_repo, commit_message))
-            else:
-                (self.root / op.path_in_repo).unlink()
-                self.deletes.append(op.path_in_repo)
+            self._apply(op, commit_message)
+
+    def _apply(self, op: Any, commit_message: str) -> None:
+        """One operation of a commit: an add, a copy on the Hub, or a delete."""
+        if isinstance(op, CommitOperationAdd):
+            self._store(op.path_in_repo, Path(op.path_or_fileobj).read_bytes())
+            self.uploads.append((op.path_in_repo, commit_message))
+        elif isinstance(op, CommitOperationCopy):
+            self._store(op.path_in_repo, (self.root / op.src_path_in_repo).read_bytes())
+        else:
+            (self.root / op.path_in_repo).unlink()
+            self.deletes.append(op.path_in_repo)
 
     def open(self, path: str, mode: str = "rb") -> Any:
         return self._local(path).open(mode)

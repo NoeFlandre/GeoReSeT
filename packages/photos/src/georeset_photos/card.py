@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import io
 import os
+import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
+from georeset_common.citation import dataset_cff
+from georeset_common.layout import glossary
 from georeset_common.skeleton import changes, missing_legends
 
 from georeset_photos import attribution, hub, layout, location, packs, stac
@@ -39,6 +42,8 @@ CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is bu
 # between releases: a change of structure rewrites it in the same pull request
 # (`python -m georeset_common.skeleton write dataset/README.md dataset/card.skeleton`).
 SKELETON = "card.skeleton"
+CITATION = "CITATION.cff"
+_CHANGELOG_ROW = re.compile(r"^\| (v\d+(?:\.\d+)*) \| \d{4}-\d{2}-\d{2} \|", re.MULTILINE)
 TOP_LICENSES = 8
 NO_SHAPE = pl.DataFrame(schema={"platform": pl.String, "edge_score": pl.Float64, "is_360": pl.Boolean})
 NO_SCORES = pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, SCORE: pl.Float64})
@@ -104,6 +109,21 @@ def status_table(index: pl.DataFrame) -> str:
     counts = index.group_by("status").len().sort("len", descending=True)
     rows = [[r["status"], f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
     return _markdown(["status", "photos"], rows)
+
+
+def citation(card_text: str) -> str:
+    """The dataset's ``CITATION.cff``, at the version of the card's newest changelog row.
+
+    It names no license: each photo keeps its own, in its row (the card's "Licenses and limits").
+    """
+    return dataset_cff(
+        repo_id=hub.REPO,
+        title=stac.TITLE,
+        abstract=stac.DESCRIPTION,
+        version=_CHANGELOG_ROW.findall(card_text)[0],
+        licenses=[],
+        keywords=stac.KEYWORDS,
+    )
 
 
 def license_table(index: pl.DataFrame) -> str:
@@ -339,6 +359,7 @@ def render(
     embedded = int((index["embedded"] & (index["status"] == "ok")).sum())
     return template.format(
         generated=generated.isoformat(),
+        models=glossary(layout.CAPTION_MODELS),
         index_rows=f"{index.height:,}",
         stored=f"{counts['stored']:,}",
         photos=f"{counts['photos']:,}",
@@ -481,9 +502,12 @@ def main(*, no_upload: bool = False) -> None:
         raise CardStructureError("\n".join(found))
     index = pl.scan_parquet(root / "index" / "*.parquet")
     collection = stac.write(index, CARD_DIR, hub.REPO, datetime.now(UTC))
+    cff = CARD_DIR / CITATION
+    cff.write_text(citation(text), encoding="utf-8")
     if not no_upload:
         adds = [
             (card, "README.md"),
+            (cff, CITATION),
             *((CARD_DIR / asset, asset) for asset in ASSETS),
             (collection, stac.PATH),
         ]

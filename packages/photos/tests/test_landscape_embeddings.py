@@ -13,7 +13,7 @@ def _source(ids, values) -> pa.Table:
     """A source file as the source dataset stores it: int64 photo ids, float16 embeddings, not normalised."""
     vectors = np.array([np.full(DIM, v) for v in values], dtype=np.float16)
     embedding = pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float16()), DIM)
-    return pa.table({"photo_id": pa.array(ids, pa.int64()), "embedding": embedding})
+    return pa.table({"photo_id": pa.array(ids, pa.int64()), "vector": embedding})
 
 
 def _index(rows) -> pl.DataFrame:
@@ -37,7 +37,7 @@ def _files(tmp_path, tables: dict[str, pa.Table]):
 
 
 def test_float_rows_returns_the_requested_rows_as_float32():
-    rows = le.float_rows(_source([1, 2], [1.0, 2.0])["embedding"], [1])
+    rows = le.float_rows(_source([1, 2], [1.0, 2.0])["vector"], [1])
     assert rows.dtype == np.float32
     assert rows.shape == (1, DIM)
     assert np.allclose(rows, 2.0)

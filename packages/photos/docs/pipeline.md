@@ -8,6 +8,7 @@ fetch                 download per source, shards of about 40 MB of images      
 mapillary-fetch       the mapillary:// rows through the Graph API, capped          -> data/mapillary/shard-NNNNN.parquet
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
+harmonise             one-off: the v4.0 naming of the published tables (GeoReSeT#273); photo data unchanged
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
 location              location artifacts from the index and captions (bad, coarse, -> the same flags table

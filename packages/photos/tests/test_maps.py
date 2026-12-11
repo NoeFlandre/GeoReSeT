@@ -24,7 +24,7 @@ def _embedding_file(path: Path, platform: str, ids: list[str], values: list[floa
     """A Parquet file of embeddings, one row per photo id; each vector is filled with the photo's value."""
     vectors = np.array([np.full(DIM, v) for v in values], dtype=np.float32)
     embedding = pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float32()), DIM)
-    columns = {"platform": [platform] * len(ids), "photo_id": ids, "embedding": embedding}
+    columns = {"platform": [platform] * len(ids), "photo_id": ids, "vector": embedding}
     table = pa.table(columns, schema=SCHEMA)
     path.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(table, path)

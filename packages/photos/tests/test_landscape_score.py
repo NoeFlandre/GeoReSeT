@@ -5,6 +5,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from fakes import FakeHub
+from georeset_common.layout import read_provenance
 
 from georeset_photos import embed, landscape_score
 from georeset_photos.landscape_score import (
@@ -33,7 +34,7 @@ def _embedding_table(rows):
     columns = {
         "platform": [p for p, _, _ in rows],
         "photo_id": [i for _, i, _ in rows],
-        "embedding": pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float32()), embed.DIM),
+        "vector": pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float32()), embed.DIM),
     }
     return pa.table(columns, schema=embed.SCHEMA)
 
@@ -125,6 +126,14 @@ def test_score_table_records_the_version_and_the_prompts_in_its_metadata():
     metadata = scored.schema.metadata
     assert metadata[b"version"] == VERSION.encode()
     assert json.loads(metadata[b"prompts"]) == list(PROMPTS)
+    assert read_provenance(metadata) == {
+        "model": embed.MODEL,
+        "model_revision": embed.REVISION,
+        "code_commit": "0123abc",
+        "version": VERSION,
+        "prompts": json.dumps(list(PROMPTS)),
+        "combination": landscape_score.COMBINATION,
+    }
 
 
 def test_score_table_of_an_empty_shard_is_empty():
@@ -285,7 +294,7 @@ def test_calibration_sample_takes_every_shard_of_a_small_source():
 
 
 def test_calibrate_fits_on_a_sample_of_the_embedding_shards(hub_root, write_table, tmp_path):
-    path = write_table(tmp_path / "e.parquet", {"photo_id": ["1"], "embedding": [E1.tolist()]})
+    path = write_table(tmp_path / "e.parquet", {"photo_id": ["1"], "vector": [E1.tolist()]})
     api = FakeHub(hub_root, {"embeddings/flickr/shard-00000.parquet": path})
     _, sample, photos, counts = landscape_score.calibrate(api, api, _prompts())
     assert sample == ["embeddings/flickr/shard-00000.parquet"]

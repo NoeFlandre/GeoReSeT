@@ -58,8 +58,8 @@ def test_caption_map_is_written_as_a_png(tmp_path):
 
 
 def test_each_caption_model_has_its_own_map_name():
-    assert caption_pca.asset_stem("flickr", layout.GEMMA) == "captions_gemma_pca_flickr"
-    assert caption_pca.asset_stem("flickr", layout.LFM) == "captions_lfm_pca_flickr"
+    assert caption_pca.asset_stem("flickr", layout.GEMMA) == "captions_gemma4_pca_flickr"
+    assert caption_pca.asset_stem("flickr", layout.LFM) == "captions_lfm3_vl_pca_flickr"
 
 
 def test_float_rows_reads_the_rows_of_a_float16_fixed_size_list():
@@ -106,7 +106,7 @@ def test_the_extremes_pair_each_embedding_with_its_caption_across_files(tmp_path
         vectors[:, 0] = [float(i) for i in ids]  # each photo scores its id on the first axis
         embedding = pa.FixedSizeListArray.from_arrays(pa.array(vectors.ravel(), pa.float16()), DIM)
         files[f"caption_embeddings/{folder}/shard-{shard:05d}.parquet"] = write_table(
-            tmp_path / f"e{shard}.parquet", pa.table({"photo_id": ids, "embedding": embedding})
+            tmp_path / f"e{shard}.parquet", pa.table({"photo_id": ids, "vector": embedding})
         )
         files[f"captions/{folder}/shard-{shard:05d}.parquet"] = write_table(  # the captions in another order
             tmp_path / f"c{shard}.parquet",

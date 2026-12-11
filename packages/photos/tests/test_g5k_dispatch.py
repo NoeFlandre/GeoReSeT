@@ -151,8 +151,8 @@ def test_outbox_captions_reach_the_hub_in_one_commit_and_leave_the_site(grid, tm
     dispatcher.cycle(NOW)
     dispatcher.publish()
     assert {path for path, _ in hub.uploads} == {
-        "captions/gemma-4-E4B-it/flickr/shard-00000.parquet",
-        "captions/gemma-4-E4B-it/flickr/shard-00001.parquet",
+        "captions/gemma4/flickr/shard-00000.parquet",
+        "captions/gemma4/flickr/shard-00001.parquet",
     }
     assert len({message for _, message in hub.uploads}) == 1
     assert site.snapshot()["outbox"] == []
@@ -422,8 +422,8 @@ def test_main_pushes_the_code_and_runs_until_done(grid, tmp_path, monkeypatch):
     hub = _main_setup(grid, tmp_path, monkeypatch)
     (hub.root / "data/flickr").mkdir(parents=True)
     (hub.root / "data/flickr/shard-00000.parquet").write_text("x")
-    (hub.root / "captions/gemma-4-E4B-it/flickr").mkdir(parents=True)
-    (hub.root / "captions/gemma-4-E4B-it/flickr/shard-00000.parquet").write_text("x")
+    (hub.root / "captions/gemma4/flickr").mkdir(parents=True)
+    (hub.root / "captions/gemma4/flickr/shard-00000.parquet").write_text("x")
     with pytest.raises(SystemExit) as stop:
         dispatch.main(**_main_args(tmp_path, "8"))
     assert stop.value.code == 0

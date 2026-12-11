@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import polars as pl
 
-from georeset_photos import hub
+from georeset_photos import hub, layout
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -46,7 +46,7 @@ STACK_MIN = 10
 SEA_KM = 20.0
 KM_PER_DEGREE = 111.2
 DEFAULT_DATES = ("1970-01-01", "1980-01-01", "2000-01-01", "1989-05-29")
-CAPTIONER = "gemma-4-E4B-it"
+CAPTIONER = layout.GEMMA
 AIRCRAFT_PHRASES = (
     r"(from|through) (an?|the) (airplane|aircraft|plane|airliner|jet)\b",
     r"(airplane|aircraft|plane|cabin|airliner) window",

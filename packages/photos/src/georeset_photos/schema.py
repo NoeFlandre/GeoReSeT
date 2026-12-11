@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
+from georeset_common.layout import code_commit, provenance
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -15,6 +16,7 @@ SOURCES: tuple[str, ...] = ("mapillary", "flickr", LANDSCAPE)
 # Sources of photo shards that only the caption and embedding steps know (the others skip them).
 EXTRA_SOURCES: tuple[str, ...] = ("wikimedia", "iwildcam", "snapshotusa", "wildobs", "wildlife_insights")
 ALL_SOURCES: tuple[str, ...] = (*SOURCES, *EXTRA_SOURCES)
+VECTOR = "vector"  # the column of every vectors table, its name in all the GeoReSeT datasets
 SHARD_IMAGE_BYTES = 40_000_000
 MAX_FILE_BYTES = 50_000_000
 
@@ -68,6 +70,12 @@ SCHEMA = pa.schema(
     [pa.field(name, arrow_type) for name, (arrow_type, _) in COLUMNS.items()],
     metadata={b"huggingface": json.dumps({"info": {"features": FEATURES}}).encode()},
 )
+
+
+def stamped(table: pa.Table, *, model: str, model_revision: str) -> pa.Table:
+    """``table`` with the model, its revision and this code's commit in its footer, beside what it holds."""
+    footer = provenance(model=model, model_revision=model_revision, code_commit=code_commit())
+    return table.replace_schema_metadata({**(table.schema.metadata or {}), **footer})
 
 
 def shard_name(number: int) -> str:
