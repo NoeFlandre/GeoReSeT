@@ -9,7 +9,20 @@ from huggingface_hub import constants
 from georeset.bucket import Bucket
 from georeset.build.pipeline import Layout, build_meta, build_rows, build_shards
 from georeset.build.stage import write_staged
+from georeset.label.agreement import Agreement
 from georeset.sources.base import Staged
+
+# The published v4.0 counts, so that the rendered card matches the snapshots.
+LABELS = Agreement(
+    rows=99_887_086,
+    lfm_yes=31_777_817,
+    gemma_yes=36_187_145,
+    lfm_failed=3_619_673,
+    lfm_unlabelled=1_944_885,
+    gemma_failed=181,
+    both_decided=96_267_323,
+    agree=81_173_363,
+)
 
 
 def pytest_configure() -> None:

@@ -7,6 +7,7 @@ from conftest import build_all
 from huggingface_hub import DatasetCard
 
 from georeset.build import release
+from georeset.label import attach
 from georeset.publish import card, report, stac
 
 
@@ -238,3 +239,22 @@ def test_draw_maps_titles_every_map_and_draws_the_subsets_over_the_full_dataset(
         ("map.png", "Sentences", None),
         *((name, "Sentences", full) for name in report.SENTENCE_MAPS),
     ]
+
+
+def test_labels_context_compares_both_rounds_and_writes_their_agreement(tmp_path):
+    for name, decision in ((attach.CURRENT, ["yes", "no"]), (attach.GEMMA, ["yes", "yes"])):
+        (tmp_path / attach.folder(name)).mkdir(parents=True)
+        table = pl.DataFrame({"id": ["a", "b"], "decision": decision, "failure": [None, None]})
+        table.with_columns(pl.col("failure").cast(pl.String)).write_parquet(
+            tmp_path / attach.folder(name) / "decisions.parquet"
+        )
+
+    labels = report.labels_context(tmp_path)
+
+    assert labels is not None
+    assert (labels.both_decided, labels.agree) == (2, 1)
+    assert json.loads((tmp_path / "labels" / "agreement.json").read_text())["disagree"] == 1
+
+
+def test_labels_context_is_none_without_both_rounds(tmp_path):
+    assert report.labels_context(tmp_path) is None
