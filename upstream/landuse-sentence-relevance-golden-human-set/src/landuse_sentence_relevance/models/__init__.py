@@ -1,1 +1,0 @@
-"""Lazy local model adapters."""
