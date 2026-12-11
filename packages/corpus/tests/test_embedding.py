@@ -42,8 +42,8 @@ class FakeModel:
 
     made: typing.ClassVar[list[Any]] = []
 
-    def __init__(self, name, device, model_kwargs):
-        self.made.append((name, device, model_kwargs))
+    def __init__(self, name, revision, device, model_kwargs):
+        self.made.append((name, revision, device, model_kwargs))
         self.calls = []
 
     def encode(self, texts, **kwargs):
@@ -56,7 +56,9 @@ def test_encoder_loads_the_model_on_the_gpu_with_the_settings_of_embeddings(monk
     FakeModel.made = []
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(SentenceTransformer=FakeModel))
     encode = embedding.encoder("bfloat16")
-    assert FakeModel.made == [(embedding.themes.MODEL, "cuda", {"dtype": "bfloat16"})]
+    assert FakeModel.made == [
+        (embedding.themes.MODEL, embedding.themes.MODEL_REVISION, "cuda", {"dtype": "bfloat16"})
+    ]
     model = inspect.getclosurevars(encode).nonlocals["model"]
     assert model.max_seq_length == 512
     assert encode(["a", "b"]).shape == (2, 2)

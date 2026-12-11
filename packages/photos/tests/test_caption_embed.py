@@ -1,3 +1,5 @@
+import re
+
 import numpy as np
 import pyarrow.parquet as pq
 from fakes import FakeHub
@@ -120,3 +122,7 @@ def test_work_queue_stops_at_the_deadline_without_claiming(tmp_path, hub_root):
     site.enqueue(["flickr/shard-00000.parquet"])
     assert caption_embed.work_queue(site, "7", FakeEncoder(), FakeHub(hub_root), deadline=0.0) == 0
     assert site.outbox_file("flickr/shard-00000.parquet").exists() is False
+
+
+def test_the_caption_model_is_pinned_to_a_commit():
+    assert re.fullmatch(r"[0-9a-f]{40}", caption_embed.REVISION)

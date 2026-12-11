@@ -46,7 +46,8 @@ photos or more) at every Detail size, the photo of each platform with the smalle
 so the draw needs no seed and every cell's panel has photos, whatever the platform filter. Each photo of the sample comes with a WebP thumbnail (at most 384 px), both captions, the embeddings of both
 captions and its landscape score.
 The sample (about 3.6 GB) is in the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer) folder of the photo dataset, which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
-[code repository](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
+[code repository](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos);
+`python -m georeset_photos explorer publish --revision <commit> --code-only` sends only this code, without the sample.
 
 A search embeds the query with [microsoft/harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b),
 behind the same instruction as the captions (`Identify the land use or land cover described`), on ZeroGPU. The

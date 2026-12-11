@@ -415,11 +415,14 @@ def explorer_build(
 
 @app.command("explorer-publish")
 def explorer_publish(
-    data: Annotated[Path, typer.Option(help="The data written by explorer-build.")],
+    data: Annotated[
+        Path | None, typer.Option(help="The data written by explorer-build; without it, only the app goes.")
+    ] = None,
     app_dir: Annotated[Path, typer.Option("--app", help="The Space's code.")] = Path("space"),
 ) -> None:
-    """Upload the explorer's data to its dataset, and the app to its Space."""
-    typer.echo(explorer.publish_data(data))
+    """Upload the explorer's data to its dataset, if given, and the app to its Space."""
+    if data is not None:
+        typer.echo(explorer.publish_data(data))
     typer.echo(explorer.publish_app(app_dir))
 
 
