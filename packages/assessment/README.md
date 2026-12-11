@@ -9,6 +9,8 @@
 [![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](../../CODE_OF_CONDUCT.md)
 
+![How the corpus and the photo captions are scored](src/georeset_corpus_assessment/assets/pipeline.png)
+
 Measures how much the [GeoReSeT corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) and the
 [GeoReSeT photo captions](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) tell about the
 place they describe. An LLM (Qwen3.5-9B) reads one sentence or one caption and names the land classes of the place,
