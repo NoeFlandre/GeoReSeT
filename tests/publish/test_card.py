@@ -155,7 +155,11 @@ def test_card_presents_both_labelling_rounds_alike():
     assert "| Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |" in text
     assert "| GPU-hours | about 3,100, from each job's first to last output | not recorded |" in text
     assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
-    assert "| No usable answer | 3,619,673 (3.6%), kept (see Repair below) | 181 after the repair |" in text
+    assert (
+        "| No usable answer | 3,619,673 (3.6%), kept (see Repair below), including the 1,944,885 sentences"
+        " v4.0 added or edited, which LFM2.5 did not label; Gemma's decision covers them"
+        " | 181 after the repair |"
+    ) in text
     assert "On the 96,267,323 sentences both models labelled, they agree on 84.3% (81,173,363)." in text
     assert "{{" not in text
 

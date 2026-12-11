@@ -286,7 +286,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
    | Decoding | Greedy, with reasoning, up to 4,096 tokens; SGLang with the [DSpark](https://huggingface.co/LiquidAI/LFM2.5-2.6B-DSpark) draft model | Sampled (temperature 1.0, top-p 0.95, top-k 64), with thinking, up to 4,096 tokens |
    | Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |
    | Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |
-   | No usable answer | 3,619,673 (3.6%), kept (see Repair below) | 181 after the repair |
+   | No usable answer | 3,619,673 (3.6%), kept (see Repair below), including the 1,944,885 sentences v4.0 added or edited, which LFM2.5 did not label; Gemma's decision covers them | 181 after the repair |
 
    *Table: the two labelling rounds side by side; shares are of the 99,887,086 labelled sentences.*
 
