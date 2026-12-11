@@ -11,12 +11,14 @@ geometries, ``area_tags`` and ``linear_tags`` on, see ``OSMIUM_CONFIG``):
    crosses an extract's border is in several extracts), drawn with the Corpus map code.
 
     georeset geofabrik-fetch --out pbf/ --region andorra-latest  # the inputs, checked (all by default)
+    georeset geofabrik-index --pbf pbf/ --manifests manifests/ --out extracts.csv  # the dataset's index
     georeset geofabrik-count --out cells/ --shard 0 --shards 40
     georeset geofabrik-map --cells cells/ --out polygons_map.png
 """
 
 import hashlib
 import io
+import json
 import subprocess
 from collections.abc import Iterable, Iterator
 from importlib.resources import files
@@ -37,9 +39,14 @@ OSMIUM_CONFIG = files("georeset").joinpath("osmium-export.json")
 CHUNK_BYTES = 1 << 26  # osmium's output is parsed 64 MiB at a time
 OSM_TYPE = pl.Enum(["way", "relation"])  # an area is a closed way or a multipolygon relation
 SCHEMA = {"osm_type": OSM_TYPE, "osm_id": pl.Int64, "cell": pl.UInt64}
-
-
-INDEX = "extracts.csv"  # one row per extract, with its SHA-256
+INDEX = "extracts.csv"  # one row per extract, as INDEX_SCHEMA
+INDEX_SCHEMA = {
+    "file": pl.String, "geofabrik_region": pl.String, "continent": pl.String, "size_bytes": pl.Int64,
+    "sha256": pl.String, "osm_timestamp": pl.String, "replication_sequence": pl.Int64,
+    "bbox_west": pl.Float64, "bbox_south": pl.Float64, "bbox_east": pl.Float64, "bbox_north": pl.Float64,
+    "polygons": pl.Int64,
+}  # fmt: skip
+GEOFABRIK = "https://download.geofabrik.de/"
 
 
 def sha256(path: Path) -> str:
@@ -68,6 +75,47 @@ def check(paths: Iterable[Path], index: Path) -> None:
     expected = dict(pl.read_csv(index).select("file", "sha256").iter_rows())
     if bad := [path.name for path in paths if sha256(path) != expected.get(path.name)]:
         raise ValueError(f"SHA-256 differs from {INDEX}: {', '.join(bad)}")
+
+
+def fileinfo_command(pbf: Path) -> list[str]:
+    """``osmium fileinfo`` of ``pbf`` as JSON: its header only, without reading the data."""
+    return ["osmium", "fileinfo", "--json", str(pbf)]
+
+
+def header(pbf: Path) -> dict[str, str | int | float]:
+    """The Geofabrik region, OSM data timestamp, replication sequence and bounding box in ``pbf``'s header."""
+    run = subprocess.run(fileinfo_command(pbf), capture_output=True, check=True)  # noqa: S603  fixed arguments
+    info = json.loads(run.stdout)["header"]
+    option = info["option"]
+    region = option["osmosis_replication_base_url"].removeprefix(GEOFABRIK).removesuffix("-updates")
+    west, south, east, north = info["boxes"][0]
+    return {
+        "geofabrik_region": region,
+        "continent": region.split("/")[0],
+        "osm_timestamp": option["osmosis_replication_timestamp"],
+        "replication_sequence": int(option["osmosis_replication_sequence_number"]),
+        "bbox_west": west, "bbox_south": south, "bbox_east": east, "bbox_north": north,
+    }  # fmt: skip
+
+
+def index(pbfs: Iterable[Path], manifests: Path) -> pl.DataFrame:
+    """``extracts.csv``: one row per extract, its polygon count from the Corpus manifest in ``manifests``.
+
+    Each file's SHA-256 must be the one its manifest recorded: the index lists only what the Corpus read.
+    """
+    rows, bad = [], []
+    for pbf in sorted(pbfs):
+        manifest = json.loads((manifests / f"{pbf.name.removesuffix('.osm.pbf')}.manifest.json").read_text())
+        digest = sha256(pbf)
+        if digest != manifest["source"]["sha256"]:
+            bad.append(pbf.name)
+        rows.append({
+            "file": pbf.name, **header(pbf), "size_bytes": pbf.stat().st_size, "sha256": digest,
+            "polygons": manifest["counts"]["emitted_features"],
+        })  # fmt: skip
+    if bad:
+        raise ValueError(f"SHA-256 differs from the Corpus manifest: {', '.join(bad)}")
+    return pl.DataFrame(rows, schema=INDEX_SCHEMA)
 
 
 def export_command(pbf: Path) -> list[str]:
@@ -133,13 +181,16 @@ def stems(shard: int = 0, shards: int = 1) -> list[str]:
 def count_regions(stems: Iterable[str], out: Path, work: Path) -> None:
     """``count`` each extract ``<stem>.osm.pbf`` into ``out/<stem>.parquet``, skipping those already done.
 
-    Each extract is downloaded into ``work`` and deleted once counted, so the node holds one at a time.
+    Each extract is downloaded into ``work``, checked against ``extracts.csv`` and deleted once counted, so
+    the node holds one at a time.
     """
+    expected = hub.download(EXTRACTS, INDEX, EXTRACTS_REVISION, work)
     for stem in stems:
         target = out / f"{stem}.parquet"
         if target.exists():
             continue
         pbf = hub.download(EXTRACTS, f"{stem}.osm.pbf", EXTRACTS_REVISION, work)
+        check([pbf], expected)
         say(f"{stem}: {count(pbf, target):,} polygons")
         pbf.unlink()
 
