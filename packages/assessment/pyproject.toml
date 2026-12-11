@@ -93,33 +93,11 @@ calle = "calle"
 grat = "grat"
 
 [tool.ruff]
-line-length = 110
+extend = "../ruff.toml"
 target-version = "py313"
 src = ["src", "tests", "."]
 # Golden files are rendered output: formatting them would break the comparison.
 extend-exclude = ["tests/golden"]
-
-[tool.ruff.lint]
-select = ["ALL"]
-ignore = [
-    "COM812", "ISC001",  # conflict with the formatter
-    "CPY001",            # no copyright headers
-    "D105", "D107",      # dunder methods and __init__ are described by their class
-    "EM101", "EM102", "TRY003",  # an exception's message is written where it is raised
-    "FBT003",            # a boolean passed to a library call (polars, matplotlib) is not our signature
-    "PLR0913",           # many parameters are fine; past five they are keyword-only (PLR0917)
-]
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
-
-[tool.ruff.lint.mccabe]
-# With 100% coverage a function's CRAP score is its complexity: 5 keeps every function under CRAP 6,
-# including the Grid'5000 commands that the unit tests do not run.
-max-complexity = 5
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # Hub downloads go through georeset_corpus_assessment.hub, which backs off on 429: never a file read byte range

@@ -18,5 +18,6 @@ expect "$all" .github/workflows/ci.yml
 expect "$all" Makefile packages/corpus/a
 expect "$all" PROVENANCE.md
 expect "$all" packages/package.mk
+expect "$all" packages/ruff.toml
 [ "$failures" -eq 0 ] && echo "changed-packages.sh: all tests pass"
 exit "$failures"
