@@ -1,0 +1,60 @@
+INHERIT: mkdocs.base.yml
+site_name: OSM land-use relevance labels
+site_description: Land-use relevance labels for OpenStreetMap polygon sentences, made on Grid'5000.
+site_url: https://noeflandre.github.io/filter-osm-datasets-llms-landuse/
+repo_url: https://github.com/NoeFlandre/filter-osm-datasets-llms-landuse
+nav:
+  - Overview: index.md
+  - Glossary: glossary.md
+  - Architecture: architecture.md
+  - Output schema: schema.md
+  - Benchmark parity: benchmark.md
+  - Sizing: sizing.md
+  - Speed tuning: tuning.md
+  - Grid'5000: grid5000.md
+  - Configuration: configuration.md
+  - Resume from another machine: resume.md
+  - CLI reference: cli.md
+  - Reference: reference.md
+  - Tech debt: tech-debt.md
+  - Decisions:
+      - adr/0001-sentence-unit.md
+      - adr/0002-separate-label-tables.md
+      - adr/0003-decision-vocabulary.md
+      - adr/0004-thinking-only.md
+      - adr/0005-content-addressed-dedup.md
+      - adr/0006-noninferiority-gate.md
+      - adr/0007-single-writer-controller.md
+      - adr/0008-node-runtime.md
+      - adr/0009-work-store.md
+      - adr/0010-parity-and-hardware.md
+      - adr/0011-parallel-controllers.md
+      - adr/0012-concurrency-window.md
+      - adr/0013-partial-publication.md
+      - adr/0014-geographic-order.md
+      - adr/0015-dataset-spec.md
+      - adr/0016-night-walltime-fallback.md
+      - adr/0017-day-walltime-fallback.md
+      - adr/0018-over-assignment.md
+      - adr/0019-batched-policy-check.md
+      - adr/0020-parallel-submission.md
+      - adr/0021-card-only-publish.md
+      - adr/0022-publish-graceful-stop.md
+      - adr/0023-publish-loop.md
+      - adr/0024-letterless-sentences-are-no.md
+      - adr/0025-stale-besteffort-reaper.md
+      - adr/0026-resolution-snapshot.md
+      - adr/0027-planner-fingerprint-binding.md
+      - adr/0028-hub-rate-limit-retry.md
+      - adr/0029-incremental-ingest.md
+      - adr/0030-fewer-larger-part-uploads.md
+      - adr/0031-ingest-never-starves-submission.md
+      - adr/0032-observable-publish-jobs.md
+      - adr/0033-cpu-jobs-never-cross-boundaries.md
+      - adr/0034-immediate-jobs-in-the-night-window.md
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
