@@ -17,7 +17,7 @@ Wikipedia and Wikivoyage sentences of ``data/`` can start with the section's edi
 (``[ edit ]``, ``[ edit | edit source ]`` in each edition's words): ``edited`` gives them without it.
 
 The new rows and the new texts are labelled in the label repair's rounds (``label.repair``), staged
-in its pull request, and join ``data/`` with it (``repair_release``):
+in its pull request, and joined ``data/`` with it in v4.0 (``repair-assemble``, in git history):
 
 plan   (GPU job) the new rows, the edits and the distinct texts to label, staged under ``repair.LEFTOVERS``
 shard  (GPU job) one shard of those texts labelled in one round, staged as the ``*-leftovers`` kinds
@@ -62,20 +62,6 @@ def edited(rows: pl.LazyFrame) -> pl.LazyFrame:
     linked = rows.filter(pl.col("source").is_in(WIKI) & pl.col("text").str.contains(EDIT_LINK))
     stripped = without_edit_link(pl.col("text"))
     return linked.select("id", "source", text=stripped, kept=has_letters(stripped))
-
-
-def applied(rows: pl.LazyFrame, edits: pl.LazyFrame) -> pl.LazyFrame:
-    """``rows`` with their ``edits``: a new text and no translation yet, or gone when nothing was ``kept``."""
-    joined = rows.join(
-        edits.select("id", new="text", kept="kept"), on="id", how="left", maintain_order="left"
-    )
-    edited = pl.col("new").is_not_null()
-    untranslated = [pl.when(~edited).then(name).alias(name) for name in TRANSLATION]
-    return (
-        joined.filter(pl.col("kept").fill_null(value=True))
-        .with_columns(pl.coalesce("new", "text").alias("text"), *untranslated)
-        .select(rows.collect_schema().names())
-    )
 
 
 def readable(pages: pl.DataFrame) -> pl.DataFrame:

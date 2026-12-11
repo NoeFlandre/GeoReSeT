@@ -221,12 +221,9 @@ def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     }
 
 
-def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
+def test_repair_residual_calls_its_job(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(cli.repair, "residual", lambda *a: calls.append(("residual", *a)))
-    monkeypatch.setattr(
-        cli.repair_release, "assemble", lambda *a: calls.append(("assemble", *a)) or "https://pr"
-    )
     residual = [
         "repair-residual",
         "--pr",
@@ -239,9 +236,7 @@ def test_repair_residual_and_assemble_call_their_jobs(tmp_path, monkeypatch):
         str(tmp_path),
     ]
     assert runner.invoke(cli.app, residual).exit_code == 0
-    assemble = runner.invoke(cli.app, ["repair-assemble", "--staging", "9", "--scratch", str(tmp_path)])
-    assert assemble.output == "https://pr\n"
-    assert calls == [("residual", 9, ["gemma4", "lfm25"], 0, 1, tmp_path), ("assemble", 9, tmp_path)]
+    assert calls == [("residual", 9, ["gemma4", "lfm25"], 0, 1, tmp_path)]
 
 
 def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
