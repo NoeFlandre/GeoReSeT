@@ -32,7 +32,7 @@ AGREEMENT = json.loads((card.CARD_DIR / layout.CAPTION_AGREEMENT).read_text(enco
 EVALS = json.loads((card.CARD_DIR / layout.ASSESSMENT_EVALS).read_text(encoding="utf-8"))
 TEMPLATE = (
     "{generated} {index_rows} {stored} {photos} {share} {embedded}\n"
-    "{platform_table}\n{status_table}\n{license_table}\n"
+    "{platform_table}\n{status_table}\n- {licenses}\n{license_table}\n"
     "| v9.1 | 2026-01-01 | the newest row | v1.0.0 |\n"
 )
 
@@ -52,6 +52,24 @@ def test_status_and_license_tables_count_the_rows():
     licenses = card.license_table(INDEX)
     assert "| CC BY 2.0 | 2 |" in licenses
     assert "CC BY 4.0" not in licenses
+
+
+def test_hub_licenses_list_the_stored_photos_licenses_most_common_first_then_other():
+    index = pl.DataFrame(
+        {
+            "status": ["ok", "ok", "ok", "ok", "ok", "ok", "http_404"],
+            "license": [
+                "cc-by-nc",
+                "CC BY-NC 4.0",
+                "CC BY-SA 4.0",
+                "CC BY-SA 2.0",
+                "All Rights Reserved",
+                None,
+                "GNU FDL",
+            ],
+        }
+    )
+    assert card.hub_licenses(index) == "cc-by-nc-4.0\n- cc-by-sa-4.0\n- other"
 
 
 def test_license_table_counts_each_license_once_whatever_its_spelling():
@@ -103,6 +121,7 @@ def test_render_fills_every_placeholder_from_the_index():
     text = card.render(INDEX, TEMPLATE, date(2026, 11, 13))
     assert text.startswith("2026-11-13 5 2 5 40.0% 1")
     assert "| flickr | 3 | 1 | 33.3% | 2 KB |" in text
+    assert "\n- cc-by-2.0\n- other\n" in text
 
 
 def test_render_with_an_empty_index_has_no_share():
@@ -501,8 +520,8 @@ def test_the_changelog_lists_every_hub_tag_newest_first():
 def test_the_card_has_considerations_for_using_the_data_before_its_licenses():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     considerations = template.index("## Considerations for using the data")
-    assert considerations < template.index("## Licenses and limits")
-    section = template[considerations : template.index("## Licenses and limits")]
+    assert considerations < template.index("## License")
+    section = template[considerations : template.index("## License")]
     for topic in (
         "**Personal information.**",
         "**Uneven coverage.**",

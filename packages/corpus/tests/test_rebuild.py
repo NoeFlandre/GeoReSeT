@@ -72,8 +72,15 @@ def test_polygons_take_their_id_tag_and_place_from_the_extract():
         ("relation/9", None, "landuse=forest"),
     ]
     assert staged["lat"].to_list() == pytest.approx([0.005, 1.005], abs=1e-5)
+    assert staged["lon"].to_list() == pytest.approx([0.005, 1.01], abs=1e-5)
     assert staged["area_m2"][1] == pytest.approx(2 * staged["area_m2"][0], rel=1e-3)
     assert staged["geometry"].to_list() == EXTRACTED["geometry"].to_list()
+
+
+def test_a_place_is_taken_on_a_plane_centred_on_the_polygons_box():
+    # A large triangle, far from the equator: where the plane is centred moves the centroid (pinned values).
+    lat, lon, _ = rebuild.place(shapely.Polygon([(0, 40), (30, 40), (0, 70)]))
+    assert (lat, lon) == pytest.approx((50.96217669802399, 12.288914839776456), abs=1e-9)
 
 
 def test_no_polygon_stages_to_an_empty_table():
@@ -138,6 +145,11 @@ def test_description_ids_are_the_rows_the_build_made():
         rebuild.row_id("osm_description", "a", 1),
     }
     assert ids["doc_key"].to_list() == ["a", "a"]
+
+
+def test_no_description_label_gives_typed_empty_ids():
+    labels = pl.DataFrame(schema={"description_identity": pl.String, "sentence_index": pl.Int64})
+    assert rebuild.description_ids(labels).schema == pl.Schema({"id": pl.String, "doc_key": pl.String})
 
 
 ROWS = pl.DataFrame(
@@ -223,6 +235,23 @@ def test_places_keep_one_row_per_polygon_from_the_smallest_extract():
     ]
 
 
+def test_the_extract_with_fewer_polygons_wins_whatever_its_name_and_polygons_sort_by_region_then_id():
+    small = rebuild.polygons(EXTRACTED.tail(1)).with_columns(
+        source=pl.lit("wiki"), stem=pl.lit("zambia-latest")
+    )
+    big = rebuild.polygons(pl.concat([EXTRACTED, EXTRACTED.with_columns(osm_id=pl.lit(3, pl.Int64))]))
+    big = big.with_columns(source=pl.lit("website"), stem=pl.lit("albania-latest"))
+    kept, _ = rebuild.places(
+        pl.concat([small, big]).lazy(), pl.LazyFrame(schema=dict.fromkeys(rebuild.LINK_COLUMNS, pl.String))
+    )
+    assert kept.select("region", "polygon_id").rows() == [
+        ("albania", "relation/3"),
+        ("albania", "way/3"),
+        ("albania", "way/7"),
+        ("zambia", "relation/9"),
+    ]
+
+
 # --- what changed against the release -----------------------------------------------------------------------
 
 BEFORE = pl.DataFrame(
@@ -266,6 +295,12 @@ def test_polygon_changes_explain_the_area_ids():
         "added_were_area_ids": 2,
     }
     assert rebuild.polygon_changes(after.head(1), after.head(1))["gone"] == 0
+    assert rebuild.polygon_changes(pl.Series(["way/1"]), pl.Series(["way/2"]))["gone_were_area_ids"] == 0
+
+
+def test_a_move_in_longitude_alone_counts():
+    moved = rebuild.row_changes(BEFORE, BEFORE.with_columns(lon=pl.Series([1.0, 2.25, 2.0])))
+    assert moved.filter(source="wikipedia")["moved_max"].to_list() == [0.25]
 
 
 def test_summed_adds_counts_and_keeps_the_farthest_moves():
@@ -330,4 +365,14 @@ def test_a_permalink_two_documents_share_goes_to_the_one_whose_row_it_is():
         pl.DataFrame({"id": [], "doc_key": []}, schema={"id": pl.String, "doc_key": pl.String}),
         limit=5,
     )
-    assert dict(keyed.select("id", "doc_key").iter_rows()) == {mine: "Q2:doc", "lost": None}
+    assert keyed.sort("id").select("id", "doc_key").rows() == sorted([("lost", None), (mine, "Q2:doc")])
+
+
+def test_a_shared_permalink_whose_row_lies_past_the_limit_has_no_document():
+    url = "https://en.wikipedia.org/w/index.php?oldid=7"
+    wiki = pl.DataFrame({"url": [url, url], "doc_key": ["Q1:doc", "Q2:doc"]})
+    far = rebuild.row_id("wikipedia", "Q2:doc", 7)
+    rows = pl.DataFrame({"id": [far, "w"], "source": ["wikipedia", "website"], "url": [url, "https://w"]})
+    empty = pl.DataFrame(schema={"id": pl.String, "doc_key": pl.String})
+    keyed = rebuild.doc_keys(rows, wiki, empty, limit=5)
+    assert keyed.sort("id").select("id", "doc_key").rows() == sorted([(far, None), ("w", "https://w")])

@@ -133,3 +133,34 @@ def test_licence_text_in_the_author_field_points_to_the_source_page_instead():
 def test_an_unknown_platform_has_no_credit():
     with pytest.raises(KeyError):
         attribution.credit("myspace", None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "hub_id"),
+    [
+        ("CC BY-SA 4.0", "cc-by-sa-4.0"),
+        ("cc-by-nc", "cc-by-nc-4.0"),  # no version: the current deed
+        ("CC BY-NC-SA 2.0", "cc-by-nc-sa-2.0"),
+        ("CC BY SA 3.0 nl", "cc-by-sa-3.0"),  # a national port counts as its version
+        ("CC0", "cc0-1.0"),
+        ("GFDL", "gfdl"),
+        ("ODbL", "odbl"),
+    ],
+)
+def test_licenses_the_hub_knows_get_its_id(raw, hub_id):
+    assert attribution.hub_license(raw) == hub_id
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "CC BY-SA 2.0",
+        "CC BY-NC-ND 2.0",
+        "Public Domain Mark",
+        "Free Art License",
+        "All Rights Reserved",
+        None,
+    ],
+)
+def test_licenses_the_hub_does_not_know_have_no_id(raw):
+    assert attribution.hub_license(raw) is None

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+from conftest import LABELS
 from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
 
@@ -90,6 +91,7 @@ def _context():
         polygons=7,
         areas=pl.DataFrame({"p10": [10.0], "p25": [25.0], "p50": [500.0], "p75": [20_000.0], "p90": [3e6]}),
         code_url="https://github.com/me/code",
+        labels=LABELS,
     )
 
 
@@ -811,3 +813,13 @@ def test_card_cites_the_seven_authors_in_order():
         "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, " in text
     )
     assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}," in text
+
+
+def test_the_labels_step_counts_come_from_the_two_rounds():
+    text = card.render(_context())
+    assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
+    assert "both models labelled, they agree on 84.3% (81,173,363)." in text
+
+
+def test_a_release_without_both_rounds_prints_no_label_counts():
+    assert set(card.label_counts(None).values()) == {"n/a"}

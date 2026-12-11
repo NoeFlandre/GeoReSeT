@@ -11,7 +11,7 @@ import polars as pl
 
 from georeset.build.pipeline import Layout
 from georeset.build.release import code_reference
-from georeset.label import attach
+from georeset.label import agreement, attach
 from georeset.publish import card, citation, figures, geo, stac, stats, themes
 
 # Sentence maps after the full dataset (map.png): file name -> rows drawn.
@@ -115,6 +115,16 @@ def english_context(out: Path) -> card.English | None:
     )
 
 
+def labels_context(out: Path) -> agreement.Agreement | None:
+    """Both labelling rounds compared, written to ``labels/agreement.json``, if the release has both."""
+    rounds = [attach.folder(name) for name in (attach.CURRENT, attach.GEMMA)]
+    if not all((out / name / "decisions.parquet").is_file() for name in rounds):
+        return None
+    labels = agreement.read(out, *rounds)
+    (out / "labels" / "agreement.json").write_text(labels.json())
+    return labels
+
+
 def build_card(layout: Layout, repo_id: str) -> Path:
     """Draw the figures, compute the statistics, write the STAC Collection and the card; return its path."""
     data = attach.corpus(layout.out)
@@ -123,6 +133,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         stats.top_languages(data, card.TOP_LANGUAGES), layout.out / "assets" / "languages.png"
     )
     polygons = pl.scan_parquet(layout.out / "polygons" / "shapes" / "*.parquet")
+    labels = labels_context(layout.out)
     context = card.Context(
         repo_id=repo_id,
         by_source=stats.by_source(data),
@@ -131,6 +142,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         polygons=polygons.select(pl.len()).collect().item(),
         areas=stats.polygon_areas(polygons),
         code_url=code_reference(),
+        labels=labels,
         themes=theme_context(layout.work, layout.out),
         translation=translation_context(layout.out, layout.work),
         extras=extras_context(layout.out),

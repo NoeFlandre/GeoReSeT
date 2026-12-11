@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import polars as pl
+from conftest import LABELS
 
 from georeset.publish import card, citation
 
@@ -15,6 +16,7 @@ def _context():
         polygons=0,
         areas=empty,
         code_url="https://github.com/me/code",
+        labels=LABELS,
     )
 
 
