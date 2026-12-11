@@ -1,0 +1,1243 @@
+{
+ "commands": {
+  "ablate-filters": {
+   "handler": "_ablate_filters",
+   "help": "Score every sentence pool without each noise filter's sentences, one commit",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "ablate-knn": {
+   "handler": "_ablate_knn",
+   "help": "Search the nearest neighbours again without each noise filter's sentences (GPU)",
+   "pool": {
+    "default": "None",
+    "flags": [
+     "--pool"
+    ],
+    "help": "The pool folder the root's run was published as",
+    "metavar": "eunis/sentences/yes/lfm|eunis/sentences/yes/gemma|eunis/sentences/no/lfm|eunis/sentences/no/gemma|worldcover/sentences/yes/lfm|worldcover/sentences/yes/gemma|worldcover/sentences/no/lfm|worldcover/sentences/no/gemma",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "ablation-card": {
+   "handler": "_ablation_card",
+   "help": "Put the noise-filter audit into the root card, one commit",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "aef-places": {
+   "handler": "_aef_places",
+   "help": "E0: the places, their level-1 gold and region splits (CPU)",
+   "revision": {
+    "default": "2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "size": {
+    "default": "150000",
+    "flags": [
+     "--size"
+    ],
+    "help": "Places to keep",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
+  "aef-probe": {
+   "classifier": {
+    "default": "None",
+    "flags": [
+     "--classifier"
+    ],
+    "help": "A classifier; repeat (both)",
+    "metavar": "linear|mlp",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "definition": {
+    "default": "None",
+    "flags": [
+     "--definition"
+    ],
+    "help": "A relevance definition; repeat (all)",
+    "metavar": "lfm25|gemma4|both|either",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "epochs": {
+    "default": "30",
+    "flags": [
+     "--epochs"
+    ],
+    "help": "MLP epochs",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "features": {
+    "default": "None",
+    "flags": [
+     "--features"
+    ],
+    "help": "A feature set; repeat (all)",
+    "metavar": "loc|aef|text|text64|aef+text|aef+text64|aef+loc|tag|aef+tag",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "handler": "_aef_probe",
+   "help": "E0: fit and score the linear and MLP probes, logged to Trackio (CPU)",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "seed": {
+    "default": "None",
+    "flags": [
+     "--seed"
+    ],
+    "help": "A split seed; repeat (42, 43, 44)",
+    "metavar": "<int>",
+    "repeated": true,
+    "required": false,
+    "type": "<list[int]>"
+   },
+   "size": {
+    "default": "None",
+    "flags": [
+     "--size"
+    ],
+    "help": "A train size; repeat (all)",
+    "metavar": "1k|10k|full",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   }
+  },
+  "aef-sample": {
+   "handler": "_aef_sample",
+   "help": "E0: one AlphaEarth 2021 vector per place, zone by zone (CPU, network)",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "source": {
+    "default": "https://data.source.coop/tge-labs/aef/v1/annual",
+    "flags": [
+     "--source"
+    ],
+    "help": "The AEF annual folder: an HTTPS URL or a local copy",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "workers": {
+    "default": "16",
+    "flags": [
+     "--workers"
+    ],
+    "help": "Processes reading the tiles",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
+  "aef-text": {
+   "definition": {
+    "default": "None",
+    "flags": [
+     "--definition"
+    ],
+    "help": "A definition to run; repeat (all)",
+    "metavar": "lfm25|gemma4|both|either",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "handler": "_aef_text",
+   "help": "E0: one English text vector per place and relevance definition (CPU)",
+   "model_dir": {
+    "default": "None",
+    "flags": [
+     "--model-dir"
+    ],
+    "help": "Local copy of the corpus' model: embed texts with no vector (GPU)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<path>"
+   },
+   "revision": {
+    "default": "2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "vectors_revision": {
+    "default": "v2.3",
+    "flags": [
+     "--vectors-revision"
+    ],
+    "help": "The corpus revision to read the stored vectors at",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   }
+  },
+  "card-translated": {
+   "english": {
+    "default": "None",
+    "flags": [
+     "--english"
+    ],
+    "help": "A published folder of an English run of the whole map; repeat for each",
+    "metavar": null,
+    "repeated": true,
+    "required": true,
+    "type": "<list[str]>"
+   },
+   "handler": "_translated_card",
+   "help": "Splice the translated runs' section into the root card",
+   "roots": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "A translated run's root; repeat for each",
+    "metavar": null,
+    "repeated": true,
+    "required": true,
+    "type": "<list[Path]>"
+   },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "control": {
+   "handler": "_control",
+   "help": "Run the controller loop",
+   "hours": {
+    "default": "None",
+    "flags": [
+     "--hours"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<float>"
+   },
+   "publish": {
+    "default": "True",
+    "flags": [
+     "--publish",
+     "--no-publish"
+    ],
+    "help": "Publish when every item is in; else only score (COLLECTED)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<bool>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "fetch": {
+   "handler": "_fetch",
+   "help": "Download the published results",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "finalize": {
+   "handler": "_finalize",
+   "help": "Score and write the card",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "knn": {
+   "handler": "_knn",
+   "help": "Run the KNN evaluation on one GPU",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "knn-embed": {
+   "handler": "_knn_embed",
+   "help": "Embed the pool sentences with no stored vector (GPU)",
+   "max_tokens": {
+    "default": "512",
+    "flags": [
+     "--max-tokens"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "model_dir": {
+    "default": "None",
+    "flags": [
+     "--model-dir"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "knn-geo": {
+   "handler": "_knn_geo",
+   "help": "Run and publish the location-only nearest neighbours of one root (CPU)",
+   "pool": {
+    "default": "None",
+    "flags": [
+     "--pool"
+    ],
+    "help": "The pool folder the root's run was published as",
+    "metavar": "eunis/sentences/yes/lfm|eunis/sentences/no/lfm|eunis/sentences/yes/gemma|eunis/sentences/no/gemma|eunis/photos/gemma|eunis/photos/lfm|worldcover/sentences/yes/lfm|worldcover/sentences/no/lfm|worldcover/sentences/yes/gemma|worldcover/sentences/no/gemma|worldcover/photos/gemma|worldcover/photos/lfm|eunis/sentences/translated/lfm|eunis/sentences/translated/gemma|eunis/sentences/matched/lfm|eunis/sentences/matched/gemma|worldcover/sentences/translated/lfm|worldcover/sentences/translated/gemma|worldcover/sentences/matched/lfm|worldcover/sentences/matched/gemma",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "knn-places": {
+   "handler": "_knn_places",
+   "help": "Run the per-place KNN on one GPU",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "knn-vectors": {
+   "handler": "_knn_vectors",
+   "help": "Keep the pool's vectors",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "label-corpus-worldcover": {
+   "handler": "_label_corpus_worldcover",
+   "help": "WorldCover labels of one file of the corpus' polygons",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "part": {
+    "default": "None",
+    "flags": [
+     "--part"
+    ],
+    "help": "A file of polygons/shapes/, as named on the Hub",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "revision": {
+    "default": "None",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "workers": {
+    "default": "64",
+    "flags": [
+     "--workers"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
+  "landscape": {
+   "handler": "_landscape",
+   "help": "Score the photo evals per landscape-score bin and publish, one commit",
+   "scores": {
+    "default": "None",
+    "flags": [
+     "--scores"
+    ],
+    "help": "Local copy of the photo scores",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "location-card": {
+   "handler": "_location_card",
+   "help": "Compare the location-only baseline with the text and add it to the root card",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "photo-root": {
+   "captioner": {
+    "default": "None",
+    "flags": [
+     "--captioner"
+    ],
+    "help": null,
+    "metavar": "gemma|lfm",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "handler": "_photo_root",
+   "help": "Set up one captioner's run",
+   "legend": {
+    "default": "None",
+    "flags": [
+     "--legend"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<path>"
+   },
+   "prepared": {
+    "default": "None",
+    "flags": [
+     "--prepared"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "revision": {
+    "default": "f5e6790298c97426c132489d1e5489139421cbc9",
+    "flags": [
+     "--revision"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "task": {
+    "default": "eunis",
+    "flags": [
+     "--task"
+    ],
+    "help": null,
+    "metavar": "eunis|worldcover",
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   }
+  },
+  "prepare": {
+   "handler": "_prepare",
+   "help": "Build the order and legend",
+   "landuse": {
+    "default": "yes",
+    "flags": [
+     "--landuse"
+    ],
+    "help": null,
+    "metavar": "yes|no",
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "parts": {
+    "default": "16",
+    "flags": [
+     "--parts"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "round_": {
+    "default": "lfm25-dspark-p2fb4856",
+    "flags": [
+     "--round"
+    ],
+    "help": "The labelling round whose land-use decisions pick the sentences",
+    "metavar": "lfm25-dspark-p2fb4856|gemma4-e4b-p2fb4856",
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   }
+  },
+  "prepare-photos": {
+   "compact": {
+    "default": "None",
+    "flags": [
+     "--compact"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "handler": "_prepare_photos",
+   "help": "Build the photo pool and order",
+   "index": {
+    "default": "None",
+    "flags": [
+     "--index"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "raster": {
+    "default": "None",
+    "flags": [
+     "--raster"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "prepare-photos-worldcover": {
+   "compact": {
+    "default": "None",
+    "flags": [
+     "--compact"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "handler": "_prepare_photos_worldcover",
+   "help": "Build the WorldCover photo pool and order",
+   "index": {
+    "default": "None",
+    "flags": [
+     "--index"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "oversample": {
+    "default": "130000",
+    "flags": [
+     "--oversample"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "workers": {
+    "default": "16",
+    "flags": [
+     "--workers"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
+  "prepare-translated": {
+   "handler": "_prepare_translated",
+   "help": "Translated pool and its matched English pool",
+   "matched": {
+    "default": "None",
+    "flags": [
+     "--matched"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "oversample": {
+    "default": "140000",
+    "flags": [
+     "--oversample"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "round_": {
+    "default": "None",
+    "flags": [
+     "--round"
+    ],
+    "help": null,
+    "metavar": "lfm25-dspark-p2fb4856|gemma4-e4b-p2fb4856",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "source": {
+    "default": "None",
+    "flags": [
+     "--source"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "task": {
+    "default": "None",
+    "flags": [
+     "--task"
+    ],
+    "help": null,
+    "metavar": "eunis|worldcover",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "translated": {
+    "default": "None",
+    "flags": [
+     "--translated"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "workers": {
+    "default": "16",
+    "flags": [
+     "--workers"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
+  "prepare-worldcover": {
+   "handler": "_prepare_worldcover",
+   "help": "WorldCover pool",
+   "landuse": {
+    "default": "yes",
+    "flags": [
+     "--landuse"
+    ],
+    "help": null,
+    "metavar": "yes|no",
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
+   "oversample": {
+    "default": "140000",
+    "flags": [
+     "--oversample"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "parts": {
+    "default": "16",
+    "flags": [
+     "--parts"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "round_": {
+    "default": "None",
+    "flags": [
+     "--round"
+    ],
+    "help": null,
+    "metavar": "lfm25-dspark-p2fb4856|gemma4-e4b-p2fb4856",
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "workers": {
+    "default": "16",
+    "flags": [
+     "--workers"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
+  "publish": {
+   "handler": "_publish",
+   "help": "Upload one pool to the Hub",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "publish-comparison": {
+   "handler": "_publish_comparison",
+   "help": "Upload both pools and the comparison, one commit",
+   "pending": {
+    "default": "None",
+    "flags": [
+     "--pending"
+    ],
+    "help": "A run still to come; repeat for each",
+    "metavar": null,
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "roots": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "A run root; repeat for each, the first one leads",
+    "metavar": null,
+    "repeated": true,
+    "required": true,
+    "type": "<list[Path]>"
+   },
+   "tag": {
+    "default": "",
+    "flags": [
+     "--tag"
+    ],
+    "help": "Tag the published commit, for example v1.0",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   }
+  },
+  "publish-corpus-worldcover": {
+   "handler": "_publish_corpus_worldcover",
+   "help": "Push the corpus' WorldCover labels in one commit",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "revision": {
+    "default": "None",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit the labels were read from",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   }
+  },
+  "quality": {
+   "commands": {
+    "card": {
+     "handler": "_quality_card",
+     "help": "Add the audit to the live root card, with its figures",
+     "report": {
+      "default": "None",
+      "flags": [
+       "--report"
+      ],
+      "help": null,
+      "metavar": null,
+      "repeated": false,
+      "required": true,
+      "type": "<path>"
+     }
+    },
+    "report": {
+     "handler": "_quality_report",
+     "help": "Summary and boxplots",
+     "out": {
+      "default": "None",
+      "flags": [
+       "--out"
+      ],
+      "help": null,
+      "metavar": null,
+      "repeated": false,
+      "required": true,
+      "type": "<path>"
+     },
+     "scores": {
+      "default": "None",
+      "flags": [
+       "--scores"
+      ],
+      "help": null,
+      "metavar": null,
+      "repeated": false,
+      "required": true,
+      "type": "<path>"
+     }
+    },
+    "score": {
+     "dataset": {
+      "default": "None",
+      "flags": [
+       "--dataset"
+      ],
+      "help": null,
+      "metavar": "corpus|captions-gemma|captions-lfm",
+      "repeated": false,
+      "required": true,
+      "type": "<str>"
+     },
+     "handler": "_quality_score",
+     "help": "Score one sample",
+     "out": {
+      "default": "None",
+      "flags": [
+       "--out"
+      ],
+      "help": null,
+      "metavar": null,
+      "repeated": false,
+      "required": true,
+      "type": "<path>"
+     }
+    }
+   },
+   "help": "Text quality audit"
+  },
+  "redraw-maps": {
+   "handler": "_redraw_maps",
+   "help": "Redraw every published map, in one commit",
+   "shapes": {
+    "default": "None",
+    "flags": [
+     "--shapes"
+    ],
+    "help": "The run root whose shapes.parquet holds a folder's polygons",
+    "metavar": "FOLDER=ROOT",
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "refresh-card": {
+   "handler": "_refresh_card",
+   "help": "Rebuild the root card from the published pools, one commit",
+   "pending": {
+    "default": "None",
+    "flags": [
+     "--pending"
+    ],
+    "help": "A run still to come; repeat for each",
+    "metavar": null,
+    "repeated": true,
+    "required": false,
+    "type": "<list[str]>"
+   }
+  },
+  "sample-shapes": {
+   "handler": "_sample_shapes",
+   "help": "Keep the polygons of the sample, for its map (CPU)",
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "shared": {
+   "handler": "_shared",
+   "help": "Score LFM and Gemma pools on their shared sentences, one commit",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "work": {
+   "gpu": {
+    "default": "None",
+    "flags": [
+     "--gpu"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "handler": "_work",
+   "help": "Answer queued items on one GPU",
+   "job": {
+    "default": "None",
+    "flags": [
+     "--job"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "memory_mib": {
+    "default": "None",
+    "flags": [
+     "--memory-mib"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<int>"
+   },
+   "model_dir": {
+    "default": "None",
+    "flags": [
+     "--model-dir"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "root": {
+    "default": "None",
+    "flags": [
+     "--root"
+    ],
+    "help": "The run root",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "walltime_minutes": {
+    "default": "None",
+    "flags": [
+     "--walltime-minutes"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<int>"
+   }
+  }
+ }
+}

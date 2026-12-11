@@ -1,0 +1,20 @@
+{
+ "landuse": "photos",
+ "labelling_round": "lfm25-dspark-p2fb4856",
+ "unit": "photo",
+ "captioner": "lfm",
+ "source_revision": "abcdef0123",
+ "task": "worldcover",
+ "sentences": "original",
+ "model": "Qwen/Qwen3.5-9B",
+ "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+ "pool": 1000,
+ "summary": {
+  "sentences": 1000,
+  "truncated": 333,
+  "gold_per_sentence": 1.0,
+  "predicted_per_sentence": 0.334,
+  "baseline_class": "MA211",
+  "baseline_share": 1.0
+ }
+}

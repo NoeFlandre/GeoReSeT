@@ -1,0 +1,100 @@
+# Development
+
+Every change must pass `make check`. The tools and thresholds below are the
+project requirements.
+
+## Requirements
+
+| Requirement | Tool | Gate |
+|---|---|---|
+| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every GeoReSeT repository) | Zero violations |
+| Hub downloads | Ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `hub.py` |
+| Maximum function complexity | Ruff `mccabe` | Complexity ≤ 5 |
+| Static types | [ty](https://docs.astral.sh/ty/) | Every rule an error, zero diagnostics |
+| Import boundaries | [import-linter](https://import-linter.readthedocs.io/) | No cycle; nothing imports the CLI; scores and cards make no Hub call; GPU libraries only in the GPU workers |
+| Dependencies | [deptry](https://deptry.com/) | Every import declared, every dependency used |
+| No dead code (YAGNI) | [Vulture](https://github.com/jendrikseipp/vulture) | Zero findings at 60% confidence, then zero on `src` alone (code only tests use) |
+| No warnings | pytest `filterwarnings = ["error"]` | A warning fails the tests |
+| No duplicated code (DRY) | Pylint `duplicate-code` | Zero duplicates of 4+ similar lines |
+| Spelling | [typos](https://github.com/crate-ci/typos) | Zero typos in code, docs and comments; real words it does not know listed in `pyproject.toml` |
+| Workflows | [zizmor](https://docs.zizmor.sh) | Least-privilege permissions, no persisted checkout credentials, pinned actions |
+| Test coverage | Coverage.py, branch coverage | 100% |
+| Function risk (CRAP) | `georeset_common.crap` ([GeoReSeT-common](https://github.com/NoeFlandre/GeoReSeT-common)) | Every function CRAP < 6 |
+| Shared files | `georeset_common.sync --check` | `image.sh`, `abaca.md` and `mkdocs.base.yml` match the pinned GeoReSeT-common |
+| Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
+| Documentation builds | MkDocs Material | `mkdocs build --strict` passes |
+
+## Data contracts
+
+Before the publish commit is made, `publish.operations` runs `contracts.enforce` on the run's `final`
+folder and its experiment folders. Every Parquet file must keep the rules of the columns it has: one row per
+`id` (and per `k` for the KNN); `id`, `position`, `cell`, `lat` and `lon` never null; coordinates on the
+globe; every share and F1 score between 0 and 1, with the ends of its bootstrap interval in order. Broken
+results raise `ContractError` and nothing is pushed.
+
+## Tests beyond examples
+
+- **Property tests** (`tests/test_properties.py`, Hypothesis) state rules that must hold for any input: the
+  round-robin order is one position per sentence whatever the input order, and every prefix is balanced
+  across cells; F1 scores are shares, symmetric in gold and prediction, 1 for perfect answers; bootstrap
+  intervals are in order; the parser keeps the last `FINAL:` line's valid labels once, in order; the KNN
+  vote and the test area follow their definitions.
+- **Differential test**: the bootstrap's vectorised scoring of each resample against `metrics.score` on the
+  same drawn texts.
+- **End to end** (`tests/test_end_to_end.py`): a run of 300 sentences from the pool to the publish commit,
+  with only the model replaced, and the same run with an item delivered twice, which the contracts refuse.
+- **Identifiers** have types of their own (`identifiers.Revision`, `identifiers.Cell`), so ty catches a
+  branch name passed for a pinned commit, or a place passed for an H3 cell.
+
+## CRAP score
+
+For each function, `CRAP = complexity² × (1 − coverage)³ + complexity`, where
+complexity is the cyclomatic complexity from Radon and coverage is the fraction
+of the function's statements executed by the tests.
+
+A function must stay below 6. With full coverage, that means complexity ≤ 5,
+which is why Ruff's `mccabe` limit is also 5. Uncovered complexity is punished
+quadratically, so a function with complexity 3 needs at least about 31% of its
+statements covered.
+
+## Commands
+
+```bash
+make lint        # ruff format/check, vulture, duplicate-code
+make type        # ty
+make test        # pytest with coverage (fails under 100%)
+make crap        # CRAP gate, depends on test
+make docs        # strict MkDocs build
+make mutate      # mutation testing and its floor (slow: nightly, not in make check)
+make check       # lint, type, test, crap, docs
+```
+
+## Mutation testing
+
+`make mutate` runs mutmut over `src/`. Surviving mutants mean the tests do not
+pin down the behaviour. Review them (`mutmut results`) and add tests that kill them.
+It is too slow for every pull request, so the Mutation workflow runs it on `main`
+every night. `georeset_common.mutation` fails the run when
+the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the
+Makefile. The floor only goes up: the gate asks to raise it once the score is a
+point above it. Protocol classes are marked `# pragma: no mutate block`: they hold
+signatures only.
+
+## Dataset card
+
+`make card` checks that the card on the Hub keeps its promises about the dataset's
+files: every config's `data_files` pattern matches a file, and every column a
+field table names is held by a Parquet file (one footer read per table).
+`georeset_common.card_check` does it. The Card workflow runs it every night.
+
+The card's structure is frozen too. `src/georeset_corpus_assessment/assets/card.skeleton`
+holds its headings in order and each table's header row, with digits as `N`. Every
+commit of the root card goes through `publish.locked`, which refuses a card whose
+structure differs or whose tables and figures lack a legend (an intro paragraph before,
+an italic `*Table: …*` or `*Figure: …*` caption after; `card.exhibit` writes both), and `make card` compares the live card with it. Only generated
+numbers change between releases. A new section, heading or column rewrites the
+skeleton in the same pull request, with the reason in its description:
+
+```bash
+uv run python -m georeset_common.skeleton write README.md src/georeset_corpus_assessment/assets/card.skeleton
+```
