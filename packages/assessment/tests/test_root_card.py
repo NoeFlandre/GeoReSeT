@@ -32,15 +32,15 @@ from support import configs_of, knn_results, make_results, place_results
 
 FOREIGN_SECTION = "## Translated sentences\n\nScores on translated text.\n\n"
 FOREIGN_CONFIG = (
-    "- config_name: filters-eunis-rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
+    "- config_name: filters_eunis_rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
 )
 
 
 FILES = [
     "extra/scores.parquet",
-    "eunis/sentences/yes/lfm/predictions.parquet",
-    "worldcover/sentences/translated/lfm/metrics.parquet",
-    "eunis/sentences/yes/lfm/filters/rerun.parquet",
+    "eunis/sentences/yes/lfm25/predictions.parquet",
+    "worldcover/sentences/translated/lfm25/metrics.parquet",
+    "eunis/sentences/yes/lfm25/filters/rerun.parquet",
 ]
 
 
@@ -53,7 +53,7 @@ def write_folder(folder: Path, legend: Legend, *, places: bool) -> None:
         "landuse": "photos",
         "labelling_round": "lfm25-dspark-p2fb4856",
         "unit": "photo",
-        "captioner": "gemma",
+        "captioner": "gemma4",
         "task": "worldcover",
         "pool": 7,
         "summary": asdict(summarize(rows)),
@@ -68,25 +68,25 @@ def write_folder(folder: Path, legend: Legend, *, places: bool) -> None:
 
 
 def test_a_hub_folder_reads_back_as_its_pool(tmp_path: Path, legend: Legend) -> None:
-    write_folder(tmp_path / "worldcover/photos/gemma", legend, places=False)
+    write_folder(tmp_path / "worldcover/photos/gemma4", legend, places=False)
 
-    pool = hub_variant(tmp_path / "worldcover/photos/gemma", "worldcover/photos/gemma")
+    pool = hub_variant(tmp_path / "worldcover/photos/gemma4", "worldcover/photos/gemma4")
 
     assert (pool.landuse, pool.task, pool.unit, pool.captioner, pool.pool) == (
         "photos",
         "worldcover",
         "photo",
-        "gemma",
+        "gemma4",
         7,
     )
-    assert pool.prefix == "worldcover/photos/gemma/"
+    assert pool.prefix == "worldcover/photos/gemma4/"
     assert pool.knn is not None
     assert pool.places is None
     assert not pool.polygon_map
 
 
 def test_a_hub_folder_with_places_and_a_polygon_map(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "eunis/sentences/yes/lfm"
+    folder = tmp_path / "eunis/sentences/yes/lfm25"
     write_folder(folder, legend, places=True)
     (folder / "assets").mkdir()
     (folder / "assets" / "polygons.png").write_bytes(b"png")
@@ -135,9 +135,9 @@ def test_refresh_keeps_configs_written_by_other_runs(tmp_path: Path, legend: Leg
 
     assert card.split("\n---\n", 1)[0].count(FOREIGN_CONFIG) == 1
     assert configs_of(card) == {
-        "predictions": ["eunis/sentences/yes/lfm/predictions.parquet"],
-        "metrics": ["worldcover/sentences/translated/lfm/metrics.parquet"],
-        "filters-eunis-rerun": [],
+        "predictions": ["eunis/sentences/yes/lfm25/predictions.parquet"],
+        "metrics": ["worldcover/sentences/translated/lfm25/metrics.parquet"],
+        "filters_eunis_rerun": [],
     }
 
 
@@ -172,7 +172,7 @@ def test_refresh_drops_carried_over_configs_whose_files_are_gone_or_now_listed(
         "configs:\n",
         "configs:\n- config_name: landuse-yes-lfm-metrics\n  data_files: landuse-yes-lfm/metrics.parquet\n"
         "- config_name: eunis-sentences-yes-lfm-predictions\n"
-        "  data_files: eunis/sentences/yes/lfm/predictions.parquet\n",
+        "  data_files: eunis/sentences/yes/lfm25/predictions.parquet\n",
         1,
     )
 

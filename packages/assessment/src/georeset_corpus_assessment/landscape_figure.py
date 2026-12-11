@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 DPI = 150
 FONT = 12
 TITLE_FONT = 15
-COLOURS = {"gemma": AMBER, "lfm": MAGENTA}
+COLOURS = {"gemma4": AMBER, "lfm3_vl": MAGENTA}
 BASELINE = "#8b93a5"
 BAND_ALPHA = 0.18
 MEASURES = (("micro_f1", "Micro F1, level 1"), ("macro_f1", "Macro F1, level 1"))

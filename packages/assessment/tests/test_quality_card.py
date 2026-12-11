@@ -43,7 +43,7 @@ def test_quality_section_gives_medians_by_dataset_and_source() -> None:
         "language_confidence": 0.9974,
     }
     summary = pl.DataFrame(
-        _source_rows("captions-gemma", "flickr", 3000, medians),
+        _source_rows("captions-gemma4", "flickr", 3000, medians),
         schema=SUMMARY_COLUMNS,
         orient="row",
     )
@@ -52,7 +52,7 @@ def test_quality_section_gives_medians_by_dataset_and_source() -> None:
 
     assert section.startswith("## Text quality\n")
     assert missing_legends(section) == []
-    assert "| captions-gemma | flickr | 3,000 | 165 | 6 | 106 | 0.000 | 0.997 |" in section
+    assert "| captions-gemma4 | flickr | 3,000 | 165 | 6 | 106 | 0.000 | 0.997 |" in section
 
 
 def test_quality_section_links_the_summary_and_every_boxplot() -> None:
@@ -133,9 +133,9 @@ def test_stale_quality_files_are_deleted_and_current_ones_kept() -> None:
         "README.md",
         "quality/boxplot-words.png",
         "quality/summary.csv",
-        "quality/corpus-length.png",
+        "quality/corpus_length.png",
     ]
 
-    deletions = stale_quality_deletions(existing, keep=["quality/summary.csv", "quality/corpus-length.png"])
+    deletions = stale_quality_deletions(existing, keep=["quality/summary.csv", "quality/corpus_length.png"])
 
     assert [deletion.path_in_repo for deletion in deletions] == ["quality/boxplot-words.png"]

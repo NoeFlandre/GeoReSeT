@@ -39,7 +39,7 @@ def test_titles_name_the_eval_then_the_pool() -> None:
         == "WorldCover land cover, corpus sentences: Gemma 4 E4B-it, does not"
     )
     assert (
-        card_title("worldcover", "photo", "photos", captioner="lfm")
+        card_title("worldcover", "photo", "photos", captioner="lfm3_vl")
         == "WorldCover land cover, photo captions: LFM3-VL-2B captions"
     )
     assert card_title("eunis", "sentence", "yes", sentences="translated").endswith(
@@ -53,7 +53,7 @@ def test_photo_card_shows_its_nearest_neighbours(legend: Legend) -> None:
         score_prefixes(rows, legend, prefixes=(1, 3)),
         summarize(rows),
         7,
-        "gemma",
+        "gemma4",
         settings.PHOTO_DATASET_REVISION,
         knn=knn_results(),
     )
@@ -88,7 +88,9 @@ def test_worldcover_card_shows_both_neighbour_experiments(legend: Legend) -> Non
 def test_cards_keep_only_the_levels_of_their_map(legend: Legend) -> None:
     rows = make_results(legend)
     scored = one_level(score_prefixes(rows, legend, prefixes=(1, 3)))
-    photo = render_photo_card(scored, summarize(rows), 7, "lfm", "rev", task="worldcover", knn=knn_results())
+    photo = render_photo_card(
+        scored, summarize(rows), 7, "lfm3_vl", "rev", task="worldcover", knn=knn_results()
+    )
     sentence = render_worldcover_card(
         scored,
         summarize(rows),
@@ -121,7 +123,7 @@ def test_label_comparison_uses_the_pools_as_written(legend: Legend) -> None:
         yes,
         metrics=better,
         sentences="matched",
-        folder="eunis/sentences/matched/lfm/",
+        folder="eunis/sentences/matched/lfm25/",
     )
     text = render_comparison([yes, no, matched])
     section = text.split("### Does the land-use label matter?")[1]
@@ -166,7 +168,7 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
     record = {
         "landuse": "photos",
         "unit": "photo",
-        "captioner": "gemma",
+        "captioner": "gemma4",
         "task": "worldcover",
         "source_revision": settings.PHOTO_DATASET_REVISION,
         "pool": 7,
@@ -179,9 +181,9 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
 
 
 def test_a_photo_folder_card_is_rendered_from_its_hub_files(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "worldcover/photos/gemma"
+    folder = tmp_path / "worldcover/photos/gemma4"
     write_photo_folder(folder, legend)
-    card = folder_card(hub_variant(folder, "worldcover/photos/gemma"), folder, "# Old\n")
+    card = folder_card(hub_variant(folder, "worldcover/photos/gemma4"), folder, "# Old\n")
     assert "WorldCover land cover, photo captions: Gemma 4 E4B-it captions" in card
     assert "## Nearest neighbours per caption" in card
     assert "sentences labelled by" not in card
@@ -194,7 +196,7 @@ def test_a_eunis_sentence_card_only_gets_its_new_title(tmp_path: Path, legend: L
         score_prefixes(rows, legend, (1, 3)),
         summarize(rows),
         20,
-        folder="eunis/sentences/no/lfm/",
+        folder="eunis/sentences/no/lfm25/",
     )
     live = "---\nlicense: other\n---\n\n# GeoReSeT Corpus Assessment: land use = no\n\nBody.\n"
     card = folder_card(variant, tmp_path, live)
@@ -205,18 +207,18 @@ def test_a_eunis_sentence_card_only_gets_its_new_title(tmp_path: Path, legend: L
 
 
 def test_a_worldcover_sentence_card_is_rendered_from_its_hub_files(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "worldcover/sentences/no/lfm"
+    folder = tmp_path / "worldcover/sentences/no/lfm25"
     write_photo_folder(folder, legend)
     record = json.loads((folder / "summary.json").read_text())
     record.update(landuse="no", unit="sentence", captioner="")
     (folder / "summary.json").write_text(json.dumps(record))
-    card = folder_card(hub_variant(folder, "worldcover/sentences/no/lfm"), folder, "")
+    card = folder_card(hub_variant(folder, "worldcover/sentences/no/lfm25"), folder, "")
     assert "corpus sentences: LFM2.5-2.6B, does not" in card
     assert "## Nearest neighbours per sentence" in card
 
 
 def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, legend: Legend) -> None:
-    name = "worldcover/photos/gemma"
+    name = "worldcover/photos/gemma4"
     write_photo_folder(tmp_path / name, legend)
     (tmp_path / name / "README.md").write_text("# Old\n")
     (tmp_path / "README.md").write_text("---\nconfigs:\n---\n\n## Maps\n")

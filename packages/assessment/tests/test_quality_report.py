@@ -11,7 +11,7 @@ from georeset_corpus_assessment.quality_report import summarise, write_report
 def _scores() -> pl.DataFrame:
     return pl.DataFrame(
         {
-            "dataset": ["corpus"] * 5 + ["captions-gemma"],
+            "dataset": ["corpus"] * 5 + ["captions-gemma4"],
             "source": ["wikipedia"] * 3 + ["website"] * 2 + ["flickr"],
             "language": ["eng_Latn"] * 3 + ["fra_Latn", "cmn_Hani", "eng_Latn"],
             "words": [10, 20, 30, 40, None, 50],

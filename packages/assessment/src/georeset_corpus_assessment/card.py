@@ -27,14 +27,18 @@ if TYPE_CHECKING:
 # (Wikipedia, Wikivoyage) and other (websites, photos); the truth comes from the EUNIS habitat maps and
 # ESA WorldCover, both CC BY 4.0. The MIT code license does not apply.
 META = """---
-license: [odbl, cc-by-sa-4.0, other, cc-by-4.0]
+license:
+- odbl
+- cc-by-sa-4.0
+- cc-by-4.0
+- other
 pretty_name: GeoReSeT Corpus Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
 - text-classification
 language:
-- en
+- eng
 tags:
 - eunis
 - habitat
@@ -294,7 +298,7 @@ COLUMNS = {
     "predicted": "Classes the model named that exist in the list",
     "invalid": "Names the model gave that are not in the list",
     "parse_error": "Empty, `truncated` or `no_final_line`",
-    "prompt_version, model_id, model_revision, dataset_revision, seed, engine, "
+    "prompt_version, model, model_revision, source_revision, seed, engine, "
     "gpu, created_at": "Run details: prompt, model, source, seed, engine, GPU, time",
 }
 

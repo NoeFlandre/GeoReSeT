@@ -86,7 +86,7 @@ def test_a_photo_root_takes_one_captioners_text_and_the_eunis_legend(prepared: P
     pl.DataFrame({"code": [1101]}).write_parquet(legend)
     root = tmp_path / "root"
 
-    prepare._photo_root(prepared, root, "lfm", legend)
+    prepare._photo_root(prepared, root, "lfm3_vl", legend)
 
     assert pl.read_parquet(root / "order.parquet")["text"].to_list() == ["lfm words"]
     assert pl.read_parquet(root / "legend.parquet").equals(pl.read_parquet(legend))
@@ -95,9 +95,9 @@ def test_a_photo_root_takes_one_captioners_text_and_the_eunis_legend(prepared: P
     assert record == {
         "landuse": "photos",
         "unit": "photo",
-        "captioner": "lfm",
+        "captioner": "lfm3_vl",
         "task": "eunis",
-        "folder": "eunis/photos/lfm",
+        "folder": "eunis/photos/lfm3_vl",
         "source_revision": settings.PHOTO_DATASET_REVISION,
     }
 
@@ -105,12 +105,12 @@ def test_a_photo_root_takes_one_captioners_text_and_the_eunis_legend(prepared: P
 def test_a_worldcover_photo_root_writes_the_worldcover_legend(prepared: Path, tmp_path: Path) -> None:
     root = tmp_path / "root"
 
-    prepare._photo_root(prepared, root, "gemma", task="worldcover")
+    prepare._photo_root(prepared, root, "gemma4", task="worldcover")
 
     assert pl.read_parquet(root / "legend.parquet").height > 0
-    assert RunRecord.read(root).folder == "worldcover/photos/gemma"
+    assert RunRecord.read(root).folder == "worldcover/photos/gemma4"
 
 
 def test_a_eunis_photo_root_needs_a_legend(prepared: Path, tmp_path: Path) -> None:
     with pytest.raises(typer.BadParameter, match="--legend"):
-        prepare._photo_root(prepared, tmp_path / "root", "gemma")
+        prepare._photo_root(prepared, tmp_path / "root", "gemma4")

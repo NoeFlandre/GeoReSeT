@@ -36,14 +36,14 @@ def make_run(legend: Legend, sentences: str, folder: str, labelling_round: str =
 @pytest.fixture
 def runs(legend: Legend) -> list[Variant]:
     return [
-        make_run(legend, "translated", "eunis/sentences/translated/gemma"),
-        make_run(legend, "matched", "eunis/sentences/matched/gemma"),
+        make_run(legend, "translated", "eunis/sentences/translated/gemma4"),
+        make_run(legend, "matched", "eunis/sentences/matched/gemma4"),
         make_run(legend, "original", ""),
     ]
 
 
 LANGUAGES = {
-    "eunis/sentences/translated/gemma": pl.DataFrame(
+    "eunis/sentences/translated/gemma4": pl.DataFrame(
         {
             "language": ["deu_Latn", "deu_Latn", "fra_Latn"],
             "level": [1, 2, 1],
@@ -71,13 +71,13 @@ def test_section_compares_translated_matched_and_english_runs(
 
 
 def test_language_table_marks_a_language_one_run_lacks(legend: Legend) -> None:
-    lfm = make_run(legend, "translated", "eunis/sentences/translated/lfm", settings.DEFAULT_ROUND)
-    matched = make_run(legend, "matched", "eunis/sentences/matched/lfm", settings.DEFAULT_ROUND)
-    gemma = make_run(legend, "translated", "eunis/sentences/translated/gemma")
-    gemma_matched = make_run(legend, "matched", "eunis/sentences/matched/gemma")
+    lfm = make_run(legend, "translated", "eunis/sentences/translated/lfm25", settings.DEFAULT_ROUND)
+    matched = make_run(legend, "matched", "eunis/sentences/matched/lfm25", settings.DEFAULT_ROUND)
+    gemma = make_run(legend, "translated", "eunis/sentences/translated/gemma4")
+    gemma_matched = make_run(legend, "matched", "eunis/sentences/matched/gemma4")
     languages = {
         **LANGUAGES,
-        "eunis/sentences/translated/lfm": LANGUAGES["eunis/sentences/translated/gemma"].head(1),
+        "eunis/sentences/translated/lfm25": LANGUAGES["eunis/sentences/translated/gemma4"].head(1),
     }
     text = translation_section([lfm, matched, gemma, gemma_matched], languages)
     assert "| Language | LFM2.5-2.6B | Gemma 4 E4B-it |" in text
@@ -92,9 +92,9 @@ configs:
   data_files: a/predictions.parquet
   default: true
 - config_name: eunis-sentences-yes-lfm-predictions
-  data_files: eunis/sentences/yes/lfm/predictions.parquet
+  data_files: eunis/sentences/yes/lfm25/predictions.parquet
 - config_name: eunis-sentences-translated-gemma-predictions
-  data_files: eunis/sentences/translated/gemma/predictions.parquet
+  data_files: eunis/sentences/translated/gemma4/predictions.parquet
 tags:
 - x
 ---
@@ -112,13 +112,13 @@ Maps.
 
 
 def test_splice_adds_the_section_and_configs_drops_retired_ones_and_is_idempotent() -> None:
-    lines = listing(["eunis/sentences/translated/gemma/predictions.parquet"])
+    lines = listing(["eunis/sentences/translated/gemma4/predictions.parquet"])
     section = "## Translated sentences\n\nNew.\n\n"
     once = splice(CARD, section, lines)
     assert "eunis-sentences-translated-gemma-predictions" not in once
     assert "eunis-sentences-yes-lfm-predictions" not in once  # a retired one-file config
     kept = "  data_files: a/predictions.parquet\n  default: true\n"
-    assert f"{kept}- config_name: translated-predictions\n" in once
+    assert f"{kept}- config_name: translated_predictions\n" in once
     assert "tags:\n- x\n---\n" in once
     assert "Scores.\n\n## Translated sentences\n\nNew.\n\n## Limitations\n" in once
     assert splice(once, section, lines) == once

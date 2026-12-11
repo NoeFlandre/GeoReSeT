@@ -342,8 +342,8 @@ def _prepare_photos_worldcover(
 ) -> None:  # pragma: no cover
     photos = paired_photos(
         stored_index(index),
-        captions_of(compact, "gemma"),
-        captions_of(compact, "lfm"),
+        captions_of(compact, "gemma4"),
+        captions_of(compact, "lfm3_vl"),
     )
     head = round_robin(keyed_photos(photos), settings.SEED).head(oversample)
     raster = _write_worldcover_vrt(out)
@@ -360,8 +360,8 @@ def _prepare_photos_worldcover(
 def _prepare_photos(compact: Folder, index: Folder, raster: Folder, out: Folder) -> None:  # pragma: no cover
     photos = paired_photos(
         stored_index(index),
-        captions_of(compact, "gemma"),
-        captions_of(compact, "lfm"),
+        captions_of(compact, "gemma4"),
+        captions_of(compact, "lfm3_vl"),
     )
     photos = gold_codes_of(photos, raster)
     pool = eligible_pool(photos)

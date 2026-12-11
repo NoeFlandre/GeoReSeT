@@ -57,11 +57,11 @@ def full_value(variant: Variant, column: str, level: int) -> float:
 def test_folders_table_lists_each_pool_with_its_size(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20)])
     yes_row = (
-        "| [`eunis/sentences/yes/lfm/`](eunis/sentences/yes/lfm/README.md) "
+        "| [`eunis/sentences/yes/lfm25/`](eunis/sentences/yes/lfm25/README.md) "
         "| EUNIS habitats, corpus sentences | describes land use | 10 | LFM2.5-2.6B |"
     )
     no_row = (
-        "| [`eunis/sentences/no/lfm/`](eunis/sentences/no/lfm/README.md) "
+        "| [`eunis/sentences/no/lfm25/`](eunis/sentences/no/lfm25/README.md) "
         "| EUNIS habitats, corpus sentences | does not | 20 | LFM2.5-2.6B |"
     )
     assert yes_row in text
@@ -76,16 +76,17 @@ def test_gemma_pool_has_its_own_row_folder_and_configs(legend: Legend) -> None:
     )
     text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20), gemma])
     assert "Gemma 4 E4B-it, describes land use |" in text
-    assert "[`eunis/sentences/yes/gemma/`]" in text
-    assert "eunis/sentences/yes/gemma/predictions.parquet" in configs_of(text)["predictions"]
+    assert "[`eunis/sentences/yes/gemma4/`]" in text
+    assert "eunis/sentences/yes/gemma4/predictions.parquet" in configs_of(text)["predictions"]
 
 
 def test_default_yes_predictions_are_the_default_config(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20)])
     assert (
-        "- config_name: predictions\n  data_files:\n  - eunis/sentences/no/lfm/predictions.parquet\n" in text
+        "- config_name: predictions\n  data_files:\n  - eunis/sentences/no/lfm25/predictions.parquet\n"
+        in text
     )
-    assert "  - eunis/sentences/yes/lfm/predictions.parquet\n  default: true\n" in text
+    assert "  - eunis/sentences/yes/lfm25/predictions.parquet\n  default: true\n" in text
     assert text.count("default: true") == 1
 
 
@@ -93,21 +94,21 @@ def test_pool_without_knn_lists_only_the_model_configs(legend: Legend) -> None:
     no = replace(make_variant(legend, "no", 20), knn=None, places=None)
     text = render_comparison([make_variant(legend, "yes", 10), no])
     configs = configs_of(text)
-    assert "eunis/sentences/no/lfm/predictions.parquet" in configs["predictions"]
-    assert configs["knn-metrics"] == ["eunis/sentences/yes/lfm/knn/metrics.parquet"]
-    assert configs["places-metrics"] == ["eunis/sentences/yes/lfm/knn_places/metrics.parquet"]
+    assert "eunis/sentences/no/lfm25/predictions.parquet" in configs["predictions"]
+    assert configs["knn_metrics"] == ["eunis/sentences/yes/lfm25/knn/metrics.parquet"]
+    assert configs["places_metrics"] == ["eunis/sentences/yes/lfm25/knn_places/metrics.parquet"]
 
 
 def test_maps_show_each_pool_its_places_and_its_regions(legend: Legend) -> None:
     yes = replace(make_variant(legend, "yes", 10), polygon_map=True)
     no = replace(make_variant(legend, "no", 20), knn=None, places=None)
     text = render_comparison([yes, no])
-    assert "(eunis/sentences/yes/lfm/assets/worldmap.png)" in text
-    assert "(eunis/sentences/yes/lfm/assets/polygons.png)" in text
-    assert "(eunis/sentences/yes/lfm/assets/knn_split.png)" in text
-    assert "(eunis/sentences/no/lfm/assets/worldmap.png)" in text
-    assert "eunis/sentences/no/lfm/assets/polygons.png" not in text
-    assert "eunis/sentences/no/lfm/assets/knn_split.png" not in text
+    assert "(eunis/sentences/yes/lfm25/assets/worldmap.png)" in text
+    assert "(eunis/sentences/yes/lfm25/assets/polygons.png)" in text
+    assert "(eunis/sentences/yes/lfm25/assets/knn_split.png)" in text
+    assert "(eunis/sentences/no/lfm25/assets/worldmap.png)" in text
+    assert "eunis/sentences/no/lfm25/assets/polygons.png" not in text
+    assert "eunis/sentences/no/lfm25/assets/knn_split.png" not in text
 
 
 def test_worldcover_and_photo_pools_get_their_own_sections(legend: Legend) -> None:
@@ -115,24 +116,24 @@ def test_worldcover_and_photo_pools_get_their_own_sections(legend: Legend) -> No
         make_variant(legend, "yes", 40),
         knn=None,
         places=None,
-        folder="worldcover/sentences/yes/lfm/",
+        folder="worldcover/sentences/yes/lfm25/",
         task="worldcover",
     )
     photos = replace(
         make_variant(legend, "photos", 50),
         knn=None,
         places=None,
-        folder="eunis/photos/gemma/",
+        folder="eunis/photos/gemma4/",
         unit="photo",
-        captioner="gemma",
+        captioner="gemma4",
     )
     text = render_comparison([make_variant(legend, "yes", 10), worldcover, photos])
     assert "### WorldCover land cover, corpus sentences" in text
     assert "| Pool | Method | Micro F1 | Macro F1 |" in text
     assert "### EUNIS habitats, photo captions" in text
     assert "| Gemma 4 E4B-it captions |" in text
-    assert "worldcover/sentences/yes/lfm/predictions.parquet" in configs_of(text)["predictions"]
-    assert "(eunis/photos/gemma/assets/worldmap.png)" in text
+    assert "worldcover/sentences/yes/lfm25/predictions.parquet" in configs_of(text)["predictions"]
+    assert "(eunis/photos/gemma4/assets/worldmap.png)" in text
     assert text.count("default: true") == 1
 
 
@@ -245,15 +246,15 @@ def test_photo_knn_without_places_lists_its_knn_but_no_place_configs(
     photos = replace(
         make_variant(legend, "photos", 50),
         places=None,
-        folder="worldcover/photos/gemma/",
+        folder="worldcover/photos/gemma4/",
         task="worldcover",
         unit="photo",
-        captioner="gemma",
+        captioner="gemma4",
     )
     text = render_comparison([make_variant(legend, "yes", 10), photos])
     configs = configs_of(text)
-    assert "worldcover/photos/gemma/knn/metrics.parquet" in configs["knn-metrics"]
-    assert not any("photos" in path for path in configs["places-metrics"])
+    assert "worldcover/photos/gemma4/knn/metrics.parquet" in configs["knn_metrics"]
+    assert not any("photos" in path for path in configs["places_metrics"])
     assert "|  | Nearest neighbours, k=1 | 0.100 | 0.010 |" in text
     assert text.count("Nearest neighbours per place, k=") == 1
 
@@ -379,8 +380,8 @@ def test_breakdown_tables_are_dataset_configs(legend: Legend) -> None:
     text = render_comparison([broken_down(legend)])
 
     configs = configs_of(text)
-    assert configs["by-source"] == ["eunis/sentences/yes/lfm/breakdown/by_source.parquet"]
-    assert configs["gold-labels"] == ["eunis/sentences/yes/lfm/breakdown/gold_labels.parquet"]
+    assert configs["by_source"] == ["eunis/sentences/yes/lfm25/breakdown/by_source.parquet"]
+    assert configs["gold_labels"] == ["eunis/sentences/yes/lfm25/breakdown/gold_labels.parquet"]
 
 
 def test_at_a_glance_leaves_out_the_matched_control_pools(legend: Legend) -> None:
@@ -405,9 +406,9 @@ def landscaped(legend: Legend) -> Variant:
     return replace(
         make_variant(legend, "photos", 50),
         places=None,
-        folder="eunis/photos/gemma/",
+        folder="eunis/photos/gemma4/",
         unit="photo",
-        captioner="gemma",
+        captioner="gemma4",
         landscape=landscape(rows, knn, scores, legend),
     )
 
@@ -551,9 +552,9 @@ def test_landscape_tables_are_dataset_configs(legend: Legend) -> None:
     text = render_comparison([landscaped(legend)])
 
     configs = configs_of(text)
-    assert configs["landscape-metrics"] == ["eunis/photos/gemma/landscape/metrics.parquet"]
-    assert configs["landscape-gold-labels"] == ["eunis/photos/gemma/landscape/gold_labels.parquet"]
-    assert configs["landscape-classes"] == ["eunis/photos/gemma/landscape/classes.parquet"]
+    assert configs["landscape_metrics"] == ["eunis/photos/gemma4/landscape/metrics.parquet"]
+    assert configs["landscape_gold_labels"] == ["eunis/photos/gemma4/landscape/gold_labels.parquet"]
+    assert configs["landscape_classes"] == ["eunis/photos/gemma4/landscape/classes.parquet"]
 
 
 def test_pools_without_landscape_tables_have_no_landscape_section(
@@ -574,7 +575,7 @@ def with_shared(legend: Legend, labelling_round: str) -> Variant:
     knn = rows.select("id", "gold_identifiers", "predicted").with_columns(k=pl.lit(1))
     return replace(
         make_variant(legend, "yes", 10, labelling_round=labelling_round),
-        folder=f"eunis/sentences/yes/{labelling_round[:3]}/",
+        folder=f"eunis/sentences/yes/{settings.ROUND_FOLDERS[labelling_round]}/",
         shared=shared_scores(rows, knn, pl.Series("id", ["s0", "s1"]), legend),
     )
 
@@ -623,7 +624,7 @@ def test_a_folder_card_gives_its_scores_on_the_shared_sentences(
 def test_shared_scores_are_a_dataset_config(legend: Legend) -> None:
     text = render_comparison([with_shared(legend, settings.DEFAULT_ROUND)])
 
-    assert configs_of(text)["shared-metrics"] == ["eunis/sentences/yes/lfm/shared/metrics.parquet"]
+    assert configs_of(text)["shared_metrics"] == ["eunis/sentences/yes/lfm25/shared/metrics.parquet"]
 
 
 def test_a_section_is_added_at_the_end_of_a_card_without_the_anchor() -> None:
@@ -664,7 +665,7 @@ def test_knn_regions_are_a_dataset_config_and_the_card_has_a_size(
     legend: Legend,
 ) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    assert configs_of(text)["knn-regions"] == ["eunis/sentences/yes/lfm/knn/regions.parquet"]
+    assert configs_of(text)["knn_regions"] == ["eunis/sentences/yes/lfm25/knn/regions.parquet"]
     assert "\nsize_categories:\n- 1M<n<10M\n" in text.split("\n---\n")[0]
 
 
@@ -701,4 +702,4 @@ def test_root_card_changelog_lists_every_hub_tag_newest_first(legend: Legend) ->
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
 
-    assert tags == ["v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]
+    assert tags == ["v2.0", "v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]

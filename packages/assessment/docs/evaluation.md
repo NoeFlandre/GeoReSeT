@@ -55,13 +55,13 @@ of the EUNIS ones (`labelling.label_table`), and `publish-corpus-worldcover` pus
    kept in the root's `sources.parquet`; a photo's is its platform. A sentence can
    hold several gold classes: each one is counted once per sentence that holds it.
 5. **Publish** (`georeset-assess publish`): one Hub folder per pool, named after the
-   pool and the model that labelled it (`eunis/sentences/yes/lfm/`, `eunis/sentences/no/lfm/`,
-   `eunis/sentences/yes/gemma/`; photo and WorldCover runs name their own folder). Each
+   pool and the model that labelled it (`eunis/sentences/yes/lfm25/`, `eunis/sentences/no/lfm25/`,
+   `eunis/sentences/yes/gemma4/`; photo and WorldCover runs name their own folder). Each
    folder has `predictions.parquet` (one row per sentence), `metrics.parquet`,
    `summary.json`, the maps, the experiments that ran and the card.
    `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
    adds the root README, the side-by-side comparison and its dataset configs (one per
-   kind of table, such as `predictions` or `knn-metrics`, listing that file of every
+   kind of table, such as `predictions` or `knn_metrics`, listing that file of every
    folder), in the same commit, removes files of earlier layouts, and tags the commit
    when `--tag` is given. Every folder table goes up with its inputs as its first
    columns (`configs.TAGS`: eval, texts, source dataset and revision, labelling round
@@ -163,7 +163,7 @@ corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-f
 ```bash
 GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca -l gpu=1,walltime=6:00 -n gr-ablate-knn \
   -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
-  "bash <code>/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm"
+  "bash <code>/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm25"
 ```
 
 **Results** (December 2026, all eight pools; numbers on the
@@ -309,7 +309,7 @@ of its texts' points, normalised again.
 GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca \
   -p "gpu_count=0 AND memnode>=65536" -l nodes=1,walltime=1:00 -n gr-knn-geo \
   -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
-  "bash <code>/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm"
+  "bash <code>/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm25"
 ```
 ## Translated sentences
 
@@ -357,8 +357,8 @@ GR_ROOT=<root> POOL=<host>:<pool.parquet> bash <root>/code/scripts/g5k/knn.sh
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh finalize
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh publish
 georeset-assess card-translated --root <root> [--root <root> ...] --snapshot <dir> \
-  --english eunis/sentences/yes/lfm --english eunis/sentences/yes/gemma \
-  --english worldcover/sentences/yes/lfm --english worldcover/sentences/yes/gemma
+  --english eunis/sentences/yes/lfm25 --english eunis/sentences/yes/gemma4 \
+  --english worldcover/sentences/yes/lfm25 --english worldcover/sentences/yes/gemma4
 ```
 
 Workers are named after their run (`gr-w-<cluster>.<root>`), so the controllers of

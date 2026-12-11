@@ -81,10 +81,10 @@ def test_a_tiny_run_goes_from_the_pool_to_a_dry_run_commit(tmp_path, legend):
     metrics = pl.read_parquet(final / "metrics.parquet")
     assert set(metrics["prefix"]) == {100, 300}
     assert metrics["micro_f1"].is_between(0, 1).all()
-    paths = sorted(op.path_in_repo for op in operations(final, prefix="eunis/sentences/yes/lfm/"))
-    assert "eunis/sentences/yes/lfm/predictions.parquet" in paths
-    assert "eunis/sentences/yes/lfm/README.md" in paths
-    assert "eunis/sentences/yes/lfm/assets/worldmap.png" in paths
+    paths = sorted(op.path_in_repo for op in operations(final, prefix="eunis/sentences/yes/lfm25/"))
+    assert "eunis/sentences/yes/lfm25/predictions.parquet" in paths
+    assert "eunis/sentences/yes/lfm25/README.md" in paths
+    assert "eunis/sentences/yes/lfm25/assets/worldmap.png" in paths
 
 
 def test_a_tiny_run_that_breaks_its_contracts_is_never_committed(tmp_path, legend):
@@ -94,4 +94,4 @@ def test_a_tiny_run_that_breaks_its_contracts_is_never_committed(tmp_path, legen
         final / "predictions.parquet"
     )  # an item delivered twice
     with pytest.raises(ContractError, match=r"predictions.parquet: id: 1 repeated"):
-        operations(final, prefix="eunis/sentences/yes/lfm/")
+        operations(final, prefix="eunis/sentences/yes/lfm25/")
