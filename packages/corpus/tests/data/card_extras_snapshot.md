@@ -219,6 +219,7 @@ stac/collection.json                       the corpus's area and dates, as a STA
 benchmarks/relevance/                      the benchmark that chose the two labelling models: gold set, runs, predictions (README inside)
 benchmarks/translation/                    the benchmark that chose the translation model (README inside)
 sources/{website,description,wiki}/        the three upstream text datasets the sentences come from, copied unchanged, with the per-source LFM2.5 labels the corpus was first built from in labels/ (README inside)
+sources/extracts.csv                       one record per source and Geofabrik extract: its input's SHA-256 and the polygon file written
 explorer/                                  what the Corpus Explorer Space reads: map cells, a sample and its search index (README inside)
 ```
 
