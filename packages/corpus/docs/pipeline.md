@@ -281,3 +281,13 @@ dropped (see the module's notes).
 georeset geofabrik-fetch --out pbf/ --region albania-latest
 georeset extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
 ```
+
+Each upstream dataset recorded its runs in its own shape, kept unchanged in its folder: description one
+`manifests/<extract>.manifest.json` per extract, website one `manifests/sources.json`, wiki one
+`manifests/processed_pbfs.json`. `georeset sources-extracts --out extracts.csv` reads the three into
+`sources/extracts.csv` of the Corpus (`src/georeset/sources/extracts.py`): one row per source and extract, with
+the same columns for every source. Each row names its input by the snapshot's file, SHA-256 and size, and
+`input_matched_by` says what ties the source's own record to that file: its SHA-256 (description), its size and
+modification time, the same as description's (website), or its name alone (wiki). Then come the polygon file the
+source wrote, its SHA-256 and rows, and when the run started and finished (wiki recorded neither). A record that
+disagrees with the snapshot, or a source without every extract, stops the command.

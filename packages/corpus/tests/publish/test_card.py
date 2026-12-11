@@ -782,12 +782,14 @@ def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
         assert fact in repair
 
 
-def test_changelog_starts_with_v4_0_1_and_its_glotlid_v3_check():
+def test_changelog_starts_with_v4_0_2_sources_extracts_then_v4_0_1():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v4.0.1 | 2026-12-11 |")
-    assert "GlotLID v3" in rows[0]
-    assert rows[1].startswith("| v4.0 |")
+    assert rows[0].startswith("| v4.0.2 | 2026-12-11 |")
+    assert "`sources/extracts.csv`" in rows[0]
+    assert rows[1].startswith("| v4.0.1 | 2026-12-11 |")
+    assert "GlotLID v3" in rows[1]
+    assert rows[2].startswith("| v4.0 |")
 
 
 def test_card_says_which_sentences_have_vectors_since_v4_0():
