@@ -1,0 +1,476 @@
+"""Dataset card: prose from TEMPLATE.md, statistics computed from the photo index.
+
+Run:  HF_TOKEN=... python -m georeset_photos card [--no-upload]
+      (writes dataset/README.md and dataset/stac/collection.json, then uploads them)
+
+The inputs are read straight from the Hub, many files at once and only the columns the card uses, with no
+copy of the dataset kept on disk. The same readers work on local files (write_card), which the tests use.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import polars as pl
+from georeset_common.skeleton import changes, missing_legends
+
+from georeset_photos import attribution, hub, layout, location, packs, stac
+from georeset_photos.config import work_root
+from georeset_photos.landscape_score import SCORE, load_thresholds
+from georeset_photos.schema import FLAGS_DIR, LANDSCAPE
+from georeset_photos.shape import wrap_max
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+CARD_DIR = Path("dataset")
+CODE_URL = "https://github.com/NoeFlandre/GeoReSeT-geotagged-photos"
+# Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
+IMAGE_ENV = "GEORESET_IMAGE"
+HERO = "assets/pipeline.png"  # drawn by tools/hero
+# The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.
+ASSETS = (HERO, "assets/caption_similarity_histogram.png", "assets/caption_similarity_map.png")
+CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is built from
+# The card's frozen structure in dataset/ (headings in order, table columns). Only generated numbers change
+# between releases: a change of structure rewrites it in the same pull request
+# (`python -m georeset_common.skeleton write dataset/README.md dataset/card.skeleton`).
+SKELETON = "card.skeleton"
+TOP_LICENSES = 8
+NO_SHAPE = pl.DataFrame(schema={"platform": pl.String, "edge_score": pl.Float64, "is_360": pl.Boolean})
+NO_SCORES = pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, SCORE: pl.Float64})
+LANDSCAPE_RANKS = ("1st", "2nd", "3rd", "4th", "5th", "6th")
+CAPTION_COLUMNS = ["platform", "caption", "finish_reason", "n_new_tokens"]
+NO_LENGTHS = pl.DataFrame(
+    schema={
+        "platform": pl.String,
+        "chars": pl.UInt32,
+        "words": pl.UInt32,
+        "sentences": pl.UInt32,
+        "tokens": pl.Int64,
+        "cut": pl.Boolean,
+    }
+)
+# A sentence ends with . ! or ? before a capital letter, a quote, or the end of the text ("e.g. snow" is one).
+SENTENCE_END = r"""[.!?]+(?:\s+["'A-Z]|\s*$)"""
+INDEX_COLUMNS = ["platform", "status", "bytes", "license", "embedded", "shard"]
+INDEX_TEXT = ["platform", "status", "license", "shard"]  # read as categories: few values, 80M rows
+SCORE_COLUMNS = ["platform", SCORE]
+
+
+def _markdown(headers: list[str], rows: list[list[str]]) -> str:
+    """A GitHub-flavoured Markdown table."""
+    head = "| " + " | ".join(headers) + " |"
+    rule = "|" + "|".join("---:" if i else "---" for i in range(len(headers))) + "|"
+    body = ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join([head, rule, *body])
+
+
+def totals(index: pl.DataFrame) -> dict[str, int]:
+    """Photos in the index and how many have a stored image."""
+    stored = int((index["status"] == "ok").sum())
+    return {"photos": index.height, "stored": stored}
+
+
+def platform_table(index: pl.DataFrame) -> str:
+    """Per platform: photos, stored, share stored and median size of the stored images."""
+    per = (
+        index.group_by("platform")
+        .agg(
+            photos=pl.len(),
+            stored=(pl.col("status") == "ok").sum(),
+            median_kb=pl.col("bytes").filter(pl.col("status") == "ok").median() / 1000,
+        )
+        .sort("photos", descending=True)
+    )
+    rows = [
+        [
+            r["platform"],
+            f"{r['photos']:,}",
+            f"{r['stored']:,}",
+            f"{r['stored'] / r['photos']:.1%}",
+            "n/a" if r["median_kb"] is None else f"{r['median_kb']:.0f} KB",
+        ]
+        for r in per.iter_rows(named=True)
+    ]
+    return _markdown(["platform", "photos", "stored", "share", "median size"], rows)
+
+
+def status_table(index: pl.DataFrame) -> str:
+    """Every status and the number of photos with it."""
+    counts = index.group_by("status").len().sort("len", descending=True)
+    rows = [[r["status"], f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
+    return _markdown(["status", "photos"], rows)
+
+
+def license_table(index: pl.DataFrame) -> str:
+    """Licenses of the stored photos, most common first."""
+    stored = index.filter(pl.col("status") == "ok")
+    counts = stored.group_by("license").len().sort("len", descending=True).head(TOP_LICENSES)
+    rows = [[r["license"] or "n/a", f"{r['len']:,}"] for r in counts.iter_rows(named=True)]
+    return _markdown(["license", "stored photos"], rows)
+
+
+def _kinds(raw: str | None) -> set[str]:
+    """What a license asks of its reuse: "private" when it may not be shared, else the parts of its code."""
+    found = attribution.license_of(raw)
+    return set(found.code.split("-")) if found else {"private"}
+
+
+def license_kinds(index: pl.DataFrame) -> dict[str, str]:
+    """Stored photos with a private image, and those under a NonCommercial or NoDerivatives license."""
+    stored = index.filter(pl.col("status") == "ok")
+    kinds = {raw: _kinds(raw) for raw in stored["license"].unique().to_list()}
+    names = {"private_images": "private", "nc_photos": "nc", "nd_photos": "nd"}
+    return {
+        name: f"{stored.filter(pl.col('license').is_in([r for r, k in kinds.items() if kind in k])).height:,}"
+        for name, kind in names.items()
+    }
+
+
+def landscape_stats(index: pl.DataFrame) -> dict[str, str]:
+    """The landscape subset: its photos, stored, refused by the host (404), not downloaded, and embedded."""
+    landscape = index.filter(pl.col("platform") == LANDSCAPE)
+    stored = landscape["status"] == "ok"
+    return {
+        "landscape_photos": f"{landscape.height:,}",
+        "landscape_stored": f"{int(stored.sum()):,}",
+        "landscape_refused": f"{int((landscape['status'] == 'http_404').sum()):,}",
+        "landscape_not_attempted": f"{int((landscape['status'] == 'not_attempted').sum()):,}",
+        "landscape_embedded": f"{int((stored & landscape['embedded']).sum()):,}",
+    }
+
+
+def _flag_totals(prefix: str, flags: pl.DataFrame, flagged: pl.Expr) -> dict[str, str]:
+    """Photos checked and flagged, as the placeholders `<prefix>_checked` and `<prefix>_flagged`."""
+    return {
+        f"{prefix}_checked": f"{flags.height:,}",
+        f"{prefix}_flagged": f"{int(flags.select(flagged.sum()).item()):,}",
+    }
+
+
+def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, *, candidates: bool = False) -> str:
+    """Per platform: photos checked, optionally 2:1 candidates, flagged photos, and their share."""
+    aggs: dict[str, pl.Expr] = {"checked": pl.len(), "flagged": flagged.sum()}
+    if candidates:
+        aggs["candidates"] = pl.col("edge_score").is_not_null().sum()
+    per = flags.group_by("platform").agg(**aggs).sort("checked", descending=True)
+    headers = [
+        "platform",
+        "stored photos checked",
+        *(["2:1 candidates"] if candidates else []),
+        label,
+        "share",
+    ]
+    rows = []
+    for r in per.iter_rows(named=True):
+        row = [r["platform"], f"{r['checked']:,}"]
+        if candidates:
+            row.append(f"{r['candidates']:,}")
+        rows.append([*row, f"{r['flagged']:,}", f"{r['flagged'] / r['checked']:.2%}"])
+    return _markdown(headers, rows)
+
+
+def shape_totals(shape: pl.DataFrame) -> dict[str, str]:
+    """Photos checked for 360s, the 2:1 photos among them, the 360s, and the edge-score threshold."""
+    threshold = wrap_max(shape)
+    return {
+        **_flag_totals("shape", shape, pl.col("is_360")),
+        "shape_candidates": f"{int(shape['edge_score'].is_not_null().sum()):,}",
+        "shape_threshold": "none" if threshold is None else f"{threshold:.2f}",
+    }
+
+
+def shape_table(shape: pl.DataFrame) -> str:
+    """Per platform: photos checked, 2:1 photos, and 360s with their share."""
+    return _flag_table(shape, pl.col("is_360"), "360s", candidates=True)
+
+
+LOCATION_FLAGS = [name for name, dtype in location.COLUMNS.items() if dtype == pl.Boolean]
+
+
+def location_table(flags: pl.DataFrame) -> str:
+    """Per location flag in `flags`: photos flagged, and their share of the photos it checked (not null)."""
+    rows = []
+    for name in (column for column in LOCATION_FLAGS if column in flags.columns):
+        values = flags[name]
+        checked = values.len() - values.null_count()
+        flagged = int(values.sum())
+        rows.append([f"`{name}`", f"{flagged:,}", f"{flagged / checked:.2%}" if checked else "n/a"])
+    return _markdown(["flag", "photos", "share"], rows)
+
+
+def landscape_score_table(scores: pl.DataFrame, thresholds: dict[str, tuple[float, ...]]) -> str:
+    """Per platform: scored photos, its thresholds, and the photos at or above each one."""
+    headers = ["platform", "scored photos", "thresholds", *(f"at or above the {r}" for r in LANDSCAPE_RANKS)]
+    rows = []
+    for source, values in thresholds.items():
+        mine = scores.filter(pl.col("platform") == source)[SCORE]
+        kept = [f"{int((mine >= t).sum()):,}" for t in values]
+        rows.append([source, f"{len(mine):,}", " / ".join(f"{t:.3g}" for t in values), *kept])
+    return _markdown(headers, rows)
+
+
+def caption_stats(index: pl.DataFrame, captioned: set[str]) -> dict[str, str]:
+    """The stored photos whose shard has its caption file (`captions/<shard>`), in all and per platform."""
+    stored = index.filter(pl.col("status") == "ok").with_columns(
+        captioned=pl.col("shard").is_in(sorted(captioned))
+    )
+    per = (
+        stored.group_by("platform")
+        .agg(stored=pl.len(), captioned=pl.col("captioned").sum())
+        .sort("stored", descending=True)
+    )
+    rows = [
+        [r["platform"], f"{r['stored']:,}", f"{r['captioned']:,}", f"{r['captioned'] / r['stored']:.1%}"]
+        for r in per.iter_rows(named=True)
+    ]
+    return {
+        "captioned_photos": f"{int(stored['captioned'].sum()):,}",
+        "captioned_shards": f"{len(captioned):,}",
+        "caption_table": _markdown(["platform", "stored photos", "captioned", "share"], rows),
+    }
+
+
+def caption_lengths(captions: pl.LazyFrame) -> pl.LazyFrame:
+    """Per caption: characters, words (separated by spaces), sentences, tokens, and whether it was cut."""
+    text = pl.col("caption")
+    return captions.select(
+        "platform",
+        chars=text.str.len_chars(),
+        words=text.str.count_matches(r"\S+"),
+        sentences=text.str.count_matches(SENTENCE_END),
+        tokens=pl.col("n_new_tokens"),
+        cut=pl.col("finish_reason") == "length",
+    )
+
+
+def _number(value: object, digits: int) -> str:
+    """`value` with `digits` decimals and thousands separators, or n/a when there is none."""
+    return "n/a" if value is None else f"{value:,.{digits}f}"
+
+
+def _length_row(name: str, lengths: pl.DataFrame) -> list[str]:
+    """One row of the caption length table."""
+    return [
+        name,
+        f"{lengths.height:,}",
+        _number(lengths["words"].mean(), 1),
+        _number(lengths["words"].median(), 0),
+        _number(lengths["chars"].mean(), 1),
+        _number(lengths["sentences"].mean(), 1),
+        _number(lengths["tokens"].mean(), 0),
+        f"{int(lengths['cut'].sum()):,}",
+    ]
+
+
+def caption_text_stats(lengths: pl.DataFrame) -> dict[str, str]:
+    """Totals and averages of the caption lengths, with a table per platform and a row for all."""
+    words = lengths["words"]
+    rows = [
+        _length_row(source, lengths.filter(pl.col("platform") == source))
+        for source in sorted(set(lengths["platform"]))
+    ]
+    rows.append(_length_row("**all**", lengths))
+    headers = [
+        "platform",
+        "captions",
+        "words, mean",
+        "words, median",
+        "characters, mean",
+        "sentences, mean",
+        "tokens, mean",
+        "cut at the budget",
+    ]
+    return {
+        "caption_count": f"{lengths.height:,}",
+        "caption_words_total": f"{int(words.sum()):,}",
+        "caption_chars_total": f"{int(lengths['chars'].sum()):,}",
+        "caption_words_mean": _number(words.mean(), 1),
+        "caption_sentences_mean": _number(lengths["sentences"].mean(), 1),
+        "caption_words_range": "n/a" if words.is_empty() else f"{words.min():,} to {words.max():,}",
+        "caption_length_table": _markdown(headers, rows),
+    }
+
+
+def code_reference() -> str:
+    """The card's link to the code, with the container image the job ran from when it ran in one."""
+    link = f"[NoeFlandre/GeoReSeT-geotagged-photos]({CODE_URL})"
+    image = os.environ.get(IMAGE_ENV)
+    return f"{link}, run from the container image `{image}`" if image else link
+
+
+def render(
+    index: pl.DataFrame,
+    template: str,
+    generated: date,
+    *,
+    shape: pl.DataFrame = NO_SHAPE,
+    scores: pl.DataFrame = NO_SCORES,
+    thresholds: dict[str, tuple[float, ...]] | None = None,
+    captioned: set[str] | frozenset[str] = frozenset(),
+    lengths: pl.DataFrame = NO_LENGTHS,
+    lfm_lengths: pl.DataFrame = NO_LENGTHS,
+) -> str:
+    """The card: the template with every statistic filled in.
+
+    The statistics come from the index, the shape flags, the scores, the captioned shards and the caption
+    lengths.
+    """
+    counts = totals(index)
+    share = counts["stored"] / counts["photos"] if counts["photos"] else 0.0
+    embedded = int((index["embedded"] & (index["status"] == "ok")).sum())
+    return template.format(
+        generated=generated.isoformat(),
+        index_rows=f"{index.height:,}",
+        stored=f"{counts['stored']:,}",
+        photos=f"{counts['photos']:,}",
+        share=f"{share:.1%}",
+        embedded=f"{embedded:,}",
+        platform_table=platform_table(index),
+        status_table=status_table(index),
+        license_table=license_table(index),
+        **license_kinds(index),
+        **landscape_stats(index),
+        **shape_totals(shape),
+        shape_table=shape_table(shape),
+        location_table=location_table(shape),
+        landscape_scored=f"{scores.height:,}",
+        landscape_score_table=landscape_score_table(scores, thresholds or {}),
+        **caption_stats(index, set(captioned)),
+        **caption_text_stats(lengths),
+        **{f"lfm_{key}": value for key, value in caption_text_stats(lfm_lengths).items()},
+        code=code_reference(),
+    )
+
+
+def _each(paths: list[str], parse: Callable[[bytes], Any]) -> list[Any]:
+    """`parse` of each local file, in the order of `paths`."""
+    return [parse(Path(path).read_bytes()) for path in paths]
+
+
+def read_index(paths: list[str]) -> pl.DataFrame:
+    """The index parts, with the columns of INDEX_COLUMNS; INDEX_TEXT as categories."""
+    frames = _each(
+        paths,
+        lambda data: pl.read_parquet(io.BytesIO(data), columns=INDEX_COLUMNS).with_columns(
+            pl.col(INDEX_TEXT).cast(pl.Categorical)
+        ),
+    )
+    return pl.concat(frames, rechunk=False)
+
+
+def read_shape(paths: list[str]) -> pl.DataFrame:
+    """The shape flags of the paths, or none when there is no path."""
+    if not paths:
+        return NO_SHAPE
+    return pl.concat(_each(paths, lambda data: pl.read_parquet(io.BytesIO(data))), rechunk=False)
+
+
+def read_scores(paths: list[str]) -> pl.DataFrame:
+    """The landscape scores of the paths (scores/<source>/*.parquet), with SCORE_COLUMNS, or none."""
+    if not paths:
+        return NO_SCORES
+    frames = _each(paths, lambda data: pl.read_parquet(io.BytesIO(data), columns=SCORE_COLUMNS))
+    return pl.concat(frames, rechunk=False)
+
+
+def read_lengths(paths: list[str]) -> pl.DataFrame:
+    """The lengths of the captions of the paths, measured file by file.
+
+    The paths are captions/<model>/<source>/*.parquet; none when there is no path.
+    """
+    if not paths:
+        return NO_LENGTHS
+    return pl.concat(_each(paths, _measure_bytes), rechunk=False)
+
+
+def _measure_bytes(data: bytes) -> pl.DataFrame:
+    """The lengths of the captions in the bytes of one caption file."""
+    captions = pl.read_parquet(io.BytesIO(data), columns=CAPTION_COLUMNS)
+    return caption_lengths(captions.lazy()).collect()
+
+
+def _write(
+    card_dir: Path,
+    index: pl.DataFrame,
+    *,
+    shape: pl.DataFrame,
+    scores: pl.DataFrame,
+    captioned: set[str] | frozenset[str],
+    lengths: pl.DataFrame,
+    lfm_lengths: pl.DataFrame,
+) -> Path:
+    """Write dataset/README.md in `card_dir`: the template filled from the inputs read above."""
+    thresholds_file = card_dir / "landscape_thresholds.json"
+    thresholds = load_thresholds(thresholds_file) if thresholds_file.exists() else {}
+    template = (card_dir / "TEMPLATE.md").read_text(encoding="utf-8")
+    text = render(
+        index,
+        template,
+        datetime.now(UTC).date(),
+        shape=shape,
+        scores=scores,
+        thresholds=thresholds,
+        captioned=captioned,
+        lengths=lengths,
+        lfm_lengths=lfm_lengths,
+    )
+    target = card_dir / "README.md"
+    target.write_text(text, encoding="utf-8")
+    return target
+
+
+def _paths(folder: Path, pattern: str) -> list[str]:
+    """The local files of `folder` that match `pattern`, sorted, as strings."""
+    return [str(path) for path in sorted(folder.glob(pattern))]
+
+
+def write_card(root: Path, card_dir: Path) -> Path:
+    """Write dataset/README.md from `root`, a local copy of the CARD_FOLDERS laid out as on the Hub.
+
+    The captioned shards are the ones the Gemma caption files cover (a pack covers a range of shards).
+    """
+    gemma = root / "captions" / layout.GEMMA
+    captioned = packs.expand(str(Path(path).relative_to(gemma)) for path in _paths(gemma, "*/*.parquet"))
+    return _write(
+        card_dir,
+        read_index(_paths(root / "index", "*.parquet")),
+        shape=read_shape(_paths(root / FLAGS_DIR, "*/*.parquet")),
+        scores=read_scores(_paths(root / "scores", "*/*.parquet")),
+        captioned=captioned,
+        lengths=read_lengths(_paths(gemma, "*/*.parquet")),
+        lfm_lengths=read_lengths(_paths(root / "captions" / layout.LFM, "*/*.parquet")),
+    )
+
+
+class CardStructureError(ValueError):
+    """A card that leaves the frozen `SKELETON`, or with a table or figure without a legend."""
+
+
+def main(*, no_upload: bool = False) -> None:
+    """Write the dataset card and its STAC Collection, and upload them, unless `no_upload`.
+
+    Raises:
+        CardStructureError: before any upload, with the headings and table rows added (+) or dropped (-),
+            and the first line of each table or figure without an intro before it and a caption after it.
+    """
+    api, _ = hub.connect()
+    root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.MAIN)
+    card = write_card(root, CARD_DIR)
+    text = card.read_text(encoding="utf-8")
+    snapshot = (CARD_DIR / SKELETON).read_text(encoding="utf-8")
+    if found := changes(text, snapshot) + [f"no legend: {line}" for line in missing_legends(text)]:
+        raise CardStructureError("\n".join(found))
+    index = pl.scan_parquet(root / "index" / "*.parquet")
+    collection = stac.write(index, CARD_DIR, hub.REPO, datetime.now(UTC))
+    if not no_upload:
+        adds = [
+            (card, "README.md"),
+            *((CARD_DIR / asset, asset) for asset in ASSETS),
+            (collection, stac.PATH),
+        ]
+        hub.commit(api, adds, [], "Update the dataset card")

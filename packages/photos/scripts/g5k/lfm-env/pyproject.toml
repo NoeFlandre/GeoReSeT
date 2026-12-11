@@ -1,0 +1,22 @@
+[project]
+name = "georeset-lfm-env"
+version = "0.1.0"
+description = "Environment of the LFM3-VL-2B caption GPU jobs (vLLM). The code is in src/georeset_photos."
+requires-python = ">=3.13,<3.14"  # the nodes' system Python (prepare.sh), as GeoReSeT-common needs
+# vLLM 0.34.0 serves lfm3_vl; its transformers pin is 5.16.1 to 5.23.0, and the model card asks for 5.21.
+dependencies = [
+    "georeset-common[tracking]",  # the Hub retry policy and Trackio logging (georeset_photos.caption)
+    "huggingface-hub>=0.34",
+    "numpy>=1.26",
+    "pillow>=11.0.0",
+    "pyarrow>=26.0.0",
+    "typer>=0.27.3",  # the command line (georeset_photos.cli)
+    "transformers>=5.21.0,<5.23.0",
+    "vllm==0.34.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.5.0" }

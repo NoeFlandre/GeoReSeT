@@ -1,0 +1,96 @@
+{
+  "thresholds": {
+    "mapillary": [
+      4.872538855134913e-07,
+      1.9915986496758004e-06,
+      8.973707101721495e-06,
+      3.6923548833194575e-05,
+      8.753963259005565e-05,
+      0.00044123810555602594
+    ],
+    "flickr": [
+      1.9797924127163405e-07,
+      3.56374216125581e-06,
+      6.486864637549565e-05,
+      0.0004892654481628446,
+      0.0012389144673241328,
+      0.004538895889298347
+    ],
+    "inaturalist": [
+      3.0056830959960707e-05,
+      0.00015262584811109964,
+      0.0005848088174323165,
+      0.0016820931337867826,
+      0.0029313237223355508,
+      0.0069721946541192814
+    ],
+    "wikimedia": [
+      4.313974326434282e-07,
+      2.20812136349794e-06,
+      1.5798446799566068e-05,
+      0.00011717329718633093,
+      0.00035106742338987594,
+      0.0016691823199085824
+    ],
+    "iwildcam": [
+      5.305584432750895e-07,
+      2.656150435406628e-06,
+      1.205018053550332e-05,
+      4.946137750048828e-05,
+      0.00010646310063587576,
+      0.00037412998468107226
+    ],
+    "snapshotusa": [
+      1.9080561582221344e-06,
+      8.005505851267133e-06,
+      4.587184867922002e-05,
+      0.00013012372935974827,
+      0.0002128166925363313,
+      0.0007520462691901007
+    ],
+    "wildobs": [
+      9.238187861729906e-07,
+      3.1036305942670373e-06,
+      8.9793675168398e-06,
+      2.035666784921644e-05,
+      3.189544690368502e-05,
+      6.347312434917543e-05
+    ],
+    "wildlife_insights": [
+      2.145105368970181e-06,
+      8.929271713681826e-06,
+      4.2291472757269596e-05,
+      0.00012856284068661828,
+      0.00021769415363513027,
+      0.0008151064466257249
+    ]
+  },
+  "version": "landscape-v3",
+  "combination": "positive x (1 - max negative)",
+  "prompts": [
+    "a photo of a landscape",
+    "An aerial photo taken from a drone or an airplane, looking down at the ground.",
+    "A satellite image of the Earth.",
+    "A map.",
+    "A diagram or a chart.",
+    "A page of printed text or a document.",
+    "A sign or a plaque.",
+    "A billboard or a poster.",
+    "Text overlaid on the image.",
+    "A car, a bus or a truck, seen close up.",
+    "The view through a car windshield or from a dashboard.",
+    "A portrait of one person.",
+    "A group of people.",
+    "People playing sports.",
+    "A parade or a crowd at an event.",
+    "A close-up of an animal.",
+    "A close-up of a bird.",
+    "A close-up of a plant.",
+    "A blurred or out-of-focus photo.",
+    "A photo with the lens occluded by a finger, a smear or glare.",
+    "A dark or night photo with no visible scene.",
+    "An indoor scene.",
+    "A swimming pool.",
+    "A fence, a wall or a gate, seen close up."
+  ]
+}

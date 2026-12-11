@@ -1,0 +1,22 @@
+[project]
+name = "georeset-caption-env"
+version = "0.1.0"
+description = "Environment of the caption GPU jobs (Gemma 4 E4B under vLLM). The code is in src/georeset_photos."
+requires-python = ">=3.13,<3.14"  # the nodes' system Python (prepare.sh), as GeoReSeT-common needs
+# The versions of llms-xx-to-en-translation, which runs Gemma 4 E4B under vLLM on the same Grid'5000 GPUs.
+dependencies = [
+    "georeset-common[tracking]",  # the Hub retry policy and Trackio logging (georeset_photos.caption)
+    "huggingface-hub>=0.34",
+    "numpy>=1.26",
+    "pillow>=11.0.0",
+    "pyarrow>=26.0.0",
+    "typer>=0.27.3",  # the command line (georeset_photos.cli)
+    "transformers==5.20.2",
+    "vllm==0.33.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT-common", tag = "v0.5.0" }
