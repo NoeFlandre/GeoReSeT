@@ -19,7 +19,7 @@ updates:
       python:
         patterns: ["*"]
   - package-ecosystem: npm
-    directories: [/packages/assessment/tools/hero, /packages/corpus/tools/hero, /packages/photos/tools/hero]
+    directories: [/packages/common/tools/hero]
     schedule:
       interval: monthly
     cooldown:

@@ -116,7 +116,7 @@ def size_category(n: int) -> str:
 
 
 def hero_alt(languages: int) -> str:
-    """The alt text of the hero image (drawn by tools/hero), with the corpus' ``languages`` count."""
+    """The alt text of the hero image (drawn by common/tools/hero), with the corpus' ``languages`` count."""
     return (
         "How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / "
         f"Wikivoyage articles; their text is split into sentences in {fmt(languages)} languages; LFM2.5 and "

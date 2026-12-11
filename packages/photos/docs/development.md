@@ -53,5 +53,5 @@ How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https
 | `src/georeset_photos/cap.py`, `camera_traps_audit.py` | density cap; audits in `meta/audits/` |
 | `scripts/g5k/` | job scripts: dispatcher, worker, site preparation, CPU steps; `caption-env/` (vLLM) |
 | `dataset/TEMPLATE.md` | prose of the dataset card |
-| `tools/hero/`, `dataset/assets/pipeline.png` | the hand-drawn pipeline at the top of the card (Node, rough.js; `make hero`) |
+| `../common/tools/hero/`, `dataset/assets/pipeline.png` | the hand-drawn pipeline at the top of the card (Node, rough.js; `make hero`) |
 | `tests/` | tests, no network (an in-memory hub in `tests/fakes.py`) |
