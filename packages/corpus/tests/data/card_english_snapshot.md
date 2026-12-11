@@ -181,7 +181,7 @@ Text in other languages is handled by source: website pages are split by the sam
 
 ## English translations
 
-7 sentences were translated into English with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) (6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` sentences that GlotLID v4 read as another language than their page's (see Source language below)); the others are English already or were left out:
+7 sentences were translated into English with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) (6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` sentences that GlotLID v3 read as another language than their page's (see Source language below)); the others are English already or were left out:
 
 | `translation` | Sentences |
 |---:|---:|
@@ -192,9 +192,9 @@ Text in other languages is handled by source: website pages are split by the sam
 
 The model was chosen on [`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation), a benchmark of 17 open models on the corpus' languages into English, where NLLB-200 3.3B reaches chrF++ 66.4 and COMET-22 0.889; the settings below are the benchmark's.
 
-* **Source language.** The row's `language`, except for `website` sentences, which carry their page's language: when GlotLID v4 gives a sentence another language with probability ≥ 0.9, that language is used (an English menu line on a Hindi page is kept as it is). Chinese (`cmn_Hani`) is read as Traditional (`zho_Hant`) when it has more Traditional-only than Simplified-only characters, else Simplified; `fas_Arab`, `ekk_Latn` and `yue_Hani` are NLLB's `pes_Arab`, `est_Latn` and `yue_Hant`; Serbian in Latin script is transliterated to Cyrillic first. Latin, Western Frisian, Uzbek in Cyrillic and romanized Indic and Arabic text are not supported (`unsupported`).
+* **Source language.** The row's `language`, except for `website` sentences, which carry their page's language: when GlotLID v3 gives a sentence another language with probability ≥ 0.9, that language is used (an English menu line on a Hindi page is kept as it is). Chinese (`cmn_Hani`) is read as Traditional (`zho_Hant`) when it has more Traditional-only than Simplified-only characters, else Simplified; `fas_Arab`, `ekk_Latn` and `yue_Hani` are NLLB's `pes_Arab`, `est_Latn` and `yue_Hant`; Serbian in Latin script is transliterated to Cyrillic first. Latin, Western Frisian, Uzbek in Cyrillic and romanized Indic and Arabic text are not supported (`unsupported`).
 * **Decoding.** Greedy, float16, with [CTranslate2](https://github.com/OpenNMT/CTranslate2); each sentence alone (no document context); output budget 3× the source tokens, between 32 and 2,048 as in the benchmark, capped at 1,020 because CTranslate2 has no decoder position past 1,023 (outputs reaching the cap are flagged `truncated`).
-* **Checks.** `translation_flags` lists the benchmark's failure checks (empty output, repeated n-grams, output length outside 0.33–3× the source's in words, a copy of the source, an output GlotLID v4 does not label English), plus `truncated` (the output budget was reached) and `input_truncated` (source over 1,022 tokens, cut):
+* **Checks.** `translation_flags` lists the benchmark's failure checks (empty output, repeated n-grams, output length outside 0.33–3× the source's in words, a copy of the source, an output GlotLID v3 does not label English), plus `truncated` (the output budget was reached) and `input_truncated` (source over 1,022 tokens, cut):
 
 | Check | Sentences | Share of translated |
 |---|---:|---:|
@@ -285,6 +285,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v4.0.1 | 2026-12-11 | `wrong_language` in `translation_flags` checked again with GlotLID v3, the model of the corpus's languages, for every NLLB translation: v4.0's new and edited rows had been checked with GlotLID v4, which replaced v3 as the model's default file on 2026-12-10 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)); card: `sources/` links to the GeoReSeT repo, EUNIS licence | v3.0.0 |
 | v4.0 | 2026-12-11 | Every sentence has a decision from both rounds: Gemma's failed sentences labelled again, LFM2.5's kept as `failed` (see [Methodology](#methodology)); an `answer` column and one `raw/` layout for both rounds, with agreement files; the texts v3.0 left unsplit labelled and moved into `data/`, so their separate config is gone; edit-link prefixes stripped; new and edited sentences translated and embedded | v3.0.0 |
 | v3.5 | 2026-12-09 | Code links point to the git bundles in `provenance/code/` instead of the source repos, which are now private | v2.0.0 |
 | v3.4 | 2026-12-09 | `benchmarks/relevance/`, `benchmarks/translation/` and `sources/` added: the relevance benchmark and its gold set, the translation benchmark and the three upstream text datasets, folded in from their own datasets, with nothing lost | v2.0.0 |

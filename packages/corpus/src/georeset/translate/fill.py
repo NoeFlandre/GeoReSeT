@@ -7,9 +7,11 @@ other rows and files as they are, and commits the rewritten files to the pull re
 """
 
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 
 import polars as pl
+import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common.log import say
 
@@ -40,12 +42,19 @@ def fill_file(path: Path, overrides: pl.DataFrame, translations: pl.DataFrame) -
     if not old.column("translation").null_count:
         return False
     columns = filled(pl.DataFrame(old), overrides, translations)
+    write_columns(path, old, {name: columns[name] for name in assemble.NEW_COLUMNS})
+    return True
+
+
+def write_columns(path: Path, old: pa.Table, columns: Mapping[str, pl.Series]) -> None:
+    """Rewrite the data file at ``path`` (read as ``old``) with ``columns`` replaced, as it was otherwise.
+
+    Each column keeps its type, the file its metadata, row groups and compression.
+    """
     table = old
-    for name in assemble.NEW_COLUMNS:
+    for name, column in columns.items():
         index = table.schema.get_field_index(name)
-        table = table.set_column(
-            index, table.field(name), columns[name].to_arrow().cast(table.field(name).type)
-        )
+        table = table.set_column(index, table.field(name), column.to_arrow().cast(table.field(name).type))
     row_group = pq.ParquetFile(path).metadata.row_group(0).num_rows
     pq.write_table(
         table.replace_schema_metadata(old.schema.metadata),
@@ -53,7 +62,6 @@ def fill_file(path: Path, overrides: pl.DataFrame, translations: pl.DataFrame) -
         row_group_size=row_group,
         compression=COMPRESSION,
     )
-    return True
 
 
 def fill_unit(unit: str, out: Path, bucket: Bucket, scratch: Path) -> list[Path]:

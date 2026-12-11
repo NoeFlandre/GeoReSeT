@@ -4,12 +4,6 @@
 ::: georeset_corpus_assessment.ablation_card
 ::: georeset_corpus_assessment.ablation_hub
 ::: georeset_corpus_assessment.ablation_knn
-::: georeset_corpus_assessment.alphaearth
-::: georeset_corpus_assessment.alphaearth.places
-::: georeset_corpus_assessment.alphaearth.features
-::: georeset_corpus_assessment.alphaearth.probe
-::: georeset_corpus_assessment.alphaearth.aef
-::: georeset_corpus_assessment.alphaearth.text
 ::: georeset_corpus_assessment.breakdown
 ::: georeset_corpus_assessment.card
 ::: georeset_corpus_assessment.chunks

@@ -317,6 +317,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 | Hub tag | Date | Change | Latest code release |
 |---|---|---|---|
+| v4.0.1 | 2026-12-11 | `wrong_language` in `translation_flags` checked again with GlotLID v3, the model of the corpus's languages, for every NLLB translation: v4.0's new and edited rows had been checked with GlotLID v4, which replaced v3 as the model's default file on 2026-12-10 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)); card: `sources/` links to the GeoReSeT repo, EUNIS licence | v3.0.0 |
 | v4.0 | 2026-12-11 | Every sentence has a decision from both rounds: Gemma's failed sentences labelled again, LFM2.5's kept as `failed` (see [Methodology](#methodology)); an `answer` column and one `raw/` layout for both rounds, with agreement files; the texts v3.0 left unsplit labelled and moved into `data/`, so their separate config is gone; edit-link prefixes stripped; new and edited sentences translated and embedded | v3.0.0 |
 | v3.5 | 2026-12-09 | Code links point to the git bundles in `provenance/code/` instead of the source repos, which are now private | v2.0.0 |
 | v3.4 | 2026-12-09 | `benchmarks/relevance/`, `benchmarks/translation/` and `sources/` added: the relevance benchmark and its gold set, the translation benchmark and the three upstream text datasets, folded in from their own datasets, with nothing lost | v2.0.0 |
