@@ -1,9 +1,9 @@
 """The app: a search bar with example queries and filters, then a world map beside a reading panel.
 
-Ported from the GeoReSeT Corpus Explorer (its ``space/corpus_explorer/ui.py``), with photos in place of sentences:
-the platforms replace the sources, and each photo is a card with its
-thumbnail and both captions. ``Explorer`` holds what the events do, as plain methods that take and return
-values, so they are tested without a browser; ``blocks`` lays them out, and ``launch`` serves them.
+Ported from the GeoReSeT Corpus Explorer (its ``space/corpus_explorer/ui.py``), with photos in place of
+sentences: the platforms replace the sources, and each photo is a card with its thumbnail and both captions.
+``Explorer`` holds what the events do, as plain methods that take and return values, so they are tested
+without a browser; ``blocks`` lays them out, and ``launch`` serves them.
 """
 
 import json
