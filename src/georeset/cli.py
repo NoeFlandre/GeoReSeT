@@ -1,5 +1,6 @@
 """``georeset`` command line: each step is resumable, ``run`` chains them all."""
 
+import enum
 import json
 from pathlib import Path
 from typing import Annotated
@@ -9,6 +10,8 @@ import typer
 from georeset import (
     embedding,
     explorer,
+    extract,
+    geofabrik,
     hub,
     leftovers,
     next_release,
@@ -182,10 +185,25 @@ def translate_finalize(pr: Annotated[int, typer.Option(help="Number of the revie
     next_release.finalize(pr, translation.NEXT_RELEASE, Bucket())
 
 
+VectorFolder = enum.StrEnum("VectorFolder", {folder: folder for folder in embedding.FOLDERS})
+VectorFolders = Annotated[
+    list[VectorFolder] | None,
+    typer.Option("--folder", help="A vector folder to work on (repeat for several); default: both."),
+]
+
+
+def _folders(folders: list[VectorFolder] | None) -> tuple[str, ...]:
+    """The vector folders named, as strings; all of them when none is."""
+    return tuple(map(str, folders)) if folders else embedding.FOLDERS
+
+
 @app.command("embed-plan")
-def embed_plan(pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-plan")) -> None:
+def embed_plan(
+    pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-plan"), folders: VectorFolders = None
+) -> None:
     """Queue the relevant texts with no vector and record the vectors no text needs (CPU job)."""
-    typer.echo(json.dumps(embedding.plan(pr, scratch, Bucket(embedding.BUCKET)), indent=2))
+    plan = embedding.plan(pr, scratch, Bucket(embedding.BUCKET), _folders(folders))
+    typer.echo(json.dumps(plan, indent=2))
 
 
 @app.command("embed-pending")
@@ -205,9 +223,11 @@ def embed_work(
 
 
 @app.command("embed-fill")
-def embed_fill(pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-fill")) -> None:
+def embed_fill(
+    pr: Release, scratch: Scratch = Path("/tmp/georeset-embed-fill"), folders: VectorFolders = None
+) -> None:
     """Commit each vector folder of the pull request with its new vectors in, its orphans out (CPU job)."""
-    embedding.fill(pr, scratch, Bucket(embedding.BUCKET))
+    embedding.fill(pr, scratch, Bucket(embedding.BUCKET), _folders(folders))
 
 
 @app.command("translation-drop-keys")
@@ -406,3 +426,43 @@ def reshard_cmd(
     """Rewrite one folder as train-NNNNN-of-MMMMM files of about --target-mb, in one commit (CPU job)."""
     for name in reshard.run(REPO, folder, work, target_mb * 10**6):
         typer.echo(name)
+
+
+@app.command("geofabrik-fetch")
+def geofabrik_fetch(
+    out: Annotated[Path, typer.Option(help="Directory to download into.")],
+    region: Regions = None,
+) -> None:
+    """Download the Geofabrik extracts the Corpus was built from, each checked against its SHA-256."""
+    for path in geofabrik.fetch(out, region or ()):
+        typer.echo(path)
+
+
+@app.command("geofabrik-count")
+def geofabrik_count(
+    out: Annotated[Path, typer.Option(help="Directory of the per-extract cell files.")],
+    shard: Annotated[int, typer.Option(help="This job's share of the extracts, from 0.")] = 0,
+    shards: Annotated[int, typer.Option(help="Number of shares.")] = 1,
+    work: Work = Path("/tmp/georeset-geofabrik"),
+) -> None:
+    """Write the H3 cell of every polygon of a share of the Geofabrik extracts (CPU job, needs osmium)."""
+    geofabrik.count_regions(geofabrik.stems(shard, shards), out, work)
+
+
+@app.command("geofabrik-map")
+def geofabrik_map(
+    cells: Annotated[Path, typer.Option(help="The directory geofabrik-count wrote.")],
+    out: Annotated[Path, typer.Option(help="The PNG to write.")] = Path("polygons_map.png"),
+) -> None:
+    """Draw the polygons of every Geofabrik extract per H3 cell, each OSM object once."""
+    typer.echo(f"{geofabrik.draw(cells, out):,} polygons")
+
+
+@app.command("extract")
+def extract_polygons(
+    source: Annotated[extract.Source, typer.Option(help="The upstream dataset whose selection to apply.")],
+    pbf: Annotated[Path, typer.Argument(help="A Geofabrik extract (.osm.pbf).")],
+    out: Annotated[Path, typer.Argument(help="The Parquet file of the kept polygons.")],
+) -> None:
+    """Write the polygons of an extract that one upstream dataset kept (needs osmium)."""
+    typer.echo(f"{extract.extract(pbf, source, out):,} {source} polygons")

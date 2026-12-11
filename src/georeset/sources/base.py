@@ -53,11 +53,14 @@ class Source:
         return f"sources/{self.name}/{relative}"
 
 
-def geojson_polygons(path: Path) -> pl.DataFrame:
-    """The staged polygons of a file of ``GEOJSON_POLYGON_COLUMNS``: keyed, tagged, the shape as WKB."""
+def geojson_polygons(path: Path, key: pl.Expr | None = None) -> pl.DataFrame:
+    """The staged polygons of a file of ``GEOJSON_POLYGON_COLUMNS``: keyed, tagged, the shape as WKB.
+
+    ``key`` builds the ``polygon_id``; by default from ``osm_type`` and ``osm_id``.
+    """
     polygons = pl.read_parquet(path, columns=GEOJSON_POLYGON_COLUMNS)  # pragma: no mutate (speed)
     return polygons.select(
-        polygon_id=polygon_id(pl.col("osm_type"), pl.col("osm_id")),
+        polygon_id=polygon_id(pl.col("osm_type"), pl.col("osm_id")) if key is None else key,
         name="name",
         osm_tag=primary_tag(pl.col("tags")),
         lat="lat",

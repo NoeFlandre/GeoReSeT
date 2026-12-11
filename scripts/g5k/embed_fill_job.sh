@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CPU job, once every work shard is embedded: commit each vector folder of the pull request with its new
 # vectors in and the vectors no text needs out (one commit per folder).
-# Usage: PR=<pull request> embed_fill_job.sh
+# Usage: PR=<pull request> [FOLDER=embeddings|embeddings_en] embed_fill_job.sh
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-georeset embed-fill --pr "${PR:?}" --scratch "$WORK/scratch"
+georeset embed-fill --pr "${PR:?}" --scratch "$WORK/scratch" ${FOLDER:+--folder "$FOLDER"}

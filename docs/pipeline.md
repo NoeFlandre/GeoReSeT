@@ -121,6 +121,7 @@ the rest, on Grid'5000. The GPU jobs claim work shards from the bucket themselve
 can run on any sites at once:
 
 ```bash
+PR=<n> FOLDER=embeddings bash scripts/g5k/embed_plan_job.sh  # meanwhile: `embeddings` needs no translation
 PR=<n> bash scripts/g5k/plan_job.sh               # CPU job: plan only the rows with no `translation`
 MINUTES=330 bash scripts/g5k/translate_job.sh      # GPU jobs (6 h walltime), as many as free GPUs; convert_model.sh first
 PR=<n> bash scripts/g5k/translate_fill_job.sh     # CPU job: rewrite the data files holding them, one commit
@@ -128,6 +129,10 @@ PR=<n> bash scripts/g5k/embed_plan_job.sh         # CPU job: the relevant texts 
 MINUTES=330 bash scripts/g5k/embed_job.sh          # GPU jobs (6 h walltime), as many as free GPUs
 PR=<n> bash scripts/g5k/embed_fill_job.sh         # CPU job: one commit per vector folder
 ```
+
+`FOLDER=embeddings` runs the plan and the fill of that folder alone. Its texts need no translation, so its
+vectors can be planned, embedded and committed while the translation runs; the last `embed_plan_job.sh` and
+`embed_fill_job.sh` then do only `embeddings_en`, since a folder already planned is not planned again.
 
 `translate-fill` (`georeset.translate.fill`) gives the four columns to the rows with none and leaves every other
 row and file as it was. `embed-plan` and `embed-fill` (`georeset.embedding`) keep one vector per distinct text of
@@ -213,4 +218,37 @@ larger than memory is fine; the node needs about twice the folder's size free in
 ```bash
 oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-reshard \
   "FOLDER=embeddings bash <repo>/scripts/g5k/reshard_job.sh"
+```
+
+## Map the raw OpenStreetMap input
+
+The polygons come from the 386 Geofabrik extracts kept as
+[`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts)
+(tag `v1.0`). Geofabrik serves only current extracts, so `georeset geofabrik-fetch --out <dir>` is how to get
+these inputs again: it downloads the snapshot (or the `--region` extracts) and checks each file's SHA-256 against
+the dataset's `extracts.csv`. `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
+the Corpus extraction (`src/georeset/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
+(resolution 4, from its centroid) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
+object once, even when it is in several extracts, and draws polygons per cell in the style of the card's maps.
+The map is `assets/polygons_map.png` of that dataset. Spread the counting over sites (each job runs `WORKERS`
+shares side by side), gather the cells on one site, then draw:
+
+```bash
+oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+  "FIRST=0 WORKERS=16 SHARDS=64 bash <repo>/scripts/g5k/geofabrik_count_job.sh"
+rsync -a <other site>:geofabrik-cells/ ~/geofabrik-cells/
+oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+  "bash <repo>/scripts/g5k/geofabrik_map_job.sh"
+```
+
+The upstream datasets kept only some of those polygons. `georeset extract --source {description,website,wiki}
+<extract>.osm.pbf <out>.parquet` applies one source's selection (`src/georeset/extract.py`, each rule pointing to
+the function it reproduces in the bundles under `provenance/code/`) to the same `osmium export`, and writes the
+kept polygons' OSM type, id, name, tags (JSON) and geometry (WKB). On Albania it gives the published
+description and wiki polygons exactly, and the website polygons plus one way that upstream's pyosmium handler
+dropped (see the module's notes).
+
+```bash
+georeset geofabrik-fetch --out pbf/ --region albania-latest
+georeset extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
 ```

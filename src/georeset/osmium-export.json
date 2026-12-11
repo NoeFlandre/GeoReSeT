@@ -1,0 +1,8 @@
+{
+  "attributes": {"type": "@type", "id": "@id"},
+  "format_options": {"tags_type": "json"},
+  "linear_tags": true,
+  "area_tags": true,
+  "exclude_tags": [],
+  "include_tags": []
+}

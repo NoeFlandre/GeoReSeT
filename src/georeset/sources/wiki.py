@@ -15,7 +15,18 @@ PROJECTS = ("wikipedia", "wikivoyage")
 BRACKETS_ONLY = r"^\s*(\[[^\[\]]{1,80}\]\s*)+$"
 SENTENCE_COLUMNS = ["sentence_id", "document_id", "section_index", "sentence_index", "text"]
 LABEL_COLUMNS = ["sentence_id", "decision", "failure_reason", "language"]
-LINK_COLUMNS = ["osm_type", "osm_id", "document_id"]
+LINK_COLUMNS = ["osm_id", "document_id"]
+
+
+def area_polygon_id(area_id: pl.Expr) -> pl.Expr:
+    """The ``polygon_id`` of a libosmium area id, which the mirrored tables hold in ``osm_id`` (#226).
+
+    An area id is 2 x the way id, or 2 x the relation id + 1: upstream switched to ``Area.orig_id()`` only
+    after these runs (commit 29f0cdd, in ``provenance/code/osm-polygon-wikidata-only.bundle``). The parity,
+    not ``osm_type``, gives the type: upstream typed a way that assembles into several rings as a relation.
+    """
+    osm_type = pl.when(area_id % 2 == 0).then(pl.lit("way")).otherwise(pl.lit("relation"))
+    return polygon_id(osm_type, area_id // 2)
 
 
 def files(stem: str) -> dict[str, str]:
@@ -69,11 +80,8 @@ def transform(paths: dict[str, Path]) -> Staged:
     links = pl.read_parquet(paths["links"], columns=LINK_COLUMNS)  # pragma: no mutate (speed)
     sentences = pl.concat(_project_sentences(paths, project) for project in PROJECTS)
     return Staged(
-        polygons=geojson_polygons(paths["polygons"]),
-        links=links.select(
-            doc_key="document_id",
-            polygon_id=polygon_id(pl.col("osm_type"), pl.col("osm_id")),
-        ).unique(),
+        polygons=geojson_polygons(paths["polygons"], area_polygon_id(pl.col("osm_id"))),
+        links=links.select(doc_key="document_id", polygon_id=area_polygon_id(pl.col("osm_id"))).unique(),
         sentences=finish_sentences(sentences, "wikimedia"),
     )
 
