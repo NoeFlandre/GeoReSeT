@@ -801,3 +801,11 @@ def test_pca_section_says_its_maps_predate_v4_0():
     text = card.render(_plain_with_pca())
     section = text[text.index("## Principal components") :].split("\n## ", 1)[0]
     assert "computed on the vectors of v3.5" in section
+
+
+def test_card_cites_the_seven_authors_in_order():
+    text = card.render(_context())
+    assert (
+        "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, " in text
+    )
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}," in text

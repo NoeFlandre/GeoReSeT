@@ -97,3 +97,11 @@ def test_root_card_says_plainly_why_the_photo_results_revision_is_gone(legend: L
     text = render_comparison(_root_pools(legend), ["A run still to come"])
     assert "The photo results were computed at revision `67fb36d`, which the folder table names" in text
     assert "which no longer exists" not in text
+
+
+def test_root_card_cites_the_seven_authors_in_order(legend: Legend) -> None:
+    text = render_comparison(_root_pools(legend), ["A run still to come"])
+    assert (
+        "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, " in text
+    )
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}," in text

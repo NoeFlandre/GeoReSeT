@@ -531,7 +531,7 @@ Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSe
 
 ```bibtex
 @misc{{flandre2026georesetphotos,
-  author       = {{Flandre, No{{\'e}}}},
+  author       = {{Flandre, No{{\'e}} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}},
   title        = {{GeoReSeT geotagged photos}},
   year         = {{2026}},
   publisher    = {{Hugging Face}},
