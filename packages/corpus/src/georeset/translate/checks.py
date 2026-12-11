@@ -22,15 +22,32 @@ def budget(source_tokens: int) -> int:
 def failed(source: str, output: str, language: str) -> list[str]:
     """Names of the checks the output fails, in a fixed order; ``language`` is the output's, as identified."""
     source_words, output_words = _words(source), _words(output)
-    empty = not output.strip()
     checks = {
-        "empty": empty,
+        "empty": not output.strip(),
         "repetition_loop": _loops(output_words),
         "length_ratio_outlier": _outlier(len(source_words), len(output_words)),
         "untranslated_copy": bool(source_words) and source_words == output_words,
-        "wrong_language": not empty and language != ENGLISH,
+        "wrong_language": _not_english(output, language),
     }
     return [name for name, fails in checks.items() if fails]
+
+
+def with_language(flags: list[str], output: str, language: str) -> list[str]:
+    """``flags`` with ``wrong_language`` set again for ``language``, the output's as identified anew.
+
+    It keeps its place: after the benchmark's other checks, before ``truncated`` and ``input_truncated``.
+    """
+    kept = [name for name in flags if name != "wrong_language"]
+    place = sum(name in _BEFORE_LANGUAGE for name in kept)
+    wrong = ["wrong_language"] if _not_english(output, language) else []
+    return [*kept[:place], *wrong, *kept[place:]]
+
+
+_BEFORE_LANGUAGE = ("empty", "repetition_loop", "length_ratio_outlier", "untranslated_copy")
+
+
+def _not_english(output: str, language: str) -> bool:
+    return bool(output.strip()) and language != ENGLISH
 
 
 def _words(text: str) -> list[str]:

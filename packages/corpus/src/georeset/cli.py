@@ -27,7 +27,7 @@ from georeset.label import config as label_config
 from georeset.label import jobs as labelling
 from georeset.publish import report
 from georeset.sources import description, website, wiki
-from georeset.translate import fill
+from georeset.translate import fill, recheck
 from georeset.translate import jobs as translation
 
 SOURCES = (website.SOURCE, description.SOURCE, wiki.SOURCE)
@@ -142,6 +142,12 @@ def translate_fill(
 ) -> None:
     """Fill the translations of the pull request's untranslated rows and commit their files (CPU job)."""
     typer.echo(f"{fill.fill_all(pr, Bucket(), out, scratch)} files filled")
+
+
+@app.command("translate-recheck")
+def translate_recheck(scratch: Scratch = Path("/tmp/georeset-recheck"), workers: Workers = 8) -> None:
+    """Check every NLLB translation's language again with GlotLID v3; commit changes to a PR (CPU job)."""
+    typer.echo(recheck.recheck_all(scratch, workers))
 
 
 @app.command("translate-pending")

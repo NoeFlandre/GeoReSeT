@@ -199,7 +199,7 @@ def translation_flags(rows: pl.LazyFrame) -> pl.DataFrame:
 def redetected_languages(rows: pl.LazyFrame) -> tuple[int, int]:
     """Source languages only in ``website`` rows translated from a language not their own, and those rows.
 
-    GlotLID v4 reads each website sentence again (see the card's Source language); these languages come
+    GlotLID v3 reads each website sentence again (see the card's Source language); these languages come
     from that alone, never from a row's own ``language``.
     """
     translated = rows.filter(pl.col("translation_language").is_not_null()).select(

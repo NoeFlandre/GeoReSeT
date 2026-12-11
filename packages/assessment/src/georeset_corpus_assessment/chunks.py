@@ -1,6 +1,6 @@
 """Split a list of work into contiguous chunks and run them in this process or over worker processes.
 
-Shared by the raster jobs (``worldcover``, ``alphaearth.aef``): each chunk is a contiguous, ordered slice of
+Used by the raster job (``worldcover``): each chunk is a contiguous, ordered slice of
 the items, so a process reads neighbouring polygons (and so the same raster blocks) together, and the
 results come back in the items' order.
 """

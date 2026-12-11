@@ -23,12 +23,6 @@
   one commit (CPU job).
 - ``shared``: score each LFM and Gemma sentence pool again on the sentences both
   samples hold, and publish the scores, in one commit (CPU job).
-- ``aef-places``: experiment E0, the places, their level-1 EUNIS gold and their region
-  splits, from one download of the corpus (CPU job).
-- ``aef-probe``: experiment E0, fit and score the linear and MLP probes of every run of the
-  grid, logged to Trackio (CPU job).
-- ``aef-text``: experiment E0, one English text vector per place and relevance
-  definition, from the corpus' stored vectors (CPU job; GPU to embed the missing ones).
 - ``quality score``: sample one dataset and score it with GlotLID (CPU job).
 - ``quality report``: summary table and boxplots of the scores (CPU job).
 
@@ -39,7 +33,7 @@ choices.
 
 The commands live in modules by step, each with its own Typer app, merged here in
 the order ``--help`` lists them: ``prepare``, ``answering``, ``neighbours``,
-``runs``, ``published``, ``noise_filters``, ``release``, ``alphaearth`` and ``quality_audit``.
+``runs``, ``published``, ``noise_filters``, ``release`` and ``quality_audit``.
 ``options``, ``hub_io`` and ``files`` hold what several of them share.
 """
 
@@ -48,7 +42,6 @@ from __future__ import annotations
 import typer
 
 from georeset_corpus_assessment.cli import (
-    alphaearth,
     answering,
     neighbours,
     noise_filters,
@@ -115,7 +108,7 @@ app = typer.Typer(
     pretty_exceptions_enable=False,  # job logs keep the plain traceback
     rich_markup_mode=None,
 )
-for commands in (prepare, answering, neighbours, runs, published, noise_filters, release, alphaearth):
+for commands in (prepare, answering, neighbours, runs, published, noise_filters, release):
     app.add_typer(commands.app)
 app.add_typer(quality, name="quality")
 
