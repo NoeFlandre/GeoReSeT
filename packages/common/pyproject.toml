@@ -26,6 +26,8 @@ dependencies = []
 tools = ["huggingface-hub>=1.5.0", "polars>=2.0.0", "radon>=6.0.1"]
 # Trackio logging of the long Grid'5000 jobs (georeset_common.tracking).
 tracking = ["trackio>=0.46.0"]
+# The world maps of the dataset cards (georeset_common.world).
+maps = ["h3>=4.1.0", "numpy>=2.0.0"]
 
 [project.urls]
 Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common"
@@ -37,7 +39,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "georeset-common[tools,tracking]",
+    "georeset-common[maps,tools,tracking]",
     "deptry>=0.25.1",
     "hypothesis>=6.170.9",
     "mkdocs>=1.6,<2",

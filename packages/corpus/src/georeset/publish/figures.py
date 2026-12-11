@@ -15,6 +15,7 @@ from typing import Any, cast
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
+from georeset_common.world import LATITUDES, cell_rings, equal_earth
 from matplotlib.axes import Axes
 from matplotlib.collections import PolyCollection
 from matplotlib.colorbar import Colorbar
@@ -24,15 +25,7 @@ from matplotlib.patches import Polygon
 from matplotlib.ticker import FuncFormatter
 
 from georeset.normalize.languages import display_name
-from georeset.publish.geo import (
-    CELL_RESOLUTION,
-    LATITUDES,
-    cell_rings,
-    edge_labels,
-    equal_earth,
-    log_edges,
-    outline,
-)
+from georeset.publish.geo import CELL_RESOLUTION, edge_labels, log_edges, outline
 
 SURFACE = "#fcfcfb"
 TEXT = "#0b0b0b"

@@ -31,30 +31,6 @@ def _embedding_file(path: Path, platform: str, ids: list[str], values: list[floa
     return path
 
 
-def test_equal_earth_puts_the_origin_at_the_origin_and_keeps_north_up():
-    x, y = maps.equal_earth(np.array([0.0, 90.0, 180.0]), np.array([0.0, 0.0, 0.0]))
-    assert x[0] == 0
-    assert y[0] == 0
-    assert np.isclose(x[1], x[2] / 2)
-    _, north = maps.equal_earth(np.array([0.0]), np.array([45.0]))
-    assert north[0] > 0
-
-
-def test_cell_rings_draws_one_ring_per_cell():
-    rings, owners = maps.cell_rings(np.array([PARIS, TOKYO], dtype=np.uint64))
-    assert owners.tolist() == [0, 1]
-    assert len(rings) == 2
-    assert rings[0].shape[1] == 2
-
-
-def test_cell_rings_draws_a_cell_across_the_antimeridian_on_both_sides(monkeypatch):
-    boundary = [(0.0, 179.0), (0.0, -179.0), (1.0, -179.0), (1.0, 179.0)]
-    monkeypatch.setattr(maps.h3_int, "cell_to_boundary", lambda cell: boundary)
-    rings, owners = maps.cell_rings(np.array([PARIS], dtype=np.uint64))
-    assert owners.tolist() == [0, 0]
-    assert len(rings) == 2
-
-
 def test_photos_are_placed_in_cells_of_the_map_resolution_from_their_coordinates():
     photos = pl.DataFrame({"photo_id": ["1"], "lat": [48.85], "lon": [2.35]})
     placed = maps.with_h3_cells(photos)

@@ -3,6 +3,7 @@ import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
 import pytest
+from georeset_common import world
 
 from georeset.publish import geo
 
@@ -42,14 +43,6 @@ def test_h3_cells_and_parents():
     ]
 
 
-def test_equal_earth():
-    x, y = geo.equal_earth(np.array([0.0, 180.0, -90.0, 0.0]), np.array([0.0, 0.0, 30.0, 90.0]))
-    # Published extents on a unit sphere: 2.7066 at the equator's ends, 1.3174 at the pole.
-    np.testing.assert_allclose(x, [0.0, 2.70663, -x[2] * -1, 0.0], atol=1e-4)
-    np.testing.assert_allclose(y[[0, 1, 3]], [0.0, 0.0, 1.31736], atol=1e-4)
-    assert x[2] < 0 < y[2] < y[3]
-
-
 def test_outline_is_the_closed_edge_of_the_world():
     ring = geo.outline(146)  # one point per degree, the equator included
     assert ring.shape == (292, 2)
@@ -59,18 +52,9 @@ def test_outline_is_the_closed_edge_of_the_world():
 
 def test_outline_stops_at_the_maps_latitudes():
     """Cells beyond the map's range (Antarctica) are clipped, not drawn over the colour bar."""
-    _, (south, north) = geo.equal_earth(np.zeros(2), np.array(geo.LATITUDES))
+    _, (south, north) = world.equal_earth(np.zeros(2), np.array(world.LATITUDES))
     ring = geo.outline(5)
     np.testing.assert_allclose([ring[:, 1].min(), ring[:, 1].max()], [south, north])
-
-
-def test_cell_rings_split_cells_across_180():
-    paris, fiji = _cell(48.85, 2.35, 4), _cell(-17.0, 180.0, 4)
-    rings, owners = geo.cell_rings(np.array([paris, fiji], np.uint64))
-    assert owners.tolist() == [0, 1, 1]
-    # The two copies of the cell across ±180° lie on either side of the map.
-    assert rings[1][:, 0].mean() < 0 < rings[2][:, 0].mean()
-    assert all(r.shape == (6, 2) for r in rings)
 
 
 def test_land_cells():

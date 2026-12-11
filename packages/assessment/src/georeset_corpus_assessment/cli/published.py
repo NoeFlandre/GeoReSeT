@@ -8,6 +8,7 @@ from typing import Annotated
 import polars as pl
 import typer
 from georeset_common.log import say
+from georeset_common.world import land_rings
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import (
@@ -16,7 +17,6 @@ from georeset_corpus_assessment.breakdown import (
 from georeset_corpus_assessment.cli.files import published_record, read_shapes
 from georeset_corpus_assessment.cli.hub_io import commit_to_hub, load_legends, snapshot_head, uploads_of
 from georeset_corpus_assessment.cli.options import Pending, Snapshot
-from georeset_corpus_assessment.geometry import load_land
 from georeset_corpus_assessment.landscape import (
     landscape,
     photo_scores,
@@ -63,7 +63,7 @@ def _redraw_maps(
     )
     roots = dict(pair.split("=", 1) for pair in shapes or [])
     polygons = {folder: read_shapes(Path(root)) for folder, root in roots.items()}
-    uploads = redraw_operations(snapshot, load_land(), polygons)
+    uploads = redraw_operations(snapshot, land_rings(), polygons)
     say(f"maps {len(uploads)}")
     commit_to_hub(uploads, "Redraw every map in one design, unwrapping the antimeridian")
 

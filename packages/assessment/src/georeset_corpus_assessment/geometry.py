@@ -1,16 +1,14 @@
 """The geometry of the maps: land outlines, framing, H3 cells and antimeridian copies.
 
-Land outlines come from Natural Earth (public domain), shipped with the package.
+Land outlines come from Natural Earth (public domain), shipped with georeset-common (`georeset_common.world`).
 Shapes that cross the antimeridian are split into copies on both sides of it, so
 they never stretch into bands across the globe. Drawing is in ``worldmap``.
 """
 
 from __future__ import annotations
 
-import json
-from importlib.resources import files
 from itertools import pairwise
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import h3
 
@@ -22,29 +20,10 @@ if TYPE_CHECKING:
 
     from georeset_corpus_assessment.identifiers import Cell
 
-LAND_FILE = "assets/ne_110m_land.geojson"  # Natural Earth 5.1.2, public domain
 Ring = list[tuple[float, float]]
 MARGIN = 3.0
 HALF_TURN, TURN = 180.0, 360.0
 WORLD = (-HALF_TURN, HALF_TURN, -90.0, 90.0)
-
-
-def load_land() -> list[Ring]:
-    """Return the land outlines shipped with the package."""
-    text = files(__package__).joinpath(LAND_FILE).read_text(encoding="utf-8")
-    return land_rings(json.loads(text))
-
-
-def land_rings(geojson: dict[str, Any]) -> list[Ring]:
-    """Return the outer ring of every land polygon of a GeoJSON collection."""
-    rings: list[Ring] = []
-    for feature in geojson["features"]:
-        geometry = feature["geometry"]
-        polygons = (
-            geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-        )
-        rings.extend([tuple(point) for point in polygon[0]] for polygon in polygons)
-    return rings
 
 
 def bounds(lons: Sequence[float], lats: Sequence[float]) -> tuple[float, float, float, float]:

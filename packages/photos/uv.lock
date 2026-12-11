@@ -506,6 +506,10 @@ version = "0.9.1"
 source = { editable = "../common" }
 
 [package.optional-dependencies]
+maps = [
+    { name = "h3" },
+    { name = "numpy" },
+]
 tools = [
     { name = "huggingface-hub" },
     { name = "polars" },
@@ -514,17 +518,19 @@ tools = [
 
 [package.metadata]
 requires-dist = [
+    { name = "h3", marker = "extra == 'maps'", specifier = ">=4.1.0" },
     { name = "huggingface-hub", marker = "extra == 'tools'", specifier = ">=1.5.0" },
+    { name = "numpy", marker = "extra == 'maps'", specifier = ">=2.0.0" },
     { name = "polars", marker = "extra == 'tools'", specifier = ">=2.0.0" },
     { name = "radon", marker = "extra == 'tools'", specifier = ">=6.0.1" },
     { name = "trackio", marker = "extra == 'tracking'", specifier = ">=0.46.0" },
 ]
-provides-extras = ["tools", "tracking"]
+provides-extras = ["tools", "tracking", "maps"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["tools", "tracking"] },
+    { name = "georeset-common", extras = ["maps", "tools", "tracking"] },
     { name = "hypothesis", specifier = ">=6.170.9" },
     { name = "mkdocs", specifier = ">=1.6,<2" },
     { name = "mkdocs-material", specifier = ">=9.7.7" },
@@ -545,7 +551,7 @@ name = "georeset-geotagged-photos"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
-    { name = "georeset-common" },
+    { name = "georeset-common", extra = ["maps"] },
     { name = "huggingface-hub" },
     { name = "polars" },
     { name = "pyarrow" },
@@ -603,7 +609,7 @@ maps = [
 
 [package.metadata]
 requires-dist = [
-    { name = "georeset-common", editable = "../common" },
+    { name = "georeset-common", extras = ["maps"], editable = "../common" },
     { name = "huggingface-hub", specifier = ">=2.3.0" },
     { name = "polars", specifier = ">=2.0.0" },
     { name = "pyarrow", specifier = ">=26.0.0" },
