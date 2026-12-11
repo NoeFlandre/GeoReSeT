@@ -125,6 +125,19 @@ def test_a_documented_column_no_file_holds_is_a_problem() -> None:
     ]
 
 
+def test_footers_stop_once_every_documented_column_is_found() -> None:
+    # A repository can hold thousands of tables: footers are read only until every documented column is seen.
+    card = CARD.replace("| `decision` |", "| `lat` |")
+    read: list[str] = []
+
+    def columns_of(file: str) -> list[str]:
+        read.append(file)
+        return COLUMNS[file]
+
+    assert problems(card, FILES, columns_of, repo=REPO) == []
+    assert read == ["data/a/train-00000-of-00002.parquet"]
+
+
 def test_a_config_without_files_is_a_problem() -> None:
     card = CARD.replace("path: data/*/*.parquet", "path: gone/*.parquet")
 
