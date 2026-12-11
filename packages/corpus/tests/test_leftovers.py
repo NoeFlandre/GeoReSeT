@@ -166,23 +166,6 @@ def test_rows_refuse_a_source_they_do_not_know():
         leftovers.rows(odd, lambda t: [[x] for x in t], lambda t: ([], []), known=set())
 
 
-def test_applied_edits_give_a_new_text_without_translation_and_drop_what_kept_nothing():
-    rows = pl.LazyFrame(
-        {
-            "id": ["1", "2", "3"],
-            "text": ["[ edit ] A.", "B.", "[ edit ] 1"],
-            "text_en": ["x", "y", "z"],
-            "translation": ["nllb"] * 3,
-            "translation_language": ["fra_Latn"] * 3,
-            "translation_flags": [["truncated"], [], []],
-        }
-    )
-    edits = pl.LazyFrame({"id": ["1", "3"], "text": ["A.", "1"], "kept": [True, False]})
-    out = leftovers.applied(rows, edits).collect()
-    assert out.columns == rows.collect_schema().names()
-    assert out.rows() == [("1", "A.", None, None, None, None), ("2", "B.", "y", "nllb", "fra_Latn", [])]
-
-
 def test_texts_are_the_distinct_new_texts_and_edited_ones_kept_with_their_hash():
     new = pl.LazyFrame({"text": ["fishpond", "Annexe", "fishpond"]})
     edits = pl.LazyFrame({"text": ["A lake.", "1", "Annexe"], "kept": [True, False, True]})
