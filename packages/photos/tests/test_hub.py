@@ -552,9 +552,3 @@ def test_commit_buffer_sends_to_its_revision(tmp_path, hub_root):
     buffer.add(local, "a.bin")
     buffer.flush()
     assert fake.revisions == ["refs/pr/7"]
-
-
-def test_open_pr_gives_the_revision_of_the_new_pull_request(hub_root):
-    fake = FakeHub(hub_root)
-    assert hub.open_pr(fake, "Clean the columns", "Why.") == "refs/pr/1"
-    assert fake.pull_requests == [("Clean the columns", "Why.")]

@@ -144,19 +144,16 @@ def rewrite_cap(
     step.main(part=part, only_index=only_index)
 
 
-@app.command("clean-columns")
-def clean_columns(
-    folder: Annotated[str, _choice(("data", "index"), "the folder")],
+@app.command()
+def dedupe(
     revision: Annotated[str, typer.Option(help="the commit of the dataset to read")],
-    pr: Annotated[
-        str | None, typer.Option(help="the pull request to commit to (refs/pr/N); none opens it")
-    ] = None,
+    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
     part: PartOption = NO_PART,
 ) -> None:
-    """One-off: clean the photo columns of data/ or index/ into a pull request (GeoReSeT#311)."""
-    from georeset_photos import columns as step
+    """One-off: one row per stored photo in data/, by the index (GeoReSeT#311)."""
+    from georeset_photos import dedupe as step
 
-    step.main(folder=folder, revision=revision, pr=pr, part=part)
+    step.main(revision=revision, pr=pr, part=part)
 
 
 @app.command("merge-scores")

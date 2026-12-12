@@ -25,7 +25,6 @@ class FakeHub:
         self.uploads: list[tuple[str, str | None]] = []
         self.deletes: list[str] = []
         self.revisions: list[str | None] = []
-        self.pull_requests: list[tuple[str, str]] = []
         for repo_path, local in (files or {}).items():
             self._store(repo_path, local.read_bytes())
 
@@ -89,14 +88,6 @@ class FakeHub:
                 raise FileNotFoundError(op.path_in_repo)
         for op in operations:
             self._apply(op, commit_message)
-
-    def create_pull_request(
-        self, repo_id: str, title: str, *, description: str, repo_type: str | None = None
-    ) -> SimpleNamespace:
-        """Record the pull request and give its number, counting from 1."""
-        assert (repo_id, repo_type) == (self.repo, "dataset")
-        self.pull_requests.append((title, description))
-        return SimpleNamespace(num=len(self.pull_requests))
 
     def _apply(self, op: Any, commit_message: str) -> None:
         """One operation of a commit: an add, a copy on the Hub, or a delete."""
