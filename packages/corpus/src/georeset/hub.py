@@ -167,8 +167,12 @@ def publish_snapshot(
     replaces: Sequence[str],
     path_in_repo: str = "",
     per_file: bool = False,
+    pr: bool = False,
 ) -> str:
     """Upload ``folder`` to the dataset ``repo_id``, created if missing, in one commit; returns its URL.
+
+    With ``pr``, the commit opens a pull request, for the dataset's owner to review and merge, and its URL
+    is returned instead.
 
     One commit costs a few requests, not one per file. ``path_in_repo`` puts the files in that folder of the
     repo. Files of that folder that match ``replaces`` and are not in ``folder`` are deleted. A folder that
@@ -185,8 +189,9 @@ def publish_snapshot(
         repo_type="dataset",
         commit_message=message,
         delete_patterns=list(replaces),
+        create_pr=pr,
     )
-    return str(info.commit_url)
+    return str(info.pr_url if pr else info.commit_url)
 
 
 def propose(folder: Path, repo_id: str, title: str, drop: Iterable[str] = ()) -> str:

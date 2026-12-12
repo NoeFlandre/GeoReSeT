@@ -25,7 +25,9 @@ class _FakeApi:
 
     def upload_folder(self, *args, **kwargs):
         self.calls.append(("upload_folder", args, kwargs))
-        return SimpleNamespace(commit_url="https://hf.co/c/1")
+        return SimpleNamespace(
+            commit_url="https://hf.co/c/1", pr_url="https://hf.co/pr/1" if kwargs.get("create_pr") else None
+        )
 
     def delete_folder(self, *args, **kwargs):
         self.calls.append(("delete_folder", args, kwargs))
@@ -525,6 +527,15 @@ def test_publish_snapshot_sends_the_folder_in_one_commit_replacing_what_it_names
                 "repo_type": "dataset",
                 "commit_message": "Explorer data",
                 "delete_patterns": ["*.parquet"],
+                "create_pr": False,
             },
         ),
     ]
+
+
+def test_publish_snapshot_can_open_a_pull_request_and_return_its_url(tmp_path, monkeypatch):
+    api = _FakeApi()
+    monkeypatch.setattr(hub, "HfApi", lambda: api)
+    url = hub.publish_snapshot(_out(tmp_path), "me/d", "Explorer data", replaces=["*.parquet"], pr=True)
+    assert url == "https://hf.co/pr/1"
+    assert api.calls[-1][2]["create_pr"] is True

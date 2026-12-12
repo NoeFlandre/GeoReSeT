@@ -456,10 +456,11 @@ def publish_app(app: Path, space: str = SPACE) -> str:
     return hub.publish_space(app, space, APP)
 
 
-def publish_data(data: Path, repo: str = DATA_REPO) -> str:
+def publish_data(data: Path, repo: str = DATA_REPO, *, pr: bool = False) -> str:
     """Upload the explorer's ``data`` (``explorer-build``) to ``DATA_FOLDER`` of ``repo``, with a README.
 
-    Data that breaks its contracts (``contracts.enforce``) raises before anything is sent.
+    Data that breaks its contracts (``contracts.enforce``) raises before anything is sent. With ``pr``, it
+    goes as a pull request for the dataset's owner to merge; the URL returned is the pull request's.
     """
     manifest = json.loads((data / "manifest.json").read_text())
     card = DATA_CARD.format(
@@ -477,4 +478,5 @@ def publish_data(data: Path, repo: str = DATA_REPO) -> str:
         replaces=["*.parquet", "*.npy", "*.faiss"],
         path_in_repo=DATA_FOLDER,
         per_file=True,
+        pr=pr,
     )

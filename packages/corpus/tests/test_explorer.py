@@ -220,7 +220,8 @@ class SpaceApi:
     def upload_folder(self, **options):
         self.calls.append(("upload", options["repo_id"], options.get("delete_patterns")))
         self.folders.append(options.get("path_in_repo"))
-        return type("Info", (), {"commit_url": "https://hf.co/c/1"})()
+        pr_url = "https://hf.co/pr/9" if options.get("create_pr") else None
+        return type("Info", (), {"commit_url": "https://hf.co/c/1", "pr_url": pr_url})()
 
 
 def test_publish_without_data_sends_only_the_app(tmp_path, monkeypatch):
@@ -259,6 +260,25 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
         ("upload", explorer.SPACE, list(explorer.APP)),
     ]
     assert "sample of 7 relevant" in (data / "README.md").read_text()
+
+
+def test_publish_as_a_pull_request_sends_only_the_data_for_review(tmp_path, monkeypatch):
+    # The Space keeps its code, which reads the merged data: its code goes once the pull request is merged.
+    SpaceApi.calls, SpaceApi.folders = [], []
+    monkeypatch.setattr(hub, "HfApi", SpaceApi)
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "manifest.json").write_text(json.dumps({"revision": "cd890ea6", "resolution": 4, "sentences": 7}))
+    result = CliRunner().invoke(cli.app, ["explorer-publish", "--data", str(data), "--pr"])
+    assert result.exit_code == 0, result.output
+    assert SpaceApi.calls == [
+        ("create", explorer.DATA_REPO, "dataset"),
+        ("upload", explorer.DATA_REPO, ["*.parquet", "*.npy", "*.faiss"]),
+    ]
+    assert result.output.splitlines() == [
+        "https://hf.co/pr/9",
+        "Once it is merged, send the app: georeset explorer-publish",
+    ]
 
 
 def test_principal_axes_keep_the_sample_s_text_vectors_on_its_main_axes(release):
