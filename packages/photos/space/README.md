@@ -24,10 +24,10 @@ tags:
 # GeoReSeT photos explorer
 
 Explore [GeoReSeT geotagged photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos):
-about 6.7 million openly licensed outdoor photos from Flickr, Mapillary, iNaturalist, Wikimedia Commons and four
+about 6.8 million openly licensed outdoor photos from Flickr, Mapillary, iNaturalist, Wikimedia Commons and four
 camera-trap collections. Two vision-language models, Gemma 4 E4B and LFM3-VL 2B, described each photo in a
-paragraph. The map counts every photo; search and the photos listed use a sample of about 192,000, one in each
-occupied place of about 36 km².
+paragraph. The map counts every photo; search and the photos listed use a sample of about 462,000, one per
+platform in each place the map shows, at every Detail size.
 
 - **Places.** Click the map to see the photos taken nearest to a point, or press *Surprise me*.
 - **Search.** Describe a landscape in a few words. The photos whose captions say the most similar thing come up,
@@ -45,7 +45,7 @@ every openly licensed photo of one pinned revision of the dataset. The sample ke
 photos or more) at every Detail size, the photo of each platform with the smallest SHA-256 of its platform and id,
 so the draw needs no seed and every cell's panel has photos, whatever the platform filter. Each photo of the sample comes with a WebP thumbnail (at most 384 px), both captions, the embeddings of both
 captions and its landscape score.
-The sample (about 3.6 GB) is in the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer) folder of the photo dataset, which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
+The sample (about 14 GB, most of it thumbnails and per-place mean embeddings) is in the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer) folder of the photo dataset, which the Space downloads at startup. The sample is built on [Grid'5000](https://www.grid5000.fr) by `python -m georeset_photos explorer` in the
 [code repository](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos);
 `python -m georeset_photos explorer publish --revision <commit> --code-only` sends only this code, without the sample.
 
