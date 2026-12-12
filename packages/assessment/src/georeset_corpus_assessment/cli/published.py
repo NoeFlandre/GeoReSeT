@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from itertools import product
 from pathlib import Path
 from typing import Annotated
 
@@ -13,6 +14,7 @@ from georeset_common.world import land_rings
 from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import harmonise, hub, root_files, settings
+from georeset_corpus_assessment.balanced import PAIRS, balanced_scores, write_balanced
 from georeset_corpus_assessment.breakdown import (
     read_answers,
 )
@@ -280,3 +282,51 @@ def _held_out(
         revision=target,
     )
     say(info.oid)
+
+
+# The labellers whose sentence pools come in pairs.
+LABELLERS = ("lfm25", "gemma4")
+
+
+@app.command(
+    "balanced", help="Score each pair of sentence pools on the cells both hold, at one class mix, one commit"
+)
+def _balanced(
+    snapshot: Snapshot,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+) -> None:  # pragma: no cover
+    # One download of the sentence answers, then one commit of a table per pool.
+    api = HfApi(token=hub_token())
+    target = pr or "main"
+    head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
+    patterns = [f"*/sentences/*/*/{path}" for path in (SUMMARY, LLM_PREDICTIONS)]
+    hub.snapshot(settings.RESULTS_DATASET, patterns, revision=head, local_dir=snapshot)
+    legends = load_legends(snapshot)
+    written = [
+        path
+        for task, labeller, pair in product(legends, LABELLERS, PAIRS)
+        for path in _write_balanced_pair(snapshot / task / "sentences", pair, labeller, legends[task])
+    ]
+    info = api.create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=tagged_operations(
+            uploads_of(written, snapshot),
+            lambda where: json.loads((snapshot / where / SUMMARY).read_text(encoding="utf-8")),
+        ),
+        commit_message="Score each pair of sentence pools on the cells both hold, at one class mix",
+        parent_commit=head,
+        revision=target,
+    )
+    say(info.oid)
+
+
+def _write_balanced_pair(
+    sentences: Path, pair: tuple[str, str], labeller: str, legend: Legend
+) -> list[Path]:  # pragma: no cover
+    """Score the pools ``pair`` under ``sentences`` on the cells both hold, at one mix; write each."""
+    folders = [sentences / kind / labeller for kind in pair]
+    columns = ["cell", "gold_identifiers", "predicted"]
+    first, second = (pl.read_parquet(folder / LLM_PREDICTIONS, columns=columns) for folder in folders)
+    scores = balanced_scores(first, second, legend)
+    return [write_balanced(folder, table) for folder, table in zip(folders, scores, strict=True)]

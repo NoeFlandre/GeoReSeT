@@ -91,3 +91,18 @@ def test_the_results_chart_reads_the_model_on_the_held_out_texts_when_scored(leg
     assert (points[0], points[-1]) == ((0.2, 0.2, 0.2), (0.9, 0.9, 0.9))
     assert signal_points(pool, "micro_f1")[-1] != (0.9, 0.9, 0.9)
     assert "; 7 to 7 texts per eval)" in render_comparison([replace(pool, held_out=held_out)])
+
+
+def test_the_texts_chart_reads_each_pair_on_shared_cells_at_one_mix(legend: Legend) -> None:
+    yes, no = make_variant(legend, "yes", 10), make_variant(legend, "no", 20)
+    scores = {"micro_f1": [0.7], "baseline_micro_f1": [0.3], "sentences": [40]}
+    balanced = [
+        pl.DataFrame({"level": [1]} | scores),
+        pl.DataFrame({"level": [1]} | scores | {"sentences": [50]}),
+    ]
+    pools = [replace(yes, balanced=balanced[0]), replace(no, balanced=balanced[1])]
+
+    rows, _ = landuse_rows(pools)
+
+    assert rows[0][1] == [(0.3, 0.3, 0.3), (0.7, 0.7, 0.7), (0.3, 0.3, 0.3), (0.7, 0.7, 0.7)]
+    assert "; 40 to 50 texts per group.*" in render_comparison(pools)

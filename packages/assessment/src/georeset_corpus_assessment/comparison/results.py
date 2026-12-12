@@ -12,11 +12,11 @@ from georeset_corpus_assessment.card import (
 from georeset_corpus_assessment.comparison.pools import (
     LEVELS,
     Variant,
-    best_k,
     full_run,
     name_of,
     rows_at_k,
 )
+from georeset_corpus_assessment.knn import CARD_K
 
 _METRICS = ("micro", "macro")
 
@@ -28,7 +28,7 @@ def results_exhibit(pools: list[Variant]) -> str:
     if len(levels) > 1:
         notes.append(f"L1 to L{levels[-1]} are the levels of the class tree")
     if any(pool.knn is not None for pool in pools):
-        notes.append("the nearest neighbours use the k with the best micro F1 at level 1")
+        notes.append(f"the nearest neighbours use k = {CARD_K}, fixed in advance")
     return exhibit(
         "Micro and macro F1 (0 to 1, higher is better) of each pool and method, with 95% bootstrap intervals:",
         results_table(pools),
@@ -40,7 +40,7 @@ def results_table(pools: list[Variant]) -> str:
     """Return every method's micro and macro F1 at every level, pool by pool.
 
     Each pool shows the language model and its baseline, then, when it has them, the
-    nearest neighbours at the k with the best micro F1 at level 1, per text and per
+    nearest neighbours at ``CARD_K``, per text and per
     place, with the baseline of their own test set.
     """
     levels = LEVELS[pools[0].task]
@@ -62,7 +62,7 @@ def _pool_rows(pool: Variant, levels: tuple[int, ...]) -> list[list[str]]:
         ("Baseline: most common class", full, "baseline_"),
     ]
     if pool.knn is not None:
-        k = best_k(pool.knn.metrics)
+        k = CARD_K
         methods.append((f"Nearest neighbours, k={k}", rows_at_k(pool.knn.metrics, k), ""))
         if pool.places is not None:
             places = pool.places.metrics.filter(pl.col("bucket") == "all")

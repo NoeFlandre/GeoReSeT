@@ -18,11 +18,11 @@ from georeset_corpus_assessment.card import (
 from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
 from georeset_corpus_assessment.comparison.folders import folder_files
 from georeset_corpus_assessment.comparison.headline import best_pools, takeaways, text_takeaways
-from georeset_corpus_assessment.comparison.pools import compared_row, level_one_row, name_of
+from georeset_corpus_assessment.comparison.pools import compared_row, name_of, paired_row
 from georeset_corpus_assessment.comparison.splicing import folded
 from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
-from georeset_corpus_assessment.knn import KS, SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
+from georeset_corpus_assessment.knn import CARD_K, KS, SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
 from georeset_corpus_assessment.metrics import CONFIDENCE, RESAMPLES
 from georeset_corpus_assessment.photos import CAPTIONERS
 from georeset_corpus_assessment.pool import H3_RESOLUTION
@@ -70,7 +70,7 @@ Each eval is run on several *pools*, samples of up to {settings.LIMIT:,} texts t
 
 *Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables).*
 
-**A like-for-like comparison.** All four score the very same texts: those of the held-out regions ({TEST_SHARE:.0%} of the H3 resolution-{SPLIT_RESOLUTION} cells{_held_out_texts(pools)}), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
+**A like-for-like comparison.** All four score the very same texts: those of the held-out regions ({TEST_SHARE:.0%} of the H3 resolution-{SPLIT_RESOLUTION} cells{_held_out_texts(pools)}), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, both with k = {CARD_K} fixed in advance (not tuned on these texts), and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
 
 {_pools_shown(pools)}
 
@@ -78,13 +78,13 @@ Each eval is run on several *pools*, samples of up to {settings.LIMIT:,} texts t
 
 ## What changes the signal
 
-The language model on other kinds of text: sentences a labelling model kept as describing land use against the others, and non-English sentences, machine-translated into English, against English sentences of the same cells. Each group has its own majority class, since the class mix differs between groups:
+The language model on other kinds of text: sentences a labelling model kept as describing land use against the others, and non-English sentences, machine-translated into English, against English sentences. The two groups of each pair are scored on the same cells and at the same class mix:
 
 ![Language-model micro F1 at level 1 per eval and labeller, beside each group's majority class: land-use sentences against the others, and non-English translated sentences against English ones of the same cells.]({TEXTS_FIGURE})
 
-*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, each on its whole sample{_sample_sizes(pools)}.*
+*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, both on the cells the pair shares and at one class mix{_sample_sizes(pools)}.*
 
-**Not the same texts.** Each group is its own sample, so a gap between two dots mixes the kind of text with what the texts are about. What is held equal: the truth, the language model, the scoring and the way each sample is drawn (round robin over H3 resolution-{H3_RESOLUTION} cells); the English sentences are drawn from the cells the translated sample covers. What is not: the places and classes of each group (hence each group's own majority tick: read a dot against its tick), and for translation, the countries and what the sentences say. The class mix is not reweighted.
+**Same cells, same class mix.** Each pair keeps only the texts in the H3 cells (resolution {H3_RESOLUTION}, about 250 km²) that hold texts of both groups. Each text is then weighted so both groups have the same mix of true classes: a text's *class set* is its set of level-1 true classes, and it weighs that set's share among the pair's kept texts together, divided by the set's share in its own group (a set found in one group only weighs 0). Micro and macro F1, their 95% intervals (texts resampled, each keeping its weight) and the majority class (the class the most weight holds) all count each text with its weight; the truth, the model and the scoring are the same for both groups. Not held equal: which polygons and what the sentences say, and for translation, the countries and languages. Each group's scores are in `analyses/balanced/metrics.parquet`.
 
 {text_takeaways(pools)}
 
@@ -117,7 +117,7 @@ One folder per pool, `<task>/sentences/<pool>/<labeller>/` or `<task>/photos/<ca
 - **Texts.** {_texts_line()}
 - **Truth.** A sentence's truth is every class covering at least 10% of its place's polygon; a photo's is the class of the pixel under it.
 - **Sample.** {settings.LIMIT:,} texts per pool, spread over the map: H3 cells (resolution 5) take turns in a fixed random order (seed {settings.SEED}).
-- **Nearest neighbours.** Each test text takes the classes of its k most similar texts from other regions (H3 resolution {SPLIT_RESOLUTION}, {TEST_SHARE:.0%} of regions held out), by [`{EMBEDDING_MODEL}`](https://huggingface.co/{EMBEDDING_MODEL}) embeddings; a class wins with {VOTE_SHARE:.0%} of the votes. k in {", ".join(str(k) for k in KS)}; the tables show the best. Per place, a polygon's texts are pooled into one vector.
+- **Nearest neighbours.** Each test text takes the classes of its k most similar texts from other regions (H3 resolution {SPLIT_RESOLUTION}, {TEST_SHARE:.0%} of regions held out), by [`{EMBEDDING_MODEL}`](https://huggingface.co/{EMBEDDING_MODEL}) embeddings; a class wins with {VOTE_SHARE:.0%} of the votes. k in {", ".join(str(k) for k in KS)}; this card shows k = {CARD_K} for every method and eval, fixed in advance and not tuned on the test texts, and the tables keep every k. Per place, a polygon's texts are pooled into one vector.
 - **Location only.** The same test with the text never read: each test text takes the classes of the k training texts closest on the map, by the same rule as nearest neighbours by text (a class wins with {VOTE_SHARE:.0%} of the votes, else the most held class; same split, k and scores). The gap to nearest neighbours by text is what the words add.
 - **Language model.** Zero-shot, the full class list in the prompt, greedy decoding (`{settings.MODEL_ID}` at `{settings.MODEL_REVISION[:7]}`, `{settings.ENGINE}`).
 - **Majority class.** Always answers the most common true class of the texts scored.
@@ -247,11 +247,12 @@ def _folds(parts: list[tuple[str, str]]) -> str:
 
 
 def _sample_sizes(pools: list[Variant]) -> str:
-    """Return the size of the sentence samples the texts chart scores, as ``of 100,000 texts``."""
-    counts = sorted({level_one_row(pool)["sentences"] for pool in pools if pool.unit == "sentence"})
+    """Return how many texts each group of the texts chart is scored on, as ``; 57,477 to 100,000 texts``."""
+    counts = sorted({paired_row(pool)["sentences"] for pool in pools if pool.unit == "sentence"})
     if not counts:
         return ""
-    return f" of {counts[0]:,} texts" if len(counts) == 1 else f" of {counts[0]:,} to {counts[-1]:,} texts"
+    sizes = f"{counts[0]:,}" if len(counts) == 1 else f"{counts[0]:,} to {counts[-1]:,}"
+    return f"; {sizes} texts per group"
 
 
 def _held_out_texts(pools: list[Variant]) -> str:

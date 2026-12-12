@@ -107,8 +107,8 @@ No language model: each test sentence takes the habitat classes of the most simi
 
 | k | Micro F1 L1 | L2 | L3 | Macro F1 L1 | L2 | L3 |
 |---|---|---|---|---|---|---|
-| 1 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |
-| 5 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |
+| 25 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |
+| 50 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |
 | Always `URBAN` | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |
 
 ![Neighbour and test regions](assets/knn_split.png)
@@ -124,16 +124,16 @@ The same test as experiment 2, but per place instead of per sentence: a place is
 
 | k | Micro F1 L1 | L2 | L3 | Macro F1 L1 | L2 | L3 |
 |---|---|---|---|---|---|---|
-| 1 | 0.110 | 0.210 | 0.310 | 0.010 | 0.020 | 0.030 |
-| 5 | 0.150 | 0.250 | 0.350 | 0.010 | 0.020 | 0.030 |
+| 25 | 0.350 | 0.450 | 0.550 | 0.010 | 0.020 | 0.030 |
+| 50 | 0.600 | 0.700 | 0.800 | 0.010 | 0.020 | 0.030 |
 | Always `URBAN` | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |
 
 Micro F1 at levels 1 and 3, by how many sentences a place has:
 
-| Sentences per place | Places | k=1 | k=5 |
+| Sentences per place | Places | k=25 | k=50 |
 |---|---|---|---|
-| 1 | 10 | 0.110 / 0.310 | 0.150 / 0.350 |
-| 2-4 | 20 | 0.110 / 0.310 | 0.150 / 0.350 |
+| 1 | 10 | 0.350 / 0.550 | 0.600 / 0.800 |
+| 2-4 | 20 | 0.350 / 0.550 | 0.600 / 0.800 |
 
 ## Files
 

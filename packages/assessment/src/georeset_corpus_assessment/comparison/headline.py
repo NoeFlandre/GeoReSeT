@@ -12,14 +12,15 @@ from georeset_corpus_assessment.card import (
 )
 from georeset_corpus_assessment.comparison.pools import (
     Variant,
-    best_k,
     by_landuse,
     compared_row,
     corpus_members,
     level_one,
     originals,
+    paired_row,
     rows_at_k,
 )
+from georeset_corpus_assessment.knn import CARD_K
 
 
 def best_pools(pools: list[Variant]) -> list[tuple[str, Variant]]:
@@ -38,10 +39,10 @@ def best_pools(pools: list[Variant]) -> list[tuple[str, Variant]]:
 
 
 def knn_level_one(pool: Variant) -> dict[str, Any] | None:
-    """Return the neighbours' level-1 row at their best k, or None without them."""
+    """Return the neighbours' level-1 row at ``CARD_K``, or None without them."""
     if pool.knn is None:
         return None
-    at_k = rows_at_k(pool.knn.metrics, best_k(pool.knn.metrics))
+    at_k = rows_at_k(pool.knn.metrics, CARD_K)
     return at_k.filter(pl.col("level") == 1).to_dicts()[0]
 
 
@@ -117,7 +118,7 @@ def _label_gaps(pools: list[Variant]) -> list[float]:
         for labelling_round in settings.LABELLER_NAMES
     ]
     return [
-        level_one(pair["yes"], "micro_f1") - level_one(pair["no"], "micro_f1")
+        paired_row(pair["yes"])["micro_f1"] - paired_row(pair["no"])["micro_f1"]
         for pair in pairs
         if {"yes", "no"} <= pair.keys()
     ]
@@ -139,7 +140,7 @@ def _translation_gaps(pools: list[Variant]) -> list[float]:
     """Return translated minus matched English model micro F1, per eval and round."""
     translated, matched = _by_eval(pools, "translated"), _by_eval(pools, "matched")
     return [
-        level_one(run, "micro_f1") - level_one(matched[key], "micro_f1")
+        paired_row(run)["micro_f1"] - paired_row(matched[key])["micro_f1"]
         for key, run in translated.items()
         if key in matched
     ]

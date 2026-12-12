@@ -91,10 +91,28 @@ def bootstrap_f1(
     if not gold:
         return Interval(0.0, 0.0), Interval(0.0, 0.0)
     counts = label_counts(gold, predicted)
+    return weighted_intervals(counts, np.ones(len(gold), dtype=np.float32), resamples, seed)
+
+
+def weighted_intervals(
+    counts: NDArray[np.float32],
+    weights: NDArray[np.float32],
+    resamples: int = RESAMPLES,
+    seed: int = SEED,
+) -> tuple[Interval, Interval]:
+    """Return the 95% percentile bootstrap intervals of micro and macro F1, texts weighted by ``weights``.
+
+    ``counts`` comes from ``label_counts``. Each resample draws the texts with replacement and
+    keeps each drawn text's weight.
+    """
     rng = np.random.default_rng(seed)
-    batch = max(1, BATCH_CELLS // len(gold))
+    texts = counts.shape[0]
+    batch = max(1, BATCH_CELLS // texts)
     scores = np.concatenate(
-        [_resample_scores(counts, rng, min(batch, resamples - start)) for start in range(0, resamples, batch)]
+        [
+            weighted_f1(counts, resample_weights(rng, min(batch, resamples - start), texts) * weights)
+            for start in range(0, resamples, batch)
+        ]
     )
     tail = (1 - CONFIDENCE) / 2
     low, high = np.quantile(scores, [tail, 1 - tail], axis=0)
@@ -135,13 +153,6 @@ def label_counts(gold: Sequence[frozenset[str]], predicted: Sequence[frozenset[s
         for kind, found in enumerate((truth & guess, guess - truth, truth - guess)):
             counts[row, kind, [column[label] for label in found]] = 1
     return counts
-
-
-def _resample_scores(
-    counts: NDArray[np.float32], rng: np.random.Generator, draws: int
-) -> NDArray[np.float64]:
-    """Return the micro and macro F1 of ``draws`` resamples, shape (draws, 2)."""
-    return weighted_f1(counts, resample_weights(rng, draws, counts.shape[0]))
 
 
 def resample_weights(rng: np.random.Generator, draws: int, texts: int) -> NDArray[np.float32]:

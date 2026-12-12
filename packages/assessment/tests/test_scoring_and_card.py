@@ -106,7 +106,7 @@ def test_card_adds_the_knn_section_only_with_knn_results(legend: Legend) -> None
     assert "1 of 5 hexagons" in card
     assert "1,500 pool sentences" in card
     assert "3 more have no stored embedding" in card
-    assert "| 5 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |" in card
+    assert "| 50 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |" in card
     assert "| Always `URBAN` | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |" in card
 
 
@@ -158,8 +158,8 @@ def test_card_adds_the_place_section_with_every_k_and_size_group(
     assert "## Experiment 3: nearest neighbours per place" in card
     assert "30 test places" in card
     assert "900 places" in card
-    assert "| 5 | 0.150 | 0.250 | 0.350 |" in card
-    assert "| 2-4 | 20 | 0.110 / 0.310 | 0.150 / 0.350 |" in card
+    assert "| 50 | 0.600 | 0.700 | 0.800 |" in card
+    assert "| 2-4 | 20 | 0.350 / 0.550 | 0.600 / 0.800 |" in card
 
 
 def test_finalize_and_operations_publish_the_knn_files(tmp_path: Path, legend: Legend) -> None:

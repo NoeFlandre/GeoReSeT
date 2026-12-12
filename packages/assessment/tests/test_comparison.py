@@ -10,6 +10,7 @@ from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.breakdown import breakdown
 from georeset_corpus_assessment.comparison import (
     Variant,
+    best_k,
     place_section,
     pool_landscape_section,
     pool_shared_section,
@@ -20,6 +21,7 @@ from georeset_corpus_assessment.comparison.by_source import gold_mix, slice_cell
 from georeset_corpus_assessment.comparison.headline import best_pools
 from georeset_corpus_assessment.comparison.results import results_exhibit
 from georeset_corpus_assessment.configs import TAGS
+from georeset_corpus_assessment.knn import CARD_K
 from georeset_corpus_assessment.landscape import landscape
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
@@ -115,7 +117,9 @@ def broken_down(legend: Legend, landuse: str = "yes") -> Variant:
     """Return a pool with its per-source and gold tables."""
     rows = make_results(legend)
     sources = pl.DataFrame({"id": ["s0", "s1", "s2"], "source": ["wikipedia", "wikipedia", "website"]})
-    knn = rows.select("id", "gold_identifiers", "predicted").join(pl.DataFrame({"k": [1, 5]}), how="cross")
+    knn = rows.select("id", "gold_identifiers", "predicted").join(
+        pl.DataFrame({"k": [CARD_K, 50]}), how="cross"
+    )
     return replace(
         make_variant(legend, landuse, 10),
         breakdown=breakdown(rows, knn, sources, legend),
@@ -150,7 +154,9 @@ def test_the_best_pools_leave_out_the_matched_control_pools(legend: Legend) -> N
 def landscaped(legend: Legend) -> Variant:
     """Return a photo pool with its tables per landscape-score bin."""
     rows = make_results(legend)
-    knn = rows.select("id", "gold_identifiers", "predicted").join(pl.DataFrame({"k": [1, 5]}), how="cross")
+    knn = rows.select("id", "gold_identifiers", "predicted").join(
+        pl.DataFrame({"k": [CARD_K, 50]}), how="cross"
+    )
     scores = pl.DataFrame({"id": ["s0", "s1", "s2"], "score": [0.9, 0.5, 0.1]})
     return replace(
         make_variant(legend, "photos", 50),
@@ -214,7 +220,7 @@ GEMMA_ROUND = "gemma4-e4b-p2fb4856"
 def with_shared(legend: Legend, labelling_round: str) -> Variant:
     """Return a yes pool scored again on its first two sentences, s0 and s1."""
     rows = make_results(legend)
-    knn = rows.select("id", "gold_identifiers", "predicted").with_columns(k=pl.lit(1))
+    knn = rows.select("id", "gold_identifiers", "predicted").with_columns(k=pl.lit(CARD_K))
     return replace(
         make_variant(legend, "yes", 10, labelling_round=labelling_round),
         folder=f"eunis/sentences/yes/{settings.ROUND_FOLDERS[labelling_round]}/",
@@ -241,7 +247,7 @@ def test_a_folder_card_gives_its_scores_on_the_shared_sentences(
     assert "| Method | Sentences | Micro F1 | Macro F1 |" in section
     assert "| Language model, whole sample | 3 |" in section
     assert "| Language model, shared sentences | 2 | 0.667 [0.000, 1.000] |" in section
-    assert "| Nearest neighbours, k=1, shared test sentences | 2 |" in section
+    assert f"| Nearest neighbours, k={CARD_K}, shared test sentences | 2 |" in section
 
 
 def test_a_section_is_added_at_the_end_of_a_card_without_the_anchor() -> None:
@@ -274,7 +280,7 @@ def test_neighbours_without_shared_test_sentences_get_no_shared_row(
 
     section = pool_shared_section(pool, model_only)
 
-    assert "Nearest neighbours, k=1, test sentences" in section
+    assert f"Nearest neighbours, k={CARD_K}, test sentences" in section
     assert "shared test sentences" not in section
 
 
@@ -323,10 +329,13 @@ def test_the_results_table_gives_micro_and_macro_f1_at_every_level(legend: Legen
 
 def test_the_results_table_adds_the_nearest_neighbours_of_a_pool(legend: Legend) -> None:
     text = results_exhibit([make_variant(legend, "yes", 10)])
-    assert "|  | Nearest neighbours, k=1 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |" in text
-    assert "|  | Nearest neighbours per place, k=1 | 0.110 | 0.210 | 0.310 | 0.010 | 0.020 | 0.030 |" in text
+    assert f"|  | Nearest neighbours, k={CARD_K} | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |" in text
+    assert (
+        f"|  | Nearest neighbours per place, k={CARD_K} | 0.350 | 0.450 | 0.550 | 0.010 | 0.020 | 0.030 |"
+        in text
+    )
     assert "|  | Baseline on the neighbour test | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |" in text
-    assert "the k with the best micro F1" in text
+    assert "k = 25, fixed in advance" in text
 
 
 def test_a_one_level_eval_without_neighbours_or_places_has_two_rows(legend: Legend) -> None:
@@ -340,7 +349,7 @@ def test_a_one_level_eval_without_neighbours_or_places_has_two_rows(legend: Lege
     )
     text = results_exhibit([photos])
     assert "| Pool | Method | Micro F1 | Macro F1 |" in text
-    assert "|  | Nearest neighbours, k=1 | 0.100 | 0.010 |" in text
+    assert f"|  | Nearest neighbours, k={CARD_K} | 0.100 | 0.010 |" in text
     assert "per place" not in text
     assert "L1 to" not in text
     assert "Nearest neighbours" not in results_exhibit([replace(photos, knn=None)])
@@ -355,3 +364,9 @@ def test_a_large_slice_is_not_marked_and_a_missing_one_is_a_dash() -> None:
     row |= {"macro_f1": 0.5, "macro_f1_low": 0.4, "macro_f1_high": 0.6}
     assert slice_cells(row)[0] == "500"
     assert slice_cells(None) == ["-", "-", "-"]
+
+
+def test_best_k_is_the_k_with_the_best_level_one_micro_f1_the_smallest_on_a_tie() -> None:
+    metrics = pl.DataFrame({"k": [1, 5, 10, 10], "level": [1, 1, 1, 2], "micro_f1": [0.4, 0.5, 0.5, 0.9]})
+
+    assert best_k(metrics) == 5

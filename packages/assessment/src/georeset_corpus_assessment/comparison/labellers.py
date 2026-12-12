@@ -13,10 +13,10 @@ from georeset_corpus_assessment.card import (
 )
 from georeset_corpus_assessment.comparison.pools import (
     Variant,
-    best_k,
     level_one_row,
     rows_at_k,
 )
+from georeset_corpus_assessment.knn import CARD_K
 from georeset_corpus_assessment.shared import SHARED_SCORES
 
 
@@ -56,7 +56,7 @@ def pool_shared_section(pool: Variant, shared: pl.DataFrame) -> str:
 
 def _knn_shared_rows(metrics: pl.DataFrame, shared: pl.DataFrame) -> list[list[str]]:
     """Return the neighbours' rows: on their test set, then on its shared part."""
-    k = best_k(metrics)
+    k = CARD_K
     knn = rows_at_k(metrics, k).filter(pl.col("level") == 1).to_dicts()[0]
     rows = [_method_row(f"Nearest neighbours, k={k}, test sentences", knn["sentences"], knn)]
     on_shared = _shared_level_one(shared, "knn").filter(pl.col("k") == k).to_dicts()

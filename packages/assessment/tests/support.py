@@ -7,6 +7,7 @@ import polars as pl
 
 from georeset_corpus_assessment.card import KnnResults, PlaceResults, render
 from georeset_corpus_assessment.identifiers import Cell, Revision
+from georeset_corpus_assessment.knn import CARD_K
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.pipeline import Generation, RunConfig, build_rows
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
@@ -119,7 +120,7 @@ def knn_results() -> KnnResults:
             "baseline": "URBAN",
             "labels": 3,
         }
-        for k in (1, 5)
+        for k in (CARD_K, 50)
         for level in (1, 2, 3)
     ]
     summary = {
@@ -149,7 +150,7 @@ def place_results() -> PlaceResults:
             "baseline": "URBAN",
             "labels": 3,
         }
-        for k in (1, 5)
+        for k in (CARD_K, 50)
         for name, places in (("all", 30), ("1", 10), ("2-4", 20))
         for level in (1, 2, 3)
     ]
