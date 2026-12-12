@@ -318,6 +318,20 @@ def test_summed_adds_counts_and_keeps_the_farthest_moves():
     assert rebuild.summed(parts).rows() == [("website", 1, 0, 0, 0.1, 0.1), ("wikipedia", 5, 5, 1, 0.2, 0.3)]
 
 
+def test_an_unplaced_problem_names_its_biggest_documents():
+    unplaced = pl.DataFrame(
+        {
+            "url": ["https://b", "https://a", "https://a"],
+            "region": ["x", "y", "y"],
+            "polygon_ids": [["way/2"], ["way/1"], ["way/1"]],
+        }
+    )
+    assert rebuild.unplaced_problem("data/website/eng_Latn", unplaced) == (
+        "data/website/eng_Latn: 3 rows without places, in 2 documents, "
+        "e.g. https://a (2 rows, y, ['way/1']); https://b (1 rows, x, ['way/2'])"
+    )
+
+
 def test_replaced_lists_the_old_shards_not_written_again():
     files = [
         "data/website/en/a.parquet",

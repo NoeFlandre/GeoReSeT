@@ -326,6 +326,20 @@ def _texts_links(texts: Path) -> tuple[pl.LazyFrame, pl.DataFrame, pl.DataFrame]
     return links.lazy(), permalinks(documents), ids
 
 
+EXAMPLES = 5  # unplaced documents named per partition in the report
+
+
+def unplaced_problem(name: str, unplaced: pl.DataFrame) -> str:
+    """The report's line for rows with no place: how many, and a few of their documents with old places."""
+    docs = (
+        unplaced.group_by("url")
+        .agg(pl.len(), pl.col("region", "polygon_ids").first())
+        .sort("len", "url", descending=[True, False])
+    )
+    examples = "; ".join(f"{u} ({n} rows, {r}, {ids})" for u, n, r, ids in docs.head(EXAMPLES).iter_rows())
+    return f"{name}: {unplaced.height:,} rows without places, in {docs.height:,} documents, e.g. {examples}"
+
+
 def replaced(files: Iterable[str], adds: Mapping[str, object]) -> list[str]:
     """The ``data/`` and ``polygons/shapes/`` files of ``files`` that ``adds`` does not write again."""
     return sorted(f for f in files if f.startswith(("data/", "polygons/shapes/")) and f not in adds)
@@ -360,7 +374,7 @@ def _partition(
     before = pl.read_parquet(folder / "*.parquet")
     placed, unplaced = reattach(doc_keys(before, *keys), docs)
     problems = [f"{name}: unknown sources {unknown_sources(before)}"] * bool(unknown_sources(before))
-    problems += [f"{name}: {unplaced.height:,} rows without places"] * bool(unplaced.height)
+    problems += [unplaced_problem(str(name), unplaced)] * bool(unplaced.height)
     problems += [f"{name}: columns other than the places changed"] * (not unchanged(before, placed))
     write_stream([placed.sort("region", maintain_order=True)], placed.height, out / name, ROWS_PER_SHARD)
     say(f"{name}: {before.height:,} rows, {unplaced.height:,} without places")
