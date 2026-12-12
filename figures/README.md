@@ -9,6 +9,7 @@ embedded), SVG and PNG. All are 454 pt wide.
 | `corpus-pipeline/` | an OpenStreetMap polygon, its websites, Wikipedia / Wikivoyage articles and description tags, their languages, the sentences with their two relevance labels, English translation and embedding | `D_example` |
 | `photos-pipeline/` | photos from eight platforms, capped per H3 cell, then a SigLIP2 embedding and landscape score, and a Gemma and an LFM caption, each embedded by Harrier | `E_final` |
 | `ground-truth/` | a sentence takes every class covering at least 10% of its polygon; a photo takes the class of the pixel under it | `B_two_panels` |
+| `teaser/` | one real place: its OpenStreetMap polygon, a German Wikipedia sentence with its English translation and both relevance labels, a photo taken inside the polygon with its Gemma and LFM captions, and the EUNIS / WorldCover labels of the polygon and of the photo's pixel | `A_map_left` |
 
 *Table: one row per figure, what it shows, and the design in its `design.js` that `figure.*` is drawn from.*
 
@@ -23,8 +24,33 @@ Needs Node 18+ and Google Chrome (`CHROME=/path/to/chrome` if it is not at `/usr
 ```bash
 cd figures
 npm ci
-npm run render                             # the three figure.{pdf,svg,png}
+npm run render                             # every figure.{pdf,svg,png}
 node render.mjs photos-pipeline --all      # every design of one figure, into photos-pipeline/out/
 ```
 
 Rough strokes are seeded, so a rebuild draws the same strokes; only the PDF dates and PNG anti-aliasing change.
+
+## The teaser example
+
+Every value on `teaser/` was read from the published datasets with DuckDB over `hf://` (2026-12-12):
+
+| element | source |
+|---|---|
+| polygon, shape, area | [GeoReSeT-Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) v4.0 `polygons/shapes`, `way/330756627` (Naturschutzgebiet Süderlügumer Binnendünen, 405,121 m²) |
+| polygon labels | Corpus v4.0 `polygons/eunis` (S42 Dry heath, 83.7%) and `polygons/worldcover` (Grassland, 90.0%) |
+| sentence, translation | Corpus v4.0 `data/wikipedia/deu_Latn`, id `cf031fdc568c1f4075af86b5f7ecba4d` ([de.wikipedia oldid 267741215](https://de.wikipedia.org/w/index.php?oldid=267741215)), NLLB-200 translation as stored |
+| relevance labels | Corpus v4.0 `labels/lfm25` and `labels/gemma4`: both `yes` |
+| photo, captions | [GeoReSeT-geotagged-photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) v3.0, `wikimedia/05da6bea8a9e743a` (54.8722 N, 8.92917 E, inside the polygon, no quality flag set); caption excerpts quoted verbatim from `captions/gemma4` and `captions/lfm3_vl` |
+| photo pixel labels | [GeoReSeT-Corpus-Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) v1.3 photo ground truth: S42 and GRASSLAND |
+
+*Table: where each element of the teaser comes from.*
+
+### Licences of the teaser
+
+`teaser/photo.jpg` is [*Schleswig-Holstein, Süderlügum, Naturschutzgebiet Süderlügumer Binnendünen NIK
+2082.jpg*](https://commons.wikimedia.org/wiki/File:Schleswig-Holstein,_S%C3%BCderl%C3%BCgum,_Naturschutzgebiet_S%C3%BCderl%C3%BCgumer_Binnend%C3%BCnen_NIK_2082.jpg)
+by Nightflyer (own work, Wikimedia Commons), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+shown resized as stored in the photos dataset. The sentence comes from German Wikipedia, CC BY-SA 4.0. So
+`teaser/photo.jpg` and `teaser/figure.{pdf,svg,png}` are under CC BY-SA 4.0, not the repository's MIT licence;
+`teaser/design.js` is MIT like the rest of the code. The polygon is © OpenStreetMap contributors (ODbL); the
+labels derive from the EUNIS habitat maps (CC BY 4.0) and ESA WorldCover 2021 (CC BY 4.0).
