@@ -56,7 +56,7 @@ The language model on other kinds of text: sentences a labelling model kept as d
 
 ![Language-model micro F1 at level 1 per eval and labeller, beside each group's majority class: land-use sentences against the others, and non-English translated sentences against English ones of the same cells.](assets/results/texts.png)
 
-*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, on the whole sample.*
+*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, each on its whole sample of 3 texts.*
 
 **Not the same texts.** Each group is its own sample, so a gap between two dots mixes the kind of text with what the texts are about. What is held equal: the truth, the language model, the scoring and the way each sample is drawn (round robin over H3 resolution-5 cells); the English sentences are drawn from the cells the translated sample covers. What is not: the places and classes of each group (hence each group's own majority tick: read a dot against its tick), and for translation, the countries and what the sentences say. The class mix is not reweighted.
 
