@@ -290,3 +290,10 @@ def test_text_lengths_reads_texts_at_the_revision_and_writes_the_json(tmp_path, 
     result = runner.invoke(cli.app, ["text-lengths", "--revision", "refs/pr/31", "--out", str(out)])
     assert result.exit_code == 0, result.output
     assert calls == [("refs/pr/31", out, Path("/tmp/georeset-text-lengths"))]
+
+
+def test_harmonise_prints_the_job_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli.harmonise, "run", lambda pr, work: {"pr": pr, "work": work.name})
+    result = runner.invoke(cli.app, ["harmonise", "--pr", "31", "--work", str(tmp_path / "w")])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"pr": 31, "work": "w"}
