@@ -122,11 +122,11 @@ Results and code are released for research; the code is MIT ([`packages/assessme
 
 ## Changelog
 
-Each Hub tag and the latest [code release](https://github.com/NoeFlandre/GeoReSeT/releases) when it was written.
+Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases). From v2.0 on, each Hub tag has its own release, cut on the commit that built it; earlier rows name the release of the package's former repository, `GeoReSeT-Corpus-Assessment`, whose history is now part of GeoReSeT.
 
-| Hub tag | Date | Change | Latest code release |
+| Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root, every table's footer names the code commit that wrote it (`code_commit`); also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | v1.0.0 |
+| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root, every table's footer names the code commit that wrote it (`code_commit`); also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
