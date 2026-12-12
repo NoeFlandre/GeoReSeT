@@ -192,14 +192,27 @@ def test_unknown_sources_are_listed():
 
 
 def test_reattach_changes_only_the_places_of_rows_whose_text_has_polygons():
-    meta = {c: [None, None] for c in assemble.META_COLUMNS}
-    rows = pl.DataFrame({"id": ["r1", "r2"], "text": ["A", "B"], **meta, "doc_key": ["k1", None]})
+    meta = {c: [None, "old", None] for c in assemble.META_COLUMNS}
+    rows = pl.DataFrame(
+        {"id": ["r1", "r2", "r3"], "text": ["A", "B", "C"], **meta, "doc_key": ["k1", None, "k1"]}
+    )
     rows = rows.with_columns(pl.col(c).cast(pl.String) for c in assemble.META_COLUMNS)
     docs = pl.DataFrame({"doc_key": ["k1"], **{c: ["new"] for c in assemble.META_COLUMNS}})
-    placed, unplaced = rebuild.reattach(rows, docs)
-    assert placed.columns == ["id", "text", *assemble.META_COLUMNS]
-    assert placed.row(0) == ("r1", "A", *["new"] * len(assemble.META_COLUMNS))
-    assert unplaced["id"].to_list() == ["r2"]
+    every, carried = rebuild.reattach(rows, docs)
+    assert every.columns == ["id", "text", *assemble.META_COLUMNS]
+    assert every.rows() == [
+        ("r1", "A", *["new"] * len(assemble.META_COLUMNS)),
+        ("r2", "B", *["old"] * len(assemble.META_COLUMNS)),
+        ("r3", "C", *["new"] * len(assemble.META_COLUMNS)),
+    ]
+    assert carried.rows() == [("r2", "B", *["old"] * len(assemble.META_COLUMNS))]
+
+
+def test_carried_rows_bring_their_release_polygons_the_extracts_lack():
+    kept = pl.DataFrame({"polygon_id": ["way/1"], "region": ["x"]})
+    release = pl.DataFrame({"region": ["x", "y", "z"], "polygon_id": ["way/1", "relation/2", "way/3"]})
+    carried = pl.DataFrame({"polygon_ids": [["way/1", "relation/2"], ["relation/2"]]})
+    assert rebuild.carried_polygons(carried, kept, release).rows() == [("relation/2", "y")]
 
 
 # --- staging an extract, and the polygons and documents of all of them --------------------------------------
@@ -350,12 +363,20 @@ def test_rebuild_report_gathers_changes_and_problems():
         {"source": ["website"], "rows": [2], "polygons_changed": [0], "region_changed": [0]}
     ).with_columns(moved_p99=pl.lit(0.0), moved_max=pl.lit(0.1))
     done = [(["data/website/en: 1 rows without places"], change), ([], change)]
-    report = rebuild.rebuild_report(31, done, pl.Series(["way/1"]), pl.Series(["way/1"]))
+    carried = pl.DataFrame(
+        {
+            "source": ["website", "website"],
+            "url": ["https://a", "https://a"],
+            "polygon_ids": [["way/9"], ["way/9"]],
+        }
+    )
+    report = rebuild.rebuild_report(31, done, pl.Series(["way/1"]), pl.Series(["way/1"]), carried)
     assert report["release"] == rebuild.RELEASE
     assert report["pr"] == 31
     assert report["rows"][0]["rows"] == 4
     assert report["polygons"]["gone"] == 0
     assert report["problems"] == ["data/website/en: 1 rows without places"]
+    assert report["carried"] == {"rows": 2, "documents": 1, "polygons": 1, "by_source": {"website": 2}}
 
 
 def test_the_rebuild_command_prints_the_report(monkeypatch):
