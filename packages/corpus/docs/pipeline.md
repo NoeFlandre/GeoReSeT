@@ -285,8 +285,8 @@ header (`osmium fileinfo`), its size and SHA-256 (which must match its manifest)
 manifest's `emitted_features`). On real extracts it gives the published rows byte for byte.
 
 ```bash
-hf download NoeFlandre/GeoReSeT-Corpus --repo-type dataset --include "sources/description/manifests/*" --local-dir corpus
-georeset geofabrik-index --pbf pbf/ --manifests corpus/sources/description/manifests/ --out extracts.csv
+hf download NoeFlandre/GeoReSeT-Corpus --repo-type dataset --include "provenance/sources/description/manifests/*" --local-dir corpus
+georeset geofabrik-index --pbf pbf/ --manifests corpus/provenance/sources/description/manifests/ --out extracts.csv
 ```
 
 `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
