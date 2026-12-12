@@ -96,3 +96,18 @@ test("assessment: the eval names its texts, methods, maps and score, in bold lab
     "F1 ± 95% CI",
   ]);
 });
+
+test("inat: the filtering names its source, cap, model, threshold and output", () => {
+  assert.deepEqual(labels("inat"), [
+    "iNaturalist",
+    "73M photos",
+    "H3 cells",
+    "≤ 1,000 per cell",
+    "SigLIP2",
+    "landscape score",
+    "score ≥ t",
+    "2.2M at 0.04",
+    "on the Hub",
+    "all · subsets · embeddings",
+  ]);
+});
