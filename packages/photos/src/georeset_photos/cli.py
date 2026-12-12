@@ -389,11 +389,14 @@ def maps(source: OneSource = None) -> None:
 
 
 @app.command()
-def card(no_upload: Annotated[bool, typer.Option(help="write dataset/README.md only")] = False) -> None:
+def card(
+    no_upload: Annotated[bool, typer.Option(help="write dataset/README.md only")] = False,
+    pr: Annotated[str | None, typer.Option(help="make it from and commit it to this pull request")] = None,
+) -> None:
     """The dataset card, with statistics from the index."""
     from georeset_photos import card as step
 
-    step.main(no_upload=no_upload)
+    step.main(no_upload=no_upload, pr=pr)
 
 
 @app.command()

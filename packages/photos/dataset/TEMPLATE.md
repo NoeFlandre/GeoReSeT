@@ -69,17 +69,11 @@ how well the captions recover the habitat and land cover under each photo. [**Co
 > embedding, a landscape score, two independent captions (Gemma 4 E4B and LFM3-VL-2B) with their text embeddings,
 > and per-photo quality flags. Every table joins on `platform` and `photo_id`.
 
-| | |
-|---|---:|
-| photos stored | **{stored}** of {photos} links ({share}) |
-| photos with captions | **{caption_count}** |
-| words of Gemma captions | **{caption_words_total}** |
-| photos with an image embedding | **{embedded}** |
-| 360° panoramas flagged | **{shape_flagged}** |
+{summary_table}
 
-*Table: the dataset in numbers, as counts of links, photos and words.*
+*Table: one row per platform, then all; the links and the photos stored, as counts, with the share stored; the 360° panoramas flagged, as a count; the median words per caption of each model.*
 
-Statistics updated {generated}.
+{coverage} Statistics updated {generated}.
 
 ## Quick start
 
@@ -354,40 +348,6 @@ Where on the map the two captions agree most:
 
 *Figure: the mean cosine of the two caption embeddings per H3 cell (resolution 4), cells with at least 10 photos.*
 
-### 360° and flat photos in the Assessment evaluations
-
-The published photo predictions of [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment),
-re-scored on its Mapillary photos only: {evals_mapillary_360} of the {evals_mapillary_photos} are flagged `is_360`
-({evals_mapillary_360_share}) and the rest flat. Level-1 micro F1 in %, gap = 360 − flat with its 95% bootstrap
-interval (1,000 resamples, each group resampled on its own); kNN at k = {evals_knn_k}. "Class mix" reweights the flat
-photos to the 360s' mix of gold classes; "same cells" keeps only the H3 cells (resolution 5) that hold both kinds,
-which the WorldCover samples never do.
-
-{evals_shape_table}
-
-*Table: one row per task, captioner and method; level-1 micro F1 gaps (360 − flat) in percentage points, with their 95% bootstrap intervals in brackets; blank where no H3 cell holds both kinds.*
-
-The LLM samples hold {evals_llm_360} 360s against {evals_llm_flat} flat photos; the kNN test sets only
-{evals_knn_360} 360s, hence their wider intervals.
-
-### Location flags in the Assessment evaluations
-
-The same predictions, scored on the `flags` table above. Dropping the photos of any one flag moves level-1 macro F1
-by at most {evals_llm_effect} points (LLM) and {evals_knn_effect} points (kNN at k = {evals_knn_k}), against
-dropping as many photos of the same platform and gold classes. The flagged photos on their own, against unflagged
-photos of the same platform and gold classes, in level-1 macro F1 points with 95% bootstrap intervals (LLM; flagged
-photos per sample in parentheses):
-
-{evals_alone_table}
-
-*Table: one row per flag and one column per eval and captioner; level-1 macro F1 of the flagged photos minus that of unflagged photos of the same platform and gold classes, in points, with its 95% bootstrap interval in brackets, then the flagged photos per sample in parentheses.*
-
-Both sections come from the `photo-flags` command of the
-[Assessment package](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment), run on Assessment
-revision `{evals_assessment_revision}` and this dataset's revision `{evals_photos_revision}`. Every comparison, at
-every level and for micro and macro F1, is in
-[`assessment_flags.json`](https://github.com/NoeFlandre/GeoReSeT/blob/main/packages/photos/dataset/assessment_flags.json).
-
 ## Maps
 
 Four maps per platform, from its stored photos: photos per H3 cell (resolution 4), and the first three principal
@@ -493,7 +453,7 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed. Columns: `cluster_id`, `scene_id`, `origin` and `url_expires` are removed (leftovers of an earlier clustering and of signed links), `country` and `continent` are computed from the coordinates for every platform with Natural Earth v5.1.2 (iNaturalist had none), and `url` is a public link: the photo's page for Mapillary instead of `mapillary://<id>` or an expired signed link, Wikimedia Commons for Wikimedia, and empty for the camera traps instead of a path on its author's machine. Card: `edge_score` is filled only for the 360° candidates, the caption sampling settings are the model cards' defaults, the 280 visual tokens and 1,024-token budget were not tuned, and iNaturalist's different selection is a consideration; the landscape score section links the eight platforms' mosaics instead of showing Mapillary's | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
+| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the audit's loose scripts and reports under `meta/audits/` are removed. Columns: `cluster_id`, `scene_id`, `origin` and `url_expires` are removed (leftovers of an earlier clustering and of signed links), `country` and `continent` are computed from the coordinates for every platform with Natural Earth v5.1.2 (iNaturalist had none), and `url` is a public link: the photo's page for Mapillary instead of `mapillary://<id>` or an expired signed link, Wikimedia Commons for Wikimedia, and empty for the camera traps instead of a path on its author's machine. Card: `edge_score` is filled only for the 360° candidates, the caption sampling settings are the model cards' defaults, the 280 visual tokens and 1,024-token budget were not tuned, and iNaturalist's different selection is a consideration; the landscape score section links the eight platforms' mosaics instead of showing Mapillary's; the summary is one row per platform; the 360° and location-flag evaluations of the Assessment predictions leave this card, as Assessment results | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
 | v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |

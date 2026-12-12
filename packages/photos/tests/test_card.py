@@ -29,7 +29,6 @@ INDEX = pl.DataFrame(
 DAY = date(2026, 1, 1)
 # The caption agreement measured by `caption_agreement` and kept beside the template.
 AGREEMENT = json.loads((card.CARD_DIR / layout.CAPTION_AGREEMENT).read_text(encoding="utf-8"))
-EVALS = json.loads((card.CARD_DIR / layout.ASSESSMENT_EVALS).read_text(encoding="utf-8"))
 TEMPLATE = (
     "{generated} {index_rows} {stored} {photos} {share} {embedded}\n"
     "{platform_table}\n{status_table}\n- {licenses}\n{license_table}\n"
@@ -149,7 +148,7 @@ def test_write_card_reads_every_index_part(tmp_path):
     assert "5 2 5 40.0%" in target.read_text(encoding="utf-8")
 
 
-def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, template=TEMPLATE):
+def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, template=TEMPLATE, pr=None):
     """Run `card.main` on a fake Hub whose card folders hold one index part; returns the fake Hub.
 
     The card is rendered from `template`, and its skeleton frozen from the `frozen` one.
@@ -177,8 +176,8 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, templa
     monkeypatch.setattr(hub_module, "HfApi", lambda token: hub)
     monkeypatch.setattr(hub_module, "HfFileSystem", lambda token: hub)
     monkeypatch.setattr(hub_module, "download_folders", download_folders)
-    card.main(no_upload=no_upload)
-    assert downloads == [(card.CARD_FOLDERS, "main")]
+    card.main(no_upload=no_upload, pr=pr)
+    assert downloads == [(card.CARD_FOLDERS, pr or "main")]
     assert "5 2 5 40.0%" in (dataset / "README.md").read_text(encoding="utf-8")
     return hub
 
@@ -200,6 +199,11 @@ def test_main_downloads_the_card_folders_once_and_uploads_the_card(tmp_path, mon
     assert collection["extent"]["spatial"]["bbox"] == [[2.3, -33.9, 18.4, 48.8]]
 
 
+def test_main_reads_and_commits_the_card_on_a_pull_request(tmp_path, monkeypatch, hub_root):
+    hub = _main(tmp_path, monkeypatch, hub_root, no_upload=False, pr="refs/pr/3")
+    assert hub.revisions == ["refs/pr/3"]
+
+
 def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
     for asset in card.ASSETS:
         assert (card.CARD_DIR / asset).is_file()
@@ -218,7 +222,6 @@ def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
         (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8"),
         DAY,
         agreement=AGREEMENT,
-        evals=EVALS,
     )
     rows = [line for line in text.splitlines() if line.startswith(("| most |", "| least |"))]
     assert [row.split(" | ")[0] for row in rows] == ["| most"] * 10 + ["| least"] * 10
@@ -250,19 +253,13 @@ def test_main_refuses_to_upload_a_table_without_a_legend(tmp_path, monkeypatch, 
 
 def test_every_table_and_figure_of_the_card_has_a_legend():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    assert (
-        missing_legends(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT, evals=EVALS))
-        == []
-    )
+    assert missing_legends(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT)) == []
 
 
 def test_the_template_renders_the_frozen_structure_of_the_live_card():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     snapshot = (card.CARD_DIR / card.SKELETON).read_text(encoding="utf-8")
-    assert (
-        changes(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT, evals=EVALS), snapshot)
-        == []
-    )
+    assert changes(card.render(INDEX, template, DAY, shape=SHAPE, agreement=AGREEMENT), snapshot) == []
 
 
 SHAPE = pl.DataFrame(
@@ -423,7 +420,7 @@ def test_the_card_front_matter_opens_with_every_photo_as_its_default_config():
 
 def test_the_card_links_the_assessment_and_ends_with_its_citation():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    text = card.render(INDEX, template, DAY, agreement=AGREEMENT, evals=EVALS)
+    text = card.render(INDEX, template, DAY, agreement=AGREEMENT)
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
     assert "\n## Citation\n\n```bibtex\n@misc{flandre2026georesetphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
@@ -494,14 +491,6 @@ def test_template_points_at_the_inaturalist_copy():
     assert "tree/main/sources/inaturalist)" in text
 
 
-def test_template_links_the_code_and_results_of_its_evaluation_sections():
-    """Every number of the two Assessment sections traces to the monorepo: its command and its JSON."""
-    text = (Path(__file__).parents[1] / "dataset" / "TEMPLATE.md").read_text()
-    assert "`photo-flags` command" in text
-    assert "blob/main/packages/photos/dataset/assessment_flags.json)" in text
-    assert "meta/audits/" + "shape360_eval" not in text
-
-
 def test_the_card_says_how_to_have_a_photo_removed():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     assert "To have a photo or its data removed, open a discussion on this repository." in template
@@ -532,15 +521,6 @@ def test_the_card_has_considerations_for_using_the_data_before_its_licenses():
     assert "Some photos show people." not in template  # said once, under Considerations
 
 
-def test_the_location_flag_evaluation_is_scored_on_the_published_flags():
-    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    section = template[
-        template.index("### Location flags in the Assessment evaluations") : template.index("## Maps")
-    ]
-    assert "scored on the `flags` table above" in section
-    assert "frozen" not in section
-
-
 def test_the_inaturalist_subset_says_how_it_was_preselected_and_embedded():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     section = " ".join(
@@ -568,3 +548,34 @@ def test_the_citation_names_the_seven_authors_in_order():
         in template
     )
     assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}}," in template
+
+
+def test_summary_table_gives_each_platform_its_links_stored_360s_and_caption_words():
+    lengths = card.caption_lengths(CAPTIONS.lazy()).collect()
+    table = card.summary_table(INDEX, SHAPE, lengths, lengths.head(1))
+    assert table.splitlines()[0] == (
+        "| platform | links | stored | 360° flagged | words per caption, Gemma (median) "
+        "| words per caption, LFM (median) |"
+    )
+    assert "| flickr | 3 | 1 (33.3%) | 0 | 6 | 5 |" in table
+    assert "| mapillary | 1 | 0 (0.0%) | 1 | n/a | n/a |" in table
+    assert "| kartaview | 1 | 1 (100.0%) | 0 | 2 | n/a |" in table
+    assert table.splitlines()[-1] == "| **all** | 5 | 2 (40.0%) | 1 | 5 | 5 |"
+
+
+def test_coverage_says_every_stored_photo_has_its_tables_when_it_does():
+    assert card.coverage(stored=4, embedded=4, gemma=4, lfm=4) == (
+        "Every stored photo has an image embedding and both captions."
+    )
+
+
+def test_coverage_counts_what_is_missing_otherwise():
+    assert card.coverage(stored=4, embedded=3, gemma=4, lfm=2) == (
+        "Of the 4 stored photos, 3 have an image embedding, 4 a Gemma caption and 2 an LFM caption."
+    )
+
+
+def test_the_assessment_evaluations_of_the_flags_stay_with_the_assessment_results():
+    template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
+    assert "in the Assessment evaluations" not in template
+    assert "assessment_flags.json" not in template

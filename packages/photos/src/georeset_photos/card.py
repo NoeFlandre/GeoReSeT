@@ -23,7 +23,6 @@ from georeset_common.layout import glossary
 from georeset_common.skeleton import changes, missing_legends
 
 from georeset_photos import (
-    assessment_evals,
     attribution,
     countries,
     hub,
@@ -105,6 +104,71 @@ def platform_table(index: pl.DataFrame) -> str:
         for r in per.iter_rows(named=True)
     ]
     return markdown.table(["platform", "photos", "stored", "share", "median size"], rows)
+
+
+def _median_words(lengths: pl.DataFrame, name: str) -> pl.DataFrame:
+    """Per platform: the median words per caption, in column `name`."""
+    return lengths.group_by(_platform()).agg(pl.col("words").median().alias(name))
+
+
+def _platform() -> pl.Expr:
+    """`platform` as text, whether a table reads it as a category or not, so that tables join on it."""
+    return pl.col("platform").cast(pl.String)
+
+
+def _summary_row(name: str, r: dict[str, Any]) -> list[str]:
+    """One row of the summary table."""
+    share = r["stored"] / r["links"] if r["links"] else 0.0
+    return [
+        name,
+        f"{r['links']:,}",
+        f"{r['stored']:,} ({share:.1%})",
+        f"{r['flagged']:,}",
+        _number(r["gemma"], 0),
+        _number(r["lfm"], 0),
+    ]
+
+
+def summary_table(
+    index: pl.DataFrame, shape: pl.DataFrame, lengths: pl.DataFrame, lfm_lengths: pl.DataFrame
+) -> str:
+    """Per platform, then all: links, photos stored, 360s flagged, median words of each model's captions."""
+    per = (
+        index.group_by(_platform())
+        .agg(links=pl.len(), stored=(pl.col("status") == "ok").sum())
+        .join(shape.group_by(_platform()).agg(flagged=pl.col("is_360").sum()), on="platform", how="left")
+        .join(_median_words(lengths, "gemma"), on="platform", how="left")
+        .join(_median_words(lfm_lengths, "lfm"), on="platform", how="left")
+        .with_columns(pl.col("flagged").fill_null(0))
+        .sort(["links", "platform"], descending=[True, False])
+    )
+    total = {
+        "links": index.height,
+        "stored": int((index["status"] == "ok").sum()),
+        "flagged": int(shape["is_360"].sum()),
+        "gemma": lengths["words"].median(),
+        "lfm": lfm_lengths["words"].median(),
+    }
+    rows = [_summary_row(r["platform"], r) for r in per.iter_rows(named=True)]
+    headers = [
+        "platform",
+        "links",
+        "stored",
+        "360° flagged",
+        "words per caption, Gemma (median)",
+        "words per caption, LFM (median)",
+    ]
+    return markdown.table(headers, [*rows, _summary_row("**all**", total)])
+
+
+def coverage(*, stored: int, embedded: int, gemma: int, lfm: int) -> str:
+    """One sentence on the stored photos that have an image embedding and both captions."""
+    if stored == embedded == gemma == lfm:
+        return "Every stored photo has an image embedding and both captions."
+    return (
+        f"Of the {stored:,} stored photos, {embedded:,} have an image embedding, {gemma:,} a Gemma caption "
+        f"and {lfm:,} an LFM caption."
+    )
 
 
 def status_table(index: pl.DataFrame) -> str:
@@ -414,13 +478,11 @@ def render(
     lengths: pl.DataFrame = NO_LENGTHS,
     lfm_lengths: pl.DataFrame = NO_LENGTHS,
     agreement: dict[str, Any] | None = None,
-    evals: dict[str, Any] | None = None,
 ) -> str:
     """The card: the template with every statistic filled in.
 
     The statistics come from the index, the shape flags, the scores, the captioned shards, the caption
-    lengths, the caption agreement (`caption_agreement`, read from layout.CAPTION_AGREEMENT) and the
-    Assessment photo evals on the flags (`assessment_evals`, read from layout.ASSESSMENT_EVALS).
+    lengths and the caption agreement (`caption_agreement`, read from layout.CAPTION_AGREEMENT).
     """
     counts = totals(index)
     share = counts["stored"] / counts["photos"] if counts["photos"] else 0.0
@@ -449,8 +511,11 @@ def render(
         **{f"lfm_{key}": value for key, value in caption_text_stats(lfm_lengths).items()},
         not_photo_flagged=f"{int(shape.get_column('not_photo', default=pl.Series([0])).sum()):,}",
         **agreement_placeholders(agreement),
-        **assessment_evals.placeholders(evals),
         ne_sha256=countries.SHA256,
+        summary_table=summary_table(index, shape, lengths, lfm_lengths),
+        coverage=coverage(
+            stored=counts["stored"], embedded=embedded, gemma=lengths.height, lfm=lfm_lengths.height
+        ),
         code=code_reference(),
     )
 
@@ -532,7 +597,6 @@ def _write(
         lengths=lengths,
         lfm_lengths=lfm_lengths,
         agreement=_json(card_dir / layout.CAPTION_AGREEMENT),
-        evals=_json(card_dir / layout.ASSESSMENT_EVALS),
     )
     target = card_dir / "README.md"
     target.write_text(text, encoding="utf-8")
@@ -566,20 +630,27 @@ class CardStructureError(ValueError):
     """A card that leaves the frozen `SKELETON`, or with a table or figure without a legend."""
 
 
-def main(*, no_upload: bool = False) -> None:
+def _check_structure(text: str) -> None:
+    """Raise `CardStructureError` if the card leaves its skeleton, or has a table or figure without legend."""
+    snapshot = (CARD_DIR / SKELETON).read_text(encoding="utf-8")
+    if found := changes(text, snapshot) + [f"no legend: {line}" for line in missing_legends(text)]:
+        raise CardStructureError("\n".join(found))
+
+
+def main(*, no_upload: bool = False, pr: str | None = None) -> None:
     """Write the dataset card and its STAC Collection, and upload them, unless `no_upload`.
+
+    With `pr` (``refs/pr/N``) the card is made from that pull request's files and committed to it.
 
     Raises:
         CardStructureError: before any upload, with the headings and table rows added (+) or dropped (-),
             and the first line of each table or figure without an intro before it and a caption after it.
     """
     api, _ = hub.connect()
-    root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.MAIN)
+    root = hub.download_folders(CARD_FOLDERS, work_root() / "card", hub.Revision(pr or hub.MAIN))
     card = write_card(root, CARD_DIR)
     text = card.read_text(encoding="utf-8")
-    snapshot = (CARD_DIR / SKELETON).read_text(encoding="utf-8")
-    if found := changes(text, snapshot) + [f"no legend: {line}" for line in missing_legends(text)]:
-        raise CardStructureError("\n".join(found))
+    _check_structure(text)
     index = pl.scan_parquet(root / "index" / "*.parquet")
     collection = stac.write(index, CARD_DIR, hub.REPO, datetime.now(UTC))
     cff = CARD_DIR / CITATION
@@ -591,4 +662,4 @@ def main(*, no_upload: bool = False) -> None:
             *((CARD_DIR / asset, asset) for asset in ASSETS),
             (collection, stac.PATH),
         ]
-        hub.commit(api, adds, [], "Update the dataset card")
+        hub.commit(api, adds, [], "Update the dataset card", revision=pr)

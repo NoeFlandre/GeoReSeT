@@ -235,8 +235,9 @@ WITH_OPTIONS = [
     ),
     (["maps"], "maps", "main", {"source": None}),
     (["maps", "--source", "inaturalist"], "maps", "main", {"source": "inaturalist"}),
-    (["card", "--no-upload"], "card", "main", {"no_upload": True}),
-    (["card"], "card", "main", {"no_upload": False}),
+    (["card", "--no-upload"], "card", "main", {"no_upload": True, "pr": None}),
+    (["card"], "card", "main", {"no_upload": False, "pr": None}),
+    (["card", "--pr", "refs/pr/3"], "card", "main", {"no_upload": False, "pr": "refs/pr/3"}),
 ]
 
 
