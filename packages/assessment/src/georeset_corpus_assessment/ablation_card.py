@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fnmatch
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -12,7 +11,7 @@ from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.filters import FILTERS
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Mapping
     from pathlib import Path
 
 # Each sentence pool's folder holds the audit in this subfolder.
@@ -103,21 +102,6 @@ def read_pool_filters(folder: Path) -> PoolFilters | None:
         pl.read_parquet(folder / REMOVED),
         pl.read_parquet(rerun) if rerun.exists() else None,
     )
-
-
-def filters_configs(files: Collection[str]) -> str:
-    """Return the card's dataset configs of the audit tables, one per eval and table that exists.
-
-    ``files`` are the dataset's files; a config is listed only once its files are there.
-    """
-    lines = []
-    for task in _EVALS:
-        for table in (RESCORED, RERUN):
-            pattern = f"{task}/sentences/*/*/{table}"
-            if any(fnmatch.fnmatch(path, pattern) for path in files):
-                name = f"filters_{task}_{table.removeprefix(FILTERS_DIR + '/').removesuffix('.parquet')}"
-                lines.append(f"- config_name: {name}\n  data_files: {pattern}\n")
-    return "".join(lines)
 
 
 def filters_section(pools: Mapping[str, PoolFilters]) -> str:

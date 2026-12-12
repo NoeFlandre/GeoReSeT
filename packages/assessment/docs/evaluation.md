@@ -64,19 +64,21 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    folder has `predictions.parquet` (one row per sentence), `metrics.parquet`,
    `summary.json`, the maps, the experiments that ran and the card.
    `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
-   adds the root README, the side-by-side comparison and its dataset configs (one per
-   kind of table, such as `predictions` or `knn_metrics`, listing that file of every
-   folder), in the same commit, removes files of earlier layouts, and tags the commit
+   adds the root README, the side-by-side comparison and its dataset configs
+   (`predictions` and `knn_predictions`, each listing that file of every folder; every
+   other table stays a file), in the same commit, removes files of earlier layouts, and tags the commit
    when `--tag` is given. Every folder table goes up with its inputs as its first
    columns (`configs.TAGS`: eval, texts, source dataset and revision, labelling round
    or captioner, language model and revision), read from the folder's `summary.json`.
-   `georeset-assess refresh-card [--pending "<run still to come>" ...]` rebuilds the
-   root card from the pools already on the Hub, reading only their small files
+   `georeset-assess refresh-card [--pending "<run still to come>" ...] [--pr refs/pr/N]` rebuilds the
+   root card and `results/metrics.parquet` (every pool's language-model, nearest-neighbour
+   and per-place scores in one table, the default `results` config) from the pools already on the Hub, reading only their small files
    (summaries, metrics, nearest-neighbour scores, per-source and gold tables), and
    adds a "Scores by source" and a "Gold classes" table per eval for the pools
    that have them. Each source row gives its scores with their intervals, marks a
-   slice of fewer than 100 texts, and lists the source's most frequent gold classes. Sections and dataset configs that
-   other runs added, such as the text quality audit, are kept as they are. The
+   slice of fewer than 100 texts, and lists the source's most frequent gold classes. Sections that
+   other runs added, such as the text quality audit, are kept as they are; the
+   configs are only its own. The
    commit is refused if the card changed while it was being rebuilt.
    `georeset-assess landscape --snapshot <dir> --scores <dir>` slices the four
    photo pools by each photo's SigLIP2 landscape score (`scores/` of the photo

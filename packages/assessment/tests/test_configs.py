@@ -6,7 +6,15 @@ import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.configs import TAGS, folder, kind, listing, tagged, tagged_operations
+from georeset_corpus_assessment.configs import (
+    TAGS,
+    folder,
+    kind,
+    listing,
+    tagged,
+    tagged_operations,
+    with_configs,
+)
 
 
 @pytest.mark.parametrize(
@@ -97,32 +105,44 @@ def test_folder_of_a_listed_table(path: str, expected: str | None) -> None:
     assert folder(path) == expected
 
 
-def test_listing_gives_one_config_per_kind_in_order_and_predictions_is_the_default() -> None:
+def test_listing_gives_results_then_the_answers_and_results_is_the_default() -> None:
     paths = [
         "eunis/sentences/yes/lfm25/metrics.parquet",
+        "eunis/sentences/yes/lfm25/knn/predictions.parquet",
         "eunis/photos/gemma4/predictions.parquet",
         "eunis/sentences/yes/lfm25/predictions.parquet",
+        "eunis/sentences/translated/lfm25/predictions.parquet",
         "eunis/sentences/yes/lfm25/knn_geo/gap.parquet",
+        "results/metrics.parquet",
         "README.md",
     ]
     assert listing(paths) == (
+        "- config_name: results\n"
+        "  data_files:\n"
+        "  - results/metrics.parquet\n"
+        "  default: true\n"
         "- config_name: predictions\n"
         "  data_files:\n"
         "  - eunis/photos/gemma4/predictions.parquet\n"
         "  - eunis/sentences/yes/lfm25/predictions.parquet\n"
-        "  default: true\n"
-        "- config_name: metrics\n"
+        "- config_name: knn_predictions\n"
         "  data_files:\n"
-        "  - eunis/sentences/yes/lfm25/metrics.parquet\n"
+        "  - eunis/sentences/yes/lfm25/knn/predictions.parquet\n"
     )
 
 
-def test_listing_without_folder_tables_is_empty() -> None:
-    assert listing(["README.md"]) == ""
+def test_listing_without_results_makes_the_answers_the_default() -> None:
+    assert listing(["eunis/photos/gemma4/predictions.parquet"]).endswith("  default: true\n")
 
 
-def test_listing_marks_no_default_without_predictions() -> None:
-    assert "default" not in listing(["eunis/sentences/translated/lfm25/predictions.parquet"])
+def test_listing_without_listed_tables_is_empty() -> None:
+    assert listing(["README.md", "eunis/sentences/translated/lfm25/predictions.parquet"]) == ""
+
+
+def test_with_configs_replaces_the_whole_config_list() -> None:
+    card = "---\nconfigs:\n- config_name: old\n  data_files: a/*.parquet\nlicense: mit\n---\n# Card\n"
+    new = "- config_name: results\n  data_files:\n  - results/metrics.parquet\n"
+    assert with_configs(card, new) == f"---\nconfigs:\n{new}license: mit\n---\n# Card\n"
 
 
 def test_tagged_operations_tag_the_uploads_of_listed_tables_only(tmp_path: Path) -> None:

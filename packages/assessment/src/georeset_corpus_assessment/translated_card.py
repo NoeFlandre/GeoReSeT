@@ -1,9 +1,9 @@
-"""The root card's "Translated sentences" section and its dataset configs.
+"""The root card's "Translated sentences" section.
 
 The runs on machine-translated sentences, and on the English sentences of the same
-H3 cells, are spliced into the live root card: one section before the maps, and
-their configs at the end of the card's config list. Every other part of the card
-is left as it is, so the card's own renders and this section can both update it.
+H3 cells, are spliced into the live root card as one section before the maps.
+Every other part of the card is left as it is, so the card's own renders and this
+section can both update it.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from georeset_corpus_assessment.comparison import (
     results_exhibit,
     splice_section,
 )
-from georeset_corpus_assessment.configs import retired
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -139,38 +138,7 @@ def _cell(scores: pl.DataFrame, language: str) -> str:
     return f"{scored(first, 'micro_f1')} / {scored(first, 'macro_f1')} ({first['sentences']:,} sentences)"
 
 
-def splice(readme: str, section: str, config_lines: str) -> str:
-    """Return the live card with the section before its maps and the configs added.
-
-    The configs go at the end of the card's config list, replacing earlier configs
-    of the same names and the retired one-file configs, so a second splice changes nothing.
-    """
-    names = {_name(entry) for entry in _entries(config_lines)}
+def splice(readme: str, section: str) -> str:
+    """Return the live card with the section before its maps, so a second splice changes nothing."""
     end = readme.index("\n---\n", 4) + len("\n---\n")
-    front, body = readme[:end], readme[end:]
-    start = front.index(CONFIGS) + len(CONFIGS)
-    entries = _entries(front[start:])
-    kept = "".join(entry for entry in entries if _name(entry) not in names and not retired(entry))
-    rest = front[start + len("".join(entries)) :]
-    return front[:start] + kept + config_lines + rest + splice_section(body, section)
-
-
-CONFIGS = "configs:\n"
-
-
-def _name(entry: str) -> str:
-    """Return the name of a config entry."""
-    return entry.removeprefix("- config_name: ").split("\n", 1)[0]
-
-
-def _entries(text: str) -> list[str]:
-    """Return the config entries that open ``text``, each with all its lines."""
-    entries: list[str] = []
-    for line in text.splitlines(keepends=True):
-        if line.startswith("- "):
-            entries.append(line)
-        elif line.startswith("  ") and entries:
-            entries[-1] += line
-        else:
-            break
-    return entries
+    return readme[:end] + splice_section(readme[end:], section)

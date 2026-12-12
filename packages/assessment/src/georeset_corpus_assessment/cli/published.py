@@ -76,9 +76,14 @@ def _redraw_maps(
     commit_to_hub(uploads, "Redraw every map in one design, unwrapping the antimeridian")
 
 
-@app.command("refresh-card", help="Rebuild the root card from the published pools, one commit")
-def _refresh_card(pending: Pending = None) -> None:  # pragma: no cover
-    typer.echo(publish_root_card(pending or []))
+@app.command(
+    "refresh-card", help="Rebuild the root card and the results table from the published pools, one commit"
+)
+def _refresh_card(
+    pending: Pending = None,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+) -> None:  # pragma: no cover
+    typer.echo(publish_root_card(pending or [], pr))
 
 
 PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)

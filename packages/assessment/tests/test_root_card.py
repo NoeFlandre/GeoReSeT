@@ -128,16 +128,15 @@ def test_refresh_drops_the_sections_of_the_earlier_long_card(tmp_path: Path, leg
     assert "## At a glance" not in card
 
 
-def test_refresh_keeps_configs_written_by_other_runs(tmp_path: Path, legend: Legend) -> None:
+def test_refresh_lists_only_its_own_configs(tmp_path: Path, legend: Legend) -> None:
     live, pools = live_card(tmp_path, legend)
 
-    card = refresh_card(live, pools, [], FILES)
+    card = refresh_card(live, pools, [], [*FILES, "results/metrics.parquet"])
 
-    assert card.split("\n---\n", 1)[0].count(FOREIGN_CONFIG) == 1
+    assert FOREIGN_CONFIG not in card
     assert configs_of(card) == {
+        "results": ["results/metrics.parquet"],
         "predictions": ["eunis/sentences/yes/lfm25/predictions.parquet"],
-        "metrics": ["worldcover/sentences/translated/lfm25/metrics.parquet"],
-        "filters_eunis_rerun": [],
     }
 
 
@@ -162,26 +161,6 @@ def test_a_hub_folder_reads_back_its_breakdown(tmp_path: Path, legend: Legend) -
     assert pool.breakdown.by_source["source"].unique().to_list() == ["website"]
     assert f"*/{BY_SOURCE}" in SMALL_FILES
     assert f"*/{GOLD_LABELS}" in SMALL_FILES
-
-
-def test_refresh_drops_carried_over_configs_whose_files_are_gone_or_now_listed(
-    tmp_path: Path, legend: Legend
-) -> None:
-    live, pools = live_card(tmp_path, legend)
-    live = live.replace(
-        "configs:\n",
-        "configs:\n- config_name: landuse-yes-lfm-metrics\n  data_files: landuse-yes-lfm/metrics.parquet\n"
-        "- config_name: eunis-sentences-yes-lfm-predictions\n"
-        "  data_files: eunis/sentences/yes/lfm25/predictions.parquet\n",
-        1,
-    )
-
-    card = refresh_card(live, pools, [], FILES)
-
-    front = card.split("\n---\n", 1)[0]
-    assert "landuse-yes-lfm-metrics" not in front
-    assert "eunis-sentences-yes-lfm-predictions" not in front
-    assert FOREIGN_CONFIG in front
 
 
 def test_a_hub_folder_reads_back_its_landscape_tables(tmp_path: Path, legend: Legend) -> None:

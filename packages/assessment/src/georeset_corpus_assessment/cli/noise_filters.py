@@ -16,7 +16,6 @@ from huggingface_hub import (
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.ablation_card import (
     FILTERS_DIR,
-    filters_configs,
     filters_section,
     read_pool_filters,
 )
@@ -104,12 +103,9 @@ def _ablate_knn(
 @app.command("ablation-card", help="Put the noise-filter audit into the root card, one commit")
 def _ablation_card(snapshot: Snapshot) -> None:  # pragma: no cover
     head = snapshot_head(snapshot, ["README.md", *(f"{pool}/{FILTERS_DIR}/*" for pool in FILTER_POOLS)])
-    files = HfApi(token=hub_token()).list_repo_files(
-        settings.RESULTS_DATASET, repo_type="dataset", revision=head
-    )
     pools = {name: tables for name in FILTER_POOLS if (tables := read_pool_filters(snapshot / name))}
     readme = (snapshot / "README.md").read_text(encoding="utf-8")
-    card = splice(readme, filters_section(pools), filters_configs(files))
+    card = splice(readme, filters_section(pools))
     commit_to_hub(comparison_operations(card), "Add the noise-filter audit to the root card", parent=head)
 
 

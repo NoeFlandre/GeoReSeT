@@ -11,7 +11,6 @@ from georeset_corpus_assessment.ablation_card import (
     RERUN,
     RESCORED,
     PoolFilters,
-    filters_configs,
     filters_section,
     read_pool_filters,
 )
@@ -94,19 +93,6 @@ def test_pool_files_read_back_with_or_without_the_search(tmp_path: Path) -> None
     assert with_search is not None
     assert with_search.rerun is not None
     assert with_search.rerun.height == len(FILTERS) * 4
-
-
-def test_configs_name_the_tables_of_each_eval_that_exist() -> None:
-    files = [
-        "eunis/sentences/yes/lfm25/filters/rescored.parquet",
-        "eunis/sentences/no/gemma4/filters/rerun.parquet",
-    ]
-
-    assert filters_configs(files) == (
-        "- config_name: filters_eunis_rescored\n  data_files: eunis/sentences/*/*/filters/rescored.parquet\n"
-        "- config_name: filters_eunis_rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
-    )
-    assert filters_configs(["worldcover/sentences/yes/lfm25/summary.json"]) == ""
 
 
 def test_the_significant_effects_of_every_pool_are_listed_with_their_count() -> None:

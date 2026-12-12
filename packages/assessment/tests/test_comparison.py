@@ -95,8 +95,7 @@ def test_pool_without_knn_lists_only_the_model_configs(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10), no])
     configs = configs_of(text)
     assert "eunis/sentences/no/lfm25/predictions.parquet" in configs["predictions"]
-    assert configs["knn_metrics"] == ["eunis/sentences/yes/lfm25/knn/metrics.parquet"]
-    assert configs["places_metrics"] == ["eunis/sentences/yes/lfm25/knn_places/metrics.parquet"]
+    assert configs["knn_predictions"] == ["eunis/sentences/yes/lfm25/knn/predictions.parquet"]
 
 
 def test_maps_show_each_pool_its_places_and_its_regions(legend: Legend) -> None:
@@ -240,7 +239,7 @@ def test_a_pool_without_neighbours_has_no_neighbour_rows(legend: Legend) -> None
     assert "Nearest neighbours, k=" not in render_comparison([yes])
 
 
-def test_photo_knn_without_places_lists_its_knn_but_no_place_configs(
+def test_photo_knn_without_places_lists_its_knn_answers_and_one_place_table(
     legend: Legend,
 ) -> None:
     photos = replace(
@@ -253,8 +252,7 @@ def test_photo_knn_without_places_lists_its_knn_but_no_place_configs(
     )
     text = render_comparison([make_variant(legend, "yes", 10), photos])
     configs = configs_of(text)
-    assert "worldcover/photos/gemma4/knn/metrics.parquet" in configs["knn_metrics"]
-    assert not any("photos" in path for path in configs["places_metrics"])
+    assert "worldcover/photos/gemma4/knn/predictions.parquet" in configs["knn_predictions"]
     assert "|  | Nearest neighbours, k=1 | 0.100 | 0.010 |" in text
     assert text.count("Nearest neighbours per place, k=") == 1
 
@@ -376,12 +374,10 @@ def test_pools_without_tables_have_no_breakdown_sections(legend: Legend) -> None
     assert "-by-source" not in text
 
 
-def test_breakdown_tables_are_dataset_configs(legend: Legend) -> None:
-    text = render_comparison([broken_down(legend)])
+def test_detail_tables_are_files_not_configs(legend: Legend) -> None:
+    pools = [broken_down(legend), landscaped(legend), with_shared(legend, settings.DEFAULT_ROUND)]
 
-    configs = configs_of(text)
-    assert configs["by_source"] == ["eunis/sentences/yes/lfm25/breakdown/by_source.parquet"]
-    assert configs["gold_labels"] == ["eunis/sentences/yes/lfm25/breakdown/gold_labels.parquet"]
+    assert list(configs_of(render_comparison(pools))) == ["predictions", "knn_predictions"]
 
 
 def test_at_a_glance_leaves_out_the_matched_control_pools(legend: Legend) -> None:
@@ -548,15 +544,6 @@ def test_a_section_is_spliced_before_any_anchor() -> None:
     assert splice_section(spliced, "## Landscape score\n\nw\n\n", "Files") == (spliced.replace("z", "w"))
 
 
-def test_landscape_tables_are_dataset_configs(legend: Legend) -> None:
-    text = render_comparison([landscaped(legend)])
-
-    configs = configs_of(text)
-    assert configs["landscape_metrics"] == ["eunis/photos/gemma4/landscape/metrics.parquet"]
-    assert configs["landscape_gold_labels"] == ["eunis/photos/gemma4/landscape/gold_labels.parquet"]
-    assert configs["landscape_classes"] == ["eunis/photos/gemma4/landscape/classes.parquet"]
-
-
 def test_pools_without_landscape_tables_have_no_landscape_section(
     legend: Legend,
 ) -> None:
@@ -621,12 +608,6 @@ def test_a_folder_card_gives_its_scores_on_the_shared_sentences(
     assert "| Nearest neighbours, k=1, shared test sentences | 2 |" in section
 
 
-def test_shared_scores_are_a_dataset_config(legend: Legend) -> None:
-    text = render_comparison([with_shared(legend, settings.DEFAULT_ROUND)])
-
-    assert configs_of(text)["shared_metrics"] == ["eunis/sentences/yes/lfm25/shared/metrics.parquet"]
-
-
 def test_a_section_is_added_at_the_end_of_a_card_without_the_anchor() -> None:
     card = "# Card\n\n## Results\n\nx\n"
 
@@ -661,11 +642,8 @@ def test_neighbours_without_shared_test_sentences_get_no_shared_row(
     assert "shared test sentences" not in section
 
 
-def test_knn_regions_are_a_dataset_config_and_the_card_has_a_size(
-    legend: Legend,
-) -> None:
+def test_the_card_has_a_size(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    assert configs_of(text)["knn_regions"] == ["eunis/sentences/yes/lfm25/knn/regions.parquet"]
     assert "\nsize_categories:\n- 1M<n<10M\n" in text.split("\n---\n")[0]
 
 

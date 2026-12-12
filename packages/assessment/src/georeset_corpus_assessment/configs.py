@@ -1,15 +1,18 @@
-"""The dataset configs of the root card: one per kind of table, each row tagged with its inputs.
+"""The dataset configs of the root card, and the tags that lead every folder table.
 
-Every pool folder (``<task>/<unit>/[<pool>/]<labeller or captioner>/``) holds the
-same kinds of tables: predictions, metrics, nearest-neighbour results and so on.
-Each kind is one config that lists that file of every folder, so its files must
-share one schema; the predictions of translated sentences carry two more columns,
-so they are a kind of their own. Before a table goes to the Hub, ``tagged`` puts
-``TAGS`` first: the folder's eval, its texts and their exact source (dataset and
-revision, labelling round or captioner) and the language model with its revision,
-read from the folder's ``summary.json``. A config's rows can so be filtered by
-run, and every number traces back to its inputs. The tables' own columns and
-values are kept as they are.
+The card lists three configs, the tables a reader needs: ``results`` (every
+pool's scores in one table, see ``results``), the language model's answers
+(``predictions``) and the nearest neighbours' answers (``knn_predictions``). Each
+of the last two lists that file of every pool folder
+(``<task>/<unit>/[<pool>/]<labeller or captioner>/``), so its files share one
+schema; the predictions of translated sentences carry two more columns, so they
+stay files. Every other table of a folder (``KINDS``) stays a file too.
+
+Before a folder table goes to the Hub, ``tagged`` puts ``TAGS`` first: the
+folder's eval, its texts and their exact source (dataset and revision, labelling
+round or captioner) and the language model with its revision, read from the
+folder's ``summary.json``. Rows can so be filtered by run, and every number
+traces back to its inputs. The tables' own columns and values are kept as they are.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
 from georeset_corpus_assessment.card import LANGUAGES
 from georeset_corpus_assessment.landscape import LANDSCAPE_CLASSES, LANDSCAPE_GOLD, LANDSCAPE_SCORES
-from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR, PREDICTIONS
+from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR, PREDICTIONS, RESULTS
 from georeset_corpus_assessment.shared import SHARED_SCORES
 
 if TYPE_CHECKING:
@@ -53,7 +56,7 @@ _FOLDER = re.compile(
     r"(?P<alias>lfm25|lfm3_vl|gemma4)/(?P<file>.+\.parquet)$"
 )
 TRANSLATED = "translated"
-# (config, file in the folder), in the card's order.
+# (kind, file in the folder): the folder tables that are tagged.
 METRICS = "metrics.parquet"
 KINDS = (
     ("predictions", PREDICTIONS),
@@ -74,12 +77,13 @@ KINDS = (
     ("languages", LANGUAGES),
     ("languages_knn", f"{KNN_DIR}/{LANGUAGES}"),
 )
-DEFAULT = KINDS[0][0]  # the config the Hub viewer opens on
+RESULTS_CONFIG = "results"  # the card's first config: ``RESULTS``, every pool's scores
+CONFIGS = ("predictions", "knn_predictions")  # the kinds of folder table the card lists after it
 _KIND_OF_FILE = {file: name for name, file in reversed(KINDS)}
 
 
 def kind(path: str) -> str | None:
-    """Return the config of a dataset file, or None for a file no config lists by folder."""
+    """Return the kind of a folder table, or None for any other file."""
     match = _FOLDER.match(path)
     if match is None or match["file"] not in _KIND_OF_FILE:
         return None
@@ -88,7 +92,7 @@ def kind(path: str) -> str | None:
 
 
 def folder(path: str) -> str | None:
-    """Return the pool folder of a table that a config lists, or None for any other file."""
+    """Return the pool folder of a folder table, or None for any other file."""
     match = _FOLDER.match(path)
     return None if match is None or kind(path) is None else path.removesuffix(f"/{match['file']}")
 
@@ -96,7 +100,7 @@ def folder(path: str) -> str | None:
 def tagged(frame: pl.DataFrame, path: str, summary: Mapping[str, str]) -> pl.DataFrame:
     """Return the table at ``path`` led by its ``TAGS``, from its folder's ``summary``.
 
-    A table that no config lists is returned as it is.
+    Any other table is returned as it is.
     """
     match = _FOLDER.match(path)
     if match is None or kind(path) is None:
@@ -160,27 +164,36 @@ def _loadable(revision: str) -> str:
 
 
 def listing(paths: Collection[str]) -> str:
-    """Return the config entries of the folder tables among ``paths``, one per kind that has files.
+    """Return the card's config entries: ``results``, then each of ``CONFIGS`` that has files in ``paths``.
 
-    ``DEFAULT`` is the default config, so no other listing may mark one.
+    The first entry is the default config, the one the Hub viewer opens on.
     """
+    files = _listed(paths)
+    names = [name for name in (RESULTS_CONFIG, *CONFIGS) if name in files]
+    return "".join(_entry(name, files[name], default=name == names[0]) for name in names)
+
+
+def _listed(paths: Collection[str]) -> dict[str, list[str]]:
+    """Return the files of each config among ``paths``."""
     files: defaultdict[str, list[str]] = defaultdict(list)
+    if RESULTS in paths:
+        files[RESULTS_CONFIG].append(RESULTS)
     for path in sorted(paths):
-        if (name := kind(path)) is not None:
+        if (name := kind(path)) in CONFIGS:
             files[name].append(path)
-    return "".join(_entry(name, files[name]) for name, _ in KINDS if name in files)
+    return files
 
 
-def _entry(name: str, paths: list[str]) -> str:
+def _entry(name: str, paths: list[str], *, default: bool) -> str:
     listed = "".join(f"  - {path}\n" for path in paths)
-    default = "  default: true\n" if name == DEFAULT else ""
-    return f"- config_name: {name}\n  data_files:\n{listed}{default}"
+    marked = "  default: true\n" if default else ""
+    return f"- config_name: {name}\n  data_files:\n{listed}{marked}"
 
 
-_ONE_FILE = re.compile(r"^  data_files: (\S+)$", re.MULTILINE)
+def with_configs(card: str, configs: str) -> str:
+    """Return a card whose config list is ``configs`` alone."""
+    return _CONFIG_LIST.sub(lambda _: f"configs:\n{configs}", card, count=1)
 
 
-def retired(entry: str) -> bool:
-    """Whether a card's config entry is an earlier one-file config of a folder table, now in ``listing``."""
-    match = _ONE_FILE.search(entry)
-    return match is not None and kind(match[1]) is not None
+# The front matter's config list: its key, then every line of its entries.
+_CONFIG_LIST = re.compile(r"^configs:\n(?:(?:- |  ).*\n)*", re.MULTILINE)
