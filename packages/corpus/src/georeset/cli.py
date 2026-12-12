@@ -13,6 +13,7 @@ from georeset import (
     explorer,
     extract,
     geofabrik,
+    harmonise,
     hub,
     leftovers,
     lengths,
@@ -576,6 +577,15 @@ def texts_partitions(
         )
     if not all(result.derived for result in results):
         raise typer.Exit(1)
+
+
+@app.command("harmonise")
+def harmonise_cmd(
+    pr: Annotated[int, typer.Option(help="The v5.0 pull request (texts-open).")],
+    work: Work = Path("/tmp/georeset-harmonise"),
+) -> None:
+    """One-off: label rounds to their alias folders, provenance footers on vectors and labels (v5.0, #273)."""
+    typer.echo(json.dumps(harmonise.run(pr, work)))
 
 
 @app.command("rebuild")
