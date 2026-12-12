@@ -781,14 +781,22 @@ def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
         assert fact in repair
 
 
-def test_changelog_starts_with_v4_0_2_sources_extracts_then_v4_0_1():
+def test_changelog_starts_with_v5_0_from_the_extracts_then_v4_0_2():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v4.0.2 | 2026-12-11 |")
-    assert "`sources/extracts.csv`" in rows[0]
-    assert rows[1].startswith("| v4.0.1 | 2026-12-11 |")
-    assert "GlotLID v3" in rows[1]
-    assert rows[2].startswith("| v4.0 |")
+    assert rows[0].startswith("| v5.0 | 2026-12-12 |")
+    assert "straight from the Geofabrik extracts" in rows[0]
+    assert "`sources/` stays readable at v4.0.2" in rows[0]
+    assert rows[1].startswith("| v4.0.2 | 2026-12-11 |")
+    assert "`sources/extracts.csv`" in rows[1]
+    assert rows[2].startswith("| v4.0.1 | 2026-12-11 |")
+
+
+def test_methodology_names_the_website_pages_kept_on_their_release_polygon():
+    method = card.render(_context()).split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    assert "79 website pages (2,399 sentences) keep the 81 polygons they had in v4.0.2" in method
+    assert "provenance/v5/rebuild.json" in method
+    assert "issues/307" in method
 
 
 def test_card_says_which_sentences_have_vectors_since_v4_0():
