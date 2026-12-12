@@ -10,12 +10,12 @@ so a photo is a landscape when the positive prompt fires and no negative does. O
 lowers the score whatever the others say, and a weak negative changes nothing. The prompts are in the Parquet
 metadata of each score shard and in dataset/landscape_thresholds.json.
 
-Each embedding shard gives a score shard, scores/<source>/shard-NNNNN.parquet (platform, photo_id,
-score_landscape), overwritten by this version.
+Each platform gets one score file, scores/<source>/train-00000-of-00001.parquet (platform, photo_id,
+score_landscape), in the order of its embedding shards, written again whole by each run.
 
 Run (Grid'5000 CPU node)::
 
-    HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-score [--source S] [--part K/N]
+    HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-score [--source S]
     HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos landscape-score --thresholds
 """
 
@@ -25,15 +25,19 @@ import json
 import random
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pyarrow as pa
+from georeset_common.layout import shard_file
 from georeset_common.log import say
 
-from georeset_photos import embed, hub, shards
+from georeset_photos import embed, hub
 from georeset_photos.config import work_root
-from georeset_photos.hub import CommitBuffer, HubApi, HubFs
 from georeset_photos.schema import ALL_SOURCES, VECTOR, stamped
+
+if TYPE_CHECKING:
+    from georeset_photos.hub import HubApi, HubFs
 
 POSITIVE = "a photo of a landscape"
 NEGATIVES: tuple[str, ...] = (
@@ -74,7 +78,6 @@ CALIBRATION_PATH = Path("dataset") / "landscape_calibration.json"
 CALIBRATION_PER_SOURCE = 2  # shards per source in the calibration sample
 CALIBRATION_SEED = 0
 THRESHOLDS_PER_SOURCE = len(QUANTILES)
-SCORE_COMMIT_BYTES = 50_000_000
 READ_BATCH = 8
 TEXT_LENGTH = 64  # tokens, as the SigLIP2 processor pads the prompts
 SCHEMA = pa.schema(
@@ -190,6 +193,11 @@ def load_prompts(name: str = embed.MODEL, revision: str = embed.REVISION) -> Pro
     )
 
 
+def scores_file(source: str) -> str:
+    """The one score file of a platform: scores/<source>/train-00000-of-00001.parquet."""
+    return f"{SCORES_DIR}/{source}/{shard_file(0, 1)}"
+
+
 def run(
     api: HubApi,
     fs: HubFs,
@@ -197,34 +205,36 @@ def run(
     prompts: Prompts,
     work: Path,
     *,
-    part: tuple[int, int] = (0, 1),
     calibration: Calibration | None = None,
 ) -> int:
-    """Score every embedding shard of `source` in `part`, overwriting its score file.
+    """Score every embedding shard of `source` into its one score file, replacing every older score file.
 
-    Returns the number of shards scored.
-
-    A job that stops is rerun on the same part: its shards are scored again, which overwrites the same files.
+    Returns the number of embedding shards scored; a source without embeddings is left as it is.
     """
-    pending = shards.todo(hub.list_files(api, f"embeddings/{source}/"), set(), part)
-    buffer = CommitBuffer(api, f"scores {source} {VERSION}", limit=SCORE_COMMIT_BYTES)
-    count = 0
+    pending = sorted(hub.list_files(api, f"embeddings/{source}/"))
+    tables: list[pa.Table] = []
     strongest = np.zeros(len(NEGATIVES), dtype=np.int64)
     for start in range(0, len(pending), READ_BATCH):
         batch = pending[start : start + READ_BATCH]
-        tables = hub.read_each(fs, batch, ["platform", "photo_id", VECTOR])
-        for path, table in zip(batch, tables, strict=True):
-            name = Path(path).name
-            local = work / SCORES_DIR / source / name
+        read = hub.read_each(fs, batch, ["platform", "photo_id", VECTOR])
+        for path, table in zip(batch, read, strict=True):
             scored, maxima = score_shard(table, prompts, calibration)
-            hub.write_parquet(scored, local)
+            tables.append(scored)
             strongest += np.bincount(maxima, minlength=len(NEGATIVES))
-            buffer.add(local, f"{SCORES_DIR}/{source}/{name}")
-            count += 1
-            say(f"{source} {name}: scored ({count} in this job)")
-    buffer.flush()
-    say(json.dumps({"source": source, "part": list(part), "strongest_negative": strongest.tolist()}))
-    return count
+            say(f"{source} {Path(path).name}: scored ({len(tables)} in this job)")
+    if tables:
+        _publish(api, source, pa.concat_tables(tables), work)
+    say(json.dumps({"source": source, "strongest_negative": strongest.tolist()}))
+    return len(tables)
+
+
+def _publish(api: HubApi, source: str, scores: pa.Table, work: Path) -> None:
+    """Commit the one score file of `source`, deleting its older score files in the same commit."""
+    target = scores_file(source)
+    local = work / target
+    hub.write_parquet(scores, local)
+    older = [path for path in hub.list_files(api, f"{SCORES_DIR}/{source}/") if path != target]
+    hub.commit(api, [(local, target)], older, f"scores {source} {VERSION}")
 
 
 def load_thresholds(path: Path = THRESHOLDS_PATH) -> dict[str, tuple[float, ...]]:
@@ -333,7 +343,6 @@ def main(
     source: str | None = None,
     thresholds: bool = False,
     calibrate: bool = False,
-    part: tuple[int, int] = (0, 1),
 ) -> None:
     """Score the photos of one source or all, or write the score thresholds, or fit the calibration."""
     api, fs = hub.connect()
@@ -347,5 +356,5 @@ def main(
     calibration = load_calibration()
     sources = [source] if source else list(SCORED_SOURCES)
     for name in sources:
-        scored = run(api, fs, name, prompts, work_root(), part=part, calibration=calibration)
+        scored = run(api, fs, name, prompts, work_root(), calibration=calibration)
         say(f"{name}: {scored} shards scored")

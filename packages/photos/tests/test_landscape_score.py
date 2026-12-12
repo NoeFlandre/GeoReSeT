@@ -140,31 +140,27 @@ def test_score_table_of_an_empty_shard_is_empty():
     assert landscape_score.score_shard(_embedding_table([]), _prompts())[0].num_rows == 0
 
 
-def test_run_overwrites_the_score_of_each_embedding_shard(tmp_path, hub_root, write_table):
-    shard = write_table(tmp_path / "shard.parquet", _embedding_table([("flickr", "1", E1)]))
-    old = tmp_path / "old.parquet"
-    pq.write_table(pa.table({"platform": ["flickr"], "photo_id": ["1"], "score_landscape": [0.123]}), old)
-    (hub_root / "scores/flickr").mkdir(parents=True)
-    (hub_root / "scores/flickr/shard-00000.parquet").write_bytes(old.read_bytes())
-    hub = FakeHub(hub_root, {"embeddings/flickr/shard-00000.parquet": shard})
-    prompts = _prompts()
-    assert landscape_score.run(hub, hub, "flickr", prompts, tmp_path / "work") == 1
-    written = pq.read_table(hub_root / "scores/flickr/shard-00000.parquet")
-    assert written.column("score_landscape").to_pylist() == pytest.approx(
-        landscape_score.combined(landscape_score.probabilities(E1[None, :], prompts)).tolist()
-    )
-
-
-def test_run_scores_only_the_shards_of_its_part(tmp_path, hub_root, write_table):
+def test_run_writes_one_score_file_per_platform_and_deletes_the_old_ones(tmp_path, hub_root, write_table):
     files = {
         f"embeddings/flickr/shard-{n:05d}.parquet": write_table(
             tmp_path / f"{n}.parquet", _embedding_table([("flickr", str(n), E1)])
         )
         for n in range(3)
     }
+    old = tmp_path / "old.parquet"
+    pq.write_table(pa.table({"platform": ["flickr"], "photo_id": ["1"], "score_landscape": [0.123]}), old)
+    (hub_root / "scores/flickr").mkdir(parents=True)
+    (hub_root / "scores/flickr/shards-00000-00002.parquet").write_bytes(old.read_bytes())
     hub = FakeHub(hub_root, files)
-    assert landscape_score.run(hub, hub, "flickr", _prompts(), tmp_path / "work", part=(1, 2)) == 1
-    assert sorted(p.name for p in (hub_root / "scores/flickr").iterdir()) == ["shard-00001.parquet"]
+    prompts = _prompts()
+    assert landscape_score.run(hub, hub, "flickr", prompts, tmp_path / "work") == 3
+    assert [p.name for p in (hub_root / "scores/flickr").iterdir()] == ["train-00000-of-00001.parquet"]
+    written = pq.read_table(hub_root / landscape_score.scores_file("flickr"))
+    assert written.column("photo_id").to_pylist() == ["0", "1", "2"]
+    assert written.column("score_landscape").to_pylist() == pytest.approx(
+        3 * landscape_score.combined(landscape_score.probabilities(E1[None, :], prompts)).tolist()
+    )
+    assert read_provenance(written.schema.metadata)["model"] == embed.MODEL
 
 
 def test_run_scores_nothing_for_a_source_without_embeddings(tmp_path, hub_root):

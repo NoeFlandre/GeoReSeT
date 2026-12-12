@@ -9,7 +9,7 @@ One rule holds for every platform: a photo is a 360 (`is_360`) when it is 2:1 an
 the WRAP_QUANTILE quantile of the edge scores of the Mapillary 2:1 photos (REFERENCE), which are Mapillary's
 360° captures. The threshold is computed again from the table at every write, so no photo is labelled by hand.
 
-The table is laid out like scores/: `flags/<source>/shards-AAAAA-BBBBB.parquet`, one row per stored photo
+The table is one folder per platform, `flags/<source>/shards-AAAAA-BBBBB.parquet`, one row per stored photo
 with a readable image (FLAGS_SCHEMA), each row with its photo shard in `shard`.
 The location columns (see `location`) and `caption_similarity` (see `caption_similarity`) join the same rows:
 `locate` and `compare_captions` compute them and write the table.

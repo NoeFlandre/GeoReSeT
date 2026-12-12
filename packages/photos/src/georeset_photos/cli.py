@@ -159,6 +159,17 @@ def clean_columns(
     step.main(folder=folder, revision=revision, pr=pr, part=part)
 
 
+@app.command("merge-scores")
+def merge_scores(
+    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
+    work: Annotated[Path, typer.Option(help="empty scratch folder for the score files")],
+) -> None:
+    """One-off: merge each platform's score files into one (GeoReSeT#311)."""
+    from georeset_photos import scores_merge as step
+
+    step.main(pr=pr, work=work)
+
+
 @app.command("move-assets")
 def move_assets(
     pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
@@ -227,12 +238,11 @@ def landscape_score(
     source: OneSource = None,
     thresholds: Annotated[bool, typer.Option(help="give every source its quantile thresholds")] = False,
     calibrate: Annotated[bool, typer.Option(help="fit the calibration of the negatives")] = False,
-    part: PartOption = NO_PART,
 ) -> None:
-    """Landscape score of the embedded photos (one prompt)."""
+    """Landscape score of the embedded photos: one score file per platform."""
     from georeset_photos import landscape_score as step
 
-    step.main(source=source, thresholds=thresholds, calibrate=calibrate, part=part)
+    step.main(source=source, thresholds=thresholds, calibrate=calibrate)
 
 
 @mosaic.command("preview")

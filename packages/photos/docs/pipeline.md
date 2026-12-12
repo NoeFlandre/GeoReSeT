@@ -9,6 +9,7 @@ mapillary-fetch       the mapillary:// rows through the Graph API, capped       
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
 move-assets           one-off: the card's figures into assets/ folders by kind of figure (GeoReSeT#311)
+merge-scores          one-off: each platform's score files into one (GeoReSeT#311)
 clean-columns         one-off: the v4.0 photo columns of data/ and index/, into a pull request (GeoReSeT#311)
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
@@ -18,7 +19,7 @@ location              location artifacts from the index and captions (bad, coars
 # Image embeddings and landscape score
 embed                 SigLIP2 embedding of each stored photo                      -> embeddings/<source>/shard-NNNNN.parquet
 landscape-embeddings  the stored iNaturalist photos' embeddings, copied        -> embeddings/inaturalist/shards-AAAAA-BBBBB.parquet
-landscape-score       landscape score of each embedded photo (one prompt)         -> scores/<source>/shard-NNNNN.parquet
+landscape-score       landscape score of each embedded photo (one prompt)         -> scores/<source>/train-00000-of-00001.parquet
 landscape-mosaic      three thresholds per source, one mosaic each                -> assets/mosaics/<source>.jpg
 
 # Captions, by Gemma 4 E4B-it and LFM3-VL-2B
