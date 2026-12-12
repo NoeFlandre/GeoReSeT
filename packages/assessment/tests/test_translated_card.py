@@ -6,7 +6,6 @@ from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.comparison import Variant, splice_section
-from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from georeset_corpus_assessment.translated_card import (
@@ -111,17 +110,12 @@ Maps.
 """
 
 
-def test_splice_adds_the_section_and_configs_drops_retired_ones_and_is_idempotent() -> None:
-    lines = listing(["eunis/sentences/translated/gemma4/predictions.parquet"])
+def test_splice_adds_the_section_keeps_the_configs_and_is_idempotent() -> None:
     section = "## Translated sentences\n\nNew.\n\n"
-    once = splice(CARD, section, lines)
-    assert "eunis-sentences-translated-gemma-predictions" not in once
-    assert "eunis-sentences-yes-lfm-predictions" not in once  # a retired one-file config
-    kept = "  data_files: a/predictions.parquet\n  default: true\n"
-    assert f"{kept}- config_name: translated_predictions\n" in once
-    assert "tags:\n- x\n---\n" in once
+    once = splice(CARD, section)
+    assert once.split("\n---\n", 1)[0] == CARD.split("\n---\n", 1)[0]
     assert "Scores.\n\n## Translated sentences\n\nNew.\n\n## Limitations\n" in once
-    assert splice(once, section, lines) == once
+    assert splice(once, section) == once
 
 
 def test_splice_section_needs_a_limitations_section() -> None:

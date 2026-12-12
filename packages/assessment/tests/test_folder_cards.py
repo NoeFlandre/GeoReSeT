@@ -1,5 +1,6 @@
 """Folder cards: one title scheme, nearest neighbours on every card that has them."""
 
+import io
 import json
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -171,6 +172,8 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
         "captioner": "gemma4",
         "task": "worldcover",
         "source_revision": settings.PHOTO_DATASET_REVISION,
+        "model": settings.MODEL_ID,
+        "model_revision": settings.MODEL_REVISION,
         "pool": 7,
         "summary": asdict(summarize(rows)),
     }
@@ -223,11 +226,20 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, leg
     (tmp_path / name / "README.md").write_text("# Old\n")
     (tmp_path / "README.md").write_text("---\nconfigs:\n---\n\n## Maps\n")
     files = [f"{name}/metrics.parquet", f"{name}/knn/metrics.parquet"]
+    knn = tmp_path / name / "knn" / "metrics.parquet"
+    scores = [column for column in pl.read_parquet_schema(knn) if column.endswith("_f1")]
+    pl.read_parquet(knn).with_columns(
+        *(pl.col(score).alias(f"{score}_{end}") for score in scores for end in ("low", "high"))
+    ).write_parquet(knn)
 
     operations = refresh_operations(tmp_path, [], files)
 
     paths = [operation.path_in_repo for operation in operations]
-    assert paths == ["README.md", "assets/pipeline.png", f"{name}/README.md"]
+    assert paths == ["README.md", "assets/pipeline.png", "results/metrics.parquet", f"{name}/README.md"]
+    results = operations[2].path_or_fileobj
+    assert isinstance(results, bytes)
+    table = pl.read_parquet(io.BytesIO(results))
+    assert table.group_by("method").len().sort("method").rows() == [("knn", 2), ("llm", 1)]
     folder = operations[-1].path_or_fileobj
     assert isinstance(folder, bytes)
     assert b"## Nearest neighbours per caption" in folder

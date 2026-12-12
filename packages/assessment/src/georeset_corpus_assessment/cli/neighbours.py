@@ -41,7 +41,6 @@ from georeset_corpus_assessment.knn import (
 from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.location import (
     compare_pools,
-    location_configs,
     location_inputs,
     location_section,
     run_located,
@@ -196,7 +195,7 @@ def _location_card(snapshot: Snapshot) -> None:  # pragma: no cover
     head = snapshot_head(snapshot, location_inputs(ROOT_POOLS))
     pools, written = compare_pools(snapshot, ROOT_POOLS, load_legends(snapshot))
     readme = (snapshot / "README.md").read_text(encoding="utf-8")
-    card = splice(readme, location_section(pools), location_configs(pools))
+    card = splice(readme, location_section(pools))
     commit_to_hub(
         [*uploads_of(written, snapshot), *comparison_operations(card)],
         "Add the location-only baseline and its gaps to the root card",

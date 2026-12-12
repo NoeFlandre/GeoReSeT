@@ -27,14 +27,6 @@ configs:
   - eunis/sentences/yes/lfm25/predictions.parquet
   - worldcover/sentences/yes/lfm25/predictions.parquet
   default: true
-- config_name: metrics
-  data_files:
-  - eunis/photos/lfm3_vl/metrics.parquet
-  - eunis/sentences/no/gemma4/metrics.parquet
-  - eunis/sentences/no/lfm25/metrics.parquet
-  - eunis/sentences/yes/gemma4/metrics.parquet
-  - eunis/sentences/yes/lfm25/metrics.parquet
-  - worldcover/sentences/yes/lfm25/metrics.parquet
 - config_name: knn_predictions
   data_files:
   - eunis/photos/lfm3_vl/knn/predictions.parquet
@@ -42,39 +34,6 @@ configs:
   - eunis/sentences/no/lfm25/knn/predictions.parquet
   - eunis/sentences/yes/gemma4/knn/predictions.parquet
   - eunis/sentences/yes/lfm25/knn/predictions.parquet
-- config_name: knn_neighbours
-  data_files:
-  - eunis/photos/lfm3_vl/knn/neighbours.parquet
-  - eunis/sentences/no/gemma4/knn/neighbours.parquet
-  - eunis/sentences/no/lfm25/knn/neighbours.parquet
-  - eunis/sentences/yes/gemma4/knn/neighbours.parquet
-  - eunis/sentences/yes/lfm25/knn/neighbours.parquet
-- config_name: knn_metrics
-  data_files:
-  - eunis/photos/lfm3_vl/knn/metrics.parquet
-  - eunis/sentences/no/gemma4/knn/metrics.parquet
-  - eunis/sentences/no/lfm25/knn/metrics.parquet
-  - eunis/sentences/yes/gemma4/knn/metrics.parquet
-  - eunis/sentences/yes/lfm25/knn/metrics.parquet
-- config_name: knn_regions
-  data_files:
-  - eunis/photos/lfm3_vl/knn/regions.parquet
-  - eunis/sentences/no/gemma4/knn/regions.parquet
-  - eunis/sentences/no/lfm25/knn/regions.parquet
-  - eunis/sentences/yes/gemma4/knn/regions.parquet
-  - eunis/sentences/yes/lfm25/knn/regions.parquet
-- config_name: places_predictions
-  data_files:
-  - eunis/sentences/no/gemma4/knn_places/predictions.parquet
-  - eunis/sentences/no/lfm25/knn_places/predictions.parquet
-  - eunis/sentences/yes/gemma4/knn_places/predictions.parquet
-  - eunis/sentences/yes/lfm25/knn_places/predictions.parquet
-- config_name: places_metrics
-  data_files:
-  - eunis/sentences/no/gemma4/knn_places/metrics.parquet
-  - eunis/sentences/no/lfm25/knn_places/metrics.parquet
-  - eunis/sentences/yes/gemma4/knn_places/metrics.parquet
-  - eunis/sentences/yes/lfm25/knn_places/metrics.parquet
 ---
 
 # GeoReSeT Corpus Assessment
@@ -112,11 +71,18 @@ These results describe the corpus at tag `v2.2` and the photos at tag `v2.0`, th
 ```python
 from datasets import load_dataset
 
+scores = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "results", split="train")
 answers = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "predictions", split="train")
 eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "lfm25-dspark-p2fb4856"))
 ```
 
-One folder per run, each with its own card. Each config holds one kind of table from every folder: `predictions`, `metrics`, `knn_predictions` and so on. Its first columns name each row's folder and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `model` and `model_revision` (the model that answers). To read many files, download the repository once with `snapshot_download` and read them locally.
+Three configs:
+
+- `results` (the default): every score in one table, one row per run, `method` (`llm` for the language model, `knn` for nearest neighbours, `knn_places` for nearest neighbours split by place), `k` (empty for `llm`) and `level`, with `texts` scored, micro and macro F1 with their 95% intervals (`_low`, `_high`), and the same for the `baseline` class.
+- `predictions`: the language model's answer to every text.
+- `knn_predictions`: the nearest neighbours' answer to every test text.
+
+Every row starts with the columns that name its run and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `model` and `model_revision` (the model that answers). One folder per run, each with its own card; the other tables of a run (neighbours, scores by source, language, place size or landscape score, the ablations) are files in its folder. To read many files, download the repository once with `snapshot_download` and read them locally.
 
 ## How it works
 
@@ -284,7 +250,7 @@ Where this pool's sample lies:
 <details>
 <summary>Data fields</summary>
 
-The columns of the folder tables, as the `predictions` and `metrics` configs hold them:
+The columns of the `predictions` config:
 
 | Column | Meaning |
 |---|---|
@@ -334,7 +300,7 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root, every table's footer names the code commit that wrote it (`code_commit`); also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
+| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root, every table's footer names the code commit that wrote it (`code_commit`), three configs instead of 23 (`results`, a new table of every score, then `predictions` and `knn_predictions`; every other table stays a file); also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |

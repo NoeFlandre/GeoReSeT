@@ -9,7 +9,6 @@ section, untouched. The image at the top of the card is committed with it.
 
 from __future__ import annotations
 
-import fnmatch
 import json
 import re
 from typing import TYPE_CHECKING
@@ -36,7 +35,6 @@ from georeset_corpus_assessment.comparison import (
     render_comparison,
     source_revision_of,
 )
-from georeset_corpus_assessment.configs import retired
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_GOLD,
@@ -47,10 +45,12 @@ from georeset_corpus_assessment.publish import (
     KNN_DIR,
     PLACES_DIR,
     POLYGON_MAP,
+    RESULTS,
     SUMMARY,
     comparison_operations,
     locked,
 )
+from georeset_corpus_assessment.results import results_operation
 from georeset_corpus_assessment.scoring import Summary
 from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
 
@@ -118,9 +118,6 @@ _SOURCE = re.compile(r"^(- \*\*Source:\*\* .*revision `)[0-9a-f]{7}(`)", re.MULT
 # The section of a folder card that the added sections go before.
 FILES = "Files"
 _SECTION = re.compile(r"^## ([^\n]+)\n.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
-_CONFIG = re.compile(r"^- config_name: (\S+)\n(?:  .*\n)*", re.MULTILINE)
-_CONFIGS = "configs:\n"
-_DATA_FILES = re.compile(r"^  data_files: (\S+)$", re.MULTILINE)
 
 
 def hub_variant(folder: Path, name: str | None = None) -> Variant:
@@ -222,23 +219,13 @@ def _retitled(pool: Variant, live: str) -> str:
 
 
 def refresh_card(live: str, pools: list[Variant], pending: Sequence[str], files: Sequence[str]) -> str:
-    """Return the root card re-rendered from ``pools``, keeping what others added.
+    """Return the root card re-rendered from ``pools``, keeping the sections others added.
 
-    Sections this package does not write are carried over from the ``live`` card. So are
-    dataset configs it does not list, unless their data files are gone from the repo or
-    ``listing`` now holds them.
+    Sections this package does not write are carried over from the ``live`` card; its
+    dataset configs are only those of ``listing``.
     """
     owned = _names(_SECTION, render_comparison(pools, ["-"])) | set(RETIRED)
-    card = render_comparison(pools, pending, _others(_SECTION, live, owned), files)
-    others = _others(_CONFIG, live, _names(_CONFIG, card))
-    kept = [block for block in others if not _stale(block, files) and not retired(block)]
-    return card.replace(_CONFIGS, _CONFIGS + "".join(kept), 1)
-
-
-def _stale(block: str, files: Sequence[str]) -> bool:
-    """Whether a config block points at data files that the repo does not hold."""
-    match = _DATA_FILES.search(block)
-    return match is not None and not any(fnmatch.fnmatch(path, match[1]) for path in files)
+    return render_comparison(pools, pending, _others(_SECTION, live, owned), files)
 
 
 def _names(pattern: re.Pattern[str], text: str) -> set[str]:
@@ -252,7 +239,7 @@ def _others(pattern: re.Pattern[str], text: str, known: set[str]) -> list[str]:
 
 
 def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str]) -> list[CommitOperationAdd]:
-    """Return the root card and every pool folder's card, re-rendered from ``root``.
+    """Return the root card, the results table and every pool folder's card, re-rendered from ``root``.
 
     ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list.
     """
@@ -261,25 +248,35 @@ def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str])
         (root / "README.md").read_text(encoding="utf-8"),
         list(pools.values()),
         pending,
-        files,
+        sorted({*files, RESULTS}),
     )
-    return comparison_operations(card) + [
-        CommitOperationAdd(
-            f"{name}/README.md",
-            folder_card(
-                pool,
-                root / name,
-                (root / name / "README.md").read_text(encoding="utf-8"),
-            ).encode("utf-8"),
-        )
-        for name, pool in pools.items()
+    return [
+        *comparison_operations(card),
+        results_operation(root, pools),
+        *(
+            CommitOperationAdd(
+                f"{name}/README.md",
+                folder_card(
+                    pool,
+                    root / name,
+                    (root / name / "README.md").read_text(encoding="utf-8"),
+                ).encode("utf-8"),
+            )
+            for name, pool in pools.items()
+        ),
     ]
 
 
-def publish_root_card(pending: Sequence[str]) -> str:  # pragma: no cover
-    """Refresh every card of the dataset in one commit, refused if it moved since."""
+def publish_root_card(pending: Sequence[str], pr: str | None = None) -> str:  # pragma: no cover
+    """Refresh every card and the results table in one commit, refused if the target moved since.
+
+    The target is the dataset's main, or the Hub pull request ``pr`` (``refs/pr/N``) when given.
+    """
     api = HfApi()
-    head = retry.retry(lambda: api.repo_info(settings.RESULTS_DATASET, repo_type="dataset").sha)
+    target = pr or "main"
+    head = retry.retry(
+        lambda: api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
+    )
     root = hub.snapshot(settings.RESULTS_DATASET, list(SMALL_FILES), revision=head)
     files = retry.retry(
         lambda: api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head)
@@ -288,7 +285,8 @@ def publish_root_card(pending: Sequence[str]) -> str:  # pragma: no cover
         settings.RESULTS_DATASET,
         repo_type="dataset",
         operations=locked(refresh_operations(root, pending, files)),
-        commit_message="Refresh the root and folder cards from the published pools",
+        commit_message="Refresh the root and folder cards and the results table from the published pools",
         parent_commit=head,
+        revision=target,
     )
     return info.oid

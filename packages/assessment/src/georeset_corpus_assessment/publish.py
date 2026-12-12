@@ -70,7 +70,9 @@ WORLDCOVER_FOLDER = "worldcover/"
 QUALITY_FOLDER = "quality/"
 # What the dataset keeps besides the root files; anything else is an earlier layout.
 PHOTO_FLAGS_FOLDER = "photo_flags/"  # the photo evals by the photos dataset's flags (`photo-flags`)
-TOP_FOLDERS = (EUNIS_FOLDER, WORLDCOVER_FOLDER, QUALITY_FOLDER, PHOTO_FLAGS_FOLDER)
+RESULTS_FOLDER = "results/"  # every pool's headline scores in one table (`results`)
+RESULTS = f"{RESULTS_FOLDER}metrics.parquet"
+TOP_FOLDERS = (EUNIS_FOLDER, WORLDCOVER_FOLDER, QUALITY_FOLDER, PHOTO_FLAGS_FOLDER, RESULTS_FOLDER)
 
 
 def result_files(results: Path) -> list[Path]:

@@ -1082,7 +1082,7 @@
   },
   "refresh-card": {
    "handler": "_refresh_card",
-   "help": "Rebuild the root card from the published pools, one commit",
+   "help": "Rebuild the root card and the results table from the published pools, one commit",
    "pending": {
     "default": "None",
     "flags": [
@@ -1093,6 +1093,17 @@
     "repeated": true,
     "required": false,
     "type": "<list[str]>"
+   },
+   "pr": {
+    "default": "None",
+    "flags": [
+     "--pr"
+    ],
+    "help": "Commit to this Hub pull request (refs/pr/N)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
    }
   },
   "sample-shapes": {

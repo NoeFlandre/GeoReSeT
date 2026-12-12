@@ -19,7 +19,6 @@ from georeset_corpus_assessment.location import (
     compare_pools,
     gap,
     kilometres,
-    location_configs,
     location_inputs,
     location_section,
     nearest_km,
@@ -228,12 +227,6 @@ def test_location_section_gives_one_row_per_pool_and_a_place_table() -> None:
     per_place = section.split("### Per place")[1]
     assert "eunis/sentences/yes/lfm25" in per_place
     assert "eunis/photos/gemma4" not in per_place
-
-
-def test_location_configs_list_one_gap_config_per_eval_with_pools() -> None:
-    assert location_configs(["eunis/sentences/yes/lfm25", "eunis/photos/gemma4"]) == (
-        "- config_name: location_eunis_gap\n  data_files: eunis/*/*/knn_geo/gap.parquet\n"
-    )
 
 
 def test_nearest_km_is_the_median_distance_to_the_closest_neighbour() -> None:
