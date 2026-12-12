@@ -141,6 +141,12 @@ WITH_OPTIONS = [
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
     (["move-assets", "--pr", "refs/pr/6"], "assets_move", "main", {"pr": "refs/pr/6"}),
     (
+        ["merge-scores", "--pr", "refs/pr/6", "--work", "w"],
+        "scores_merge",
+        "main",
+        {"pr": "refs/pr/6", "work": Path("w")},
+    ),
+    (
         ["clean-columns", "--folder", "index", "--revision", "abc"],
         "columns",
         "main",
@@ -216,10 +222,10 @@ WITH_OPTIONS = [
     (["caption-agreement"], "caption_agreement", "main", {}),
     (["mapillary-fetch", "--limit", "5"], "mapillary_fetch", "main", {"limit": 5}),
     (
-        ["landscape-score", "--source", "flickr", "--part", "1/2"],
+        ["landscape-score", "--source", "flickr"],
         "landscape_score",
         "main",
-        {"source": "flickr", "thresholds": False, "calibrate": False, "part": Part(1, 2)},
+        {"source": "flickr", "thresholds": False, "calibrate": False},
     ),
     (
         ["landscape-mosaic", "preview"],
