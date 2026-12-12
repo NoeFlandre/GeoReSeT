@@ -10,7 +10,7 @@ cap                   the photos above the cap of 1,000 per H3 cell, seeded (no 
 rewrite-cap           remove those photos from the shards, the index and the flags
 move-assets           one-off: the card's figures into assets/ folders by kind of figure (GeoReSeT#311)
 merge-scores          one-off: each platform's score files into one (GeoReSeT#311)
-clean-columns         one-off: the v4.0 photo columns of data/ and index/, into a pull request (GeoReSeT#311)
+dedupe                one-off: one row per stored photo in data/, by the index, into a pull request (GeoReSeT#311)
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
 location              location artifacts from the index and captions (bad, coarse, -> the same flags table

@@ -57,12 +57,6 @@ DOWNLOAD_ATTEMPTS = 10
 DOWNLOAD_FIRST_WAIT_S = 2
 
 
-class PullRequest(Protocol):  # pragma: no mutate block (signatures only)
-    """The part of huggingface_hub's answer to a new pull request that this package uses."""
-
-    num: int
-
-
 class HubApi(Protocol):  # pragma: no mutate block (signatures only)
     """The part of huggingface_hub.HfApi this package uses. Tests pass a fake with the same methods."""
 
@@ -90,11 +84,6 @@ class HubApi(Protocol):  # pragma: no mutate block (signatures only)
         revision: str | None = None,
     ) -> object:
         """Commit operations to a repository."""
-
-    def create_pull_request(
-        self, repo_id: str, title: str, *, description: str, repo_type: str | None = None
-    ) -> PullRequest:
-        """Open a pull request on a repository."""
 
 
 class HubFs(Protocol):  # pragma: no mutate block (signatures only)
@@ -183,7 +172,7 @@ def send(
 ) -> None:
     """Send the operations (adds, copies, deletes) to `repo` as one atomic commit; none are sent when empty.
 
-    The commit goes to main, or to `revision` (a pull request's ``refs/pr/N``, see `open_pr`).
+    The commit goes to main, or to `revision` (a pull request's ``refs/pr/N``).
 
     A rate-limited commit (429) is retried, waiting from COMMIT_FIRST_WAIT_S seconds up, so a run waits for
     the hourly limit to reset instead of failing. Any other error is raised at once: a commit that failed on
@@ -217,15 +206,6 @@ def commit(
     """
     contracts.enforce((local for local, _ in adds), shared=repo != PRIVATE_REPO)
     send(api, _operations(adds, deletes), message, repo=repo, revision=revision, sleep=sleep)
-
-
-def open_pr(api: HubApi, title: str, description: str, *, repo: str = REPO) -> str:
-    """Open a pull request on `repo` for its owner to review and merge; return its revision, ``refs/pr/N``.
-
-    Commit to it with ``revision=``: the dataset changes only once the pull request is merged.
-    """
-    number = api.create_pull_request(repo, title, description=description, repo_type="dataset").num
-    return f"refs/pr/{number}"
 
 
 def move(
