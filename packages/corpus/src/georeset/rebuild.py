@@ -194,17 +194,18 @@ def unknown_sources(rows: pl.DataFrame) -> list[str]:
 
 
 def reattach(rows: pl.DataFrame, docs: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """(rows with their places from ``docs``, rows whose text has no polygon left), as columns of ``rows``.
+    """(every row, in order, with its places from ``docs``; the rows carried with their release places).
 
     ``docs`` is ``build.assemble.doc_meta``'s: per ``doc_key``, its ``META_COLUMNS``. Only those columns of a
-    placed row change; ``doc_key`` itself is dropped. A row with no place keeps its old columns.
+    placed row change; ``doc_key`` itself is dropped. A row whose text has no polygon in the extracts keeps
+    the places it had (``carried``): the website upstream kept a few polygons no rule can reproduce.
     """
     columns = [c for c in rows.columns if c != "doc_key"]
-    # pragma: no mutate start (maintain_order: the release's row order)
-    placed = rows.drop(META_COLUMNS).join(docs, on="doc_key", maintain_order="left")
-    unplaced = rows.join(docs.select("doc_key"), on="doc_key", how="anti", maintain_order="left")
-    # pragma: no mutate end
-    return placed.select(columns), unplaced.select(columns)
+    indexed = rows.with_row_index("_row")
+    placed = indexed.drop(META_COLUMNS).join(docs, on="doc_key")
+    carried = indexed.join(docs.select("doc_key"), on="doc_key", how="anti")
+    every = pl.concat([placed.select("_row", *columns), carried.select("_row", *columns)]).sort("_row")
+    return every.select(columns), carried.sort("_row").select(columns)
 
 
 # --- staging an extract, and the polygons and documents of all of them --------------------------------------
@@ -330,7 +331,7 @@ EXAMPLES = 5  # unplaced documents named per partition in the report
 
 
 def unplaced_problem(name: str, unplaced: pl.DataFrame) -> str:
-    """The report's line for rows with no place: how many, and a few of their documents with old places."""
+    """The report's line for carried rows: how many, and a few of their documents with their old places."""
     docs = (
         unplaced.group_by("url")
         .agg(pl.len(), pl.col("region", "polygon_ids").first())
@@ -340,20 +341,33 @@ def unplaced_problem(name: str, unplaced: pl.DataFrame) -> str:
     return f"{name}: {unplaced.height:,} rows without places, in {docs.height:,} documents, e.g. {examples}"
 
 
+def carried_polygons(carried: pl.DataFrame, kept: pl.DataFrame, release: pl.DataFrame) -> pl.DataFrame:
+    """The polygons of the ``release`` that ``carried`` rows name and the extracts did not give (``kept``)."""
+    named = carried.select(polygon_id=pl.col("polygon_ids")).explode("polygon_id").unique()
+    missing = named.join(kept.select("polygon_id"), on="polygon_id", how="anti")
+    return release.join(missing, on="polygon_id", how="semi").select(kept.columns)
+
+
 def replaced(files: Iterable[str], adds: Mapping[str, object]) -> list[str]:
     """The ``data/`` and ``polygons/shapes/`` files of ``files`` that ``adds`` does not write again."""
     return sorted(f for f in files if f.startswith(("data/", "polygons/shapes/")) and f not in adds)
 
 
 def rebuild_report(
-    pr: int, done: list[tuple[list[str], pl.DataFrame]], old: pl.Series, new: pl.Series
+    pr: int, done: list[tuple[list[str], pl.DataFrame]], old: pl.Series, new: pl.Series, carried: pl.DataFrame
 ) -> dict[str, Any]:
-    """The rebuild's report: row and polygon changes against the release, and every problem found."""
+    """The rebuild's report: row and polygon changes against the release, carried rows, problems."""
     return {
         "release": RELEASE,
         "pr": pr,
         "rows": summed(pl.concat(changes for _, changes in done)).to_dicts(),
         "polygons": polygon_changes(old, new),
+        "carried": {
+            "rows": carried.height,
+            "documents": carried["url"].n_unique(),
+            "polygons": carried["polygon_ids"].explode().n_unique(),
+            "by_source": dict(carried.group_by("source").len().sort("source").iter_rows()),
+        },
         "problems": [problem for found, _ in done for problem in found],
     }
 
@@ -368,17 +382,18 @@ def _stage_all(work: Path, workers: int) -> None:  # pragma: no cover
 
 def _partition(
     folder: Path, release: Path, keys: tuple[pl.DataFrame, pl.DataFrame], docs: pl.DataFrame, out: Path
-) -> tuple[list[str], pl.DataFrame]:  # pragma: no cover
-    """Write one ``data/<source>/<language>/`` with its new places; return its problems and changes."""
+) -> tuple[list[str], pl.DataFrame, pl.DataFrame]:  # pragma: no cover
+    """Write one ``data/<source>/<language>/`` with its new places; return its problems, changes, carried."""
     name = folder.relative_to(release)
     before = pl.read_parquet(folder / "*.parquet")
-    placed, unplaced = reattach(doc_keys(before, *keys), docs)
+    placed, carried = reattach(doc_keys(before, *keys), docs)
+    stray = carried.filter(pl.col("source") != "website")
     problems = [f"{name}: unknown sources {unknown_sources(before)}"] * bool(unknown_sources(before))
-    problems += [unplaced_problem(str(name), unplaced)] * bool(unplaced.height)
+    problems += [unplaced_problem(str(name), stray)] * bool(stray.height)
     problems += [f"{name}: columns other than the places changed"] * (not unchanged(before, placed))
     write_stream([placed.sort("region", maintain_order=True)], placed.height, out / name, ROWS_PER_SHARD)
-    say(f"{name}: {before.height:,} rows, {unplaced.height:,} without places")
-    return problems, row_changes(before, placed)
+    say(f"{name}: {before.height:,} rows, {carried.height:,} carried with their release places")
+    return problems, row_changes(before, placed), carried.select("source", "url", "region", "polygon_ids")
 
 
 def _upload(pr: int, out: Path) -> None:  # pragma: no cover
@@ -394,7 +409,8 @@ def run(pr: int, work: Path, workers: int) -> dict[str, Any]:  # pragma: no cove
     """Build v5.0's ``data/`` and ``polygons/shapes/`` from the extracts and ``texts/`` of PR ``pr``.
 
     Nothing is uploaded unless every row of the release finds its text and its places, and every column but
-    the places is unchanged. Returns the report it also stages (``provenance/v5/rebuild.json``).
+    the places is unchanged. A website row whose page has no polygon in the extracts keeps its release places
+    and polygon. Returns the report it also stages (``provenance/v5/rebuild.json``).
     """
     _stage_all(work, workers)
     say("extracts staged; downloading texts/ and the release")
@@ -408,13 +424,17 @@ def run(pr: int, work: Path, workers: int) -> dict[str, Any]:  # pragma: no cove
     kept, docs = places(pl.scan_parquet(work / "stage" / "*.parquet"), links)
     say(f"{kept.height:,} polygons, {docs.height:,} documents placed; rewriting data/")
     out = work / "out"
-    done = [
+    parts = [
         _partition(f, release, (wiki, descriptions), docs, out)
         for f in sorted((release / "data").glob("*/*"))
     ]
+    done = [(problems, changes) for problems, changes, _ in parts]
+    carried = pl.concat(c for _, _, c in parts)
+    shapes = pl.read_parquet(release / "polygons" / "shapes" / "*.parquet")
+    extra = carried_polygons(carried, kept, shapes)
+    kept = pl.concat([kept, extra], how="vertical_relaxed").sort("region", "polygon_id")
     write_stream([kept], kept.height, out / "polygons" / "shapes", POLYGONS_PER_SHARD, geometry="geometry")
-    old = pl.read_parquet(release / "polygons" / "shapes" / "*.parquet", columns=["polygon_id"])["polygon_id"]
-    report = rebuild_report(pr, done, old, kept["polygon_id"])
+    report = rebuild_report(pr, done, shapes["polygon_id"], kept["polygon_id"], carried)
     (out / "provenance" / "v5").mkdir(parents=True, exist_ok=True)
     (out / "provenance" / "v5" / "rebuild.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     if report["problems"]:
