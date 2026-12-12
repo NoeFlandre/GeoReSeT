@@ -407,7 +407,7 @@ def repair_residual(
 
 @app.command("explorer-build")
 def explorer_build(
-    release: Annotated[str, typer.Option(help="Tag of the corpus release to explore.")] = "v2.3",
+    release: Annotated[str, typer.Option(help="Tag or commit of the corpus release to explore.")] = "v2.3",
     scratch: Scratch = Path("/tmp/georeset-explorer"),
     out: Out = Path("space/data"),
     target: Annotated[int, typer.Option(help="Sentences in the sample.")] = explorer.SAMPLE,
@@ -430,10 +430,20 @@ def explorer_publish(
         Path | None, typer.Option(help="The data written by explorer-build; without it, only the app goes.")
     ] = None,
     app_dir: Annotated[Path, typer.Option("--app", help="The Space's code.")] = Path("space"),
+    pr: Annotated[
+        bool, typer.Option(help="Send the data as a pull request on the dataset, and not the app yet.")
+    ] = False,
 ) -> None:
-    """Upload the explorer's data to its dataset, if given, and the app to its Space."""
+    """Upload the explorer's data to its dataset, if given, and the app to its Space.
+
+    With ``--pr``, the data goes as a pull request for the dataset's owner to review. The Space keeps its
+    code, which reads the merged data, until it is merged: then run this again without ``--data``.
+    """
     if data is not None:
-        typer.echo(explorer.publish_data(data))
+        typer.echo(explorer.publish_data(data, pr=pr))
+    if pr:
+        typer.echo("Once it is merged, send the app: georeset explorer-publish")
+        return
     typer.echo(explorer.publish_app(app_dir))
 
 

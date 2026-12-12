@@ -74,7 +74,8 @@ of the GeoReSeT repository. `georeset explorer-build` (run on [Grid'5000](https:
 release and writes its data: the map cells, the sample, its index and a manifest with the release's revision and
 the query model. The data is published to the `explorer/` folder of the dataset `NoeFlandre/GeoReSeT-Corpus`, and the app
 downloads that folder at startup. `georeset explorer-publish --data <out>` sends the data and the app;
-without `--data` it sends only the app, so a change to the code reaches the Space without a rebuild.
+without `--data` it sends only the app, so a change to the code reaches the Space without a rebuild. With `--pr`,
+the data goes as a pull request on the dataset, for review, and the app follows once it is merged.
 
 ```bash
 cd space
