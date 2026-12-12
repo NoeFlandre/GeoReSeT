@@ -5,7 +5,8 @@
 //   node render.mjs corpus-pipeline --all      # every design -> corpus-pipeline/out/<design>.{pdf,svg,png}
 //
 // CHROME=/path/to/chrome overrides the browser (default /usr/bin/google-chrome).
-// Each page gets rough.js (node_modules), the Kalam font (base64), lib.js and <figure>/design.js.
+// Each page gets rough.js (node_modules), the Kalam font (base64), lib.js and <figure>/design.js, and the
+// <figure>/*.jpg images as base64 in IMAGES (keyed by file name).
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,9 +23,12 @@ const read = (p) => fs.readFileSync(path.join(here, p), 'utf8');
 const kalam = (w) => fs.readFileSync(path.join(here, `node_modules/@fontsource/kalam/files/kalam-latin-${w}-normal.woff2`)).toString('base64');
 const fonts = [[400, 400], [500, 400], [600, 700]]
   .map(([w, f]) => `@font-face{font-family:'Kalam';font-weight:${w};src:url(data:font/woff2;base64,${kalam(f)}) format('woff2')}`).join('');
+const images = Object.fromEntries(fs.readdirSync(path.join(here, figure)).filter((f) => f.endsWith('.jpg'))
+  .map((f) => [f, fs.readFileSync(path.join(here, figure, f)).toString('base64')]));
 const page = `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}
 html,body{margin:0;padding:0;background:#fff} svg{display:block}</style>
 <script>${read('node_modules/roughjs/bundled/rough.js')}</script>
+<script>const IMAGES = ${JSON.stringify(images)};</script>
 <script>${read('lib.js')}</script>
 <script>${read(path.join(figure, 'design.js'))}</script></head><body></body></html>`;
 
