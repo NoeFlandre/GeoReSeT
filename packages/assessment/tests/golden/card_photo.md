@@ -52,9 +52,18 @@ How much does a photo's caption tell about the habitat under the photo? A langua
 
 **In short:** the model names fewer classes than the map shows (0.33 against 1.00 per photo). It beats the one-word baseline on micro F1 at no level and on macro F1 at no level. Macro F1 favours the model because the baseline never names a rare class.
 
-Scores on the first 1 photos are in `metrics.parquet`.
+Scores on the first 1 photos are in `llm/metrics.parquet`.
 
 ## Files
 
-- `predictions.parquet`: the model's answer for each photo, with the photo, its gold class and its caption.
-- `metrics.parquet`: the scores at every prefix, and `summary.json`: the run's record.
+One subfolder per method, each with its answers and scores, then the analyses and maps:
+
+| File | What it holds |
+|---|---|
+| `README.md` | This card. |
+| `summary.json` | The pool's record: its eval, texts, labeller or captioner, sizes and source revision. |
+| `llm/predictions.parquet` | The language model's answer to every text, in sampling order. |
+| `llm/metrics.parquet` | Its micro and macro F1 with 95% intervals, per sample size and level, and the baseline. |
+| `assets/worldmap.png` | The sampled texts per H3 cell. |
+
+*Table: one row per file of this folder, with what it holds.*

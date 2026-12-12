@@ -3,27 +3,23 @@
 from __future__ import annotations
 
 from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.breakdown import BREAKDOWN_DIR
-from georeset_corpus_assessment.card import (
-    LANGUAGES,
-    MEANING,
-    exhibit,
-    markdown_table,
-)
+from georeset_corpus_assessment.card import MEANING, exhibit, markdown_table
 from georeset_corpus_assessment.comparison.pools import Variant, heading_of, name_of
 from georeset_corpus_assessment.configs import KINDS
 from georeset_corpus_assessment.knn import SPLIT_RESOLUTION
-from georeset_corpus_assessment.landscape import LANDSCAPE_DIR
-from georeset_corpus_assessment.photos import CAPTIONERS
-from georeset_corpus_assessment.pool import H3_RESOLUTION
-from georeset_corpus_assessment.publish import (
+from georeset_corpus_assessment.layout import (
+    BREAKDOWN_DIR,
     KNN_DIR,
     KNN_MAP,
+    LANDSCAPE_DIR,
+    LANGUAGES,
     MAP,
     PLACES_DIR,
     POLYGON_MAP,
+    SHARED_DIR,
 )
-from georeset_corpus_assessment.shared import SHARED_DIR
+from georeset_corpus_assessment.photos import CAPTIONERS
+from georeset_corpus_assessment.pool import H3_RESOLUTION
 
 # The tables a pool folder can hold, as the root card's configs list them; languages are the translated runs'.
 TABLES = tuple(dict.fromkeys(file for _, file in KINDS if not file.endswith(LANGUAGES)))

@@ -64,7 +64,7 @@ How much does a sentence about a place tell about the habitat there? Three exper
 
 **In short:** the model names fewer classes than the map shows (0.33 against 1.00 per sentence). It beats the one-word baseline on micro F1 at no level and on macro F1 at no level. Macro F1 favours the model because the baseline never names a rare class.
 
-Scores on the first 1 sentences are in `metrics.parquet`.
+Scores on the first 1 sentences are in `llm/metrics.parquet`.
 
 ### Prompt
 
@@ -113,8 +113,6 @@ No language model: each test sentence takes the habitat classes of the most simi
 
 ![Neighbour and test regions](assets/knn_split.png)
 
-Files: `knn/predictions.parquet` (classes per test sentence and k), `knn/neighbours.parquet` (the 5 nearest neighbours of each test sentence, with their similarity), `knn/metrics.parquet` (the table above), `knn/regions.parquet` (each hexagon and whether it is a test region).
-
 ## Experiment 3: nearest neighbours per place
 
 The same test as experiment 2, but per place instead of per sentence: a place is one OpenStreetMap polygon, described by **all** its sentences.
@@ -137,13 +135,28 @@ Micro F1 at levels 1 and 3, by how many sentences a place has:
 | 1 | 10 | 0.110 / 0.310 | 0.150 / 0.350 |
 | 2-4 | 20 | 0.110 / 0.310 | 0.150 / 0.350 |
 
-Files: `knn_places/predictions.parquet` (classes per test place and k, with its number of sentences), `knn_places/metrics.parquet` (every level, k and size group).
-
 ## Files
 
-- `predictions.parquet`: experiment 1, one row per sentence, in sampling order.
-- `metrics.parquet`: experiment 1's scores, per sample size and level.
-- `assets/worldmap.png`: the map above.
+One subfolder per method, each with its answers and scores, then the analyses and maps:
+
+| File | What it holds |
+|---|---|
+| `README.md` | This card. |
+| `summary.json` | The pool's record: its eval, texts, labeller or captioner, sizes and source revision. |
+| `llm/predictions.parquet` | The language model's answer to every text, in sampling order. |
+| `llm/metrics.parquet` | Its micro and macro F1 with 95% intervals, per sample size and level, and the baseline. |
+| `knn/predictions.parquet` | The classes of every test text, per k. |
+| `knn/metrics.parquet` | Their scores, per k and level, with the baseline. |
+| `knn/neighbours.parquet` | The nearest neighbours of each test text, with their similarity. |
+| `knn/regions.parquet` | Each H3 region (resolution 2) and whether it is a test region. |
+| `knn_places/predictions.parquet` | The classes of every test place, per k, with its number of texts. |
+| `knn_places/metrics.parquet` | Their scores, per k, level and place size. |
+| `assets/worldmap.png` | The sampled texts per H3 cell. |
+| `assets/knn_split.png` | The regions the nearest neighbours learn from and are tested on. |
+
+*Table: one row per file of this folder, with what it holds.*
+
+The columns of `llm/predictions.parquet`:
 
 | Column | Meaning |
 |---|---|
@@ -164,6 +177,8 @@ Files: `knn_places/predictions.parquet` (classes per test place and k, with its 
 | `invalid` | Names the model gave that are not in the list |
 | `parse_error` | Empty, `truncated` or `no_final_line` |
 | `prompt_version`, `model`, `model_revision`, `source_revision`, `seed`, `engine`, `gpu`, `created_at` | Run details: prompt, model, source, seed, engine, GPU, time |
+
+*Table: one row per column of the language model's answers.*
 
 ## Limitations
 

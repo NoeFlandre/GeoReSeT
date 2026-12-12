@@ -64,7 +64,7 @@ How much does a sentence about a place tell about the habitat there? Three exper
 
 **In short:** the model names fewer classes than the map shows (0.33 against 1.00 per sentence). It beats the one-word baseline on micro F1 at no level and on macro F1 at no level. Macro F1 favours the model because the baseline never names a rare class.
 
-Scores on the first 1 sentences are in `metrics.parquet`.
+Scores on the first 1 sentences are in `llm/metrics.parquet`.
 
 ### Prompt
 
@@ -97,9 +97,19 @@ The last `FINAL:` line is read. Names not in the list are dropped (kept in `inva
 
 ## Files
 
-- `predictions.parquet`: experiment 1, one row per sentence, in sampling order.
-- `metrics.parquet`: experiment 1's scores, per sample size and level.
-- `assets/worldmap.png`: the map above.
+One subfolder per method, each with its answers and scores, then the analyses and maps:
+
+| File | What it holds |
+|---|---|
+| `README.md` | This card. |
+| `summary.json` | The pool's record: its eval, texts, labeller or captioner, sizes and source revision. |
+| `llm/predictions.parquet` | The language model's answer to every text, in sampling order. |
+| `llm/metrics.parquet` | Its micro and macro F1 with 95% intervals, per sample size and level, and the baseline. |
+| `assets/worldmap.png` | The sampled texts per H3 cell. |
+
+*Table: one row per file of this folder, with what it holds.*
+
+The columns of `llm/predictions.parquet`:
 
 | Column | Meaning |
 |---|---|
@@ -120,6 +130,8 @@ The last `FINAL:` line is read. Names not in the list are dropped (kept in `inva
 | `invalid` | Names the model gave that are not in the list |
 | `parse_error` | Empty, `truncated` or `no_final_line` |
 | `prompt_version`, `model`, `model_revision`, `source_revision`, `seed`, `engine`, `gpu`, `created_at` | Run details: prompt, model, source, seed, engine, GPU, time |
+
+*Table: one row per column of the language model's answers.*
 
 ## Limitations
 

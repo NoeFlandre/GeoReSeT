@@ -17,7 +17,7 @@ from georeset_corpus_assessment.ablation import examples, removed_by_source, res
 from georeset_corpus_assessment.ablation_card import EXAMPLES, REMOVED, RESCORED
 from georeset_corpus_assessment.comparison import best_k
 from georeset_corpus_assessment.filters import corpus_flags
-from georeset_corpus_assessment.publish import KNN_DIR, PREDICTIONS
+from georeset_corpus_assessment.layout import KNN_DIR, LLM_PREDICTIONS, METRICS, PREDICTIONS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,9 +27,9 @@ if TYPE_CHECKING:
 # The pools are English sentences as written, so the English partitions are the corpus they come from.
 ENGLISH = "data/*/eng_Latn/*.parquet"
 CORPUS_COLUMNS = ["id", "text", "source", "osm_tag", "polygon_ids"]
-KNN_METRICS = f"{KNN_DIR}/metrics.parquet"
+KNN_METRICS = f"{KNN_DIR}/{METRICS}"
 # The published files of a sentence pool that the rescoring reads.
-RESCORE_INPUTS = ("summary.json", PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}", KNN_METRICS)
+RESCORE_INPUTS = ("summary.json", LLM_PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}", KNN_METRICS)
 ANSWERS = ["id", "gold_identifiers", "predicted"]
 
 
@@ -51,8 +51,8 @@ def read_flags() -> pl.DataFrame:  # pragma: no cover
 def rescore_pool(
     folder: Path, name: str, flags: pl.DataFrame, legend: Legend
 ) -> list[Path]:  # pragma: no cover
-    """Write a published pool's rescoring, flagged counts and examples into its ``filters/``."""
-    model = pl.read_parquet(folder / PREDICTIONS, columns=[*ANSWERS, "text"])
+    """Write a published pool's rescoring, flagged counts and examples into its ``analyses/filters/``."""
+    model = pl.read_parquet(folder / LLM_PREDICTIONS, columns=[*ANSWERS, "text"])
     tables = [rescore(model, flags, legend).select(pl.lit("model").alias("method"), pl.all())]
     if (folder / KNN_DIR / PREDICTIONS).exists():
         k = best_k(pl.read_parquet(folder / KNN_METRICS))

@@ -20,7 +20,6 @@ from huggingface_hub import CommitOperationAdd, HfApi
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
 from georeset_corpus_assessment.card import (
-    LANGUAGES,
     KnnResults,
     PlaceResults,
     card_title,
@@ -41,16 +40,23 @@ from georeset_corpus_assessment.landscape import (
     LANDSCAPE_SCORES,
     read_landscape,
 )
-from georeset_corpus_assessment.location import GAP, GEO_DIR
+from georeset_corpus_assessment.layout import (
+    GEO_DIR,
+    KNN_DIR,
+    LLM_LANGUAGES,
+    LLM_METRICS,
+    METRICS,
+    PLACES_DIR,
+    POLYGON_MAP,
+    SUMMARY,
+    with_files,
+)
+from georeset_corpus_assessment.location import GAP
 from georeset_corpus_assessment.publish import (
     ASSETS_FOLDER,
     HERO,
-    KNN_DIR,
-    PLACES_DIR,
-    POLYGON_MAP,
     QUALITY_FOLDER,
     RESULTS,
-    SUMMARY,
     comparison_operations,
     locked,
 )
@@ -86,7 +92,6 @@ ROOT_POOLS = (
     "worldcover/sentences/matched/lfm25",
     "worldcover/sentences/matched/gemma4",
 )
-METRICS = "metrics.parquet"
 REGIONS = "regions.parquet"
 QUALITY_SUMMARY = f"{QUALITY_FOLDER}summary.csv"
 # The only files a refresh reads: no predictions are downloaded.
@@ -94,14 +99,14 @@ SMALL_FILES = [
     "README.md",
     "*/README.md",
     f"*/{SUMMARY}",
-    f"*/{METRICS}",
+    f"*/{LLM_METRICS}",
     f"*/{KNN_DIR}/{METRICS}",
     f"*/{KNN_DIR}/{REGIONS}",
     f"*/{PLACES_DIR}/{METRICS}",
     f"*/{POLYGON_MAP}",
     f"*/{BY_SOURCE}",
     f"*/{GOLD_LABELS}",
-    f"*/{LANGUAGES}",
+    f"*/{LLM_LANGUAGES}",
     f"*/{LANDSCAPE_SCORES}",
     f"*/{LANDSCAPE_GOLD}",
     f"*/{LANDSCAPE_CLASSES}",
@@ -140,7 +145,7 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
     knn, places = folder / KNN_DIR, folder / PLACES_DIR
     return Variant(
         landuse=record["landuse"],
-        metrics=pl.read_parquet(folder / METRICS),
+        metrics=pl.read_parquet(folder / LLM_METRICS),
         summary=Summary(**record["summary"]),
         pool=record["pool"],
         knn=KnnResults(pl.read_parquet(knn / METRICS), {}, pl.read_parquet(knn / REGIONS))
@@ -162,14 +167,14 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
     )
 
 
-def folder_card(pool: Variant, folder: Path, live: str) -> str:
-    """Return a pool folder's card, from its files on the Hub.
+def folder_card(pool: Variant, folder: Path, live: str, files: Sequence[str]) -> str:
+    """Return a pool folder's card, from its files on the Hub; ``files`` are its paths in the folder.
 
     Photo and WorldCover cards are rendered again in full, with their nearest
     neighbours. A EUNIS sentence card needs the run's legend and counts, which the
-    Hub does not keep, so only its title is brought in line.
+    Hub does not keep, so only its title is brought in line. Every card lists ``files``.
     """
-    return _with_sections(pool, _card(pool, folder, live))
+    return with_files(_with_sections(pool, _card(pool, folder, live)), files)
 
 
 def _card(pool: Variant, folder: Path, live: str) -> str:
@@ -214,7 +219,7 @@ def _with_sections(pool: Variant, card: str) -> str:
 
 def _languages(folder: Path) -> pl.DataFrame | None:
     """Return a translated run's scores per language, or None for other runs."""
-    path = folder / LANGUAGES
+    path = folder / LLM_LANGUAGES
     return pl.read_parquet(path) if path.exists() else None
 
 
@@ -322,11 +327,18 @@ def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str])
                     pool,
                     root / name,
                     (root / name / "README.md").read_text(encoding="utf-8"),
+                    in_folder(files, name),
                 ).encode("utf-8"),
             )
             for name, pool in pools.items()
         ),
     ]
+
+
+def in_folder(files: Sequence[str], name: str) -> list[str]:
+    """Return the paths of ``files`` inside folder ``name``, relative to it."""
+    prefix = f"{name}/"
+    return [path.removeprefix(prefix) for path in files if path.startswith(prefix)]
 
 
 def _rendered(root: Path) -> list[str]:

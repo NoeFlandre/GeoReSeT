@@ -18,13 +18,12 @@ from typer.core import TyperCommand, TyperGroup, TyperOption
 from typer.testing import CliRunner
 
 from georeset_corpus_assessment import cli
-from georeset_corpus_assessment.card import LANGUAGES
 from georeset_corpus_assessment.cli import runs
 from georeset_corpus_assessment.cli.hub_io import hub_token, uploads_of
 from georeset_corpus_assessment.cli.runs import variant_of
+from georeset_corpus_assessment.layout import KNN_DIR, LLM_LANGUAGES, LLM_METRICS, PLACES_DIR
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.pipeline import Generation, build_rows
-from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR
 from georeset_corpus_assessment.record import RunRecord
 from georeset_corpus_assessment.workqueue import result_name
 from support import CONFIG, make_order
@@ -166,7 +165,7 @@ def test_finish_scores_the_run_publishes_it_unless_held_and_marks_the_root(
     runs.finish(root, publish=publish)
 
     # The metrics are the command's result: printed as they are, with no timestamp.
-    assert capsys.readouterr().out == f"{pl.read_parquet(root / 'final' / 'metrics.parquet')}\n"
+    assert capsys.readouterr().out == f"{pl.read_parquet(root / 'final' / LLM_METRICS)}\n"
     assert [path.name for path in root.iterdir() if path.name.isupper()] == [marker]
     if publish:
         ((paths, message),) = commits
@@ -234,9 +233,9 @@ def test_languages_are_kept_by_hub_folder_for_the_roots_that_scored_them(tmp_pat
         (scored, "eunis/sentences/translated/lfm25"),
         (unscored, "eunis/sentences/yes/lfm25"),
     ):
-        (root / "final").mkdir(parents=True)
+        (root / "final" / "llm").mkdir(parents=True)
         (root / "variant.json").write_text(json.dumps({"landuse": "yes", "folder": folder}), encoding="utf-8")
-    pl.DataFrame({"language": ["fr"]}).write_parquet(scored / "final" / LANGUAGES)
+    pl.DataFrame({"language": ["fr"]}).write_parquet(scored / "final" / LLM_LANGUAGES)
 
     found = runs._languages_of([scored, unscored])
 
@@ -245,13 +244,13 @@ def test_languages_are_kept_by_hub_folder_for_the_roots_that_scored_them(tmp_pat
 
 
 def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None:
-    path = tmp_path / "eunis" / "photos" / "gemma4" / "landscape" / "metrics.parquet"
+    path = tmp_path / "eunis" / "photos" / "gemma4" / "analyses" / "landscape" / "metrics.parquet"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"table")
 
     (upload,) = uploads_of([path], tmp_path)
 
-    assert upload.path_in_repo == "eunis/photos/gemma4/landscape/metrics.parquet"
+    assert upload.path_in_repo == "eunis/photos/gemma4/analyses/landscape/metrics.parquet"
 
 
 def test_the_entry_point_runs_the_app(

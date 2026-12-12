@@ -245,9 +245,9 @@ def test_read_located_pairs_each_text_and_place_test_with_its_baseline(
     tmp_path: Path, legend: Legend
 ) -> None:
     same = answers(GOLD, GOLD)
-    for name in ("knn", "knn_geo", "knn_places", "knn_places_geo"):
+    for name in ("knn", "location", "knn_places", "location_places"):
         write_answers(tmp_path / name, same, scores({1: 1.0}))
-    (tmp_path / "knn_geo" / "summary.json").write_text(json.dumps({"nearest_km": 42.0}))
+    (tmp_path / "location" / "summary.json").write_text(json.dumps({"nearest_km": 42.0}))
     pool = read_located(tmp_path, legend)
     assert pool is not None
     assert pool.nearest_km == 42.0
@@ -257,9 +257,9 @@ def test_read_located_pairs_each_text_and_place_test_with_its_baseline(
 
 def test_read_located_has_no_place_table_without_a_place_test(tmp_path: Path, legend: Legend) -> None:
     same = answers(GOLD, GOLD)
-    for name in ("knn", "knn_geo"):
+    for name in ("knn", "location"):
         write_answers(tmp_path / name, same, scores({1: 1.0}))
-    (tmp_path / "knn_geo" / "summary.json").write_text(json.dumps({"nearest_km": 3.0}))
+    (tmp_path / "location" / "summary.json").write_text(json.dumps({"nearest_km": 3.0}))
     pool = read_located(tmp_path, legend)
     assert pool is not None
     assert pool.places is None
@@ -274,22 +274,22 @@ def test_location_inputs_name_the_card_and_every_test_file_of_each_pool() -> Non
     inputs = location_inputs(["eunis/photos/gemma4"])
     assert inputs[0] == "README.md"
     assert "eunis/photos/gemma4/knn/predictions.parquet" in inputs
-    assert "eunis/photos/gemma4/knn_places_geo/metrics.parquet" in inputs
-    assert "eunis/photos/gemma4/knn_geo/summary.json" in inputs
+    assert "eunis/photos/gemma4/location_places/metrics.parquet" in inputs
+    assert "eunis/photos/gemma4/location/summary.json" in inputs
 
 
 def test_compare_pools_writes_each_gap_table_beside_its_baseline(tmp_path: Path, legend: Legend) -> None:
     same = answers(GOLD, GOLD)
     done = tmp_path / "eunis" / "photos" / "gemma4"
-    for name in ("knn", "knn_geo"):
+    for name in ("knn", "location"):
         write_answers(done / name, same, scores({1: 1.0}))
-    (done / "knn_geo" / "summary.json").write_text(json.dumps({"nearest_km": 3.0}))
+    (done / "location" / "summary.json").write_text(json.dumps({"nearest_km": 3.0}))
     write_answers(tmp_path / "eunis" / "photos" / "lfm3_vl" / "knn", same, scores({1: 1.0}))
     pools, written = compare_pools(
         tmp_path, ["eunis/photos/gemma4", "eunis/photos/lfm3_vl"], {"eunis": legend}
     )
     assert list(pools) == ["eunis/photos/gemma4"]
-    assert written == [done / "knn_geo" / "gap.parquet"]
+    assert written == [done / "location" / "gap.parquet"]
     assert pl.read_parquet(written[0]).height == pools["eunis/photos/gemma4"].texts.height
 
 
@@ -304,7 +304,7 @@ def capital_pool() -> pl.DataFrame:
     )
 
 
-@pytest.mark.parametrize("folders", [["knn_geo", "knn_places_geo"], ["knn_geo"]])
+@pytest.mark.parametrize("folders", [["location", "location_places"], ["location"]])
 def test_run_located_writes_the_baseline_of_a_root(
     tmp_path: Path, legend: Legend, folders: list[str]
 ) -> None:
@@ -312,9 +312,9 @@ def test_run_located_writes_the_baseline_of_a_root(
     test = pool.filter(pl.col("id").is_in(["p1", "r1"]))
     area = frozenset(parent_cell(c) for c in test["cell"])
     sets = build_sets(pool, test, sphere_vectors(pool), legend=legend, area=area, by_text=False)
-    written = run_located(sets, legend, tmp_path, places="knn_places_geo" in folders, ks=(1,))
+    written = run_located(sets, legend, tmp_path, places="location_places" in folders, ks=(1,))
     assert sorted({path.parent.name for path in written}) == folders
     assert {path.name for path in written} == {"predictions.parquet", "metrics.parquet", "summary.json"}
-    summary = json.loads((tmp_path / "knn_geo" / "summary.json").read_text())
+    summary = json.loads((tmp_path / "location" / "summary.json").read_text())
     assert summary["test_sentences"] == 2
     assert summary["nearest_km"] > 100

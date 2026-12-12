@@ -19,8 +19,7 @@
 - ``refresh-card``: rebuild the root card from the pools already on the Hub.
 - ``card-translated``: splice the translated runs' section into the live root card.
 - ``landscape``: score the photo evals per landscape-score bin, per class and against
-  a majority baseline, draw their charts and example photos, and publish them all in
-  one commit (CPU job).
+  a majority baseline, draw their charts, and publish them all in one commit (CPU job).
 - ``shared``: score each LFM and Gemma sentence pool again on the sentences both
   samples hold, and publish the scores, in one commit (CPU job).
 - ``quality score``: sample one dataset and score it with GlotLID (CPU job).

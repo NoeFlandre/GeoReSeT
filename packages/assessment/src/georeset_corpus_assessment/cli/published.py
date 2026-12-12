@@ -11,7 +11,7 @@ from georeset_common.log import say
 from georeset_common.world import land_rings
 from huggingface_hub import HfApi
 
-from georeset_corpus_assessment import harmonise, hub, root_files, settings
+from georeset_corpus_assessment import harmonise, hub, relayout, root_files, settings
 from georeset_corpus_assessment.breakdown import (
     read_answers,
 )
@@ -30,12 +30,16 @@ from georeset_corpus_assessment.landscape import (
     write_landscape,
 )
 from georeset_corpus_assessment.landscape_figure import render_landscape_figures
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.publish import (
+from georeset_corpus_assessment.layout import (
     KNN_DIR,
+    LLM_METRICS,
+    LLM_PREDICTIONS,
+    METRICS,
     PREDICTIONS,
-    redraw_operations,
+    SUMMARY,
 )
+from georeset_corpus_assessment.legend import Legend
+from georeset_corpus_assessment.publish import redraw_operations
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
     hub_variant,
@@ -60,7 +64,7 @@ def _redraw_maps(
     # One download of the files the maps need, then one commit of every map.
     hub.snapshot(
         settings.RESULTS_DATASET,
-        [f"*/{PREDICTIONS}", "*/summary.json", "*/knn/regions.parquet"],
+        [f"*/{LLM_PREDICTIONS}", f"*/{SUMMARY}", f"*/{KNN_DIR}/regions.parquet"],
         local_dir=snapshot,
     )
     roots = dict(pair.split("=", 1) for pair in shapes or [])
@@ -86,10 +90,10 @@ PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)
 # The published files a landscape run reads from each photo pool.
 PHOTO_POOL_FILES = (
     "summary.json",
-    "metrics.parquet",
-    PREDICTIONS,
+    LLM_METRICS,
+    LLM_PREDICTIONS,
     f"{KNN_DIR}/{PREDICTIONS}",
-    f"{KNN_DIR}/metrics.parquet",
+    f"{KNN_DIR}/{METRICS}",
     f"{KNN_DIR}/regions.parquet",
 )
 
@@ -105,7 +109,7 @@ def _landscape(
     )
     _download_scores(scores)
     pool_ids = pl.concat(
-        pl.read_parquet(snapshot / name / PREDICTIONS, columns=["id"])["id"] for name in PHOTO_POOLS
+        pl.read_parquet(snapshot / name / LLM_PREDICTIONS, columns=["id"])["id"] for name in PHOTO_POOLS
     )
     photo_scores = _photo_scores(scores, pool_ids.unique())
     written = _write_landscapes(snapshot, photo_scores, load_legends(snapshot))
@@ -134,7 +138,7 @@ def _write_landscapes(snapshot: Path, scores: pl.DataFrame, legends: dict[str, L
     written: list[Path] = []
     for name in PHOTO_POOLS:
         folder = snapshot / name
-        model, knn_answers = read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
+        model, knn_answers = read_answers(folder / LLM_PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
         say(f"{name}: {model.height:,} photos")
         legend = legends[published_record(folder).task]
         tables = landscape(model, knn_answers, scores, legend)
@@ -151,7 +155,7 @@ SENTENCE_PAIRS = tuple(
 
 
 # The published files of a sentence pool that its shared scores are read from.
-SHARED_INPUTS = ("summary.json", PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
+SHARED_INPUTS = (SUMMARY, LLM_PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
 
 
 @app.command("shared", help="Score LFM and Gemma pools on their shared sentences, one commit")
@@ -176,7 +180,7 @@ def _shared(snapshot: Snapshot) -> None:  # pragma: no cover
 
 def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[Path]:
     """Score both pools of a pair on their shared sentences; write into each."""
-    answers = [read_answers(folder / PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
+    answers = [read_answers(folder / LLM_PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
     ids = shared_ids(answers[0][0]["id"], answers[1][0]["id"])
     legend = legends[published_record(folders[0]).task]
     say(f"{folders[0].parent}: {ids.len():,} shared sentences")
@@ -218,5 +222,26 @@ def _harmonise(
         delete_patterns=["*"],
         commit_message=f"{harmonise.VERSION}: one naming across the GeoReSeT datasets (GeoReSeT#273)",
         parent_commit=head,
+    )
+    say(info.oid)
+
+
+@app.command("relayout", help="One-off: move every pool folder to one subfolder per method, one commit")
+def _relayout(
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+) -> None:  # pragma: no cover
+    # The file list and the cards, once each, then one commit of copies, deletions and cards.
+    api = HfApi(token=hub_token())
+    target = pr or "main"
+    head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
+    files = api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head)
+    root = hub.snapshot(settings.RESULTS_DATASET, ["README.md", "*/README.md"], revision=head)
+    info = api.create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=relayout.operations(files, lambda path: (root / path).read_text(encoding="utf-8")),
+        commit_message="One subfolder per method in each pool folder; the root figures under assets/",
+        parent_commit=head,
+        revision=target,
     )
     say(info.oid)

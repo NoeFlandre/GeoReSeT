@@ -19,7 +19,7 @@ from test_root_card import write_folder
 
 
 def gap_table(micro: tuple[float, float], macro: tuple[float, float]) -> pl.DataFrame:
-    """A per-text location gap table, as ``knn_geo/gap.parquet`` holds it, at level 1."""
+    """A per-text location gap table, as ``location/gap.parquet`` holds it, at level 1."""
     rows = []
     for metric, (text, location) in (("micro_f1", micro), ("macro_f1", macro)):
         gap = text - location
@@ -132,12 +132,12 @@ def test_the_landscape_section_links_the_photo_cards_mosaics(legend: Legend) -> 
 def test_a_hub_folder_reads_back_its_location_gap(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "eunis/sentences/yes/lfm25"
     write_folder(folder, legend, places=False)
-    (folder / "knn_geo").mkdir()
-    gap_table((0.1, 0.06), (0.01, 0.02)).write_parquet(folder / "knn_geo" / "gap.parquet")
+    (folder / "location").mkdir()
+    gap_table((0.1, 0.06), (0.01, 0.02)).write_parquet(folder / "location" / "gap.parquet")
 
     pool = hub_variant(folder)
 
-    assert "*/knn_geo/gap.parquet" in SMALL_FILES
+    assert "*/location/gap.parquet" in SMALL_FILES
     assert pool.location is not None
     assert pool.location.height == 2
 

@@ -24,23 +24,25 @@ from georeset_corpus_assessment.breakdown import (
     read_breakdown,
     write_breakdown,
 )
-from georeset_corpus_assessment.card import LANGUAGES, KnnResults, PlaceResults
+from georeset_corpus_assessment.card import KnnResults, PlaceResults
 from georeset_corpus_assessment.cli.files import knn_pool, read_shapes
 from georeset_corpus_assessment.cli.hub_io import commit_to_hub, hub_token, kept_rows, source_files
 from georeset_corpus_assessment.cli.options import Root, Snapshot
 from georeset_corpus_assessment.comparison import Variant
 from georeset_corpus_assessment.configs import listing, with_configs
-from georeset_corpus_assessment.legend import load_legend
-from georeset_corpus_assessment.publish import (
+from georeset_corpus_assessment.layout import (
     KNN_DIR,
+    LLM_LANGUAGES,
+    LLM_METRICS,
+    LLM_PREDICTIONS,
+    METRICS,
     PLACES_DIR,
     POLYGON_MAP,
     PREDICTIONS,
-    CardInputs,
-    finalize,
-    locked,
-    operations,
+    SUMMARY,
 )
+from georeset_corpus_assessment.legend import load_legend
+from georeset_corpus_assessment.publish import CardInputs, finalize, locked, operations
 from georeset_corpus_assessment.record import RunRecord
 from georeset_corpus_assessment.root_card import (
     hub_variant,
@@ -69,7 +71,7 @@ def finish(root: Path, *, publish: bool) -> None:
 @app.command("fetch", help="Download the published results")
 def _fetch(root: Root) -> None:  # pragma: no cover
     # The published answers become the one result item that finalize reads.
-    path = f"{RunRecord.read(root).prefix}{PREDICTIONS}"
+    path = f"{RunRecord.read(root).prefix}{LLM_PREDICTIONS}"
     hub.snapshot(settings.RESULTS_DATASET, [path], local_dir=root / "published")
     (root / "results").mkdir(exist_ok=True)
     (root / "published" / path).rename(root / "results" / "item-00000.parquet")
@@ -101,7 +103,7 @@ def _finalize(root: Root) -> None:
     )
     final = root / "final"
     metrics = finalize(root / "results", final, inputs)
-    model, knn_answers = read_answers(final / PREDICTIONS, root / KNN_DIR / PREDICTIONS)
+    model, knn_answers = read_answers(final / LLM_PREDICTIONS, root / KNN_DIR / PREDICTIONS)
     sources = _sources(root, record, model["id"])
     write_breakdown(final, breakdown(model, knn_answers, sources, legend))
     typer.echo(metrics)
@@ -145,7 +147,7 @@ def variant_of(root: Path) -> Variant:
     knn, places = _knn_and_places(root)
     return Variant(
         landuse=record["landuse"],
-        metrics=pl.read_parquet(root / "final" / "metrics.parquet"),
+        metrics=pl.read_parquet(root / "final" / LLM_METRICS),
         summary=Summary(**record["summary"]),
         pool=record["pool"],
         knn=knn,
@@ -188,7 +190,7 @@ def _languages_of(roots: list[Path]) -> dict[str, pl.DataFrame]:
     """Return the runs' scores per source language, by Hub folder, where kept."""
     found = {}
     for root in roots:
-        path = root / "final" / LANGUAGES
+        path = root / "final" / LLM_LANGUAGES
         if path.exists():
             found[RunRecord.read(root).prefix.rstrip("/")] = pl.read_parquet(path)
     return found
@@ -200,10 +202,9 @@ CARD_ATTEMPTS = 5
 def _published_runs(folders: list[str], snapshot: Path) -> list[Variant]:  # pragma: no cover
     """Read published runs' card inputs from one download of their score files."""
     names = (
-        "summary.json",
-        "metrics.parquet",
-        "*/metrics.parquet",
-        "knn/regions.parquet",
+        SUMMARY,
+        f"*/{METRICS}",
+        f"{KNN_DIR}/regions.parquet",
     )
     hub.snapshot(
         settings.RESULTS_DATASET,
@@ -235,10 +236,10 @@ def _splice_card(section: str) -> bool:  # pragma: no cover
 
 
 def _read[T](folder: Path, make: Callable[[pl.DataFrame, dict[str, Any]], T]) -> T | None:
-    if not (folder / "metrics.parquet").exists():
+    if not (folder / METRICS).exists():
         return None
-    summary = json.loads((folder / "summary.json").read_text())
-    return make(pl.read_parquet(folder / "metrics.parquet"), summary)
+    summary = json.loads((folder / SUMMARY).read_text())
+    return make(pl.read_parquet(folder / METRICS), summary)
 
 
 @app.command("publish", help="Upload one pool to the Hub")

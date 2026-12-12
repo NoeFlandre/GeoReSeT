@@ -9,13 +9,12 @@ import polars as pl
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.filters import FILTERS
+from georeset_corpus_assessment.layout import FILTERS_DIR
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-# Each sentence pool's folder holds the audit in this subfolder.
-FILTERS_DIR = "filters"
 RESCORED = f"{FILTERS_DIR}/rescored.parquet"
 RERUN = f"{FILTERS_DIR}/rerun.parquet"
 REMOVED = f"{FILTERS_DIR}/removed.parquet"
@@ -76,10 +75,10 @@ _EFFECTS_CAPTION = (
     "with its 95% paired bootstrap interval in brackets.*"
 )
 _FILES = (
-    "Every pool, level and metric is in each sentence pool's `filters/` folder: `rescored.parquet` (the "
-    "published answers without each filter's sentences), `rerun.parquet` (the nearest neighbours searched "
-    "again), `removed.parquet` (sentences flagged, per source) and `examples.parquet` (flagged sentences to "
-    "read)."
+    f"Every pool, level and metric is in each sentence pool's `{FILTERS_DIR}/` folder: "
+    "`rescored.parquet` (the published answers without each filter's sentences), `rerun.parquet` "
+    "(the nearest neighbours searched again), `removed.parquet` (sentences flagged, per source) and "
+    "`examples.parquet` (flagged sentences to read)."
 )
 
 

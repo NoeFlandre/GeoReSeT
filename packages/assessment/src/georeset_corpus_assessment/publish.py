@@ -1,8 +1,8 @@
 """Score the collected results, write the card and publish everything in one commit.
 
-The answers go to ``predictions.parquet`` with ``metrics.parquet``, the maps, the
-per-source and gold tables (``breakdown/``) and the README; each experiment folder
-given (``knn/``, ``knn_places/``) is uploaded under its name. The maps of a folder
+The language model's answers go to ``llm/`` (``layout``), with the maps, the per-source and
+gold tables and the README; each experiment folder given (``knn/``, ``knn_places/``) is
+uploaded under its name. The maps of a folder
 can also be redrawn alone from its published files.
 """
 
@@ -19,11 +19,18 @@ from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import contracts, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
-from georeset_corpus_assessment.card import (
-    LANGUAGES,
-    render,
-    render_photo_card,
-    render_worldcover_card,
+from georeset_corpus_assessment.card import render, render_photo_card, render_worldcover_card
+from georeset_corpus_assessment.landscape import LANDSCAPE_FIGURES
+from georeset_corpus_assessment.layout import (
+    KNN_DIR,
+    KNN_MAP,
+    LLM_DIR,
+    LLM_LANGUAGES,
+    LLM_METRICS,
+    LLM_PREDICTIONS,
+    MAP,
+    POLYGON_MAP,
+    SUMMARY,
 )
 from georeset_corpus_assessment.quality_figures import FIGURES
 from georeset_corpus_assessment.scoring import (
@@ -49,18 +56,11 @@ if TYPE_CHECKING:
     from georeset_corpus_assessment.geometry import Ring
     from georeset_corpus_assessment.legend import Legend
 
-PREDICTIONS = "predictions.parquet"
-MAP = "assets/worldmap.png"
-KNN_MAP = "assets/knn_split.png"
-POLYGON_MAP = "assets/polygons.png"
-SUMMARY = "summary.json"
-KNN_DIR = "knn"
-PLACES_DIR = "knn_places"
-EXTRAS = (PREDICTIONS, "metrics.parquet", LANGUAGES, "README.md", SUMMARY, MAP)
+EXTRAS = (LLM_PREDICTIONS, LLM_METRICS, LLM_LANGUAGES, "README.md", SUMMARY, MAP)
 # The hand-drawn eval at the top of the root card: drawn by common/tools/hero, shipped in
 # the package, and committed with the card at the same path.
 HERO = "assets/pipeline.png"
-KEPT_AT_ROOT = ("README.md", ".gitattributes", HERO)
+KEPT_AT_ROOT = ("README.md", ".gitattributes", "CITATION.cff", HERO)
 # The root card's frozen structure (headings in order, table columns), shipped in the
 # package. Only generated numbers change between releases: a change of structure
 # rewrites this file in the same pull request (`python -m georeset_common.skeleton write`).
@@ -70,11 +70,21 @@ WORLDCOVER_FOLDER = "worldcover/"
 QUALITY_FOLDER = "quality/"  # the text quality audit's summary table
 ASSETS_FOLDER = "assets/"  # every figure of the root card, one subfolder per section
 QUALITY_FIGURES = f"{ASSETS_FOLDER}quality/"
+STAC_FOLDER = "stac/"  # the dataset's STAC collection
 # What the dataset keeps besides the root files; anything else is an earlier layout.
 PHOTO_FLAGS_FOLDER = "photo_flags/"  # the photo evals by the photos dataset's flags (`photo-flags`)
 RESULTS_FOLDER = "results/"  # every pool's headline scores in one table (`results`)
 RESULTS = f"{RESULTS_FOLDER}metrics.parquet"
-TOP_FOLDERS = (EUNIS_FOLDER, WORLDCOVER_FOLDER, QUALITY_FOLDER, PHOTO_FLAGS_FOLDER, RESULTS_FOLDER)
+TOP_FOLDERS = (
+    EUNIS_FOLDER,
+    WORLDCOVER_FOLDER,
+    QUALITY_FOLDER,
+    PHOTO_FLAGS_FOLDER,
+    RESULTS_FOLDER,
+    STAC_FOLDER,
+    QUALITY_FIGURES,
+    LANDSCAPE_FIGURES,
+)
 
 
 def result_files(results: Path) -> list[Path]:
@@ -178,11 +188,11 @@ def finalize(
     metrics = score_prefixes(rows, inputs.legend, prefixes)
     languages = by_language(rows, inputs.legend)
     summary = summarize(rows)
-    out.mkdir(parents=True, exist_ok=True)
-    rows.write_parquet(out / PREDICTIONS)
-    metrics.write_parquet(out / "metrics.parquet")
+    (out / LLM_DIR).mkdir(parents=True, exist_ok=True)
+    rows.write_parquet(out / LLM_PREDICTIONS)
+    metrics.write_parquet(out / LLM_METRICS)
     if languages is not None:
-        languages.write_parquet(out / LANGUAGES)
+        languages.write_parquet(out / LLM_LANGUAGES)
     regions = inputs.knn.regions if inputs.knn else None
     draw_maps(rows, out, Maps(inputs.rings, inputs.unit, regions, inputs.shapes))
     card = _card(metrics, summary, inputs, languages)
@@ -239,21 +249,21 @@ def redraw_operations(
 ) -> list[CommitOperationAdd]:
     """Redraw the maps of every folder of a dataset snapshot; return their commit.
 
-    Each folder's maps come from its published files: ``predictions.parquet``,
+    Each folder's maps come from its published files: ``llm/predictions.parquet``,
     ``summary.json`` and ``knn/regions.parquet``. The places map needs the
     folder's polygons, given in ``shapes`` by folder path.
     """
     uploads: list[CommitOperationAdd] = []
     for summary in sorted(snapshot.glob(f"**/{SUMMARY}")):
         folder = summary.parent
-        regions = folder / "knn" / "regions.parquet"
+        regions = folder / KNN_DIR / "regions.parquet"
         maps = Maps(
             land,
             json.loads(summary.read_text(encoding="utf-8")).get("unit", "sentence"),
             pl.read_parquet(regions) if regions.exists() else None,
             shapes.get(folder.relative_to(snapshot).as_posix(), ()),
         )
-        rows = pl.read_parquet(folder / PREDICTIONS, columns=["cell", "lon", "lat"])
+        rows = pl.read_parquet(folder / LLM_PREDICTIONS, columns=["cell", "lon", "lat"])
         uploads += [
             CommitOperationAdd(path.relative_to(snapshot).as_posix(), str(path))
             for path in draw_maps(rows, folder, maps)

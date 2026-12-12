@@ -51,5 +51,14 @@ How much does a photo's caption tell about the land cover under the photo, world
 
 ## Files
 
-- `predictions.parquet`: the model's answer for each photo, with the photo, its gold class and its caption.
-- `metrics.parquet`: the scores at every prefix, and `summary.json`: the run's record.
+One subfolder per method, each with its answers and scores, then the analyses and maps:
+
+| File | What it holds |
+|---|---|
+| `README.md` | This card. |
+| `summary.json` | The pool's record: its eval, texts, labeller or captioner, sizes and source revision. |
+| `llm/predictions.parquet` | The language model's answer to every text, in sampling order. |
+| `llm/metrics.parquet` | Its micro and macro F1 with 95% intervals, per sample size and level, and the baseline. |
+| `assets/worldmap.png` | The sampled texts per H3 cell. |
+
+*Table: one row per file of this folder, with what it holds.*

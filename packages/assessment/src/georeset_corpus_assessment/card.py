@@ -10,6 +10,19 @@ import polars as pl
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.knn import SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
+from georeset_corpus_assessment.layout import (
+    KNN_DIR,
+    KNN_MAP,
+    LLM_LANGUAGES,
+    LLM_METRICS,
+    LLM_PREDICTIONS,
+    MAP,
+    METRICS,
+    PLACES_DIR,
+    PREDICTIONS,
+    SUMMARY,
+    files_section,
+)
 from georeset_corpus_assessment.legend import MAX_LEVEL
 from georeset_corpus_assessment.metrics import CONFIDENCE, RESAMPLES
 from georeset_corpus_assessment.photos import CAPTIONERS
@@ -221,7 +234,7 @@ def results_section(metrics: pl.DataFrame, summary: Summary, unit: str = "senten
     if smaller:
         lines += [
             "",
-            f"Scores on the first {smaller} {unit}s are in `metrics.parquet`.",
+            f"Scores on the first {smaller} {unit}s are in `{LLM_METRICS}`.",
         ]
     return "\n".join(lines)
 
@@ -304,6 +317,19 @@ COLUMNS = {
 }
 
 
+def _published(knn: KnnResults | None, places: PlaceResults | None = None) -> list[str]:
+    """Return the files a run publishes in its pool folder, by the methods it ran."""
+    paths = ["README.md", SUMMARY, LLM_PREDICTIONS, LLM_METRICS, MAP]
+    if knn is not None:
+        paths += [
+            f"{KNN_DIR}/{name}" for name in (PREDICTIONS, METRICS, "neighbours.parquet", "regions.parquet")
+        ]
+        paths.append(KNN_MAP)
+    if places is not None:
+        paths += [f"{PLACES_DIR}/{name}" for name in (PREDICTIONS, METRICS)]
+    return paths
+
+
 def columns_table() -> str:
     """Return the Markdown table that describes every result column."""
     rows = [
@@ -369,8 +395,6 @@ No language model: each test {noun} takes the {classes} of the most similar {nou
 {knn_table(knn.metrics)}
 
 ![Neighbour and test regions](assets/knn_split.png)
-
-Files: `knn/predictions.parquet` (classes per test {noun} and k), `knn/neighbours.parquet` (the {max(knn.metrics["k"].to_list())} nearest neighbours of each test {noun}, with their similarity), `knn/metrics.parquet` (the table above), `knn/regions.parquet` (each hexagon and whether it is a test region).
 """
 
 
@@ -471,8 +495,6 @@ The same test as {earlier}, but per place instead of per sentence: a place is on
 Micro F1 at {levels}, by how many sentences a place has:
 
 {place_breakdown(places.metrics)}
-
-Files: `knn_places/predictions.parquet` (classes per test place and k, with its number of sentences), `knn_places/metrics.parquet` (every level, k and size group).
 """
 
 
@@ -486,8 +508,6 @@ def front_matter(configs: str = "") -> str:
 
 
 PHOTO_DATASET = settings.PHOTO_DATASET
-# Scores per source language, for the runs on translated sentences.
-LANGUAGES = "languages.parquet"
 WORLDCOVER_RECORD = "https://esa-worldcover.org/en/data-access"
 
 
@@ -614,11 +634,7 @@ How much does a photo's caption tell about {about.question}
 
 {results_section(scored, summary, unit="photo")}
 {experiment_sections(knn, None, "caption", numbered=False, levels=about.levels)}
-## Files
-
-- `predictions.parquet`: the model's answer for each photo, with the photo, its gold class and its caption.
-- `metrics.parquet`: the scores at every prefix, and `summary.json`: the run's record.
-"""
+{files_section(_published(knn))}"""
     return front_matter() + body
 
 
@@ -644,7 +660,7 @@ def language_section(scores: pl.DataFrame | None, levels: Sequence[int]) -> str:
     return f"""
 ### By source language
 
-The same answers, split by the language each sentence was translated from (the {scores["language"].n_unique()} most common; all in `{LANGUAGES}`):
+The same answers, split by the language each sentence was translated from (the {scores["language"].n_unique()} most common; all in `{LLM_LANGUAGES}`):
 
 {language_table(scores, levels)}
 """
@@ -752,14 +768,7 @@ The last `FINAL:` line is read. Names not in the list are dropped (kept in `inva
 - **Engine:** `{settings.ENGINE}`, on Grid'5000 GPUs.
 
 {experiment_sections(knn, places)}
-## Files
-
-- `predictions.parquet`: experiment 1, one row per sentence, in sampling order.
-- `metrics.parquet`: experiment 1's scores, per sample size and level.
-- `assets/worldmap.png`: the map above.
-
-{columns_table()}
-
+{files_section(_published(knn, places), columns_table())}
 ## Limitations
 
 - The truth comes from a modelled habitat map, not from the sentence. A sentence about a hotel may sit in a forest polygon.

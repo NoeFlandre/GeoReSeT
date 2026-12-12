@@ -20,15 +20,15 @@ from georeset_corpus_assessment.configs import (
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
-        ("eunis/sentences/yes/lfm25/predictions.parquet", "predictions"),
-        ("eunis/sentences/translated/gemma4/predictions.parquet", "translated_predictions"),
-        ("worldcover/photos/gemma4/predictions.parquet", "predictions"),
+        ("eunis/sentences/yes/lfm25/llm/predictions.parquet", "predictions"),
+        ("eunis/sentences/translated/gemma4/llm/predictions.parquet", "translated_predictions"),
+        ("worldcover/photos/gemma4/llm/predictions.parquet", "predictions"),
         ("eunis/sentences/no/lfm25/knn/neighbours.parquet", "knn_neighbours"),
         ("eunis/sentences/matched/lfm25/knn_places/metrics.parquet", "places_metrics"),
-        ("eunis/photos/lfm3_vl/landscape/classes.parquet", "landscape_classes"),
+        ("eunis/photos/lfm3_vl/analyses/landscape/classes.parquet", "landscape_classes"),
         ("worldcover/sentences/translated/lfm25/knn/languages.parquet", "languages_knn"),
-        ("eunis/sentences/yes/lfm25/knn_geo/gap.parquet", None),
-        ("eunis/sentences/yes/lfm25/filters/rerun.parquet", None),
+        ("eunis/sentences/yes/lfm25/location/gap.parquet", None),
+        ("eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", None),
         ("eunis/sentences/yes/lfm25/summary.json", None),
         ("quality/summary.parquet", None),
         ("eunis/sentences/maybe/lfm/predictions.parquet", None),
@@ -71,7 +71,7 @@ def test_tagged_leads_with_the_inputs_of_its_folder_and_keeps_the_table() -> Non
 
 def test_tagged_photo_tables_name_their_captioner_and_a_photo_revision_that_exists() -> None:
     summary = {**SUMMARY, "source_revision": "67fb36de102a1f0c49e1a011dafeb5fde3a30795"}
-    rows = tagged(pl.DataFrame({"id": ["a"]}), "eunis/photos/lfm3_vl/metrics.parquet", summary)
+    rows = tagged(pl.DataFrame({"id": ["a"]}), "eunis/photos/lfm3_vl/llm/metrics.parquet", summary)
     assert rows.schema["pool"] == pl.String
     assert rows.row(0, named=True) | {"model": "", "model_revision": ""} == {
         "task": "eunis",
@@ -89,7 +89,7 @@ def test_tagged_photo_tables_name_their_captioner_and_a_photo_revision_that_exis
 
 def test_tagged_keeps_a_table_no_config_lists() -> None:
     frame = pl.DataFrame({"pool": ["x"]})
-    assert tagged(frame, "eunis/sentences/yes/lfm25/filters/rerun.parquet", SUMMARY) is frame
+    assert tagged(frame, "eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", SUMMARY) is frame
     assert tagged(frame, "legend.parquet", SUMMARY) is frame
 
 
@@ -97,8 +97,8 @@ def test_tagged_keeps_a_table_no_config_lists() -> None:
     ("path", "expected"),
     [
         ("eunis/sentences/yes/lfm25/knn/metrics.parquet", "eunis/sentences/yes/lfm25"),
-        ("eunis/photos/gemma4/predictions.parquet", "eunis/photos/gemma4"),
-        ("eunis/sentences/yes/lfm25/knn_geo/gap.parquet", None),
+        ("eunis/photos/gemma4/llm/predictions.parquet", "eunis/photos/gemma4"),
+        ("eunis/sentences/yes/lfm25/location/gap.parquet", None),
     ],
 )
 def test_folder_of_a_listed_table(path: str, expected: str | None) -> None:
@@ -107,12 +107,12 @@ def test_folder_of_a_listed_table(path: str, expected: str | None) -> None:
 
 def test_listing_gives_results_then_the_answers_and_results_is_the_default() -> None:
     paths = [
-        "eunis/sentences/yes/lfm25/metrics.parquet",
+        "eunis/sentences/yes/lfm25/llm/metrics.parquet",
         "eunis/sentences/yes/lfm25/knn/predictions.parquet",
-        "eunis/photos/gemma4/predictions.parquet",
-        "eunis/sentences/yes/lfm25/predictions.parquet",
-        "eunis/sentences/translated/lfm25/predictions.parquet",
-        "eunis/sentences/yes/lfm25/knn_geo/gap.parquet",
+        "eunis/photos/gemma4/llm/predictions.parquet",
+        "eunis/sentences/yes/lfm25/llm/predictions.parquet",
+        "eunis/sentences/translated/lfm25/llm/predictions.parquet",
+        "eunis/sentences/yes/lfm25/location/gap.parquet",
         "results/metrics.parquet",
         "README.md",
     ]
@@ -123,8 +123,8 @@ def test_listing_gives_results_then_the_answers_and_results_is_the_default() -> 
         "  default: true\n"
         "- config_name: predictions\n"
         "  data_files:\n"
-        "  - eunis/photos/gemma4/predictions.parquet\n"
-        "  - eunis/sentences/yes/lfm25/predictions.parquet\n"
+        "  - eunis/photos/gemma4/llm/predictions.parquet\n"
+        "  - eunis/sentences/yes/lfm25/llm/predictions.parquet\n"
         "- config_name: knn_predictions\n"
         "  data_files:\n"
         "  - eunis/sentences/yes/lfm25/knn/predictions.parquet\n"
@@ -132,11 +132,11 @@ def test_listing_gives_results_then_the_answers_and_results_is_the_default() -> 
 
 
 def test_listing_without_results_makes_the_answers_the_default() -> None:
-    assert listing(["eunis/photos/gemma4/predictions.parquet"]).endswith("  default: true\n")
+    assert listing(["eunis/photos/gemma4/llm/predictions.parquet"]).endswith("  default: true\n")
 
 
 def test_listing_without_listed_tables_is_empty() -> None:
-    assert listing(["README.md", "eunis/sentences/translated/lfm25/predictions.parquet"]) == ""
+    assert listing(["README.md", "eunis/sentences/translated/lfm25/llm/predictions.parquet"]) == ""
 
 
 def test_with_configs_replaces_the_whole_config_list() -> None:
@@ -156,8 +156,8 @@ def test_tagged_operations_tag_the_uploads_of_listed_tables_only(tmp_path: Path)
 
     readme = CommitOperationAdd("README.md", b"card")
     gone = CommitOperationDelete("old.parquet")
-    other = CommitOperationAdd("eunis/sentences/yes/lfm25/filters/rerun.parquet", str(table))
-    listed = CommitOperationAdd("eunis/sentences/yes/lfm25/metrics.parquet", str(table))
+    other = CommitOperationAdd("eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", str(table))
+    listed = CommitOperationAdd("eunis/sentences/yes/lfm25/llm/metrics.parquet", str(table))
     out = tagged_operations([readme, gone, other, listed], summary_of)
     assert out[:2] == [readme, gone]
     assert isinstance(out[2], CommitOperationAdd)
@@ -174,8 +174,8 @@ def test_tagged_operations_tag_the_uploads_of_listed_tables_only(tmp_path: Path)
 def test_every_table_upload_names_the_code_commit_in_its_footer(tmp_path: Path) -> None:
     table = tmp_path / "rerun.parquet"
     pl.DataFrame({"k": [1]}).write_parquet(table)
-    other = CommitOperationAdd("eunis/sentences/yes/lfm25/filters/rerun.parquet", str(table))
-    listed = CommitOperationAdd("eunis/sentences/yes/lfm25/metrics.parquet", str(table))
+    other = CommitOperationAdd("eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", str(table))
+    listed = CommitOperationAdd("eunis/sentences/yes/lfm25/llm/metrics.parquet", str(table))
     for upload in tagged_operations([other, listed], lambda _: SUMMARY):
         assert isinstance(upload, CommitOperationAdd)
         assert isinstance(upload.path_or_fileobj, bytes)

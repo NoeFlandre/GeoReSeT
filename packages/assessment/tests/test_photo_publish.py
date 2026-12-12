@@ -22,7 +22,7 @@ def test_photo_card_names_the_captioner_and_the_source(legend: Legend) -> None:
     assert "EUNIS habitats, photo captions: Gemma 4 E4B-it captions" in text
     assert "single EUNIS class of the map's pixel" in text
     assert "revision `2d89d7c`" in text
-    assert "Scores on the first 1 photos are in `metrics.parquet`." in text
+    assert "Scores on the first 1 photos are in `llm/metrics.parquet`." in text
 
 
 def test_photo_card_for_lfm_names_lfm(legend: Legend) -> None:
@@ -54,7 +54,7 @@ def test_legacy_cleanup_keeps_the_photo_and_landuse_folders() -> None:
 def test_legacy_cleanup_removes_every_folder_outside_the_layout() -> None:
     paths = [
         "README.md",
-        "eunis/sentences/yes/lfm25/metrics.parquet",
+        "eunis/sentences/yes/lfm25/llm/metrics.parquet",
         "landuse-yes/metrics.parquet",
         "landuse-yes-gemma/data/item-00000.parquet",
         "photos-lfm/README.md",

@@ -91,9 +91,9 @@ configs:
   data_files: a/predictions.parquet
   default: true
 - config_name: eunis-sentences-yes-lfm-predictions
-  data_files: eunis/sentences/yes/lfm25/predictions.parquet
+  data_files: eunis/sentences/yes/lfm25/llm/predictions.parquet
 - config_name: eunis-sentences-translated-gemma-predictions
-  data_files: eunis/sentences/translated/gemma4/predictions.parquet
+  data_files: eunis/sentences/translated/gemma4/llm/predictions.parquet
 tags:
 - x
 ---

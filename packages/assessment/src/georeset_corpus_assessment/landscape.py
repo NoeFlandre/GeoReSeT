@@ -6,7 +6,7 @@ close-ups, people, text and maps. The photos of an eval's sample are ranked by
 that score and cut into equal parts, thirds and tenths, on the sample alone. Each
 part is then scored as its own slice, with no new model run, for the language
 model and the nearest neighbours at every k, the way ``breakdown`` slices by
-source. Each photo folder gets three small tables under ``landscape/``:
+source. Each photo folder gets three small tables under ``analyses/landscape/``:
 
 - ``metrics.parquet``: micro and macro F1 of each part, at every level, with their
   95% bootstrap intervals, the part's size and its range of scores. The
@@ -34,6 +34,7 @@ from georeset_corpus_assessment.breakdown import (
     Breakdown,
     breakdown,
 )
+from georeset_corpus_assessment.layout import LANDSCAPE_DIR
 from georeset_corpus_assessment.metrics import f1
 from georeset_corpus_assessment.prompt import DESCRIPTIONS
 from georeset_corpus_assessment.scoring import label_sets
@@ -44,13 +45,13 @@ if TYPE_CHECKING:
 
     from georeset_corpus_assessment.legend import Legend
 
-LANDSCAPE_DIR = "landscape"
 LANDSCAPE_SCORES = f"{LANDSCAPE_DIR}/metrics.parquet"
 LANDSCAPE_GOLD = f"{LANDSCAPE_DIR}/gold_labels.parquet"
 LANDSCAPE_CLASSES = f"{LANDSCAPE_DIR}/classes.parquet"
 # The charts of the root card, drawn from every photo pool's tables.
-LANDSCAPE_FIGURE = "assets/landscape/scores.png"
-LANDSCAPE_CLASSES_FIGURE = "assets/landscape/classes.png"
+LANDSCAPE_FIGURES = "assets/landscape/"  # the root card's landscape charts
+LANDSCAPE_FIGURE = f"{LANDSCAPE_FIGURES}scores.png"
+LANDSCAPE_CLASSES_FIGURE = f"{LANDSCAPE_FIGURES}classes.png"
 SCORE_MODEL = "google/siglip2-base-patch16-224"
 # Each binning cuts the sample into this many parts of equal size.
 BINNINGS = {"tercile": 3, "decile": 10}

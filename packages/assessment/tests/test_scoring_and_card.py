@@ -63,7 +63,7 @@ def test_card_explains_task_prompt_results_and_columns(legend: Legend) -> None:
     card = render(metrics, summarize(rows), legend, pool=10)
     assert card.startswith("---\n")
     assert "configs:" not in card
-    assert "Scores on the first 1 sentences are in `metrics.parquet`." in card
+    assert "Scores on the first 1 sentences are in `llm/metrics.parquet`." in card
     assert "answers use the 3 most detailed classes" in card
     assert "1 level-3 classes (for example `MA211` Saltmarsh)" in card
     assert "`URBAN`, `MA22`" in card
@@ -124,11 +124,11 @@ def test_finalize_and_operations_publish_data_metrics_card_and_map(tmp_path: Pat
     assert record["model"] == settings.MODEL_ID
     assert record["model_revision"] == settings.MODEL_REVISION
     assert [path.name for path in result_files(out_dir)] == ["item-00000.parquet"]
-    assert pl.read_parquet(final / "predictions.parquet").height == make_results(legend).height
+    assert pl.read_parquet(final / "llm" / "predictions.parquet").height == make_results(legend).height
     paths = [op.path_in_repo for op in operations(final)]
     assert paths == [
-        "predictions.parquet",
-        "metrics.parquet",
+        "llm/predictions.parquet",
+        "llm/metrics.parquet",
         "README.md",
         "summary.json",
         "assets/worldmap.png",
@@ -226,12 +226,12 @@ def test_finalize_scores_a_translated_run_per_source_language(tmp_path: Path, le
     final = tmp_path / "final"
     inputs = CardInputs(legend, RINGS, 10, landuse="yes", sentences="translated", sources=sources)
     finalize(results, final, inputs, prefixes=(3,))
-    languages = pl.read_parquet(final / "languages.parquet")
+    languages = pl.read_parquet(final / "llm" / "languages.parquet")
     assert languages["language"].unique(maintain_order=True).to_list() == [
         "fra_Latn",
         "deu_Latn",
     ]
-    assert pl.read_parquet(final / "predictions.parquet")["language"].to_list() == [
+    assert pl.read_parquet(final / "llm" / "predictions.parquet")["language"].to_list() == [
         "fra_Latn",
         "fra_Latn",
         "deu_Latn",
@@ -243,7 +243,7 @@ def test_finalize_scores_a_translated_run_per_source_language(tmp_path: Path, le
     assert "| `fra_Latn` | 2 |" in card
     record = json.loads((final / "summary.json").read_text(encoding="utf-8"))
     assert record["sentences"] == "translated"
-    assert "languages.parquet" in [op.path_in_repo for op in operations(final)]
+    assert "llm/languages.parquet" in [op.path_in_repo for op in operations(final)]
 
 
 def test_english_runs_have_no_language_section(legend: Legend) -> None:
