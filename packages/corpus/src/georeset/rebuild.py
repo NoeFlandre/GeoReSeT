@@ -17,7 +17,6 @@ The sentences are kept as the release has them because they are not a function o
 split the pages SaT had left whole and stripped Wikipedia's edit links (``georeset.leftovers``).
 """
 
-import hashlib
 import json
 from collections.abc import Iterable, Mapping
 from concurrent.futures import ProcessPoolExecutor
@@ -33,6 +32,7 @@ from georeset_common.log import say
 
 from georeset import extract, geofabrik, hub
 from georeset.build.assemble import META_COLUMNS, doc_meta, pick_polygons, region_priority
+from georeset.build.assemble import row_id as build_row_id
 from georeset.build.pipeline import POLYGONS_PER_SHARD, ROWS_PER_SHARD
 from georeset.build.release import REPO
 from georeset.build.write import write_stream
@@ -131,12 +131,6 @@ def description_links(tags: pl.DataFrame) -> pl.DataFrame:
 # --- each row's text again ----------------------------------------------------------------------------------
 
 
-def row_id(source: str, doc_key: str, position: int) -> str:
-    """The ``id`` the build gives a row (``build.assemble.row_id``), for one row."""
-    key = "\x1f".join([source, doc_key, str(position)])  # pragma: no mutate (\x1F is the same character)
-    return hashlib.blake2b(key.encode(), digest_size=16).hexdigest()
-
-
 def permalinks(documents: pl.DataFrame) -> pl.DataFrame:
     """(``url``, ``doc_key``) of Wikipedia and Wikivoyage documents; a row's ``url`` is their permalink."""
     url = pl.format("https://{}.{}.org/w/index.php?oldid={}", "language", "project", "revision_id")
@@ -145,44 +139,47 @@ def permalinks(documents: pl.DataFrame) -> pl.DataFrame:
 
 def description_ids(labels: pl.DataFrame) -> pl.DataFrame:
     """(``id``, ``doc_key``) of every sentence the description upstream labelled."""
-    keys = labels.select("description_identity", "sentence_index").unique()
-    ids = [row_id("osm_description", key, position) for key, position in keys.iter_rows()]
-    return keys.select(id=pl.Series(ids, dtype=pl.String), doc_key="description_identity")
+    keys = labels.select(doc_key="description_identity", position="sentence_index").unique()
+    return keys.with_columns(
+        source=pl.lit("osm_description"), position=pl.col("position").cast(pl.Int64)
+    ).select(build_row_id(), "doc_key")
 
 
-MAX_POSITION = 20_000  # more sentences than any one article holds
+SLACK = 1_000  # positions tried past a shared permalink's row count: rows the release dropped leave gaps
 
 
-def owner(row: str, source: str, candidates: list[str], limit: int = MAX_POSITION) -> str | None:
-    """Which of ``candidates`` holds row ``row``: the document whose ``row_id`` at some position it is."""
-    for doc_key in candidates:
-        if any(row_id(source, doc_key, position) == row for position in range(limit)):
-            return doc_key
-    return None
+def owners(shared: pl.DataFrame) -> pl.DataFrame:
+    """(``id``, ``doc_key``) of rows whose permalink several documents share: the document holding each row.
+
+    A row's ``id`` is ``row_id`` of its document and position, so each candidate document's ids are made for
+    every position up to the permalink's row count (plus ``SLACK``) and matched; a row matched by none is left
+    out. One pass over all positions at once, not a search per row.
+    """
+    counts = shared.group_by("source", "url").agg(n=pl.col("id").n_unique() + SLACK)
+    tries = shared.select("source", "url", "doc_key").unique().join(counts, on=["source", "url"])
+    made = tries.with_columns(position=pl.int_ranges(0, "n")).explode("position").with_columns(build_row_id())
+    return made.join(shared.select("id").unique(), on="id", how="semi").select("id", "doc_key").unique("id")
 
 
-def _articles(rows: pl.DataFrame, wiki: pl.DataFrame, limit: int) -> pl.DataFrame:
-    """Article rows with their document; a permalink two documents share is settled by ``owner``."""
+def _articles(rows: pl.DataFrame, wiki: pl.DataFrame) -> pl.DataFrame:
+    """Article rows with their document; a permalink two documents share is settled by ``owners``."""
     joined = rows.join(wiki, on="url", how="left", maintain_order="left")  # pragma: no mutate (order)
     shared = pl.col("id").is_duplicated()
-    candidates = joined.filter(shared).group_by("id", "source").agg(pl.col("doc_key").sort())
-    settled = {row: owner(row, source, keys, limit) for row, source, keys in candidates.iter_rows()}
+    ambiguous = joined.filter(shared)
     # Which of the rows of one id is kept does not matter: they differ only in doc_key, set just below.
-    picked = joined.filter(shared).unique("id", keep="first", maintain_order=True)  # pragma: no mutate
-    picked = picked.with_columns(doc_key=pl.col("id").replace_strict(settled))
-    return pl.concat([joined.filter(~shared), picked])
+    picked = ambiguous.drop("doc_key").unique("id", keep="first", maintain_order=True)  # pragma: no mutate
+    picked = picked.join(owners(ambiguous), on="id", how="left", maintain_order="left")  # pragma: no mutate
+    return pl.concat([joined.filter(~shared), picked.select(joined.columns)])
 
 
-def doc_keys(
-    rows: pl.DataFrame, wiki: pl.DataFrame, descriptions: pl.DataFrame, limit: int = MAX_POSITION
-) -> pl.DataFrame:
+def doc_keys(rows: pl.DataFrame, wiki: pl.DataFrame, descriptions: pl.DataFrame) -> pl.DataFrame:
     """``rows`` of ``data/`` with the ``doc_key`` of their text; a row whose text is not found has none.
 
     A website row's text is its ``url``; an article's, the document of its permalink (``permalinks``); a
     description's, the one whose sentence has its ``id`` (``description_ids``).
     """
     website = rows.filter(pl.col("source") == "website").with_columns(doc_key="url")
-    articles = _articles(rows.filter(pl.col("source").is_in(["wikipedia", "wikivoyage"])), wiki, limit)
+    articles = _articles(rows.filter(pl.col("source").is_in(["wikipedia", "wikivoyage"])), wiki)
     tags = rows.filter(pl.col("source") == "osm_description").join(descriptions, on="id", how="left")
     return pl.concat([website, articles, tags])
 
@@ -366,6 +363,7 @@ def _partition(
     problems += [f"{name}: {unplaced.height:,} rows without places"] * bool(unplaced.height)
     problems += [f"{name}: columns other than the places changed"] * (not unchanged(before, placed))
     write_stream([placed.sort("region", maintain_order=True)], placed.height, out / name, ROWS_PER_SHARD)
+    say(f"{name}: {before.height:,} rows, {unplaced.height:,} without places")
     return problems, row_changes(before, placed)
 
 
@@ -385,13 +383,16 @@ def run(pr: int, work: Path, workers: int) -> dict[str, Any]:  # pragma: no cove
     the places is unchanged. Returns the report it also stages (``provenance/v5/rebuild.json``).
     """
     _stage_all(work, workers)
+    say("extracts staged; downloading texts/ and the release")
     texts = hub.snapshot(REPO, hub.pull_request_revision(REPO, pr), work / "texts", list(TEXTS))
     release = hub.snapshot(
         REPO, hub.revision_of(REPO, RELEASE), work / "release", ["data/*", "polygons/shapes/*"]
     )
+    say("texts/ and the release downloaded; reading links")
     text_links, wiki, descriptions = _texts_links(texts)
     links = pl.concat([pl.scan_parquet(work / "links" / "*.parquet"), text_links])
     kept, docs = places(pl.scan_parquet(work / "stage" / "*.parquet"), links)
+    say(f"{kept.height:,} polygons, {docs.height:,} documents placed; rewriting data/")
     out = work / "out"
     done = [
         _partition(f, release, (wiki, descriptions), docs, out)

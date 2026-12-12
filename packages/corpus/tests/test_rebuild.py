@@ -1,3 +1,4 @@
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -44,6 +45,11 @@ def test_the_projection_goes_back_to_where_it_came_from():
     flat = [value for point in back for value in point]
     assert flat == pytest.approx(np.column_stack([lon, lat]).ravel(), abs=1e-9)
     assert rebuild._inverse(0.0, 0.0, 12.1, 41.1) == (12.1, 41.1)
+
+
+def _row_id(source: str, doc_key: str, position: int) -> str:
+    """The build's row id (``build.assemble.row_id``) of one row."""
+    return hashlib.blake2b("\x1f".join([source, doc_key, str(position)]).encode(), digest_size=16).hexdigest()
 
 
 EXTRACTED = pl.DataFrame(
@@ -117,11 +123,6 @@ def test_description_links_are_the_tags_polygon():
 # --- each row's text again ----------------------------------------------------------------------------------
 
 
-def test_row_id_is_the_builds():
-    expected = assemble.hashed(pl.Series(["website\x1fhttps://a.org\x1f3"]))[0]
-    assert rebuild.row_id("website", "https://a.org", 3) == expected
-
-
 def test_permalinks_map_a_revision_url_to_its_document():
     documents = pl.DataFrame(
         {
@@ -141,8 +142,8 @@ def test_description_ids_are_the_rows_the_build_made():
     ids = rebuild.description_ids(labels).sort("id")
     assert ids.height == 2
     assert set(ids["id"]) == {
-        rebuild.row_id("osm_description", "a", 0),
-        rebuild.row_id("osm_description", "a", 1),
+        _row_id("osm_description", "a", 0),
+        _row_id("osm_description", "a", 1),
     }
     assert ids["doc_key"].to_list() == ["a", "a"]
 
@@ -357,22 +358,32 @@ def test_the_rebuild_command_prints_the_report(monkeypatch):
 def test_a_permalink_two_documents_share_goes_to_the_one_whose_row_it_is():
     url = "https://en.wikipedia.org/w/index.php?oldid=7"
     wiki = pl.DataFrame({"url": [url, url], "doc_key": ["Q1:doc", "Q2:doc"]})
-    mine = rebuild.row_id("wikipedia", "Q2:doc", 3)
+    mine = _row_id("wikipedia", "Q2:doc", 3)
     rows = pl.DataFrame({"id": [mine, "lost"], "source": ["wikipedia", "wikipedia"], "url": [url, url]})
     keyed = rebuild.doc_keys(
         rows,
         wiki,
         pl.DataFrame({"id": [], "doc_key": []}, schema={"id": pl.String, "doc_key": pl.String}),
-        limit=5,
     )
     assert keyed.sort("id").select("id", "doc_key").rows() == sorted([("lost", None), (mine, "Q2:doc")])
 
 
-def test_a_shared_permalink_whose_row_lies_past_the_limit_has_no_document():
+def test_a_shared_permalink_row_no_document_holds_has_none():
     url = "https://en.wikipedia.org/w/index.php?oldid=7"
     wiki = pl.DataFrame({"url": [url, url], "doc_key": ["Q1:doc", "Q2:doc"]})
-    far = rebuild.row_id("wikipedia", "Q2:doc", 7)
-    rows = pl.DataFrame({"id": [far, "w"], "source": ["wikipedia", "website"], "url": [url, "https://w"]})
+    # Two rows share the permalink: positions 0 to 1 + SLACK are tried.
+    far = _row_id("wikipedia", "Q2:doc", 2 + rebuild.SLACK)
+    near = _row_id("wikipedia", "Q1:doc", 1 + rebuild.SLACK)
+    rows = pl.DataFrame(
+        {
+            "id": [far, near, "w"],
+            "source": ["wikipedia", "wikipedia", "website"],
+            "url": [url, url, "https://w"],
+        }
+    )
     empty = pl.DataFrame(schema={"id": pl.String, "doc_key": pl.String})
-    keyed = rebuild.doc_keys(rows, wiki, empty, limit=5)
-    assert keyed.sort("id").select("id", "doc_key").rows() == sorted([(far, None), ("w", "https://w")])
+    keyed = rebuild.doc_keys(rows, wiki, empty)
+    assert keyed.columns == [*rows.columns, "doc_key"]
+    assert keyed.sort("id").select("id", "doc_key").rows() == sorted(
+        [(far, None), (near, "Q1:doc"), ("w", "https://w")]
+    )
