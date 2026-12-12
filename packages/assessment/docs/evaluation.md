@@ -69,7 +69,7 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    each folder card lists its files in a "Files" table.
    `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
    adds the root README, the side-by-side comparison and its dataset configs
-   (`predictions` and `knn_predictions`, each listing that file of every folder; every
+   (`llm_predictions` and `knn_predictions`, each listing that file of every folder; every
    other table stays a file), in the same commit, removes files of earlier layouts, and tags the commit
    when `--tag` is given. Every folder table goes up with its inputs as its first
    columns (`configs.TAGS`: eval, texts, source dataset and revision, labelling round

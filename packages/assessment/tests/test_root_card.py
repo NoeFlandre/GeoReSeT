@@ -138,7 +138,7 @@ def test_refresh_lists_only_its_own_configs(tmp_path: Path, legend: Legend) -> N
     assert FOREIGN_CONFIG not in card
     assert configs_of(card) == {
         "results": ["results/metrics.parquet"],
-        "predictions": ["eunis/sentences/yes/lfm25/llm/predictions.parquet"],
+        "llm_predictions": ["eunis/sentences/yes/lfm25/llm/predictions.parquet"],
     }
 
 

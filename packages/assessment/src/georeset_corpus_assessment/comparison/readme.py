@@ -91,14 +91,14 @@ Level-1 F1 (0 to 1, higher is better) of the best pool of each eval, the one whe
 from datasets import load_dataset
 
 scores = load_dataset("{settings.RESULTS_DATASET}", split="train")  # the `results` config
-answers = load_dataset("{settings.RESULTS_DATASET}", "predictions", split="train")
+answers = load_dataset("{settings.RESULTS_DATASET}", "llm_predictions", split="train")
 eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "{settings.DEFAULT_ROUND}"))
 ```
 
 Three configs:
 
 - `results` (the default): every score in one table, one row per pool, `method` (`llm` for the language model, `knn` for nearest neighbours per text, `knn_places` for nearest neighbours per place), `k` (empty for `llm`) and `level`, with the `texts` scored, micro and macro F1 with the ends of their {CONFIDENCE:.0%} interval (`_low`, `_high`: percentiles of {RESAMPLES:,} bootstrap resamples of the texts scored), the same for the `baseline` (always the most common true class, named in `baseline`), and `labels`, the number of classes macro F1 averages over (every class in the truth or the answers at that level). `texts` is the whole sample for `llm`; `knn` and `knn_places` score only their test texts or places, those in the {TEST_SHARE:.0%} of held-out regions{_test_texts(pools)}.
-- `predictions`: the language model's answer to every text.
+- `llm_predictions`: the language model's answer to every text.
 - `knn_predictions`: the nearest neighbours' answer to every test text.
 
 Every row starts with the columns that name its pool and inputs: `task`, `unit`, `pool` (empty for photos), `labelling_round` (sentences) or `captioner` (photos), `source_dataset` and `source_revision`, `model` and `model_revision` (the model that answers). To read many files, download the repository once with `snapshot_download` and read them locally.
@@ -203,7 +203,7 @@ def _structure(pools: list[Variant]) -> str:
             (
                 "Data fields",
                 exhibit(
-                    "The columns of the `predictions` config:",
+                    "The columns of the `llm_predictions` config:",
                     columns_table(),
                     "one row per column or group of columns, with what it holds.",
                 ),

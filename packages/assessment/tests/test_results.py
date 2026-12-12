@@ -7,6 +7,7 @@ import polars as pl
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.configs import TAGS
+from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
 from georeset_corpus_assessment.results import COLUMNS, results
 
 POOL = "eunis/sentences/yes/lfm25"
@@ -60,7 +61,11 @@ def test_results_stack_the_three_methods_of_each_pool_led_by_its_tags(tmp_path: 
         ("knn_places", 1, 40),  # every place size only
     ]
     assert rows["pool"].unique().to_list() == ["yes"]
-    assert rows["model"].unique().to_list() == [settings.MODEL_ID]
+    assert rows.select("method", "model").unique(maintain_order=True).rows() == [
+        ("llm", settings.MODEL_ID),
+        ("knn", EMBEDDING_MODEL),  # the neighbours answer by the embedding model
+        ("knn_places", EMBEDDING_MODEL),
+    ]
 
 
 def test_results_of_no_pool_are_empty(tmp_path: Path) -> None:

@@ -76,14 +76,14 @@ def test_gemma_pool_has_its_own_row_folder_and_configs(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20), gemma])
     assert "Gemma 4 E4B-it, describes land use |" in text
     assert "[`eunis/sentences/yes/gemma4/`]" in text
-    assert "eunis/sentences/yes/gemma4/llm/predictions.parquet" in configs_of(text)["predictions"]
+    assert "eunis/sentences/yes/gemma4/llm/predictions.parquet" in configs_of(text)["llm_predictions"]
 
 
 def test_default_yes_predictions_are_the_default_config(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20)])
     assert (
-        "- config_name: predictions\n  data_files:\n  - eunis/sentences/no/lfm25/llm/predictions.parquet\n"
-        in text
+        "- config_name: llm_predictions\n  data_files:\n"
+        "  - eunis/sentences/no/lfm25/llm/predictions.parquet\n" in text
     )
     assert "  - eunis/sentences/yes/lfm25/llm/predictions.parquet\n  default: true\n" in text
     assert text.count("default: true") == 1
@@ -93,7 +93,7 @@ def test_pool_without_knn_lists_only_the_model_configs(legend: Legend) -> None:
     no = replace(make_variant(legend, "no", 20), knn=None, places=None)
     text = render_comparison([make_variant(legend, "yes", 10), no])
     configs = configs_of(text)
-    assert "eunis/sentences/no/lfm25/llm/predictions.parquet" in configs["predictions"]
+    assert "eunis/sentences/no/lfm25/llm/predictions.parquet" in configs["llm_predictions"]
     assert configs["knn_predictions"] == ["eunis/sentences/yes/lfm25/knn/predictions.parquet"]
 
 
@@ -130,7 +130,7 @@ def test_worldcover_and_photo_pools_get_their_own_sections(legend: Legend) -> No
     assert "| Pool | Method | Micro F1 | Macro F1 |" in text
     assert "### EUNIS habitats, photo captions" in text
     assert "| Gemma 4 E4B-it captions |" in text
-    assert "worldcover/sentences/yes/lfm25/llm/predictions.parquet" in configs_of(text)["predictions"]
+    assert "worldcover/sentences/yes/lfm25/llm/predictions.parquet" in configs_of(text)["llm_predictions"]
     assert "(eunis/photos/gemma4/assets/worldmap.png)" in text
     assert text.count("default: true") == 1
 
@@ -365,7 +365,7 @@ def test_pools_without_tables_have_no_breakdown_sections(legend: Legend) -> None
 def test_detail_tables_are_files_not_configs(legend: Legend) -> None:
     pools = [broken_down(legend), landscaped(legend), with_shared(legend, settings.DEFAULT_ROUND)]
 
-    assert list(configs_of(render_comparison(pools))) == ["predictions", "knn_predictions"]
+    assert list(configs_of(render_comparison(pools))) == ["llm_predictions", "knn_predictions"]
 
 
 def test_at_a_glance_leaves_out_the_matched_control_pools(legend: Legend) -> None:
