@@ -140,6 +140,31 @@ def test_labelling_a_file_reports_its_polygons_as_progress(
     assert (tmp_path / "part-0.parquet").is_file()
 
 
+def test_eunis_labelling_a_file_labelled_already_says_so_as_progress(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "part-0.parquet").touch()
+
+    prepare._label_corpus_eunis("polygons/shapes/part-0.parquet", "abc", tmp_path)
+
+    _progress(capsys.readouterr().out, "part-0.parquet done already")
+
+
+def test_eunis_labelling_a_file_reports_its_polygons_as_progress(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _stub(monkeypatch, prepare, None, "read_source", "_eunis_map", "eunis_legend")
+    _stub(monkeypatch, prepare.eunis, {}, "names")
+    _stub(
+        monkeypatch, prepare.eunis, pl.DataFrame({"max_eunis_share_code": [8602, None, 9101]}), "label_corpus"
+    )
+
+    prepare._label_corpus_eunis("polygons/shapes/part-0.parquet", "abc", tmp_path)
+
+    _progress(capsys.readouterr().out, "part-0.parquet: 3 polygons, 2 labelled")
+    assert (tmp_path / "part-0.parquet").is_file()
+
+
 def test_prepare_photos_worldcover_reports_its_sizes_as_progress(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -252,9 +277,8 @@ def test_publishing_the_corpus_labels_prints_the_commit_url(
     )
     monkeypatch.setattr("huggingface_hub.HfApi", lambda **_kwargs: api)
     _stub(monkeypatch, prepare, None, "hub_token")
-    _stub(monkeypatch, prepare, [], "corpus_uploads")
 
-    prepare._publish_corpus_worldcover(tmp_path, "abc")
+    prepare._publish_corpus_labels(tmp_path, "abc", "worldcover", 31)
 
     assert capsys.readouterr().out == "https://hf.co/commit/1\n"
 

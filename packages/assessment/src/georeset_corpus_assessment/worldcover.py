@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import polars as pl
-from huggingface_hub import CommitOperationAdd
 
 from georeset_corpus_assessment.chunks import map_chunks, parts
 from georeset_corpus_assessment.labelling import Label, label_polygon, label_table, point_codes
@@ -160,12 +159,6 @@ def label_corpus(shapes: pl.DataFrame, raster_path: Path | str, workers: int = 1
     names = {code: name for code, _, name in CLASSES}
     table = label_table(ordered["polygon_id"].to_list(), labels, "worldcover", names)
     return table.with_columns(ordered["row"]).sort("row").drop("row")
-
-
-def corpus_uploads(folder: Path) -> list[CommitOperationAdd]:
-    """Return the upload of each labelled part in ``folder`` to ``CORPUS_FOLDER``, in name order."""
-    parts = sorted(folder.glob("train-*.parquet"))
-    return [CommitOperationAdd(f"{CORPUS_FOLDER}/{path.name}", str(path)) for path in parts]
 
 
 def label_points(

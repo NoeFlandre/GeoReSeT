@@ -295,6 +295,54 @@
     "type": "<path>"
    }
   },
+  "label-corpus-eunis": {
+   "handler": "_label_corpus_eunis",
+   "help": "EUNIS labels of one file of the corpus' polygons",
+   "out": {
+    "default": "None",
+    "flags": [
+     "--out"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   },
+   "part": {
+    "default": "None",
+    "flags": [
+     "--part"
+    ],
+    "help": "A file of polygons/shapes/, as named on the Hub",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "revision": {
+    "default": "None",
+    "flags": [
+     "--revision"
+    ],
+    "help": "The corpus commit to read",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
+   "workers": {
+    "default": "8",
+    "flags": [
+     "--workers"
+    ],
+    "help": null,
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
+   }
+  },
   "label-corpus-worldcover": {
    "handler": "_label_corpus_worldcover",
    "help": "WorldCover labels of one file of the corpus' polygons",
@@ -860,9 +908,20 @@
     "type": "<str>"
    }
   },
-  "publish-corpus-worldcover": {
-   "handler": "_publish_corpus_worldcover",
-   "help": "Push the corpus' WorldCover labels in one commit",
+  "publish-corpus-labels": {
+   "handler": "_publish_corpus_labels",
+   "help": "Push the corpus' EUNIS or WorldCover labels in one commit",
+   "labels": {
+    "default": "None",
+    "flags": [
+     "--labels"
+    ],
+    "help": "eunis or worldcover",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<str>"
+   },
    "out": {
     "default": "None",
     "flags": [
@@ -873,6 +932,17 @@
     "repeated": false,
     "required": true,
     "type": "<path>"
+   },
+   "pr": {
+    "default": "None",
+    "flags": [
+     "--pr"
+    ],
+    "help": "The corpus pull request to commit to (default: main)",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<int>"
    },
    "revision": {
     "default": "None",
