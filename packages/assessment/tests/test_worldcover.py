@@ -170,16 +170,3 @@ def test_tile_key_groups_points_by_three_degree_tile() -> None:
     keys = frame.select(tile_key()).to_series().to_list()
     assert keys[0] == keys[1]
     assert len(set(keys)) == 3
-
-
-def test_corpus_uploads_put_each_part_under_the_worldcover_folder(tmp_path: Path) -> None:
-    from georeset_corpus_assessment.worldcover import CORPUS_FOLDER, corpus_uploads  # noqa: PLC0415
-
-    for name in ("train-00001-of-00002.parquet", "train-00000-of-00002.parquet", "notes.txt"):
-        (tmp_path / name).write_bytes(b"x")
-    uploads = corpus_uploads(tmp_path)
-    assert CORPUS_FOLDER == "polygons/worldcover"
-    assert [u.path_in_repo for u in uploads] == [
-        "polygons/worldcover/train-00000-of-00002.parquet",
-        "polygons/worldcover/train-00001-of-00002.parquet",
-    ]

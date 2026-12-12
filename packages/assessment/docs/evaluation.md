@@ -15,9 +15,13 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
 | WorldCover, photo captions | `prepare-photos-worldcover`, then `photo-root` | the WorldCover pixel under the photo |
 
 The corpus publishes the polygons' labels of both maps, one row per polygon, for anyone to use:
-`polygons/eunis/` and `polygons/worldcover/`. `georeset-assess label-corpus-worldcover` writes the
-WorldCover ones with the same code and VRT as the WorldCover pools (`worldcover.label_corpus`), in the layout
-of the EUNIS ones (`labelling.label_table`), and `publish-corpus-worldcover` pushes them in one commit.
+`polygons/eunis/` and `polygons/worldcover/`, one file per file of `polygons/shapes/`.
+`georeset-assess label-corpus-eunis` writes the EUNIS ones from the wall-to-wall map (`eunis.label_corpus`:
+each polygon projected to the map's EPSG:3035 and read whole; on 20,000 polygons of Corpus v4.0.2 it gives
+the published labels exactly). `label-corpus-worldcover` writes the WorldCover ones with the same code and VRT
+as the WorldCover pools (`worldcover.label_corpus`), in the same layout (`labelling.label_table`).
+`publish-corpus-labels --labels eunis|worldcover` pushes either folder in one commit, to the corpus' main or
+to a pull request (`--pr`), once the polygons it was read from are those of the target.
 
 ## Pipeline
 

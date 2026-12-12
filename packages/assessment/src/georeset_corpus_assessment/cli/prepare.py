@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import shutil
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 import polars as pl
 import typer
+from georeset_common import retry
 from georeset_common.log import say
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
-from georeset_corpus_assessment import settings
+from georeset_corpus_assessment import eunis, settings
 from georeset_corpus_assessment.cli.hub_io import eunis_legend, hub_token, read_source, source_files
 from georeset_corpus_assessment.cli.options import ROUNDS, TASKS, Folder, Root, Round, Workers, choice
 from georeset_corpus_assessment.photos import (
@@ -55,7 +58,6 @@ from georeset_corpus_assessment.record import RECORD_FILE, write_record
 from georeset_corpus_assessment.sampling import matched_order, round_robin
 from georeset_corpus_assessment.worldcover import (
     CORPUS_FOLDER,
-    corpus_uploads,
     label_corpus,
     label_points,
     label_wkb,
@@ -303,34 +305,94 @@ def _label_corpus_worldcover(
     say(f"{target.name}: {table.height:,} polygons, {labelled:,} labelled")
 
 
-@app.command("publish-corpus-worldcover", help="Push the corpus' WorldCover labels in one commit")
-def _publish_corpus_worldcover(
+def _eunis_map(folder: Path) -> Path:  # pragma: no cover (Zenodo download)
+    """The EUNIS wall-to-wall map in ``folder``, downloaded from Zenodo once."""
+    import zipfile  # noqa: PLC0415
+
+    raster = folder / eunis.MAP_MEMBER
+    if not raster.is_file():
+        archive = folder / "wall_to_wall.zip"
+        retry.retry(lambda: urllib.request.urlretrieve(eunis.MAP_URL, archive))  # noqa: S310
+        with zipfile.ZipFile(archive) as zipped:
+            zipped.extract(eunis.MAP_MEMBER, folder)
+        archive.unlink()
+    return raster
+
+
+@app.command("label-corpus-eunis", help="EUNIS labels of one file of the corpus' polygons")
+def _label_corpus_eunis(
+    part: Annotated[str, typer.Option(help="A file of polygons/shapes/, as named on the Hub")],
+    revision: Annotated[str, typer.Option(help="The corpus commit to read")],
+    out: Folder,
+    workers: Workers = 8,
+) -> None:
+    target = out / PurePosixPath(part).name
+    if target.is_file():
+        say(f"{target.name} done already")
+        return
+    shapes = read_source([part], ["polygon_id", "geometry"], revision)
+    table = eunis.label_corpus(shapes, _eunis_map(out), eunis.names(eunis_legend(out)), workers)
+    table.write_parquet(out / f".{target.name}")
+    (out / f".{target.name}").rename(target)
+    labelled = table["max_eunis_share_code"].is_not_null().sum()
+    say(f"{target.name}: {table.height:,} polygons, {labelled:,} labelled")
+
+
+LABEL_FOLDERS = {"eunis": eunis.CORPUS_FOLDER, "worldcover": CORPUS_FOLDER}
+
+
+def _check_parts(folder: str, parts: list[Path], shapes: list[str]) -> None:
+    """Raise ``typer.BadParameter`` unless ``parts`` are named as the files of ``shapes``, one for one."""
+    names = [path.name for path in parts]
+    if names != sorted(PurePosixPath(path).name for path in shapes):
+        raise typer.BadParameter(f"{folder} needs one labelled file per file of {SHAPES_FOLDER}, got {names}")
+
+
+def label_operations(
+    folder: str, parts: list[Path], shapes: list[str], published: list[str]
+) -> list[CommitOperationAdd | CommitOperationDelete]:
+    """One commit: a labelled file per file of ``shapes``; the folder's other ``published`` files go."""
+    _check_parts(folder, parts, shapes)
+    adds = {f"{folder}/{path.name}": path for path in parts}
+    stale = sorted(set(published) - set(adds))
+    return [
+        *(CommitOperationAdd(name, str(path)) for name, path in adds.items()),
+        *map(CommitOperationDelete, stale),
+    ]
+
+
+@app.command("publish-corpus-labels", help="Push the corpus' EUNIS or WorldCover labels in one commit")
+def _publish_corpus_labels(
     out: Folder,
     revision: Annotated[str, typer.Option(help="The corpus commit the labels were read from")],
+    labels: Annotated[str, typer.Option(help="eunis or worldcover")],
+    pr: Annotated[
+        int | None, typer.Option(help="The corpus pull request to commit to (default: main)")
+    ] = None,
 ) -> None:  # pragma: no cover
     # The commit goes on the head, once its polygons are checked to be those the labels were read from.
     from huggingface_hub import HfApi  # noqa: PLC0415
 
+    folder = LABEL_FOLDERS[labels]
     api = HfApi(token=hub_token())
-    head = api.dataset_info(settings.SOURCE_DATASET).sha
+    ref = f"refs/pr/{pr}" if pr else None
+    head = api.dataset_info(settings.SOURCE_DATASET, revision=ref).sha
 
-    def shapes_at(commit: str | None) -> dict[str, str | None]:
-        tree = api.list_repo_tree(
-            settings.SOURCE_DATASET, SHAPES_FOLDER, repo_type="dataset", revision=commit
-        )
+    def files(path: str, commit: str | None) -> dict[str, str | None]:
+        tree = api.list_repo_tree(settings.SOURCE_DATASET, path, repo_type="dataset", revision=commit)
         return {item.path: getattr(getattr(item, "lfs", None), "sha256", None) for item in tree}
 
-    shapes = shapes_at(revision)
-    if shapes != shapes_at(head):
+    shapes = files(SHAPES_FOLDER, revision)
+    if shapes != files(SHAPES_FOLDER, head):
         raise typer.BadParameter(f"{SHAPES_FOLDER} changed since {revision}: label the head again")
-    uploads = corpus_uploads(out)
-    if [PurePosixPath(u.path_in_repo).name for u in uploads] != sorted(PurePosixPath(p).name for p in shapes):
-        raise typer.BadParameter(f"{out} must hold one labelled file per file of {SHAPES_FOLDER}")
+    parts = sorted(out.glob("train-*.parquet"))
+    operations = label_operations(folder, parts, list(shapes), list(files(folder, head)))
     info = api.create_commit(
         settings.SOURCE_DATASET,
         repo_type="dataset",
-        operations=uploads,
-        commit_message=f"Add {CORPUS_FOLDER}: ESA WorldCover 2021 labels of every polygon",
+        operations=operations,
+        commit_message=f"{folder}: labels of every polygon of {SHAPES_FOLDER} at {revision[:7]}",
+        revision=ref,
         parent_commit=head,
     )
     typer.echo(info.commit_url)
