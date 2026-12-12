@@ -139,7 +139,7 @@ WITH_OPTIONS = [
     (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
-    (["harmonise", "--work", "w"], "harmonise", "main", {"work": Path("w")}),
+    (["move-assets", "--pr", "refs/pr/6"], "assets_move", "main", {"pr": "refs/pr/6"}),
     (
         ["clean-columns", "--folder", "index", "--revision", "abc"],
         "columns",

@@ -228,10 +228,25 @@ def open_pr(api: HubApi, title: str, description: str, *, repo: str = REPO) -> s
     return f"refs/pr/{number}"
 
 
-def move(api: HubApi, pairs: list[tuple[str, str]], message: str, *, repo: str = REPO) -> None:
-    """Move files of `repo` in one commit: each (old, new) is copied on the Hub, then the old one deleted."""
-    copies = [CommitOperationCopy(src_path_in_repo=old, path_in_repo=new) for old, new in pairs]
-    send(api, [*copies, *(CommitOperationDelete(path_in_repo=old) for old, _ in pairs)], message, repo=repo)
+def move(
+    api: HubApi,
+    pairs: list[tuple[str, str]],
+    message: str,
+    *,
+    deletes: Sequence[str] = (),
+    repo: str = REPO,
+    revision: str | None = None,
+) -> None:
+    """Move files of `repo` in one commit: each (old, new) is copied on the Hub, then the old one deleted.
+
+    `deletes` are deleted in the same commit; `revision` (refs/pr/N) commits to a pull request.
+    """
+    copies = [
+        CommitOperationCopy(src_path_in_repo=old, path_in_repo=new, src_revision=revision)
+        for old, new in pairs
+    ]
+    removed = [CommitOperationDelete(path_in_repo=path) for path in [*(old for old, _ in pairs), *deletes]]
+    send(api, [*copies, *removed], message, repo=repo, revision=revision)
 
 
 class CommitBuffer:

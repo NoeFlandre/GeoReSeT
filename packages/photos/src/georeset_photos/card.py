@@ -44,7 +44,7 @@ CARD_DIR = Path("dataset")
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 # Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
 IMAGE_ENV = "GEORESET_IMAGE"
-HERO = "assets/pipeline.png"  # drawn by common/tools/hero
+HERO = layout.HERO
 # The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.
 ASSETS = (HERO, layout.CAPTION_AGREEMENT_HISTOGRAM, layout.CAPTION_AGREEMENT_MAP)
 CARD_FOLDERS = ("index", FLAGS_DIR, "scores", "captions")  # what the card is built from

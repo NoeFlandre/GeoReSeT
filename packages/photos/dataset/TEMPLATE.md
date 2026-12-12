@@ -103,7 +103,7 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 
 *Table: one row per config, with what one of its rows is and what it holds.*
 
-`inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card,
+`inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card, one folder per kind (`maps/`, `mosaics/`, `charts/`),
 `sources/inaturalist/` the upstream iNaturalist selection, and
 `explorer/` the sample the
 [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside). The [STAC Collection](stac/collection.json) gives the area and dates of the stored
@@ -247,10 +247,10 @@ percentiles of each platform:
 *Table: one row per platform; the scored photos as a count; its six thresholds (scores from 0 to 1, the percentiles above); the photos at or above each threshold, as counts.*
 
 Six random photos per score band, highest band on top, for
-[Flickr](assets/scores_landscape_flickr.jpg), [Mapillary](assets/scores_landscape_mapillary.jpg),
-[Wikimedia](assets/scores_landscape_wikimedia.jpg), [iNaturalist](assets/scores_landscape_inaturalist.jpg),
-[WildObs](assets/scores_landscape_wildobs.jpg), [Wildlife Insights](assets/scores_landscape_wildlife_insights.jpg),
-[iWildCam](assets/scores_landscape_iwildcam.jpg) and [Snapshot USA](assets/scores_landscape_snapshotusa.jpg).
+[Flickr](assets/mosaics/flickr.jpg), [Mapillary](assets/mosaics/mapillary.jpg),
+[Wikimedia](assets/mosaics/wikimedia.jpg), [iNaturalist](assets/mosaics/inaturalist.jpg),
+[WildObs](assets/mosaics/wildobs.jpg), [Wildlife Insights](assets/mosaics/wildlife_insights.jpg),
+[iWildCam](assets/mosaics/iwildcam.jpg) and [Snapshot USA](assets/mosaics/snapshotusa.jpg).
 
 </details>
 
@@ -309,7 +309,7 @@ These are measurements, reported without a recommendation.
 
 How alike the two captions of a photo are, against those of two random photos:
 
-![Histogram of the cosine between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform](assets/caption_similarity_histogram.png)
+![Histogram of the cosine between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform](assets/charts/caption_similarity.png)
 
 *Figure: histogram of the cosine (−1 to 1) between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform, all platforms pooled; the red lines are the two means (solid: same photo; dashed: random pairs).*
 
@@ -344,7 +344,7 @@ first 160 characters contain "photo"; a check of 15 captions, not a labelled sam
 
 Where on the map the two captions agree most:
 
-![Mean caption similarity per H3 cell (resolution 4, cells with at least 10 photos)](assets/caption_similarity_map.png)
+![Mean caption similarity per H3 cell (resolution 4, cells with at least 10 photos)](assets/maps/caption_similarity.png)
 
 *Figure: the mean cosine of the two caption embeddings per H3 cell (resolution 4), cells with at least 10 photos.*
 
@@ -355,7 +355,7 @@ components of each cell's mean SigLIP2 image embedding, mean Gemma caption embed
 drawn as red, green and blue. Cells with similar colours hold similar photos or captions; a colour has no fixed
 meaning. Cells with fewer than 100 photos are drawn fainter and count less in the components.
 
-![Photos, PCA of their SigLIP2 embeddings, Mapillary](assets/photos_pca_mapillary.png)
+![Photos, PCA of their SigLIP2 embeddings, Mapillary](assets/maps/photo_pca/mapillary.png)
 
 *Figure: Mapillary photos, the first three principal components of the mean SigLIP2 image embedding per H3 cell (resolution 4), drawn as red, green and blue.*
 
@@ -363,14 +363,14 @@ Every map, per platform:
 
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 |---|---|---|---|---|
-| Flickr | [map](assets/photos_counts_flickr.png) | [map](assets/photos_pca_flickr.png) | [map](assets/captions_gemma4_pca_flickr.png) | [map](assets/captions_lfm3_vl_pca_flickr.png) |
-| Mapillary | [map](assets/photos_counts_mapillary.png) | [map](assets/photos_pca_mapillary.png) | [map](assets/captions_gemma4_pca_mapillary.png) | [map](assets/captions_lfm3_vl_pca_mapillary.png) |
-| Wikimedia | [map](assets/photos_counts_wikimedia.png) | [map](assets/photos_pca_wikimedia.png) | [map](assets/captions_gemma4_pca_wikimedia.png) | [map](assets/captions_lfm3_vl_pca_wikimedia.png) |
-| iNaturalist | [map](assets/photos_counts_inaturalist.png) | [map](assets/photos_pca_inaturalist.png) | [map](assets/captions_gemma4_pca_inaturalist.png) | [map](assets/captions_lfm3_vl_pca_inaturalist.png) |
-| WildObs | [map](assets/photos_counts_wildobs.png) | [map](assets/photos_pca_wildobs.png) | [map](assets/captions_gemma4_pca_wildobs.png) | [map](assets/captions_lfm3_vl_pca_wildobs.png) |
-| Wildlife Insights | [map](assets/photos_counts_wildlife_insights.png) | [map](assets/photos_pca_wildlife_insights.png) | [map](assets/captions_gemma4_pca_wildlife_insights.png) | [map](assets/captions_lfm3_vl_pca_wildlife_insights.png) |
-| iWildCam | [map](assets/photos_counts_iwildcam.png) | [map](assets/photos_pca_iwildcam.png) | [map](assets/captions_gemma4_pca_iwildcam.png) | [map](assets/captions_lfm3_vl_pca_iwildcam.png) |
-| Snapshot USA | [map](assets/photos_counts_snapshotusa.png) | [map](assets/photos_pca_snapshotusa.png) | [map](assets/captions_gemma4_pca_snapshotusa.png) | [map](assets/captions_lfm3_vl_pca_snapshotusa.png) |
+| Flickr | [map](assets/maps/photo_counts/flickr.png) | [map](assets/maps/photo_pca/flickr.png) | [map](assets/maps/caption_pca/gemma4/flickr.png) | [map](assets/maps/caption_pca/lfm3_vl/flickr.png) |
+| Mapillary | [map](assets/maps/photo_counts/mapillary.png) | [map](assets/maps/photo_pca/mapillary.png) | [map](assets/maps/caption_pca/gemma4/mapillary.png) | [map](assets/maps/caption_pca/lfm3_vl/mapillary.png) |
+| Wikimedia | [map](assets/maps/photo_counts/wikimedia.png) | [map](assets/maps/photo_pca/wikimedia.png) | [map](assets/maps/caption_pca/gemma4/wikimedia.png) | [map](assets/maps/caption_pca/lfm3_vl/wikimedia.png) |
+| iNaturalist | [map](assets/maps/photo_counts/inaturalist.png) | [map](assets/maps/photo_pca/inaturalist.png) | [map](assets/maps/caption_pca/gemma4/inaturalist.png) | [map](assets/maps/caption_pca/lfm3_vl/inaturalist.png) |
+| WildObs | [map](assets/maps/photo_counts/wildobs.png) | [map](assets/maps/photo_pca/wildobs.png) | [map](assets/maps/caption_pca/gemma4/wildobs.png) | [map](assets/maps/caption_pca/lfm3_vl/wildobs.png) |
+| Wildlife Insights | [map](assets/maps/photo_counts/wildlife_insights.png) | [map](assets/maps/photo_pca/wildlife_insights.png) | [map](assets/maps/caption_pca/gemma4/wildlife_insights.png) | [map](assets/maps/caption_pca/lfm3_vl/wildlife_insights.png) |
+| iWildCam | [map](assets/maps/photo_counts/iwildcam.png) | [map](assets/maps/photo_pca/iwildcam.png) | [map](assets/maps/caption_pca/gemma4/iwildcam.png) | [map](assets/maps/caption_pca/lfm3_vl/iwildcam.png) |
+| Snapshot USA | [map](assets/maps/photo_counts/snapshotusa.png) | [map](assets/maps/photo_pca/snapshotusa.png) | [map](assets/maps/caption_pca/gemma4/snapshotusa.png) | [map](assets/maps/caption_pca/lfm3_vl/snapshotusa.png) |
 
 *Table: one row per platform, a link to each of its four maps.*
 

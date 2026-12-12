@@ -160,6 +160,7 @@ def _main(tmp_path, monkeypatch, hub_root, *, no_upload, frozen=TEMPLATE, templa
         skeleton(card.render(INDEX, frozen, date(2026, 1, 1))), encoding="utf-8"
     )
     for asset in card.ASSETS:
+        (dataset / asset).parent.mkdir(parents=True, exist_ok=True)
         (dataset / asset).write_bytes(b"png")
     hub = FakeHub(hub_root, {})
     downloads = []
@@ -208,11 +209,11 @@ def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
     for asset in card.ASSETS:
         assert (card.CARD_DIR / asset).is_file()
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    assert "(assets/caption_similarity_histogram.png)" in template
-    assert "(assets/caption_similarity_map.png)" in template
+    assert "(assets/charts/caption_similarity.png)" in template
+    assert "(assets/maps/caption_similarity.png)" in template
     assert set(card.ASSETS) >= {
-        "assets/caption_similarity_histogram.png",
-        "assets/caption_similarity_map.png",
+        "assets/charts/caption_similarity.png",
+        "assets/maps/caption_similarity.png",
     }
 
 

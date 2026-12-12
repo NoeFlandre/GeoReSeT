@@ -3,6 +3,11 @@
 Data, embeddings, scores and flags are one folder per platform: folder/<source>/. Captions and caption
 embeddings are one folder per caption model, named by its alias (``georeset_common.layout.MODEL_ALIASES``),
 then per platform: folder/<model>/<source>/.
+
+The card's figures sit under ``assets/``, one folder per kind of figure (the paths below): ``maps/`` (one
+folder per map, one file per platform, and per caption model for the caption PCA), ``mosaics/`` (the landscape
+score mosaics, one per platform) and ``charts/``. The pipeline drawing stays at ``assets/pipeline.png``. The
+card's own figures are kept in git under ``dataset/`` at the same paths.
 """
 
 from __future__ import annotations
@@ -11,7 +16,12 @@ GEMMA = "gemma4"  # the captions of google/gemma-4-E4B-it
 LFM = "lfm3_vl"  # the captions of LiquidAI/LFM3-VL-2B
 CAPTION_MODELS = (GEMMA, LFM)
 
-# What `caption_agreement` writes into dataset/ for the card: its numbers, then its two figures under assets/.
+HERO = "assets/pipeline.png"  # drawn by common/tools/hero
+PHOTO_COUNTS = "assets/maps/photo_counts/{source}.png"  # `maps`: photos per H3 cell
+PHOTO_PCA = "assets/maps/photo_pca/{source}.png"  # `maps`: PCA of the photo embeddings per H3 cell
+CAPTION_PCA = "assets/maps/caption_pca/{model}/{source}.png"  # `caption-pca`: the same for the captions
+LANDSCAPE_MOSAIC = "assets/mosaics/{source}.jpg"  # `landscape-mosaic`: photos by landscape score
+# What `caption_agreement` writes into dataset/ for the card: its numbers, then its two figures.
 CAPTION_AGREEMENT = "caption_agreement.json"
-CAPTION_AGREEMENT_HISTOGRAM = "assets/caption_similarity_histogram.png"
-CAPTION_AGREEMENT_MAP = "assets/caption_similarity_map.png"
+CAPTION_AGREEMENT_HISTOGRAM = "assets/charts/caption_similarity.png"
+CAPTION_AGREEMENT_MAP = "assets/maps/caption_similarity.png"

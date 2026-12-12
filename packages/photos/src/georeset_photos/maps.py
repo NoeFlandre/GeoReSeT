@@ -1,6 +1,6 @@
 """Maps of each subset (the landscape subset and each platform), drawn as the maps of the inat card are drawn.
 
-Two maps per subset, written to dataset/assets/ as photos_counts_<subset>.png and photos_pca_<subset>.png:
+Two maps per subset, uploaded to layout.PHOTO_COUNTS and layout.PHOTO_PCA (assets/maps/):
   counts  photos per H3 cell (resolution 4)
   pca     the mean SigLIP2 embedding of each H3 cell (resolution 4), projected on the 3 first principal
           components of all cells, weighted by their photos (up to FULL_COUNT), as red, green, blue; cells
@@ -27,7 +27,7 @@ from matplotlib.collections import PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 from matplotlib.figure import Figure
 
-from georeset_photos import hub
+from georeset_photos import hub, layout
 from georeset_photos.config import work_root
 from georeset_photos.embed import DIM
 from georeset_photos.landscape import SUBSET_COLUMNS, SUBSET_FILE, SUBSET_REPO, unique_photos
@@ -254,7 +254,7 @@ def subset_maps(
     pca = pca_map(
         cells, means, ASSETS / f"photos_pca_{name}.png", label, per_cell["len"].to_numpy().astype(float)
     )
-    return [(counts, f"assets/{counts.name}"), (pca, f"assets/{pca.name}")]
+    return [(counts, layout.PHOTO_COUNTS.format(source=name)), (pca, layout.PHOTO_PCA.format(source=name))]
 
 
 def landscape_uploads(api: HubApi, fs: HubFs, subset: pl.DataFrame) -> list[tuple[Path, str]]:

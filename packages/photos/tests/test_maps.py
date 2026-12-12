@@ -171,8 +171,8 @@ def test_subset_maps_writes_the_counts_and_the_pca_map_of_one_subset(hub_root, t
     )
     uploads = maps.subset_maps(api, api, "flickr", photos=photos, prefix="embeddings/flickr/", label=LABEL)
     assert [name for _, name in uploads] == [
-        "assets/photos_counts_flickr.png",
-        "assets/photos_pca_flickr.png",
+        "assets/maps/photo_counts/flickr.png",
+        "assets/maps/photo_pca/flickr.png",
     ]
     assert all(path.read_bytes()[:8] == PNG for path, _ in uploads)
 
@@ -206,10 +206,10 @@ def test_subset_uploads_maps_the_landscape_subset_then_each_platform(
     )
     uploads = maps.subset_uploads(api, api, subset, platforms=("flickr",))
     assert [name for _, name in uploads] == [
-        "assets/photos_counts_inaturalist.png",
-        "assets/photos_pca_inaturalist.png",
-        "assets/photos_counts_flickr.png",
-        "assets/photos_pca_flickr.png",
+        "assets/maps/photo_counts/inaturalist.png",
+        "assets/maps/photo_pca/inaturalist.png",
+        "assets/maps/photo_counts/flickr.png",
+        "assets/maps/photo_pca/flickr.png",
     ]
     assert all(path.read_bytes()[:8] == PNG for path, _ in uploads)
 
