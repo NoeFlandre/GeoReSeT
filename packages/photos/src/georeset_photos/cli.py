@@ -406,6 +406,9 @@ def explorer(
         str, typer.Option(help="publish: the dataset repo of the sample")
     ] = EXPLORER_SAMPLE_REPO,
     code_only: Annotated[bool, typer.Option(help="publish: send the code, not the sample")] = False,
+    pr: Annotated[
+        bool, typer.Option(help="publish: send the sample as a pull request on the dataset, not the code")
+    ] = False,
 ) -> None:
     """The sample of the explorer Space: one STEP, or all of them."""
     from georeset_photos import explorer as step
@@ -420,5 +423,6 @@ def explorer(
         space=space,
         sample_repo=sample_repo,
         code_only=code_only,
+        pr=pr,
     )
     step.main(step=step_name, options=options)

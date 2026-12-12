@@ -244,6 +244,14 @@ def test_explorer_passes_its_step_and_options(monkeypatch):
     assert call["step"] == "plan"
     options = call["options"]
     assert (options.revision, options.part, options.code_only, options.parts) == ("abc", Part(1, 2), True, 8)
+    assert options.pr is False
+
+
+def test_explorer_can_publish_its_sample_as_a_pull_request(monkeypatch):
+    calls = spy(monkeypatch, "explorer")
+    result = invoke("explorer", "publish", "--revision", "abc", "--pr")
+    assert result.exit_code == 0, result.output
+    assert calls[0]["options"].pr is True
 
 
 def test_dispatch_passes_its_options(monkeypatch):

@@ -2,6 +2,7 @@ import io
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
 import h3
@@ -21,6 +22,8 @@ from georeset_photos.hub import REPO, Revision
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
+
+    from georeset_photos.hub import HubFs
 
 
 @pytest.fixture(autouse=True)
@@ -291,6 +294,7 @@ class FakeSpaceApi:
 
     def upload_folder(self, **kwargs):
         self.uploads.append(kwargs)
+        return SimpleNamespace(pr_url="https://hf.co/pr/7" if kwargs.get("create_pr") else None)
 
 
 def _sample(tmp_path):
@@ -348,6 +352,37 @@ def test_publish_refuses_a_sample_that_breaks_its_contract_before_sending_anythi
     with pytest.raises(ContractError, match="license: 1 null"):
         explorer.publish(cast("HfApi", api), tmp_path / "code", sample, "me/space", REV)
     assert api.created == api.uploads == []
+
+
+def test_publish_as_a_pull_request_sends_only_the_sample_and_returns_its_url(tmp_path):
+    api = FakeSpaceApi()
+    url = explorer.publish(cast("HfApi", api), tmp_path / "code", _sample(tmp_path), "me/space", REV, pr=True)
+    [data] = api.uploads  # the Space keeps its code, which reads the merged sample
+    assert url == "https://hf.co/pr/7"
+    assert data["create_pr"] is True
+    assert data["path_in_repo"] == explorer.SAMPLE_FOLDER
+    assert data["delete_patterns"] == ["*.parquet", "*.npy"]
+    assert api.created == api.hardware == []
+
+
+def test_publish_straight_to_main_returns_no_pull_request(tmp_path):
+    api = FakeSpaceApi()
+    assert explorer.publish(cast("HfApi", api), tmp_path / "code", _sample(tmp_path), "me/space", REV) is None
+    assert api.uploads[1]["create_pr"] is False
+
+
+def test_the_publish_step_names_the_pull_request_and_what_comes_after_it(tmp_path, capsys):
+    out = tmp_path
+    _sample(out).rename(out / "space")
+    options = explorer.Options(revision=REV, out=out, pr=True)
+    api = FakeSpaceApi()
+    explorer.STEPS["publish"](
+        cast("HfApi", api), cast("HubFs", api), options, (0, 1)
+    )  # publish reads no file
+    assert (
+        "Sample sent as https://hf.co/pr/7; send the code (--code-only) once it is merged"
+        in capsys.readouterr().out
+    )
 
 
 def test_publish_without_a_sample_sends_only_the_code(tmp_path):
