@@ -29,12 +29,6 @@ from georeset_corpus_assessment.landscape import (
     photo_scores,
     write_landscape,
 )
-from georeset_corpus_assessment.landscape_examples import (
-    EXAMPLE_SHARDS,
-    pick_examples,
-    render_examples,
-    tenth_ranges,
-)
 from georeset_corpus_assessment.landscape_figure import render_landscape_figures
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.publish import (
@@ -104,24 +98,19 @@ PHOTO_POOL_FILES = (
 def _landscape(
     snapshot: Snapshot, scores: Annotated[Path, typer.Option(help="Local copy of the photo scores")]
 ) -> None:  # pragma: no cover
-    # One download of the photo pools, one of the scores and example shards, then
-    # one commit.
+    # One download of the photo pools, one of the scores, then one commit.
     head = snapshot_head(
         snapshot,
         [f"{name}/{path}" for name in PHOTO_POOLS for path in PHOTO_POOL_FILES],
     )
-    examples = _example_photos(scores)
+    _download_scores(scores)
     pool_ids = pl.concat(
         pl.read_parquet(snapshot / name / PREDICTIONS, columns=["id"])["id"] for name in PHOTO_POOLS
     )
-    photo_scores = _photo_scores(scores, pl.concat([pool_ids, examples["id"]]).unique())
+    photo_scores = _photo_scores(scores, pool_ids.unique())
     written = _write_landscapes(snapshot, photo_scores, load_legends(snapshot))
     pools = [hub_variant(snapshot / name, name) for name in PHOTO_POOLS]
     written += render_landscape_figures(pools, snapshot)
-    photos = examples.join(photo_scores, on="id")
-    picks = pick_examples(photos.drop("image", "id"), tenth_ranges(pools[0]))
-    images = dict(zip(photos["id"], photos["image"].struct.field("bytes"), strict=True))
-    written += render_examples(picks, images, snapshot)
     commit_to_hub(
         uploads_of(written, snapshot),
         "Score the photo evals per landscape-score bin, per class and to a baseline",
@@ -129,22 +118,15 @@ def _landscape(
     )
 
 
-def _example_photos(folder: Path) -> pl.DataFrame:  # pragma: no cover
-    """Download the scores and the example shards once; return the shards' photos."""
+def _download_scores(folder: Path) -> None:  # pragma: no cover
+    """Download the photo dataset's landscape scores once, at the pinned revision."""
     hub.snapshot(
         settings.PHOTO_DATASET,
-        ["scores/*", *(f"data/{shard}" for shard in EXAMPLE_SHARDS)],
+        ["scores/*"],
         revision=settings.PHOTO_SCORES_REVISION,
         local_dir=folder,
         max_workers=4,
     )
-    return pl.concat(
-        pl.read_parquet(
-            folder / "data" / shard,
-            columns=["platform", "photo_id", "license", "image"],
-        )
-        for shard in EXAMPLE_SHARDS
-    ).with_columns(id=pl.concat_str(["platform", "photo_id"], separator="/"))
 
 
 def _write_landscapes(snapshot: Path, scores: pl.DataFrame, legends: dict[str, Legend]) -> list[Path]:

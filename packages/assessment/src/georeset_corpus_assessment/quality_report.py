@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from georeset_corpus_assessment.card import exhibit
+from georeset_corpus_assessment.publish import QUALITY_FIGURES
 from georeset_corpus_assessment.quality import METRICS
 from georeset_corpus_assessment.quality_figures import FIGURES, render_figures
 
@@ -133,7 +134,7 @@ def quality_section(summary: pl.DataFrame) -> str:
     figures = [
         exhibit(
             _FIGURE_LEGENDS[name][0],
-            f"![{name.removesuffix('.png').replace('-', ' ').capitalize()}](quality/{name})",
+            f"![{name.removesuffix('.png').replace('_', ' ').capitalize()}]({QUALITY_FIGURES}{name})",
             _FIGURE_LEGENDS[name][1],
         )
         for name in FIGURES

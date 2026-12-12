@@ -15,8 +15,9 @@ tags:
 - eunis
 - habitat
 - land-cover
+- worldcover
 - openstreetmap
-- llm-evaluation
+- geospatial
 ---
 
 # GeoReSeT Corpus Assessment: EUNIS habitats, corpus sentences: LFM2.5-2.6B, describes land use

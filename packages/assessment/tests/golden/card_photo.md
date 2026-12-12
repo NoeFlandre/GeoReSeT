@@ -15,8 +15,9 @@ tags:
 - eunis
 - habitat
 - land-cover
+- worldcover
 - openstreetmap
-- llm-evaluation
+- geospatial
 ---
 
 # GeoReSeT Corpus Assessment: EUNIS habitats, photo captions: Gemma 4 E4B-it captions

@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import polars as pl
+import pytest
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import (
@@ -136,7 +137,7 @@ def test_takeaways_are_computed_from_the_scores(legend: Legend) -> None:
     yes = Variant("yes", score_prefixes(rows, legend, (1, 3)), summarize(rows), 10)
     no = replace(yes, landuse="no", pool=20)
     text = render_comparison([yes, no])
-    assert "baseline on macro F1 in " in text
+    assert "the language model beats the majority class in " in text
     assert "micro F1 +0.000 to +0.000 against the other sentences" in text
 
 
@@ -225,7 +226,16 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, leg
     write_photo_folder(tmp_path / name, legend)
     (tmp_path / name / "README.md").write_text("# Old\n")
     (tmp_path / "README.md").write_text("---\nconfigs:\n---\n\n## Maps\n")
-    files = [f"{name}/metrics.parquet", f"{name}/knn/metrics.parquet"]
+    files = [
+        f"{name}/{path}"
+        for path in (
+            "README.md",
+            "metrics.parquet",
+            "knn/metrics.parquet",
+            "assets/worldmap.png",
+            "assets/knn_split.png",
+        )
+    ]
     knn = tmp_path / name / "knn" / "metrics.parquet"
     scores = [column for column in pl.read_parquet_schema(knn) if column.endswith("_f1")]
     pl.read_parquet(knn).with_columns(
@@ -286,3 +296,13 @@ def test_translated_runs_are_compared_with_their_matched_english(
     matched = replace(yes, sentences="matched", folder="m/")
     text = render_comparison([yes, translated, matched])
     assert "**Machine-translated sentences**, against English sentences" in text
+
+
+def test_a_refresh_refuses_a_card_that_links_a_missing_file(tmp_path: Path, legend: Legend) -> None:
+    name = "worldcover/photos/gemma4"
+    write_photo_folder(tmp_path / name, legend)
+    (tmp_path / name / "README.md").write_text("# Old\n")
+    (tmp_path / "README.md").write_text("---\nconfigs:\n---\n\n## Maps\n")
+
+    with pytest.raises(ValueError, match=f"no such file: {name}/assets/worldmap.png"):
+        refresh_operations(tmp_path, [], [f"{name}/README.md"])

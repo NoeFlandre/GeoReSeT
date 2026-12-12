@@ -28,7 +28,7 @@ from georeset_corpus_assessment.comparison.folders import (
     maps_section,
     source_revision_of,
 )
-from georeset_corpus_assessment.comparison.headline import headline_table, takeaways
+from georeset_corpus_assessment.comparison.headline import headline_tables, takeaways
 from georeset_corpus_assessment.comparison.labellers import (
     pool_shared_section,
     relevance_section,
@@ -75,7 +75,7 @@ __all__ = [
     "folder_files",
     "folders_table",
     "gold_table",
-    "headline_table",
+    "headline_tables",
     "landscape_conclusion",
     "landscape_evals",
     "landscape_section",

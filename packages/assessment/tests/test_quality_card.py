@@ -67,7 +67,8 @@ def test_quality_section_links_the_summary_and_every_boxplot() -> None:
 
     assert "(quality/summary.csv)" in section
     for name in FIGURES:
-        assert f"](quality/{name})" in section
+        assert f"](assets/quality/{name})" in section
+    assert "![Corpus length](assets/quality/corpus_length.png)" in section
 
 
 @pytest.mark.parametrize(
@@ -114,7 +115,7 @@ def test_quality_files_are_kept_when_the_root_card_is_republished() -> None:
     assert deletions == []
 
 
-def test_quality_operations_uploads_the_summary_and_figures_under_quality(
+def test_quality_operations_upload_the_summary_under_quality_and_the_figures_under_assets(
     tmp_path: Path,
 ) -> None:
     for name in ("summary.csv", *FIGURES, "scores.parquet"):
@@ -124,18 +125,25 @@ def test_quality_operations_uploads_the_summary_and_figures_under_quality(
 
     assert [operation.path_in_repo for operation in operations] == [
         "quality/summary.csv",
-        *(f"quality/{name}" for name in FIGURES),
+        *(f"assets/quality/{name}" for name in FIGURES),
     ]
 
 
 def test_stale_quality_files_are_deleted_and_current_ones_kept() -> None:
     existing = [
         "README.md",
-        "quality/boxplot-words.png",
-        "quality/summary.csv",
+        "assets/pipeline.png",
+        "assets/quality/boxplot-words.png",
         "quality/corpus_length.png",
+        "quality/summary.csv",
+        "assets/quality/corpus_length.png",
     ]
 
-    deletions = stale_quality_deletions(existing, keep=["quality/summary.csv", "quality/corpus_length.png"])
+    deletions = stale_quality_deletions(
+        existing, keep=["quality/summary.csv", "assets/quality/corpus_length.png"]
+    )
 
-    assert [deletion.path_in_repo for deletion in deletions] == ["quality/boxplot-words.png"]
+    assert [deletion.path_in_repo for deletion in deletions] == [
+        "assets/quality/boxplot-words.png",
+        "quality/corpus_length.png",
+    ]

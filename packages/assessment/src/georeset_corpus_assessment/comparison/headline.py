@@ -9,8 +9,8 @@ import polars as pl
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import (
     EVALS,
+    exhibit,
     markdown_table,
-    scored,
 )
 from georeset_corpus_assessment.comparison.pools import (
     NONE,
@@ -49,63 +49,122 @@ def _knn_level_one(pool: Variant) -> dict[str, Any] | None:
     return at_k.filter(pl.col("level") == 1).to_dicts()[0]
 
 
-def headline_table(pools: list[Variant]) -> str:
-    """Return one row per eval: its best pool's model, neighbours and baseline F1."""
+# The headline's columns, after the eval: the predictors from the least to the most informed.
+HEADLINE_HEADER = (
+    "Eval and best pool",
+    "Majority class",
+    "Location only",
+    "Text, nearest neighbours",
+    "Words add",
+    "Text, language model",
+)
+
+
+def headline_tables(pools: list[Variant]) -> str:
+    """Return the level-1 micro F1 table, then the macro F1 table: one row per eval, each with its legend."""
+    widest = widest_interval(pools)
+    return "\n\n".join(
+        exhibit(
+            f"{name} F1 at level 1:",
+            markdown_table(HEADLINE_HEADER, _headline_rows(pools, f"{name.lower()}_f1")),
+            f"one row per eval, its best pool in italics; level-1 {name.lower()} F1 (0 to 1). Location only "
+            "and nearest neighbours score the texts of the held-out regions, the other columns the whole "
+            "sample; 'Words add' has its 95% paired bootstrap interval in brackets. Every other score has "
+            f"its 95% bootstrap interval in the `results` config, none of them wider than ±{widest:.3f}.",
+        )
+        for name in ("Micro", "Macro")
+    )
+
+
+def _headline_rows(pools: list[Variant], metric: str) -> list[list[str]]:
     rows = []
     for heading, pool in _best_pools(pools):
-        model, knn = level_one_row(pool), _knn_level_one(pool)
+        model, knn, location = level_one_row(pool), _knn_level_one(pool), _location_row(pool, metric)
         rows.append(
             [
                 f"{heading}<br>*{name_of(pool)}*",
-                scored(model, "micro_f1"),
-                scored(model, "macro_f1"),
-                scored(knn, "micro_f1") if knn else NONE,
-                scored(knn, "macro_f1") if knn else NONE,
-                scored(model, "baseline_micro_f1"),
-                scored(model, "baseline_macro_f1"),
+                f"{model[f'baseline_{metric}']:.3f}",
+                f"{location['location']:.3f}" if location else NONE,
+                f"{knn[metric]:.3f}" if knn else NONE,
+                _gap(location) if location else NONE,
+                f"{model[metric]:.3f}",
             ]
         )
-    header = [
-        "Eval and best pool",
-        "Language model, micro F1",
-        "Macro F1",
-        "Nearest neighbours, micro F1",
-        "Macro F1",
-        "Baseline, micro F1",
-        "Macro F1",
+    return rows
+
+
+def widest_interval(pools: list[Variant]) -> float:
+    """Return the largest half-width of the 95% intervals behind the headline's scores."""
+    rows = [
+        row
+        for _, pool in _best_pools(pools)
+        for row in (level_one_row(pool), _knn_level_one(pool))
+        if row is not None
     ]
-    return markdown_table(header, rows)
+    return max(
+        (
+            (row[f"{column}_high"] - row[f"{column}_low"]) / 2
+            for row in rows
+            for column in ("micro_f1", "macro_f1", "baseline_micro_f1", "baseline_macro_f1")
+            if f"{column}_low" in row
+        ),
+        default=0.0,
+    )
+
+
+def _location_row(pool: Variant, metric: str) -> dict[str, Any] | None:
+    """Return the pool's level-1 text-against-location row for ``metric``, or None without it."""
+    if pool.location is None:
+        return None
+    rows = pool.location.filter((pl.col("level") == 1) & (pl.col("metric") == metric)).to_dicts()
+    return rows[0] if rows else None
+
+
+def _gap(row: dict[str, Any]) -> str:
+    return f"{row['gap']:+.3f} [{row['gap_low']:+.3f}, {row['gap_high']:+.3f}]"
 
 
 def takeaways(pools: list[Variant]) -> str:
     """Return the findings in a few bullets, each computed from the scores."""
     best = [pool for _, pool in _best_pools(pools)]
-    lines = [_baseline_takeaway(best), _knn_takeaway(best)]
+    lines = [_signal_takeaway(best), _words_takeaway(pools), _predictors_takeaway(best)]
     lines += [_label_takeaway(pools), _translation_takeaway(pools)]
     return "\n".join(f"- {line}" for line in lines if line)
 
 
-def _baseline_takeaway(best: list[Variant]) -> str:
+def _signal_takeaway(best: list[Variant]) -> str:
     rows = [level_one_row(pool) for pool in best]
     macro = sum(row["macro_f1"] > row["baseline_macro_f1"] for row in rows)
-    micro = sum(row["micro_f1"] > row["baseline_micro_f1"] for row in rows)
-    why = (
-        ": it names rare classes that always answering the commonest one never does" if macro > micro else ""
-    )
+    knn = [row for pool in best if (row := _knn_level_one(pool)) is not None]
+    knn_macro = sum(row["macro_f1"] > row["baseline_macro_f1"] for row in knn)
+    neighbours = f", nearest neighbours in {knn_macro} of {len(knn)}" if knn else ""
     return (
-        f"**The language model beats the baseline on macro F1 in {macro} of "
-        f"{len(rows)} evals**, and on micro F1 in {micro}{why}."
+        "**The texts carry signal about the land.** On macro F1, which weighs every class alike, the "
+        f"language model beats the majority class in {macro} of {len(rows)} evals{neighbours}."
     )
 
 
-def _knn_takeaway(best: list[Variant]) -> str:
+def _words_takeaway(pools: list[Variant]) -> str:
+    gaps = [row["gap"] for pool in pools if (row := _location_row(pool, "micro_f1")) is not None]
+    if not gaps:
+        return ""
+    macro = [row["gap"] for pool in pools if (row := _location_row(pool, "macro_f1")) is not None]
+    wins = sum(gap > 0 for gap in gaps)
+    return (
+        "**The words add to the place.** Nearest neighbours by text beat nearest neighbours by location "
+        f"alone on micro F1 in {wins} of {len(gaps)} pools, by {min(gaps):+.3f} to {max(gaps):+.3f}, so the "
+        f"score is not only geography; on macro F1 by {min(macro):+.3f} to {max(macro):+.3f}."
+    )
+
+
+def _predictors_takeaway(best: list[Variant]) -> str:
     pairs = [(level_one_row(pool), knn) for pool in best if (knn := _knn_level_one(pool)) is not None]
     if not pairs:
         return ""
     wins = sum(knn["micro_f1"] > model["micro_f1"] for model, knn in pairs)
     return (
-        f"**Nearest neighbours, with no language model, beat it on micro F1 in "
-        f"{wins} of {len(pairs)} evals.**"
+        "**Two ways to read a text.** Nearest neighbours, which learn from texts of other regions, score "
+        f"above the zero-shot language model, which learns nothing, on micro F1 in {wins} of {len(pairs)} evals."
     )
 
 

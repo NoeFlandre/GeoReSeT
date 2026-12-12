@@ -98,8 +98,8 @@ def test_both_charts_are_written_and_pools_without_tables_left_out(legend: Legen
     paths = render_landscape_figures([pool, replace(pool, landscape=None)], tmp_path)
 
     assert paths == [
-        tmp_path / "assets" / "landscape.png",
-        tmp_path / "assets" / "landscape_classes.png",
+        tmp_path / "assets" / "landscape" / "scores.png",
+        tmp_path / "assets" / "landscape" / "classes.png",
     ]
     assert all(path.read_bytes().startswith(PNG_SIGNATURE) for path in paths)
     assert len(landscape_figure([pool]).get_axes()) == 2

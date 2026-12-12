@@ -1,4 +1,4 @@
-// The scene of the dataset card's hero image: the whole eval in hand-drawn icons (rough.js).
+// The scene of the dataset card's hero image: the whole eval in hand-drawn icons (rough.js), bold labels only.
 //
 // Sentences and photo captions go to a predictor (an LLM, or nearest neighbours in
 // embedding space); their predicted land classes are checked against the map at their
@@ -6,7 +6,6 @@
 import {
   arrow,
   box,
-  caption,
   dot,
   ellipse,
   line,
@@ -151,10 +150,8 @@ export const scene = () => [
   // The texts.
   ...sentencesIcon(105, 40),
   title(153, 196, "sentences"),
-  caption(153, 224, "yes · no · translated"),
   ...cameraIcon(89, 280),
   title(153, 425, "captions"),
-  caption(153, 453, "Gemma · LFM3-VL"),
   // Every text goes to both predictors.
   line([
     [262, 110],
@@ -190,18 +187,15 @@ export const scene = () => [
   text(950, 245, "vs", 46, { bold: true }),
   ...mapIcon(860, 330),
   title(950, 510, "EUNIS · WorldCover"),
-  caption(950, 538, "the map at the place"),
   arrow([
     [950, 325],
     [950, 275],
   ]),
-  // The score, and the slices it is reported on.
+  // The score.
   arrow([
     [1000, 232],
     [1170, 232],
   ]),
   ...scoreIcon(1210, 120),
   title(1295, 320, "F1 ± 95% CI"),
-  caption(1295, 348, "per source · place"),
-  caption(1295, 372, "label · language"),
 ];

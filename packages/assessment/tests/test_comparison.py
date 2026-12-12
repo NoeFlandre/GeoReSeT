@@ -20,7 +20,6 @@ from georeset_corpus_assessment.comparison import (
 from georeset_corpus_assessment.configs import TAGS
 from georeset_corpus_assessment.landscape import Landscape, landscape
 from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.publish import HERO
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from georeset_corpus_assessment.shared import shared_scores
 from support import configs_of, knn_results, make_results, place_results
@@ -150,27 +149,12 @@ def test_no_pending_section_when_nothing_is_pending(legend: Legend) -> None:
     assert "## Pending" not in render_comparison([make_variant(legend, "yes", 10)])
 
 
-def test_card_goes_from_purpose_to_results_to_use(legend: Legend) -> None:
+def test_full_tables_are_folded_under_detailed_results(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    order = ["> **Can a language model", "## Results", "## Quick start", "## How it works"]
-    assert [text.index(part) for part in order] == sorted(text.index(part) for part in order)
-    assert "## Table of contents" not in text
-
-
-def test_full_tables_are_folded_under_more_results(legend: Legend) -> None:
-    text = render_comparison([make_variant(legend, "yes", 10)])
-    more = text.split("## More results")[1].split("## Limitations")[0]
+    more = text.split("## Detailed results")[1].split("## Limitations")[0]
     assert "<summary>Every pool and method, at every level</summary>" in more
     assert EUNIS_HEADER in more
     assert "<summary>Maps</summary>" in more
-
-
-def test_card_shows_the_pipeline_right_under_its_title(legend: Legend) -> None:
-    text = render_comparison([make_variant(legend, "yes", 10)])
-    title = "# GeoReSeT Corpus Assessment\n\n"
-    intro = "How a text is scored, from the text to the land-cover map at its place:\n\n"
-    assert text[text.index(title) + len(title) :].startswith(f"{intro}![The eval: ")
-    assert f"]({HERO})\n" in text
 
 
 def test_no_relevance_table_without_both_pools(legend: Legend) -> None:
@@ -273,8 +257,12 @@ def test_relevance_table_compares_the_yes_and_no_pools(legend: Legend) -> None:
 def test_headline_gives_each_eval_its_best_pool(legend: Legend) -> None:
     yes = make_variant(legend, "yes", 10)
     text = render_comparison([yes])
-    model = " | ".join(full_cell(yes, column, 1) for column in ("micro_f1", "macro_f1"))
-    assert (f"| EUNIS habitats, corpus sentences<br>*LFM2.5-2.6B, describes land use* | {model} | ") in text
+    model = full_value(yes, "micro_f1", 1)
+    baseline = full_value(yes, "baseline_micro_f1", 1)
+    assert (
+        "| EUNIS habitats, corpus sentences<br>*LFM2.5-2.6B, describes land use* "
+        f"| {baseline:.3f} | - | 0.100 | - | {model:.3f} |"
+    ) in text
 
 
 def broken_down(legend: Legend, landuse: str = "yes") -> Variant:
@@ -409,7 +397,7 @@ def landscaped(legend: Legend) -> Variant:
     )
 
 
-def test_root_card_folds_the_landscape_charts_under_more_results(
+def test_root_card_folds_the_landscape_charts_under_detailed_results(
     legend: Legend,
 ) -> None:
     text = render_comparison([landscaped(legend)])
@@ -419,9 +407,8 @@ def test_root_card_folds_the_landscape_charts_under_more_results(
     assert text.index("### Scores by landscape score") > folded_at
     assert "google/siglip2-base-patch16-224" in text
     for image in (
-        "assets/landscape_examples.jpg",
-        "assets/landscape.png",
-        "assets/landscape_classes.png",
+        "assets/landscape/scores.png",
+        "assets/landscape/classes.png",
     ):
         assert f"({image})" in text
     assert "| Third |" not in text
@@ -650,8 +637,8 @@ def test_the_card_has_a_size(legend: Legend) -> None:
 def test_quick_start_filters_on_columns_every_config_has(legend: Legend) -> None:
     quick = (
         render_comparison([make_variant(legend, "yes", 10)])
-        .split("## Quick start", 1)[1]
-        .split("## How", 1)[0]
+        .split("## Using the data", 1)[1]
+        .split("## Dataset structure", 1)[0]
     )
     filtered = re.findall(r'row\["(\w+)"\]', quick)
     assert filtered
@@ -664,15 +651,6 @@ def test_every_table_and_figure_of_the_breakdown_and_landscape_sections_has_a_le
     landscape_pool = pools[-1]
     assert landscape_pool.landscape is not None
     assert missing_legends(pool_landscape_section(landscape_pool, landscape_pool.landscape)) == []
-
-
-def test_root_card_says_which_corpus_and_photo_releases_its_results_describe(legend: Legend) -> None:
-    text = render_comparison([make_variant(legend, "yes", 50)])
-    results = text[text.index("## Results") : text.index("## Quick start")]
-
-    assert f"tag `{settings.SOURCE_DATASET_TAG}`" in results
-    assert f"tag `{settings.PHOTO_DATASET_TAG}`" in results
-    assert "not recomputed" in results
 
 
 def test_root_card_changelog_lists_every_hub_tag_newest_first(legend: Legend) -> None:
