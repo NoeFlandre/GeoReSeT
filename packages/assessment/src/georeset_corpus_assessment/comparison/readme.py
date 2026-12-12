@@ -18,7 +18,7 @@ from georeset_corpus_assessment.card import (
 from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
 from georeset_corpus_assessment.comparison.folders import folder_files
 from georeset_corpus_assessment.comparison.headline import best_pools, takeaways, text_takeaways
-from georeset_corpus_assessment.comparison.pools import compared_row, name_of
+from georeset_corpus_assessment.comparison.pools import compared_row, level_one_row, name_of
 from georeset_corpus_assessment.comparison.splicing import folded
 from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
@@ -82,7 +82,7 @@ The language model on other kinds of text: sentences a labelling model kept as d
 
 ![Language-model micro F1 at level 1 per eval and labeller, beside each group's majority class: land-use sentences against the others, and non-English translated sentences against English ones of the same cells.]({TEXTS_FIGURE})
 
-*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, on the whole sample.*
+*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, each on its whole sample{_sample_sizes(pools)}.*
 
 **Not the same texts.** Each group is its own sample, so a gap between two dots mixes the kind of text with what the texts are about. What is held equal: the truth, the language model, the scoring and the way each sample is drawn (round robin over H3 resolution-{H3_RESOLUTION} cells); the English sentences are drawn from the cells the translated sample covers. What is not: the places and classes of each group (hence each group's own majority tick: read a dot against its tick), and for translation, the countries and what the sentences say. The class mix is not reweighted.
 
@@ -244,6 +244,14 @@ def _structure() -> str:
 
 def _folds(parts: list[tuple[str, str]]) -> str:
     return "\n".join(folded(summary, body) for summary, body in parts if body.strip())
+
+
+def _sample_sizes(pools: list[Variant]) -> str:
+    """Return the size of the sentence samples the texts chart scores, as ``of 100,000 texts``."""
+    counts = sorted({level_one_row(pool)["sentences"] for pool in pools if pool.unit == "sentence"})
+    if not counts:
+        return ""
+    return f" of {counts[0]:,} texts" if len(counts) == 1 else f" of {counts[0]:,} to {counts[-1]:,} texts"
 
 
 def _held_out_texts(pools: list[Variant]) -> str:
