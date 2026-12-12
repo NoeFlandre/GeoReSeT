@@ -29,10 +29,10 @@ def _results(tmp_path: Path) -> tuple[Path, Path]:
     """A run's ``final`` folder and its ``knn`` folder, each file a small valid table."""
     out, knn = tmp_path / "final", tmp_path / "knn"
     for path in (
-        out / "predictions.parquet",
-        out / "metrics.parquet",
-        out / "breakdown" / "by_source.parquet",
-        out / "breakdown" / "gold_labels.parquet",
+        out / "llm" / "predictions.parquet",
+        out / "llm" / "metrics.parquet",
+        out / "analyses" / "breakdown" / "by_source.parquet",
+        out / "analyses" / "breakdown" / "gold_labels.parquet",
         knn / "metrics.parquet",
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -48,11 +48,11 @@ def test_operations_put_every_upload_under_the_variant_folder(tmp_path: Path) ->
 
     assert paths == [
         "eunis/sentences/no/lfm25/README.md",
-        "eunis/sentences/no/lfm25/breakdown/by_source.parquet",
-        "eunis/sentences/no/lfm25/breakdown/gold_labels.parquet",
+        "eunis/sentences/no/lfm25/analyses/breakdown/by_source.parquet",
+        "eunis/sentences/no/lfm25/analyses/breakdown/gold_labels.parquet",
         "eunis/sentences/no/lfm25/knn/metrics.parquet",
-        "eunis/sentences/no/lfm25/metrics.parquet",
-        "eunis/sentences/no/lfm25/predictions.parquet",
+        "eunis/sentences/no/lfm25/llm/metrics.parquet",
+        "eunis/sentences/no/lfm25/llm/predictions.parquet",
     ]
 
 
@@ -63,7 +63,7 @@ def test_operations_refuse_results_that_break_their_contracts(tmp_path: Path) ->
         operations(out, [knn], prefix="eunis/sentences/no/lfm25/")
 
 
-def test_legacy_deletions_clear_the_root_except_the_card_and_its_image() -> None:
+def test_legacy_deletions_clear_the_root_except_the_card_its_figures_citation_and_stac() -> None:
     paths = [
         "README.md",
         ".gitattributes",
@@ -72,6 +72,10 @@ def test_legacy_deletions_clear_the_root_except_the_card_and_its_image() -> None
         "assets/worldmap.png",
         HERO,
         "eunis/sentences/yes/lfm25/README.md",
+        "CITATION.cff",
+        "stac/collection.json",
+        "assets/landscape/scores.png",
+        "assets/quality/corpus_length.png",
     ]
 
     deleted = sorted(op.path_in_repo for op in legacy_deletions(paths))
@@ -97,7 +101,8 @@ def _published_folder(snapshot: Path, name: str, unit: str) -> Path:
     (folder / "summary.json").write_text(json.dumps({"unit": unit}), encoding="utf-8")
     cell = h3.latlng_to_cell(48.85, 2.35, 5)
     rows = {"cell": [cell], "lon": [2.35], "lat": [48.85], "text": ["x"]}
-    pl.DataFrame(rows).write_parquet(folder / "predictions.parquet")
+    (folder / "llm").mkdir()
+    pl.DataFrame(rows).write_parquet(folder / "llm" / "predictions.parquet")
     return folder
 
 

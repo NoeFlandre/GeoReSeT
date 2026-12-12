@@ -49,4 +49,4 @@ How well does a language model name the land cover a sentence describes, worldwi
 
 **In short:** the model names fewer classes than the map shows (0.33 against 1.00 per sentence). It beats the one-word baseline on micro F1 at no level and on macro F1 at no level. Macro F1 favours the model because the baseline never names a rare class.
 
-Scores on the first 1 sentences are in `metrics.parquet`.
+Scores on the first 1 sentences are in `llm/metrics.parquet`.

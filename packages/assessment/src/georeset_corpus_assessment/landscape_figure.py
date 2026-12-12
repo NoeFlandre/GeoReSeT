@@ -1,6 +1,6 @@
 """The charts of the landscape-score ablation, in the dark style shared with the maps.
 
-Both read the ``landscape/`` tables of the photo pools, per tenth of each sample
+Both read the ``analyses/landscape/`` tables of the photo pools, per tenth of each sample
 from the lowest landscape scores to the highest, at level 1:
 
 - ``assets/landscape.png``: the language model's micro F1 (top row) and macro F1

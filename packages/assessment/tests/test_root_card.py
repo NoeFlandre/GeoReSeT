@@ -19,6 +19,7 @@ from georeset_corpus_assessment.landscape import (
     landscape,
     write_landscape,
 )
+from georeset_corpus_assessment.layout import LLM_METRICS
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
     SMALL_FILES,
@@ -38,9 +39,9 @@ FOREIGN_CONFIG = (
 
 FILES = [
     "extra/scores.parquet",
-    "eunis/sentences/yes/lfm25/predictions.parquet",
-    "worldcover/sentences/translated/lfm25/metrics.parquet",
-    "eunis/sentences/yes/lfm25/filters/rerun.parquet",
+    "eunis/sentences/yes/lfm25/llm/predictions.parquet",
+    "worldcover/sentences/translated/lfm25/llm/metrics.parquet",
+    "eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet",
 ]
 
 
@@ -48,7 +49,8 @@ def write_folder(folder: Path, legend: Legend, *, places: bool) -> None:
     """Write one pool's folder as the Hub holds it: KNN, and per place if asked."""
     rows = make_results(legend)
     (folder / "knn").mkdir(parents=True)
-    score_prefixes(rows, legend, prefixes=(1, 3)).write_parquet(folder / "metrics.parquet")
+    (folder / "llm").mkdir()
+    score_prefixes(rows, legend, prefixes=(1, 3)).write_parquet(folder / LLM_METRICS)
     record = {
         "landuse": "photos",
         "labelling_round": "lfm25-dspark-p2fb4856",
@@ -136,7 +138,7 @@ def test_refresh_lists_only_its_own_configs(tmp_path: Path, legend: Legend) -> N
     assert FOREIGN_CONFIG not in card
     assert configs_of(card) == {
         "results": ["results/metrics.parquet"],
-        "predictions": ["eunis/sentences/yes/lfm25/predictions.parquet"],
+        "predictions": ["eunis/sentences/yes/lfm25/llm/predictions.parquet"],
     }
 
 
@@ -181,12 +183,12 @@ def test_a_hub_folder_reads_back_its_landscape_tables(tmp_path: Path, legend: Le
 def test_a_photo_folder_card_gets_its_landscape_section(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "photos"
     write_folder(folder, legend, places=False)
-    assert "## Landscape score" not in folder_card(hub_variant(folder), folder, "")
+    assert "## Landscape score" not in folder_card(hub_variant(folder), folder, "", [])
     rows = make_results(legend)
     scores = rows.select("id", score=pl.lit(0.5))
     write_landscape(folder, landscape(rows, None, scores, legend))
 
-    card = folder_card(hub_variant(folder), folder, "")
+    card = folder_card(hub_variant(folder), folder, "", [])
 
     assert card.index("## Landscape score") < card.index("## Files")
 
@@ -202,9 +204,9 @@ def test_a_sentence_folder_card_gets_its_shared_section(tmp_path: Path, legend: 
     write_shared(folder, shared_scores(rows, knn, rows["id"], legend))
 
     pool = hub_variant(folder)
-    card = folder_card(pool, folder, "")
+    card = folder_card(pool, folder, "", [])
 
     assert pool.shared is not None
-    assert card.rstrip().endswith("bootstrap interval in brackets.*")  # the section closes the card
+    assert card.index("bootstrap interval in brackets.*") < card.index("## Files")  # the file list closes it
     assert "## Same sentences as the other labeller" in card
     assert f"*/{SHARED_SCORES}" in SMALL_FILES

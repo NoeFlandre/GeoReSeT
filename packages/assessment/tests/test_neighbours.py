@@ -8,8 +8,8 @@ import pytest
 
 from georeset_corpus_assessment.cli import neighbours
 from georeset_corpus_assessment.cli.files import SHAPES_FILE
+from georeset_corpus_assessment.layout import KNN_DIR, PLACES_DIR
 from georeset_corpus_assessment.legend import load_legend
-from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR
 from support import cell, nearest_by_dot
 
 # 40 texts in each of three places, enough training rows and places for the largest k.

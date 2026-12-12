@@ -16,7 +16,6 @@ from georeset_corpus_assessment.comparison.pools import Variant, best_k
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_CLASSES_FIGURE,
-    LANDSCAPE_DIR,
     LANDSCAPE_FIGURE,
     LANDSCAPE_GOLD,
     LANDSCAPE_SCORES,
@@ -29,6 +28,7 @@ from georeset_corpus_assessment.landscape import (
     third_change,
     third_micro_f1,
 )
+from georeset_corpus_assessment.layout import LANDSCAPE_DIR
 
 if TYPE_CHECKING:
     from georeset_corpus_assessment.landscape import Landscape

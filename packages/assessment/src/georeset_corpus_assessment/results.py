@@ -1,7 +1,7 @@
 """The headline results table: every score of every published pool, in one table.
 
 Each pool folder scores its texts three ways, each in its own table: the language
-model (``metrics.parquet``), nearest neighbours on a random split
+model (``llm/metrics.parquet``), nearest neighbours on a random split
 (``knn/metrics.parquet``) and nearest neighbours on a split by place
 (``knn_places/metrics.parquet``). ``RESULTS`` (in ``publish``) stacks them, one row per pool,
 method, k and level, so a reader finds every headline number in one config.
@@ -21,16 +21,16 @@ from georeset_common import layout
 from huggingface_hub import CommitOperationAdd
 
 from georeset_corpus_assessment.configs import TAGS, tagged
-from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR, RESULTS, SUMMARY
+from georeset_corpus_assessment.layout import KNN_DIR, LLM_METRICS, METRICS, PLACES_DIR, SUMMARY
+from georeset_corpus_assessment.publish import RESULTS
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
-METRICS = "metrics.parquet"
 ALL_PLACES = "all"
 # (method, table in the pool folder), in the order the table lists them.
-METHODS = (("llm", METRICS), ("knn", f"{KNN_DIR}/{METRICS}"), ("knn_places", f"{PLACES_DIR}/{METRICS}"))
+METHODS = (("llm", LLM_METRICS), ("knn", f"{KNN_DIR}/{METRICS}"), ("knn_places", f"{PLACES_DIR}/{METRICS}"))
 SCORES = tuple(f"{metric}{end}" for metric in ("micro_f1", "macro_f1") for end in ("", "_low", "_high"))
 COLUMNS = (
     *TAGS,

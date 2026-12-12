@@ -75,23 +75,23 @@ def _run(tmp_path: Path, legend: Legend) -> Path:
 
 def test_a_tiny_run_goes_from_the_pool_to_a_dry_run_commit(tmp_path, legend):
     final = _run(tmp_path, legend)
-    predictions = pl.read_parquet(final / "predictions.parquet")
+    predictions = pl.read_parquet(final / "llm" / "predictions.parquet")
     assert predictions["position"].to_list() == list(range(SENTENCES))
     assert predictions["id"].n_unique() == SENTENCES
-    metrics = pl.read_parquet(final / "metrics.parquet")
+    metrics = pl.read_parquet(final / "llm" / "metrics.parquet")
     assert set(metrics["prefix"]) == {100, 300}
     assert metrics["micro_f1"].is_between(0, 1).all()
     paths = sorted(op.path_in_repo for op in operations(final, prefix="eunis/sentences/yes/lfm25/"))
-    assert "eunis/sentences/yes/lfm25/predictions.parquet" in paths
+    assert "eunis/sentences/yes/lfm25/llm/predictions.parquet" in paths
     assert "eunis/sentences/yes/lfm25/README.md" in paths
     assert "eunis/sentences/yes/lfm25/assets/worldmap.png" in paths
 
 
 def test_a_tiny_run_that_breaks_its_contracts_is_never_committed(tmp_path, legend):
     final = _run(tmp_path, legend)
-    answers = pl.read_parquet(final / "predictions.parquet")
+    answers = pl.read_parquet(final / "llm" / "predictions.parquet")
     pl.concat([answers, answers.head(1)]).write_parquet(
-        final / "predictions.parquet"
+        final / "llm" / "predictions.parquet"
     )  # an item delivered twice
     with pytest.raises(ContractError, match=r"predictions.parquet: id: 1 repeated"):
         operations(final, prefix="eunis/sentences/yes/lfm25/")

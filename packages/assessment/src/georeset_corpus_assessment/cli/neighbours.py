@@ -38,6 +38,7 @@ from georeset_corpus_assessment.knn import (
     vectors_by_key,
     with_parent,
 )
+from georeset_corpus_assessment.layout import KNN_DIR, PLACES_DIR
 from georeset_corpus_assessment.legend import Legend, load_legend
 from georeset_corpus_assessment.location import (
     compare_pools,
@@ -47,11 +48,7 @@ from georeset_corpus_assessment.location import (
     sphere_vectors,
 )
 from georeset_corpus_assessment.places import run_places
-from georeset_corpus_assessment.publish import (
-    KNN_DIR,
-    PLACES_DIR,
-    comparison_operations,
-)
+from georeset_corpus_assessment.publish import comparison_operations
 from georeset_corpus_assessment.record import RunRecord
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,

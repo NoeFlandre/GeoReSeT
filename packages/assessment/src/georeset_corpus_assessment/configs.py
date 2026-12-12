@@ -29,9 +29,18 @@ from huggingface_hub import CommitOperationAdd
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
-from georeset_corpus_assessment.card import LANGUAGES
 from georeset_corpus_assessment.landscape import LANDSCAPE_CLASSES, LANDSCAPE_GOLD, LANDSCAPE_SCORES
-from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR, PREDICTIONS, RESULTS
+from georeset_corpus_assessment.layout import (
+    KNN_DIR,
+    LANGUAGES,
+    LLM_LANGUAGES,
+    LLM_METRICS,
+    LLM_PREDICTIONS,
+    METRICS,
+    PLACES_DIR,
+    PREDICTIONS,
+)
+from georeset_corpus_assessment.publish import RESULTS
 from georeset_corpus_assessment.shared import SHARED_SCORES
 
 if TYPE_CHECKING:
@@ -57,11 +66,10 @@ _FOLDER = re.compile(
 )
 TRANSLATED = "translated"
 # (kind, file in the folder): the folder tables that are tagged.
-METRICS = "metrics.parquet"
 KINDS = (
-    ("predictions", PREDICTIONS),
-    (f"{TRANSLATED}_predictions", PREDICTIONS),
-    ("metrics", METRICS),
+    ("predictions", LLM_PREDICTIONS),
+    (f"{TRANSLATED}_predictions", LLM_PREDICTIONS),
+    ("metrics", LLM_METRICS),
     ("knn_predictions", f"{KNN_DIR}/{PREDICTIONS}"),
     ("knn_neighbours", f"{KNN_DIR}/neighbours.parquet"),
     ("knn_metrics", f"{KNN_DIR}/{METRICS}"),
@@ -74,7 +82,7 @@ KINDS = (
     ("landscape_gold_labels", LANDSCAPE_GOLD),
     ("landscape_classes", LANDSCAPE_CLASSES),
     ("shared_metrics", SHARED_SCORES),
-    ("languages", LANGUAGES),
+    ("languages", LLM_LANGUAGES),
     ("languages_knn", f"{KNN_DIR}/{LANGUAGES}"),
 )
 RESULTS_CONFIG = "results"  # the card's first config: ``RESULTS``, every pool's scores

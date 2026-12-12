@@ -1,6 +1,6 @@
 """Slices of a finished eval: its scores per source, and the gold it is scored on.
 
-Each pool folder gets two small tables under ``breakdown/``, computed from its
+Each pool folder gets two small tables under ``analyses/breakdown/``, computed from its
 predictions alone, with no new model run:
 
 - ``by_source.parquet``: micro and macro F1 per source of the texts (corpus:
@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
+from georeset_corpus_assessment.layout import BREAKDOWN_DIR
 from georeset_corpus_assessment.metrics import bootstrap_levels, score_levels
 from georeset_corpus_assessment.scoring import label_sets
 
@@ -35,7 +36,6 @@ if TYPE_CHECKING:
     from georeset_corpus_assessment.legend import Legend
 
 ANSWER_COLUMNS = ["id", "gold_identifiers", "predicted"]
-BREAKDOWN_DIR = "breakdown"
 BY_SOURCE = f"{BREAKDOWN_DIR}/by_source.parquet"
 GOLD_LABELS = f"{BREAKDOWN_DIR}/gold_labels.parquet"
 # The ``source`` of the gold counts over every text of a sample.

@@ -48,11 +48,11 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    in `<column>_low` and `<column>_high` (1,000 resamples of the texts with
    replacement, fixed seed); the cards print it in brackets after the score.
    The record in `summary.json` names the model and its revision. The same step
-   slices the answers, with no new run, into `breakdown/by_source.parquet` (micro
+   slices the answers, with no new run, into `analyses/breakdown/by_source.parquet` (micro
    and macro F1, each with its 95% percentile bootstrap interval over 1,000
    resamples of the slice's texts at a fixed seed, and the number of texts per
    source, at every level, for the model and the nearest neighbours at every k) and
-   `breakdown/gold_labels.parquet` (how often each class is the truth, at every
+   `analyses/breakdown/gold_labels.parquet` (how often each class is the truth, at every
    level, in the model's sample and the neighbours' test set, over all texts and
    per source). A sentence's source is its corpus source (`wikipedia`,
    `website`, `wikivoyage`, `osm_description`), looked up once in the corpus and
@@ -61,8 +61,12 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
 5. **Publish** (`georeset-assess publish`): one Hub folder per pool, named after the
    pool and the model that labelled it (`eunis/sentences/yes/lfm25/`, `eunis/sentences/no/lfm25/`,
    `eunis/sentences/yes/gemma4/`; photo and WorldCover runs name their own folder). Each
-   folder has `predictions.parquet` (one row per sentence), `metrics.parquet`,
-   `summary.json`, the maps, the experiments that ran and the card.
+   folder holds its card and `summary.json`, then one subfolder per method, each with its
+   `predictions.parquet` and `metrics.parquet`: `llm/` (the language model), `knn/` and
+   `knn_places/` (nearest neighbours by text, per text and per place), `location/` and
+   `location_places/` (by location only); then `analyses/` (`breakdown/`, `filters/`,
+   `landscape/`, `shared/`) and `assets/` (the maps). `layout.py` names every file, and
+   each folder card lists its files in a "Files" table.
    `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
    adds the root README, the side-by-side comparison and its dataset configs
    (`predictions` and `knn_predictions`, each listing that file of every folder; every
@@ -90,9 +94,9 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    into thirds and tenths of equal size; each part is scored like a source slice
    (micro and macro F1 with 95% intervals, model and neighbours at every k), beside a
    `majority` baseline that gives every photo of a part its most frequent true class
-   (level 1), into `landscape/metrics.parquet`. The class mix of each part, not
-   reweighted, goes to `landscape/gold_labels.parquet`, and the model's precision,
-   recall and F1 on each true class of each part to `landscape/classes.parquet`, so a
+   (level 1), into `analyses/landscape/metrics.parquet`. The class mix of each part, not
+   reweighted, goes to `analyses/landscape/gold_labels.parquet`, and the model's precision,
+   recall and F1 on each true class of each part to `analyses/landscape/classes.parquet`, so a
    class can be followed across the parts with the mix held out. The command draws
    `assets/landscape/scores.png` (micro and macro F1 per tenth, with the baseline) and
    `assets/landscape/classes.png` (F1 of each frequent class per tenth), and commits
@@ -107,7 +111,7 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    sentences both samples hold: each round's pool gives it its own sample, so
    only about two thirds to three quarters of the sentences are in both. The
    published scores stay on the whole samples; each folder gets
-   `shared/metrics.parquet` (as `by_source.parquet`, for the shared sentences, model
+   `analyses/shared/metrics.parquet` (as `by_source.parquet`, for the shared sentences, model
    and neighbours at every k), in one commit. `refresh-card` then adds a folded
    table to the root card and a section to each folder card.
 6. **Maps** (`georeset-assess redraw-maps --snapshot <dir> [--shapes <folder>=<root> ...]`):
@@ -152,7 +156,7 @@ corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-f
    16 GB): the published answers of the eight sentence pools (EUNIS and WorldCover, `yes`
    and `no`, LFM and Gemma), the LLM's and the nearest neighbours' at the pool's best k,
    scored without each filter's sentences, 1,000 control draws of each kind. Writes
-   `<pool>/filters/rescored.parquet`, `removed.parquet` (flagged per source) and
+   `<pool>/analyses/filters/rescored.parquet`, `removed.parquet` (flagged per source) and
    `examples.parquet` (50 flagged sentences per filter and source), in one commit.
 2. **Search again** (`knn.sh ablate-knn --pool <folder>`, one GPU job per run root):
    rescoring only takes flagged sentences out of the test side. This searches the
@@ -161,7 +165,7 @@ corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-f
    sentence in every arm. Each arm is a search, so 10 control draws of each kind. The job
    rebuilds the root's vectors in node storage as the nearest-neighbour job does, names
    the pool folder (early roots record folder names of an earlier layout), and commits
-   `<pool>/filters/rerun.parquet`.
+   `<pool>/analyses/filters/rerun.parquet`.
 3. **Card** (`georeset-assess ablation-card --snapshot <dir>`): the "Noise filters"
    section of the root card (level-1 macro F1 of the LFM `yes` pools, then every significant
    effect of the eight pools) and one dataset
@@ -329,8 +333,8 @@ of its texts' points, normalised again.
 
 1. **Search** (`knn_geo.sh --pool <folder>`, one CPU job per run root, minutes):
    stages the root's order, legend and pool in node storage (`POOL` as for
-   `knn.sh`), runs `knn-geo`, and commits `<folder>/knn_geo/` (and, for
-   sentence pools, `<folder>/knn_places_geo/`): predictions, metrics and a
+   `knn.sh`), runs `knn-geo`, and commits `<folder>/location/` (and, for
+   sentence pools, `<folder>/location_places/`): predictions, metrics and a
    summary with the median distance to the closest training text. Nothing comes
    back to the home but the logs.
 2. **Card** (`georeset-assess location-card --snapshot <dir>`, any machine): reads

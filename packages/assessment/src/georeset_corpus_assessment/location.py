@@ -25,6 +25,17 @@ from georeset_corpus_assessment.ablation import level_counts
 from georeset_corpus_assessment.card import exhibit, markdown_table
 from georeset_corpus_assessment.comparison import best_k
 from georeset_corpus_assessment.knn import KS, run_knn
+from georeset_corpus_assessment.layout import (
+    GEO_DIR,
+    GEO_PLACES_DIR,
+    KNN_DIR,
+    PLACES_DIR,
+    PREDICTIONS,
+    SUMMARY,
+)
+from georeset_corpus_assessment.layout import (
+    METRICS as METRICS_FILE,
+)
 from georeset_corpus_assessment.metrics import (
     BATCH_CELLS,
     CONFIDENCE,
@@ -34,7 +45,6 @@ from georeset_corpus_assessment.metrics import (
     weighted_f1,
 )
 from georeset_corpus_assessment.places import run_places
-from georeset_corpus_assessment.publish import KNN_DIR, PLACES_DIR, PREDICTIONS, SUMMARY
 from georeset_corpus_assessment.scoring import label_sets
 
 if TYPE_CHECKING:
@@ -47,10 +57,7 @@ if TYPE_CHECKING:
 # Mean Earth radius (IUGG), in km.
 EARTH_RADIUS_KM = 6371.0088
 # Each pool folder holds the baseline beside the text's knn/ and knn_places/.
-GEO_DIR = "knn_geo"
-GEO_PLACES_DIR = "knn_places_geo"
 GAP = "gap.parquet"
-METRICS_FILE = "metrics.parquet"
 # The files of each test folder that the comparison reads.
 TEST_FILES = (PREDICTIONS, METRICS_FILE, SUMMARY)
 TASKS = ("eunis", "worldcover")

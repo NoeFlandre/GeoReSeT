@@ -21,12 +21,12 @@ tags:
 configs:
 - config_name: predictions
   data_files:
-  - eunis/photos/lfm3_vl/predictions.parquet
-  - eunis/sentences/no/gemma4/predictions.parquet
-  - eunis/sentences/no/lfm25/predictions.parquet
-  - eunis/sentences/yes/gemma4/predictions.parquet
-  - eunis/sentences/yes/lfm25/predictions.parquet
-  - worldcover/sentences/yes/lfm25/predictions.parquet
+  - eunis/photos/lfm3_vl/llm/predictions.parquet
+  - eunis/sentences/no/gemma4/llm/predictions.parquet
+  - eunis/sentences/no/lfm25/llm/predictions.parquet
+  - eunis/sentences/yes/gemma4/llm/predictions.parquet
+  - eunis/sentences/yes/lfm25/llm/predictions.parquet
+  - worldcover/sentences/yes/lfm25/llm/predictions.parquet
   default: true
 - config_name: knn_predictions
   data_files:
@@ -101,7 +101,7 @@ Every row starts with the columns that name its pool and inputs: `task`, `unit`,
 
 ## Dataset structure
 
-One folder per pool, `<task>/sentences/<pool>/<labeller>/` or `<task>/photos/<captioner>/`: for example `eunis/sentences/yes/lfm25/` holds the EUNIS eval of the sentences LFM2.5-2.6B labelled as describing land use, and `worldcover/photos/gemma4/` the WorldCover eval of the Gemma 4 captions. Each folder has its own card, its answers and scores, and the tables of every analysis below (neighbours, location only, scores by source, language, place size or landscape score, noise filters) as files. `results/` holds the default config; `assets/` the figures of this card.
+One folder per pool, `<task>/sentences/<pool>/<labeller>/` or `<task>/photos/<captioner>/`: for example `eunis/sentences/yes/lfm25/` holds the EUNIS eval of the sentences LFM2.5-2.6B labelled as describing land use, and `worldcover/photos/gemma4/` the WorldCover eval of the Gemma 4 captions. Each folder has its card and `summary.json`, then one subfolder per method, each with its answers (`predictions.parquet`) and scores (`metrics.parquet`): `llm/` the language model, `knn/` and `knn_places/` the nearest neighbours per text and per place, `location/` and `location_places/` the same by location only. `analyses/` holds the slices (scores by source, noise filters, landscape score, shared sentences) and `assets/` the folder's maps; each folder card lists its files. `results/` holds the default config; `assets/` the figures of this card.
 
 <details>
 <summary>The folders</summary>

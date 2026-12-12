@@ -9,8 +9,8 @@ import pytest
 from georeset_corpus_assessment.cli import published
 from georeset_corpus_assessment.cli.files import published_record
 from georeset_corpus_assessment.landscape import read_landscape
+from georeset_corpus_assessment.layout import KNN_DIR, LLM_DIR, LLM_PREDICTIONS, PREDICTIONS
 from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.publish import KNN_DIR, PREDICTIONS
 from georeset_corpus_assessment.record import RunRecord
 from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
 
@@ -18,6 +18,7 @@ from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
 def _pool(folder: Path, ids: list[str], hits: set[str], *, knn: bool = False) -> Path:
     """Write a published pool: its summary and answers (right for ``hits``, wrong otherwise)."""
     (folder / KNN_DIR).mkdir(parents=True)
+    (folder / LLM_DIR).mkdir()
     (folder / "summary.json").write_text(json.dumps({"landuse": "yes", "task": "eunis"}), encoding="utf-8")
     answers = pl.DataFrame(
         {
@@ -26,7 +27,7 @@ def _pool(folder: Path, ids: list[str], hits: set[str], *, knn: bool = False) ->
             "predicted": [["MA211"]] * len(ids),
         }
     )
-    answers.write_parquet(folder / PREDICTIONS)
+    answers.write_parquet(folder / LLM_PREDICTIONS)
     if knn:
         answers.with_columns(k=pl.lit(1)).write_parquet(folder / KNN_DIR / PREDICTIONS)
     return folder

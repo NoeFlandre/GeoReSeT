@@ -1,0 +1,132 @@
+"""Where the files of one pool folder sit, on the Hub and in a local run, and what each holds.
+
+A pool folder (``eunis/sentences/yes/lfm25/``, ``worldcover/photos/gemma4/``, ...) holds its card and
+record at the top, then one subfolder per method that answers its texts, each with the same files
+(``predictions.parquet``, ``metrics.parquet``, a ``summary.json`` where the method records one),
+then ``analyses/`` (the slices computed on the published answers) and ``assets/`` (the folder card's
+maps)::
+
+    README.md, summary.json
+    llm/              the language model, zero-shot
+    knn/              nearest neighbours per text, by text embedding
+    knn_places/       nearest neighbours per place (sentence pools)
+    location/         nearest neighbours per text, by location only
+    location_places/  nearest neighbours per place, by location only
+    analyses/         breakdown/, filters/, landscape/, shared/
+    assets/           the folder card's maps
+
+``FILES`` says what every file holds; ``files_section`` lists a folder's files with it.
+"""
+
+from __future__ import annotations
+
+import re
+from itertools import takewhile
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+# Each method folder's answers and scores.
+PREDICTIONS = "predictions.parquet"
+METRICS = "metrics.parquet"
+SUMMARY = "summary.json"
+LANGUAGES = "languages.parquet"  # scores per source language, for the translated pools
+LLM_DIR = "llm"
+KNN_DIR = "knn"
+PLACES_DIR = "knn_places"
+GEO_DIR = "location"
+GEO_PLACES_DIR = "location_places"
+LLM_PREDICTIONS = f"{LLM_DIR}/{PREDICTIONS}"
+LLM_METRICS = f"{LLM_DIR}/{METRICS}"
+LLM_LANGUAGES = f"{LLM_DIR}/{LANGUAGES}"
+ANALYSES_DIR = "analyses"
+BREAKDOWN_DIR = f"{ANALYSES_DIR}/breakdown"
+FILTERS_DIR = f"{ANALYSES_DIR}/filters"
+LANDSCAPE_DIR = f"{ANALYSES_DIR}/landscape"
+SHARED_DIR = f"{ANALYSES_DIR}/shared"
+MAP = "assets/worldmap.png"
+KNN_MAP = "assets/knn_split.png"
+POLYGON_MAP = "assets/polygons.png"
+
+# What each file of a pool folder holds, in the order a folder card lists them.
+FILES = {
+    "README.md": "This card.",
+    SUMMARY: "The pool's record: its eval, texts, labeller or captioner, sizes and source revision.",
+    LLM_PREDICTIONS: "The language model's answer to every text, in sampling order.",
+    LLM_METRICS: "Its micro and macro F1 with 95% intervals, per sample size and level, and the baseline.",
+    LLM_LANGUAGES: "Its scores per source language.",
+    f"{KNN_DIR}/{PREDICTIONS}": "The classes of every test text, per k.",
+    f"{KNN_DIR}/{METRICS}": "Their scores, per k and level, with the baseline.",
+    f"{KNN_DIR}/{LANGUAGES}": "Their scores per source language.",
+    f"{KNN_DIR}/neighbours.parquet": "The nearest neighbours of each test text, with their similarity.",
+    f"{KNN_DIR}/regions.parquet": "Each H3 region (resolution 2) and whether it is a test region.",
+    f"{PLACES_DIR}/{PREDICTIONS}": "The classes of every test place, per k, with its number of texts.",
+    f"{PLACES_DIR}/{METRICS}": "Their scores, per k, level and place size.",
+    f"{GEO_DIR}/{PREDICTIONS}": "The classes of the training texts closest on the map, per test text and k.",
+    f"{GEO_DIR}/{METRICS}": "Their scores, per k and level.",
+    f"{GEO_DIR}/{SUMMARY}": "The test's record: texts, k and the median distance to the closest text.",
+    f"{GEO_DIR}/gap.parquet": "Nearest neighbours by text minus by location, with its paired interval.",
+    f"{GEO_PLACES_DIR}/{PREDICTIONS}": "The same per place.",
+    f"{GEO_PLACES_DIR}/{METRICS}": "Their scores, per k and level.",
+    f"{GEO_PLACES_DIR}/{SUMMARY}": "The test's record.",
+    f"{GEO_PLACES_DIR}/gap.parquet": "Nearest neighbours by text minus by location, per place.",
+    f"{BREAKDOWN_DIR}/by_source.parquet": "Scores per source of the texts, per method.",
+    f"{BREAKDOWN_DIR}/gold_labels.parquet": "How many texts hold each true class.",
+    f"{FILTERS_DIR}/rescored.parquet": "The published answers scored without each noise filter's texts.",
+    f"{FILTERS_DIR}/rerun.parquet": "The nearest neighbours searched again without each filter's texts.",
+    f"{FILTERS_DIR}/removed.parquet": "The texts each filter flags, per source.",
+    f"{FILTERS_DIR}/examples.parquet": "Flagged texts to read.",
+    f"{LANDSCAPE_DIR}/{METRICS}": "Scores per tenth and third of the photos' landscape score.",
+    f"{LANDSCAPE_DIR}/gold_labels.parquet": "The class mix of each tenth and third.",
+    f"{LANDSCAPE_DIR}/classes.parquet": "Each true class's precision, recall and F1 per tenth and third.",
+    f"{SHARED_DIR}/{METRICS}": "Scores on the texts this sample shares with the other labeller's.",
+    MAP: "The sampled texts per H3 cell.",
+    POLYGON_MAP: "The places (polygons) of the sample.",
+    KNN_MAP: "The regions the nearest neighbours learn from and are tested on.",
+}
+
+
+def files_section(paths: Iterable[str], columns: str = "") -> str:
+    """Return a folder card's ``## Files`` section: each of ``paths`` (in the folder) and what it holds.
+
+    Paths are listed in ``FILES`` order; one ``FILES`` does not know is listed last, undescribed.
+    ``columns``, a table of the language model's answer columns, follows when given.
+    """
+    present = set(paths)
+    ordered = [path for path in FILES if path in present] + sorted(present - set(FILES))
+    rows = [f"| `{path}` | {FILES.get(path, '')} |" for path in ordered]
+    table = "\n".join(["| File | What it holds |", "|---|---|", *rows])
+    section = (
+        "## Files\n\nOne subfolder per method, each with its answers and scores, then the analyses and "
+        f"maps:\n\n{table}\n\n*Table: one row per file of this folder, with what it holds.*\n"
+    )
+    if not columns:
+        return section
+    return (
+        f"{section}\nThe columns of `{LLM_PREDICTIONS}`:\n\n{columns}\n\n"
+        "*Table: one row per column of the language model's answers.*\n"
+    )
+
+
+_FILES_SECTION = re.compile(r"^## Files\n.*?(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+
+
+def with_files(card: str, paths: Iterable[str]) -> str:
+    """Return ``card`` with its ``## Files`` section listing ``paths``, keeping its table of columns.
+
+    A card without the section gets it at its end.
+    """
+    match = _FILES_SECTION.search(card)
+    if match is None:
+        return f"{card.rstrip()}\n\n{files_section(paths)}"
+    section = files_section(paths, _columns(match.group(0)))
+    return f"{card[: match.start()]}{section}\n{card[match.end() :]}".rstrip() + "\n"
+
+
+def _columns(section: str) -> str:
+    """Return the table of columns in a ``## Files`` section, or nothing."""
+    lines = section.splitlines()
+    start = next((index for index, line in enumerate(lines) if line.startswith("| Column |")), len(lines))
+    table = list(takewhile(lambda line: line.startswith("|"), lines[start:]))
+    return "\n".join(table)

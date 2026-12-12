@@ -14,13 +14,9 @@ from huggingface_hub import (
 )
 
 from georeset_corpus_assessment import hub, settings
-from georeset_corpus_assessment.ablation_card import (
-    FILTERS_DIR,
-    filters_section,
-    read_pool_filters,
-)
 from georeset_corpus_assessment.ablation_card import POOLS as FILTER_POOLS
 from georeset_corpus_assessment.ablation_card import RERUN as FILTERS_RERUN
+from georeset_corpus_assessment.ablation_card import filters_section, read_pool_filters
 from georeset_corpus_assessment.ablation_hub import KNN_METRICS, RESCORE_INPUTS, read_flags, rescore_pool
 from georeset_corpus_assessment.ablation_knn import rerun
 from georeset_corpus_assessment.cli.files import published_record
@@ -36,15 +32,12 @@ from georeset_corpus_assessment.cli.options import Root, Snapshot, choice
 from georeset_corpus_assessment.cli.published import PHOTO_POOLS
 from georeset_corpus_assessment.comparison import best_k
 from georeset_corpus_assessment.comparison.splicing import splice_section
+from georeset_corpus_assessment.layout import FILTERS_DIR, KNN_DIR, LLM_PREDICTIONS, PREDICTIONS
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.photo_flags import photo_flags, report, score_pool
 from georeset_corpus_assessment.photo_flags_card import RESULTS as PHOTO_FLAGS_RESULTS
 from georeset_corpus_assessment.photo_flags_card import photo_flags_section
-from georeset_corpus_assessment.publish import (
-    KNN_DIR,
-    PREDICTIONS,
-    comparison_operations,
-)
+from georeset_corpus_assessment.publish import comparison_operations
 from georeset_corpus_assessment.search import GpuNearest
 from georeset_corpus_assessment.translated_card import (
     splice,
@@ -131,7 +124,9 @@ def _photo_flags(
         "assessment_revision": api.dataset_info(settings.RESULTS_DATASET, revision=revision).sha,
         "photos_revision": api.dataset_info(settings.PHOTO_DATASET, revision=photos_revision).sha,
     }
-    paths = [f"{pool}/{name}" for pool in PHOTO_POOLS for name in (PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")]
+    paths = [
+        f"{pool}/{name}" for pool in PHOTO_POOLS for name in (LLM_PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
+    ]
     hub.snapshot(
         settings.RESULTS_DATASET, paths, revision=revisions["assessment_revision"], local_dir=snapshot
     )
@@ -146,7 +141,7 @@ def _photo_flags(
     pools, ids = {}, []
     for pool in PHOTO_POOLS:
         task, _, captioner = pool.split("/")
-        llm = pl.read_parquet(snapshot / pool / PREDICTIONS)
+        llm = pl.read_parquet(snapshot / pool / LLM_PREDICTIONS)
         knn = pl.read_parquet(snapshot / pool / KNN_DIR / PREDICTIONS)
         pools[task, captioner] = score_pool(llm, knn, flags, legends[task])
         ids.append(llm["id"])

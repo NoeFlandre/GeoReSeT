@@ -7,7 +7,7 @@ adds the same scores on the shared texts alone, so the two labellers can also be
 compared on identical sentences: micro and macro F1 at every level with their 95%
 bootstrap intervals, for the language model and the nearest neighbours at every
 k (on the shared texts of their test regions). Each of the two folders keeps its
-own round's scores in ``shared/metrics.parquet``.
+own round's scores in ``analyses/shared/metrics.parquet``.
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from georeset_corpus_assessment.breakdown import breakdown
+from georeset_corpus_assessment.layout import SHARED_DIR
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from georeset_corpus_assessment.legend import Legend
 
-SHARED_DIR = "shared"
 SHARED_SCORES = f"{SHARED_DIR}/metrics.parquet"
 _SHARED = "shared"
 

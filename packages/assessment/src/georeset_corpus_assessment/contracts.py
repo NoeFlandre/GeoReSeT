@@ -1,10 +1,10 @@
 """Data contracts: what every Parquet file of a run must hold before any of it is pushed to the Hub.
 
-Each file is a table (``predictions.parquet``, ``metrics.parquet``, ``knn/neighbours.parquet``, ...) whose
-values must keep the rules of the columns it has: an answer counted once (one row per ``id``, and per ``k``
-for the KNN), identifiers and places present, coordinates on the globe, and every score a share between 0
-and 1, with the ends of its interval in order. A column without a rule is free, so the same contract checks
-every file of every pool.
+Each file is a table (``llm/predictions.parquet``, ``llm/metrics.parquet``, ``knn/neighbours.parquet``,
+...) whose values must keep the rules of the columns it has: an answer counted once (one row per ``id``,
+and per ``k`` for the KNN), identifiers and places present, coordinates on the globe, and every score a
+share between 0 and 1, with the ends of its interval in order. A column without a rule is free, so the
+same contract checks every file of every pool.
 
 ``enforce`` runs before the publish commit is made, so a run that wrote broken results fails loudly
 instead of publishing them.

@@ -13,11 +13,12 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.card import LANGUAGES, markdown_table, scored
+from georeset_corpus_assessment.card import markdown_table, scored
 from georeset_corpus_assessment.comparison import (
     results_exhibit,
     splice_section,
 )
+from georeset_corpus_assessment.layout import LLM_LANGUAGES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -39,7 +40,7 @@ def translation_section(runs: Sequence[Variant], languages: Mapping[str, pl.Data
 
     ``runs`` holds, per eval, the translated runs, their matched English runs and
     the English runs of the whole map; ``languages`` maps a translated run's folder
-    to its model's scores per source language (``languages.parquet``).
+    to its model's scores per source language (``llm/languages.parquet``).
     """
     parts = [
         f"""{HEADING}
@@ -70,7 +71,7 @@ def _task_part(title: str, members: list[Variant], languages: Mapping[str, pl.Da
             "",
             (
                 "Language model, micro / macro F1 at level 1, per source language "
-                f"(the most common ones; all in each folder's `{LANGUAGES}`):"
+                f"(the most common ones; all in each folder's `{LLM_LANGUAGES}`):"
             ),
             "",
             language_table(tables),

@@ -15,6 +15,7 @@ from georeset_corpus_assessment.ablation_card import (
     read_pool_filters,
 )
 from georeset_corpus_assessment.filters import FILTERS
+from georeset_corpus_assessment.layout import FILTERS_DIR
 
 
 def results(methods: tuple[str, ...], effect: float = 0.0123, p_holm: float = 0.01) -> pl.DataFrame:
@@ -80,7 +81,7 @@ def test_a_pool_whose_search_has_not_run_shows_it_as_pending() -> None:
 
 def test_pool_files_read_back_with_or_without_the_search(tmp_path: Path) -> None:
     assert read_pool_filters(tmp_path) is None
-    (tmp_path / "filters").mkdir()
+    (tmp_path / FILTERS_DIR).mkdir(parents=True)
     results(("model",)).write_parquet(tmp_path / RESCORED)
     removed().write_parquet(tmp_path / REMOVED)
 

@@ -35,9 +35,10 @@ def write_pool(root: Path) -> None:
     folder = root / POOL
     (folder / "knn").mkdir(parents=True)
     (folder / "knn_places").mkdir()
+    (folder / "llm").mkdir()
     (folder / "summary.json").write_text(json.dumps(SUMMARY), encoding="utf-8")
     table(prefix=[10, 100], sentences=[10, 100], level=[1, 1], truncated=[0, 2]).write_parquet(
-        folder / "metrics.parquet"
+        folder / "llm" / "metrics.parquet"
     )
     table(k=[1, 5], sentences=[40, 40], level=[1, 1]).write_parquet(folder / "knn" / "metrics.parquet")
     table(k=[1, 1], sentences=[40, 3], level=[1, 1], bucket=["all", "1"]).write_parquet(
