@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Annotated
 
@@ -9,7 +10,7 @@ import polars as pl
 import typer
 from georeset_common.log import say
 from georeset_common.world import land_rings
-from huggingface_hub import HfApi
+from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import harmonise, hub, root_files, settings
 from georeset_corpus_assessment.breakdown import (
@@ -24,6 +25,7 @@ from georeset_corpus_assessment.cli.hub_io import (
     uploads_of,
 )
 from georeset_corpus_assessment.cli.options import Pending, Snapshot
+from georeset_corpus_assessment.configs import method_tables, tagged_operations
 from georeset_corpus_assessment.landscape import (
     landscape,
     photo_scores,
@@ -222,5 +224,30 @@ def _harmonise(
         delete_patterns=["*"],
         commit_message=f"{harmonise.VERSION}: one naming across the GeoReSeT datasets (GeoReSeT#273)",
         parent_commit=head,
+    )
+    say(info.oid)
+
+
+@app.command("retag", help="Tag every table of a method other than the language model again, one commit")
+def _retag(
+    snapshot: Snapshot,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+) -> None:  # pragma: no cover
+    # One download of those tables and the summaries, then one commit of the tables tagged again.
+    api = HfApi(token=hub_token())
+    target = pr or "main"
+    head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
+    tables = method_tables(api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head))
+    hub.snapshot(settings.RESULTS_DATASET, [*tables, f"*/{SUMMARY}"], revision=head, local_dir=snapshot)
+    uploads = [CommitOperationAdd(path, str(snapshot / path)) for path in tables]
+    info = api.create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=tagged_operations(
+            uploads, lambda where: json.loads((snapshot / where / SUMMARY).read_text(encoding="utf-8"))
+        ),
+        commit_message="Name the model that answers each table: the embedding model for nearest neighbours",
+        parent_commit=head,
+        revision=target,
     )
     say(info.oid)

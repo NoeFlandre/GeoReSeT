@@ -29,10 +29,13 @@ from huggingface_hub import CommitOperationAdd
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
+from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
+from georeset_corpus_assessment.embedding import MODEL_REVISION as EMBEDDING_REVISION
 from georeset_corpus_assessment.landscape import LANDSCAPE_CLASSES, LANDSCAPE_GOLD, LANDSCAPE_SCORES
 from georeset_corpus_assessment.layout import (
     KNN_DIR,
     LANGUAGES,
+    LLM_DIR,
     LLM_LANGUAGES,
     LLM_METRICS,
     LLM_PREDICTIONS,
@@ -67,7 +70,7 @@ _FOLDER = re.compile(
 TRANSLATED = "translated"
 # (kind, file in the folder): the folder tables that are tagged.
 KINDS = (
-    ("predictions", LLM_PREDICTIONS),
+    ("llm_predictions", LLM_PREDICTIONS),
     (f"{TRANSLATED}_predictions", LLM_PREDICTIONS),
     ("metrics", LLM_METRICS),
     ("knn_predictions", f"{KNN_DIR}/{PREDICTIONS}"),
@@ -86,7 +89,7 @@ KINDS = (
     ("languages_knn", f"{KNN_DIR}/{LANGUAGES}"),
 )
 RESULTS_CONFIG = "results"  # the card's first config: ``RESULTS``, every pool's scores
-CONFIGS = ("predictions", "knn_predictions")  # the kinds of folder table the card lists after it
+CONFIGS = ("llm_predictions", "knn_predictions")  # the kinds of folder table the card lists after it
 _KIND_OF_FILE = {file: name for name, file in reversed(KINDS)}
 
 
@@ -96,7 +99,7 @@ def kind(path: str) -> str | None:
     if match is None or match["file"] not in _KIND_OF_FILE:
         return None
     name = _KIND_OF_FILE[match["file"]]
-    return f"{TRANSLATED}_{name}" if name == "predictions" and match["pool"] == TRANSLATED else name
+    return f"{TRANSLATED}_predictions" if name == "llm_predictions" and match["pool"] == TRANSLATED else name
 
 
 def folder(path: str) -> str | None:
@@ -113,7 +116,11 @@ def tagged(frame: pl.DataFrame, path: str, summary: Mapping[str, str]) -> pl.Dat
     match = _FOLDER.match(path)
     if match is None or kind(path) is None:
         return frame
-    values = {**match.groupdict(), **_inputs(summary, photos=match["unit"] == "photos")}
+    values = {
+        **match.groupdict(),
+        **_inputs(summary, photos=match["unit"] == "photos"),
+        **_answering(match["file"], summary),
+    }
     tags = [pl.lit(values[tag], dtype=pl.String).alias(tag) for tag in TAGS]
     return frame.select(*tags, pl.exclude(TAGS))
 
@@ -130,9 +137,32 @@ def _inputs(summary: Mapping[str, str], *, photos: bool) -> dict[str, str | None
         "captioner": None,
         **source,
         "source_revision": _loadable(summary["source_revision"]),
-        "model": summary["model"],
-        "model_revision": summary["model_revision"],
     }
+
+
+def _answering(file: str, summary: Mapping[str, str]) -> dict[str, str | None]:
+    """Return the model that answers the table ``file`` of a pool folder, by its method's folder.
+
+    The language model's tables name the run's model; the nearest neighbours' name the embedding model.
+    Tables of every method at once (``analyses/``) name none: their ``method`` column says which.
+    """
+    method = file.split("/", 1)[0]
+    if method == LLM_DIR:
+        return {"model": summary["model"], "model_revision": summary["model_revision"]}
+    if method in (KNN_DIR, PLACES_DIR):
+        return {"model": EMBEDDING_MODEL, "model_revision": EMBEDDING_REVISION}
+    return {"model": None, "model_revision": None}
+
+
+def method_tables(paths: Collection[str]) -> list[str]:
+    """Return the folder tables of ``paths`` that a method other than the language model wrote, sorted.
+
+    These are the tables whose ``model`` tags name the embedding model or no model: ``retag`` writes
+    them again when that rule changes.
+    """
+    return sorted(
+        path for path in paths if (where := folder(path)) and not path.startswith(f"{where}/{LLM_DIR}/")
+    )
 
 
 def tagged_operations(
