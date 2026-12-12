@@ -402,6 +402,7 @@ class Options:
     space: str = SPACE  # `publish`: the Space to update
     sample_repo: str = SAMPLE_REPO  # `publish`: the dataset repo of the sample
     code_only: bool = False  # `publish`: send the code, not the sample
+    pr: bool = False  # `publish`: send the sample as a pull request on the dataset, not the code
 
 
 SPACE_HARDWARE = SpaceHardware.ZERO_A10G
@@ -437,16 +438,44 @@ def publish(
     revision: hub.Revision,
     *,
     sample_repo: str = SAMPLE_REPO,
-) -> None:
+    pr: bool = False,
+) -> str | None:
     """Send the Space its code (replacing the old one) and, if given, the sample with a README.
 
     The sample is too big for a Space (1 GB), so it goes to SAMPLE_FOLDER of SAMPLE_REPO (this dataset), and
     the Space downloads that folder at startup. An older sample's tables that this one lacks are deleted.
     The Space is created on the first run, public, with the Gradio SDK, and asked to run on ZeroGPU.
     A sample whose tables break their data contract (``contracts.enforce``) stops it before anything is sent.
+
+    With ``pr``, the sample goes as a pull request on the dataset, for its owner to review and merge, and the
+    Space keeps its code, which reads the merged sample: send the code (``code_only``) once it is merged.
+    Returns the pull request's URL, or None.
     """
     if sample is not None:
         contracts.enforce(sample.rglob("*.parquet"))
+    if not pr:
+        _send_code(api, code, space)
+    if sample is None:
+        return None
+    meta = json.loads((sample / "meta.json").read_text())
+    (sample / "README.md").write_text(
+        SAMPLE_CARD.format(
+            space=space, dataset=hub.REPO, revision=meta["revision"][:7], photos=meta["photos"]
+        )
+    )
+    info = api.upload_folder(
+        repo_id=sample_repo,
+        repo_type="dataset",
+        folder_path=sample,
+        path_in_repo=SAMPLE_FOLDER,
+        delete_patterns=["*.parquet", "*.npy"],
+        commit_message=f"{SAMPLE_FOLDER}/: Space sample of the dataset at {revision}",
+        create_pr=pr,
+    )
+    return info.pr_url
+
+
+def _send_code(api: HfApi, code: Path, space: str) -> None:
     api.create_repo(space, repo_type="space", space_sdk="gradio", exist_ok=True)
     api.request_space_hardware(space, hardware=SPACE_HARDWARE)
     api.upload_folder(
@@ -458,21 +487,6 @@ def publish(
         ignore_patterns=BYTECODE,
         commit_message="Code from GeoReSeT packages/photos/space",
     )
-    if sample is not None:
-        meta = json.loads((sample / "meta.json").read_text())
-        (sample / "README.md").write_text(
-            SAMPLE_CARD.format(
-                space=space, dataset=hub.REPO, revision=meta["revision"][:7], photos=meta["photos"]
-            )
-        )
-        api.upload_folder(
-            repo_id=sample_repo,
-            repo_type="dataset",
-            folder_path=sample,
-            path_in_repo=SAMPLE_FOLDER,
-            delete_patterns=["*.parquet", "*.npy"],
-            commit_message=f"{SAMPLE_FOLDER}/: Space sample of the dataset at {revision}",
-        )
 
 
 def _files(api: HfApi, options: Options) -> list[str]:
@@ -632,14 +646,17 @@ def _assemble(_api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int])
 
 
 def _publish(api: HfApi, _fs: HubFs, options: Options, _part: tuple[int, int]) -> None:
-    publish(
+    url = publish(
         api,
         SPACE_CODE,
         None if options.code_only else options.out / "space",
         options.space,
         options.revision,
         sample_repo=options.sample_repo,
+        pr=options.pr,
     )
+    if url:
+        say(f"Sample sent as {url}; send the code (--code-only) once it is merged")
 
 
 STEPS = {

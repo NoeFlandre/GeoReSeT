@@ -9,6 +9,7 @@ at every Detail size and for every platform there, lists a photo when it is clic
 
 import io
 import shutil
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast, override
 
 import numpy as np
@@ -64,6 +65,7 @@ class DryRunHub(FakeHub):
 
     def upload_folder(self, **kwargs):
         self.sent.append(kwargs)
+        return SimpleNamespace(pr_url=None)
 
 
 @pytest.fixture
