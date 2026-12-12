@@ -1,5 +1,5 @@
 # GeoReSeT geotagged photos
-|  |  |
+| platform | links | stored | N° flagged | words per caption, Gemma (median) | words per caption, LFM (median) |
 ## Quick start
 ## What is inside
 | config | one row per | content |
@@ -23,10 +23,6 @@
 ### How alike are the two captions?
 | platform | photos | mean | median | Nth percentile | random pairs, mean |
 | pair | platform | photo | similarity | Gemma | LFM |
-### N° and flat photos in the Assessment evaluations
-| task | captions | method | raw gap | class mix gap | same cells gap |
-### Location flags in the Assessment evaluations
-| flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
 ## Maps
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 ## Columns
