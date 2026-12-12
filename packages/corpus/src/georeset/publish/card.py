@@ -58,6 +58,14 @@ def area(m2: float) -> str:
     return f"{m2 / KM2:,.1f} km²"
 
 
+def _areas(q: dict[str, float]) -> str:
+    """The polygon area quantiles in one sentence."""
+    return (
+        f"Half the polygons cover between {area(q['p25'])} and {area(q['p75'])} (median {area(q['p50'])}); "
+        f"one in ten is under {area(q['p10'])}, one in ten over {area(q['p90'])}."
+    )
+
+
 Column = tuple[str, Callable[[Any], str]]
 
 
@@ -687,16 +695,7 @@ def _render(ctx: Context) -> str:
                 "polygons": ("Linked polygons", fmt),
             },
         ),
-        areas=table(
-            ctx.areas,
-            {
-                "p10": ("10%", area),
-                "p25": ("25%", area),
-                "p50": ("Median", area),
-                "p75": ("75%", area),
-                "p90": ("90%", area),
-            },
-        ),
+        areas=_areas(ctx.areas.row(0, named=True)),
         code_url=ctx.code_url,
         explorer_space=EXPLORER_SPACE,
         **label_counts(ctx.labels),

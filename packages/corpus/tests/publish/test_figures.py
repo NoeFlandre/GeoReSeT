@@ -2,7 +2,7 @@ import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
 
-from georeset.publish import figures
+from georeset.publish import figures, stats
 
 
 def _cells(*points) -> np.ndarray:
@@ -53,3 +53,9 @@ def test_long_captions_are_wrapped_to_the_map_width():
     lines = text.split("\n")
     assert max(len(line) for line in lines) <= figures.CAPTION_WIDTH
     assert lines[-1] == "short"
+
+
+def test_area_histogram_draws_a_png(tmp_path):
+    bins = stats.area_histogram(pl.LazyFrame({"area_m2": [3.0, 50.0, 2e4, 7e6]}))
+    path = figures.area_histogram(bins, 50.0, tmp_path / "areas.png")
+    assert path.read_bytes().startswith(b"\x89PNG")

@@ -116,10 +116,32 @@ AREA_QUANTILES = (0.10, 0.25, 0.50, 0.75, 0.90)
 
 
 def polygon_areas(polygons: pl.LazyFrame) -> pl.DataFrame:
-    """Area quantiles of all polygons, in m² (no total: polygons overlap, e.g. a park in a city)."""
+    """Area quantiles of ``polygons``, in m² (no total: polygons overlap, e.g. a park in a city)."""
     area = pl.col("area_m2")
     quantiles = [area.quantile(q, "lower").alias(f"p{round(q * 100)}") for q in AREA_QUANTILES]
     return _collect(polygons.select(quantiles))
+
+
+AREA_BINS_PER_DECADE = 4
+
+
+def with_text(data: pl.LazyFrame, polygons: pl.LazyFrame) -> pl.LazyFrame:
+    """The ``polygons`` some sentence links to: those with text (``shapes`` also keeps the others)."""
+    linked = data.select(polygon_id=pl.col("polygon_ids")).explode("polygon_id").unique()
+    return polygons.join(linked, on="polygon_id", how="semi")
+
+
+def area_histogram(polygons: pl.LazyFrame, per_decade: int = AREA_BINS_PER_DECADE) -> pl.DataFrame:
+    """Polygons per bin of area, ``per_decade`` bins per power of ten from 1 m² to the largest polygon.
+
+    A bin holds ``lower_m2 <= area < upper_m2``; an area under 1 m² (a degenerate ring) counts in the first.
+    """
+    areas = _collect(polygons.select(pl.col("area_m2").clip(lower_bound=1.0)))["area_m2"].to_numpy()
+    decades = len(str(int(areas.max()))) if areas.size else 1  # digits of the largest: 1000 m² needs 4
+    edges = 10.0 ** (np.arange(decades * per_decade + 1) / per_decade)
+    edges[::per_decade] = 10.0 ** np.arange(decades + 1)  # whole powers of ten exactly: 1000 opens a bin
+    counts = np.bincount(np.searchsorted(edges, areas, side="right") - 1, minlength=decades * per_decade)
+    return pl.DataFrame({"lower_m2": edges[:-1], "upper_m2": edges[1:], "polygons": counts.astype(np.int64)})
 
 
 def landuse_sentences(data: pl.LazyFrame) -> pl.LazyFrame:

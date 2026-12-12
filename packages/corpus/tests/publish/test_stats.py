@@ -93,6 +93,44 @@ def test_polygon_areas_quantiles_and_total():
     assert out.row(0) == (10.0, 25.0, 50.0, 75.0, 90.0)
 
 
+def test_with_text_keeps_the_polygons_a_sentence_links_to():
+    data = pl.LazyFrame({"polygon_ids": [["way/1", "way/2"], ["way/2"], ["way/9"]]})
+    polygons = pl.LazyFrame({"polygon_id": ["way/1", "way/2", "way/3"], "area_m2": [1.0, 2.0, 3.0]})
+    assert stats.with_text(data, polygons).collect().sort("polygon_id")["polygon_id"].to_list() == [
+        "way/1",
+        "way/2",
+    ]
+
+
+def test_area_histogram_counts_polygons_in_log_bins_spanning_every_area():
+    polygons = pl.LazyFrame({"area_m2": [0.0, 2.0, 5.0, 30.0, 999.0, 1000.0, 2.5e6]})
+    bins = stats.area_histogram(polygons, per_decade=1)
+    assert bins.columns == ["lower_m2", "upper_m2", "polygons"]
+    assert bins["lower_m2"].to_list() == pytest.approx([1.0, 10.0, 100.0, 1e3, 1e4, 1e5, 1e6])
+    assert bins["upper_m2"].to_list() == pytest.approx([10.0, 100.0, 1e3, 1e4, 1e5, 1e6, 1e7])
+    # Under 1 m² (a degenerate ring) counts in the first bin; an edge belongs to the bin it opens.
+    assert bins["polygons"].to_list() == [3, 1, 1, 1, 0, 0, 1]
+    assert bins["polygons"].sum() == 7
+
+
+def test_area_histogram_splits_each_decade():
+    bins = stats.area_histogram(pl.LazyFrame({"area_m2": [1.0, 5.0, 9.0]}), per_decade=4)
+    assert bins.height == 4
+    assert bins["lower_m2"][1] == pytest.approx(10**0.25)
+    assert bins["polygons"].to_list() == [1, 0, 1, 1]
+
+
+def test_area_histogram_of_no_polygon_is_one_empty_decade():
+    empty = stats.area_histogram(pl.LazyFrame({"area_m2": []}, schema={"area_m2": pl.Float64}), per_decade=2)
+    assert empty["polygons"].to_list() == [0, 0]
+    assert stats.area_histogram(pl.LazyFrame({"area_m2": [1000.0]}), per_decade=1)["polygons"].to_list() == [
+        0,
+        0,
+        0,
+        1,
+    ]
+
+
 def test_landuse_sentences_keeps_relevant_distinct_texts():
     data = pl.LazyFrame(
         {

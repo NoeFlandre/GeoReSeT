@@ -260,7 +260,7 @@ def test_both_rounds_are_cited_side_by_side_from_the_corpus_alone():
     """Code, GPU-hours and per-source labels are rows of the rounds table; no per-source dataset is cited."""
     text = card.render(_context())
     assert "| Code | [`filter-osm-datasets-llms-landuse`](" in text
-    assert "| Per-source labels | `sources/<name>/labels/` | none: labelled on the corpus |" in text
+    assert "| Per-source labels | `texts/<source>/labels/` | none: labelled on the corpus |" in text
     assert not [d for d in ("website-tag", "description-tag", "wikipedia") if f"{d}-landuse" in text]
     assert "per source dataset" not in text
 
@@ -623,15 +623,10 @@ def test_card_closes_with_considerations_licence_changelog_and_citation():
     assert "| v2.6 | 2026-12-05 |" in text
 
 
-def test_card_lists_the_wiki_polygon_ids_as_a_known_issue_to_be_fixed_in_v4_1():
+def test_the_wiki_polygon_ids_are_no_longer_a_known_issue():
+    """v5.0 takes the wiki polygons from the extracts with their OpenStreetMap ids (#226, #229)."""
     text = card.render(_context())
-    considerations = text[text.index("## Considerations") : text.index("## License")]
-    assert "**Known issue: Wikipedia and Wikivoyage polygon ids.**" in considerations
-    assert (
-        "The polygons linked to all Wikipedia and Wikivoyage rows carry libosmium area ids" in considerations
-    )
-    assert "relation's 2 \N{MULTIPLICATION SIGN} id + 1" in considerations
-    assert "/issues/229" in considerations
+    assert "libosmium area ids" not in text[text.index("## Considerations") : text.index("## License")]
 
 
 def test_card_says_how_many_polygons_of_shapes_have_a_sentence():
@@ -717,21 +712,23 @@ def test_render_refuses_a_table_or_figure_without_a_legend(tmp_path, monkeypatch
 HUB = "https://huggingface.co/datasets/me/data/tree/main"
 
 
-def test_card_points_at_the_folded_in_sources_and_benchmarks():
+def test_card_points_at_the_texts_the_provenance_and_the_benchmarks():
     text = card.render(replace(_context(), translation=_translation()))
-    for folder in ("sources/website", "sources/description", "sources/wiki", "benchmarks/relevance"):
+    for folder in ("texts", "benchmarks/relevance"):
         assert f"[`{folder}/`]({HUB}/{folder})" in text
     assert f"[`benchmarks/translation/`]({HUB}/benchmarks/translation)" in text
     assert "datasets/NoeFlandre/osm-polygon-website-tag)" not in text
     assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
     assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
-    assert "\nsources/{website,description,wiki}/        the three upstream text datasets" in text
-    assert "`benchmarks/`, `sources/` and `explorer/` are folders, not configs" in text
+    assert "\ntexts/<source>/<table>/train-*.parquet     the fetched text the sentences come from" in text
+    assert "\nprovenance/sources/                        the upstream text datasets' cards" in text
+    assert "`benchmarks/`, `texts/`, `provenance/` and `explorer/` are folders, not configs" in text
+    assert "/sources/" not in text.replace("provenance/sources/", "")
 
 
 def test_card_licence_covers_the_sources_and_benchmarks():
     licence = card.render(_context()).split("## License\n", 1)[1].split("\n## ", 1)[0]
-    assert "Wikidata facts (`sources/wiki/`): [CC0 1.0]" in licence
+    assert "Wikidata facts (`texts/wikidata/`): [CC0 1.0]" in licence
     assert "`benchmarks/relevance/` holds corpus sentences, under the terms above" in licence
     assert "Tatoeba ([CC BY 2.0 FR]" in licence
 
@@ -784,14 +781,22 @@ def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
         assert fact in repair
 
 
-def test_changelog_starts_with_v4_0_2_sources_extracts_then_v4_0_1():
+def test_changelog_starts_with_v5_0_from_the_extracts_then_v4_0_2():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v4.0.2 | 2026-12-11 |")
-    assert "`sources/extracts.csv`" in rows[0]
-    assert rows[1].startswith("| v4.0.1 | 2026-12-11 |")
-    assert "GlotLID v3" in rows[1]
-    assert rows[2].startswith("| v4.0 |")
+    assert rows[0].startswith("| v5.0 | 2026-12-12 |")
+    assert "straight from the Geofabrik extracts" in rows[0]
+    assert "`sources/` stays readable at v4.0.2" in rows[0]
+    assert rows[1].startswith("| v4.0.2 | 2026-12-11 |")
+    assert "`sources/extracts.csv`" in rows[1]
+    assert rows[2].startswith("| v4.0.1 | 2026-12-11 |")
+
+
+def test_methodology_names_the_website_pages_kept_on_their_release_polygon():
+    method = card.render(_context()).split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    assert "79 website pages (2,399 sentences) keep the 81 polygons they had in v4.0.2" in method
+    assert "provenance/v5/rebuild.json" in method
+    assert "issues/307" in method
 
 
 def test_card_says_which_sentences_have_vectors_since_v4_0():
