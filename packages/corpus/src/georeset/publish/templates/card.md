@@ -81,7 +81,7 @@ $by_source
 
 No answer: the share of sentences the model gave no usable yes/no for (`decision` = `failed`).
 
-`polygons` counts distinct polygons linked to the sentences: $polygons_with_text of the $polygons polygons in `shapes` have at least one sentence. The others stay in `shapes` as the record of what was extracted; v4.1 adds a `has_text` column to mark them. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
+`polygons` counts distinct polygons linked to the sentences: $polygons_with_text of the $polygons polygons in `shapes` have at least one sentence. The others stay in `shapes` as the record of what was extracted. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 
 The $top_languages language labels with the most sentences, all sources together. A label is a language and its script (`srp_Cyrl`, `srp_Latn`), so one language can have several; the headline's $languages count each language once (see [Languages](#languages)).
 

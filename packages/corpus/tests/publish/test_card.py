@@ -633,7 +633,7 @@ def test_card_says_how_many_polygons_of_shapes_have_a_sentence():
     text = card.render(_context())
     assert "3 of the 7 polygons in `shapes` have at least one sentence" in text
     assert "tied to 3 OpenStreetMap polygons (of 7 extracted) in" in text
-    assert "v4.1 adds a `has_text` column" in text
+    assert "has_text" not in text  # v4.1 never came: no promise of a column that does not exist
 
 
 def test_card_no_longer_lists_unsplit_as_a_translation_kind():
