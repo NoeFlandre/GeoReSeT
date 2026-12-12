@@ -11,7 +11,7 @@ from georeset_common.log import say
 from georeset_common.world import land_rings
 from huggingface_hub import HfApi
 
-from georeset_corpus_assessment import harmonise, hub, relayout, root_files, settings
+from georeset_corpus_assessment import harmonise, hub, root_files, settings
 from georeset_corpus_assessment.breakdown import (
     read_answers,
 )
@@ -222,26 +222,5 @@ def _harmonise(
         delete_patterns=["*"],
         commit_message=f"{harmonise.VERSION}: one naming across the GeoReSeT datasets (GeoReSeT#273)",
         parent_commit=head,
-    )
-    say(info.oid)
-
-
-@app.command("relayout", help="One-off: move every pool folder to one subfolder per method, one commit")
-def _relayout(
-    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
-) -> None:  # pragma: no cover
-    # The file list and the cards, once each, then one commit of copies, deletions and cards.
-    api = HfApi(token=hub_token())
-    target = pr or "main"
-    head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
-    files = api.list_repo_files(settings.RESULTS_DATASET, repo_type="dataset", revision=head)
-    root = hub.snapshot(settings.RESULTS_DATASET, ["README.md", "*/README.md"], revision=head)
-    info = api.create_commit(
-        settings.RESULTS_DATASET,
-        repo_type="dataset",
-        operations=relayout.operations(files, lambda path: (root / path).read_text(encoding="utf-8")),
-        commit_message="One subfolder per method in each pool folder; the root figures under assets/",
-        parent_commit=head,
-        revision=target,
     )
     say(info.oid)
