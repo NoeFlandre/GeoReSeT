@@ -461,7 +461,9 @@ def geofabrik_fetch(
 @app.command("geofabrik-index")
 def geofabrik_index(
     pbf: Annotated[Path, typer.Option(help="The directory geofabrik-fetch wrote.")],
-    manifests: Annotated[Path, typer.Option(help="The Corpus's sources/description/manifests/ directory.")],
+    manifests: Annotated[
+        Path, typer.Option(help="The Corpus's provenance/sources/description/manifests/ directory.")
+    ],
     out: Annotated[Path, typer.Option(help="The CSV to write.")] = Path(geofabrik.INDEX),
 ) -> None:
     """Write the extracts dataset's index: each extract's header, size, SHA-256, polygons (needs osmium)."""
