@@ -128,3 +128,14 @@ def test_same_rows_refuses_a_table_that_lost_rows():
     old = _shard()
     with pytest.raises(ValueError, match="3 rows became 2"):
         columns.same_rows(old, old.slice(0, 2))
+
+
+def test_run_commits_a_part_in_few_large_commits(tmp_path, hub_root, monkeypatch):
+    monkeypatch.setattr(columns, "COMMIT_BYTES", 1)
+    shard = tmp_path / "s.parquet"
+    pq.write_table(_shard(), shard)
+    fake = FakeHub(
+        hub_root, {"data/wikimedia/shard-00000.parquet": shard, "data/wikimedia/shard-00001.parquet": shard}
+    )
+    columns.run(fake, fake, "data", revision=hub.Revision("abc"), pr="refs/pr/3", part=(0, 1), work=tmp_path)
+    assert fake.revisions.count("refs/pr/3") == 2
