@@ -4,7 +4,6 @@ import re
 from dataclasses import replace
 
 import polars as pl
-import pytest
 from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment import settings
@@ -19,7 +18,6 @@ from georeset_corpus_assessment.comparison import (
 )
 from georeset_corpus_assessment.comparison.by_source import gold_mix, slice_cells
 from georeset_corpus_assessment.comparison.headline import best_pools
-from georeset_corpus_assessment.comparison.landscape_sections import landscape_lead
 from georeset_corpus_assessment.comparison.results import results_exhibit
 from georeset_corpus_assessment.configs import TAGS
 from georeset_corpus_assessment.landscape import landscape
@@ -350,18 +348,6 @@ def test_a_one_level_eval_without_neighbours_or_places_has_two_rows(legend: Lege
 
 def test_a_source_without_gold_classes_shows_a_dash() -> None:
     assert gold_mix(pl.DataFrame({"identifier": [], "share": []})) == "-"
-
-
-@pytest.mark.parametrize(
-    ("changes", "lead"),
-    [
-        ([0.1, 0.2], "Photos that show more of the land are read better"),
-        ([-0.1, -0.2], "Photos that show more of the land are not read better"),
-        ([-0.1, 0.2], "Showing more of the land does not help everywhere"),
-    ],
-)
-def test_the_landscape_lead_follows_the_signs_of_the_changes(changes: list[float], lead: str) -> None:
-    assert landscape_lead(changes) == lead
 
 
 def test_a_large_slice_is_not_marked_and_a_missing_one_is_a_dash() -> None:

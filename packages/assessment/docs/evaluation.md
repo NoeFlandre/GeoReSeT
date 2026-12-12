@@ -76,8 +76,10 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    or captioner, language model and revision), read from the folder's `summary.json`.
    `georeset-assess refresh-card [--pr refs/pr/N]` rebuilds the root card, its two
    result charts (`assets/results/signal.png`: each eval's best pool against the
-   majority-class and location-only baselines; `assets/results/texts.png`: the land-use
-   split and the translated sentences, both drawn by `comparison/figures.py`), every folder
+   majority-class and location-only baselines, all four on the same held-out texts;
+   `assets/results/texts.png`: the land-use split and the translated sentences, each group
+   beside its own majority class; both drawn by `comparison/figures.py` in blue, white and
+   grey on white), every folder
    card and `results/metrics.parquet` (every pool's language-model, nearest-neighbour
    and per-place scores in one table, the default `results` config) from the pools already
    on the Hub, reading only their small files (summaries, metrics, nearest-neighbour
@@ -96,14 +98,17 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    (level 1), into `analyses/landscape/metrics.parquet`. The class mix of each part, not
    reweighted, goes to `analyses/landscape/gold_labels.parquet`, and the model's precision,
    recall and F1 on each true class of each part to `analyses/landscape/classes.parquet`, so a
-   class can be followed across the parts with the mix held out. The command draws
-   `assets/landscape/scores.png` (micro and macro F1 per tenth, with the baseline), and commits
+   class can be followed across the parts with the mix held out. The command commits
    it all at once, refused if the dataset moved meanwhile. It runs on any machine
    with a few GB of memory: one download of the scores (about 1.3 GB) and of the
    photo answers. Example photos at each score are on the photo dataset's card. Then
-   `refresh-card` shows the chart and a computed takeaway under "What changes the signal" on the
-   root card, and adds a "Landscape score" section (each third's scores and class mix) to
-   each photo pool's card.
+   `refresh-card` adds a "Landscape score" section (each third's scores and class mix) to
+   each photo pool's card; the root card does not chart it, since each part mixes other
+   classes and platforms and a photo's truth is the single map pixel under it (#350).
+   `georeset-assess held-out --snapshot <dir> [--pr refs/pr/N]` scores each pool's
+   language-model answers again on its nearest neighbours' test texts alone, with their own
+   majority-class baseline, into `llm/held_out.parquet`, in one commit. The root card's
+   results chart reads it, so all four of its methods score the same texts.
    `georeset-assess shared --snapshot <dir>` scores each LFM and Gemma sentence
    pool of an eval and kind (`yes`, `no`, translated, matched) again on the
    sentences both samples hold: each round's pool gives it its own sample, so

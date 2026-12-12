@@ -14,9 +14,9 @@ from georeset_corpus_assessment.comparison.pools import (
     Variant,
     best_k,
     by_landuse,
+    compared_row,
     corpus_members,
     level_one,
-    level_one_row,
     originals,
     rows_at_k,
 )
@@ -67,7 +67,7 @@ def text_takeaways(pools: list[Variant]) -> str:
 
 
 def _signal_takeaway(best: list[Variant]) -> str:
-    rows = [level_one_row(pool) for pool in best]
+    rows = [compared_row(pool) for pool in best]
     knn = [row for pool in best if (row := knn_level_one(pool)) is not None]
     neighbours = f", nearest neighbours in {_above_majority(knn)} of {len(knn)}" if knn else ""
     return (
@@ -99,7 +99,7 @@ def _words_takeaway(pools: list[Variant]) -> str:
 
 
 def _predictors_takeaway(best: list[Variant]) -> str:
-    pairs = [(level_one_row(pool), knn) for pool in best if (knn := knn_level_one(pool)) is not None]
+    pairs = [(compared_row(pool), knn) for pool in best if (knn := knn_level_one(pool)) is not None]
     if not pairs:
         return ""
     wins = sum(knn["micro_f1"] > model["micro_f1"] for model, knn in pairs)
@@ -155,6 +155,6 @@ def _translation_takeaway(pools: list[Variant]) -> str:
     if not gaps:
         return ""
     return (
-        "**Machine-translated sentences**, against English sentences of the same "
+        "**Non-English sentences, machine-translated**, against English sentences of the same "
         f"cells: micro F1 {min(gaps):+.3f} to {max(gaps):+.3f}."
     )

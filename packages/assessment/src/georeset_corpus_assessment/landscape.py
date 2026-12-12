@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import polars as pl
 
@@ -48,9 +48,6 @@ if TYPE_CHECKING:
 LANDSCAPE_SCORES = f"{LANDSCAPE_DIR}/metrics.parquet"
 LANDSCAPE_GOLD = f"{LANDSCAPE_DIR}/gold_labels.parquet"
 LANDSCAPE_CLASSES = f"{LANDSCAPE_DIR}/classes.parquet"
-# The charts of the root card, drawn from every photo pool's tables.
-LANDSCAPE_FIGURES = "assets/landscape/"  # the root card's landscape charts
-LANDSCAPE_FIGURE = f"{LANDSCAPE_FIGURES}scores.png"
 SCORE_MODEL = "google/siglip2-base-patch16-224"
 # Each binning cuts the sample into this many parts of equal size.
 BINNINGS = {"tercile": 3, "decile": 10}
@@ -278,14 +275,3 @@ def read_landscape(folder: Path) -> Landscape | None:
         pl.read_parquet(folder / LANDSCAPE_GOLD),
         pl.read_parquet(folder / LANDSCAPE_CLASSES),
     )
-
-
-def tenth_change(tables: Landscape) -> float:
-    """Return the language model's level-1 micro F1, top tenth minus bottom tenth."""
-    tenths = tables.scores.filter(
-        pl.col("binning") == "decile",
-        pl.col("level") == 1,
-        pl.col("method") == "model",
-    ).sort("bin")
-    change = tenths["micro_f1"][-1] - tenths["micro_f1"][0]
-    return cast("float", change)  # pragma: no mutate (types only)

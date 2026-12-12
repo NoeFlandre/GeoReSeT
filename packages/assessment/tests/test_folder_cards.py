@@ -312,7 +312,7 @@ def test_translated_runs_are_compared_with_their_matched_english(
     translated = replace(yes, sentences="translated", folder="t/")
     matched = replace(yes, sentences="matched", folder="m/")
     text = render_comparison([yes, translated, matched])
-    assert "**Machine-translated sentences**, against English sentences" in text
+    assert "**Non-English sentences, machine-translated**, against English sentences" in text
 
 
 def test_a_card_that_links_a_missing_file_or_leaves_a_figure_out_is_refused() -> None:

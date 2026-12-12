@@ -1,0 +1,41 @@
+"""The language model scored on the nearest neighbours' test texts."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import polars as pl
+
+from georeset_corpus_assessment.held_out import (
+    LLM_HELD_OUT,
+    held_out_scores,
+    read_held_out,
+    write_held_out,
+)
+from support import make_results
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from georeset_corpus_assessment.legend import Legend
+
+
+def test_the_model_is_scored_on_the_test_texts_alone(legend: Legend) -> None:
+    rows = make_results(legend)
+    knn = pl.DataFrame({"id": [rows["id"][0], rows["id"][0]], "k": [1, 5]})
+
+    scores = held_out_scores(rows, knn, legend)
+
+    level_one = scores.filter(pl.col("level") == 1).to_dicts()[0]
+    assert level_one["sentences"] == 1
+    assert level_one["micro_f1"] == 1.0
+    assert level_one["baseline_micro_f1"] == 1.0
+
+
+def test_the_scores_are_written_and_read_back(tmp_path: Path, legend: Legend) -> None:
+    rows = make_results(legend)
+    scores = held_out_scores(rows, rows.select("id").with_columns(k=pl.lit(1)), legend)
+
+    assert write_held_out(tmp_path, scores) == tmp_path / LLM_HELD_OUT
+    assert read_held_out(tmp_path) is not None
+    assert read_held_out(tmp_path / "missing") is None

@@ -81,6 +81,7 @@ def test_legacy_deletions_clear_the_root_except_the_card_its_figures_citation_an
     deleted = sorted(op.path_in_repo for op in legacy_deletions(paths))
 
     assert deleted == [
+        "assets/landscape/scores.png",
         "assets/worldmap.png",
         "data/item-00000.parquet",
         "metrics.parquet",

@@ -42,6 +42,8 @@ class Variant:
     with the other labeller's, once computed.
     ``location`` holds its nearest neighbours by text against by location alone, per
     test text (``location.gap``), once computed.
+    ``held_out`` holds the model's scores on the nearest neighbours' test texts alone
+    (``held_out.held_out_scores``), once computed.
     """
 
     landuse: str
@@ -61,6 +63,7 @@ class Variant:
     landscape: Landscape | None = None
     shared: pl.DataFrame | None = None
     location: pl.DataFrame | None = None
+    held_out: pl.DataFrame | None = None
 
     @property
     def prefix(self) -> str:
@@ -114,6 +117,17 @@ def level_one_row(pool: Variant) -> dict[str, Any]:
     """Return the model's level-1 scores on the pool's whole sample."""
     full = full_run(pool.metrics)
     return full.filter(pl.col("level") == 1).to_dicts()[0]
+
+
+def compared_row(pool: Variant) -> dict[str, Any]:
+    """Return the model's level-1 scores on the texts the nearest neighbours score.
+
+    Those are the texts of the held-out regions once ``held_out`` is computed, else the
+    whole sample.
+    """
+    if pool.held_out is None:
+        return level_one_row(pool)
+    return pool.held_out.filter(pl.col("level") == 1).to_dicts()[0]
 
 
 def level_one(pool: Variant, column: str) -> float:
