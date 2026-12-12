@@ -41,15 +41,20 @@ from georeset_corpus_assessment.landscape import (
     LANDSCAPE_SCORES,
     read_landscape,
 )
+from georeset_corpus_assessment.location import GAP, GEO_DIR
 from georeset_corpus_assessment.publish import (
+    ASSETS_FOLDER,
+    HERO,
     KNN_DIR,
     PLACES_DIR,
     POLYGON_MAP,
+    QUALITY_FOLDER,
     RESULTS,
     SUMMARY,
     comparison_operations,
     locked,
 )
+from georeset_corpus_assessment.quality_report import quality_section
 from georeset_corpus_assessment.results import results_operation
 from georeset_corpus_assessment.scoring import Summary
 from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
@@ -83,6 +88,7 @@ ROOT_POOLS = (
 )
 METRICS = "metrics.parquet"
 REGIONS = "regions.parquet"
+QUALITY_SUMMARY = f"{QUALITY_FOLDER}summary.csv"
 # The only files a refresh reads: no predictions are downloaded.
 SMALL_FILES = [
     "README.md",
@@ -100,6 +106,8 @@ SMALL_FILES = [
     f"*/{LANDSCAPE_GOLD}",
     f"*/{LANDSCAPE_CLASSES}",
     f"*/{SHARED_SCORES}",
+    f"*/{GEO_DIR}/{GAP}",
+    QUALITY_SUMMARY,
 ]
 # Sections of the earlier, longer root card: a refresh drops them, not keeps them.
 RETIRED = (
@@ -112,12 +120,18 @@ RETIRED = (
     "Maps",
     "Data fields",
     "Licence",
+    "Quick start",
+    "How it works",
+    "More results",
 )
 _TITLE = re.compile(r"^# GeoReSeT Corpus Assessment: .*$", re.MULTILINE)
 _SOURCE = re.compile(r"^(- \*\*Source:\*\* .*revision `)[0-9a-f]{7}(`)", re.MULTILINE)
 # The section of a folder card that the added sections go before.
 FILES = "Files"
 _SECTION = re.compile(r"^## ([^\n]+)\n.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
+# A Markdown link or image target, without its anchor; a bare anchor matches nothing.
+_LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+_FIGURE = (".png", ".jpg", ".svg")
 
 
 def hub_variant(folder: Path, name: str | None = None) -> Variant:
@@ -144,6 +158,7 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         source_revision=record.get("source_revision", ""),
         landscape=read_landscape(folder),
         shared=read_shared(folder),
+        location=pl.read_parquet(gap) if (gap := folder / GEO_DIR / GAP).exists() else None,
     )
 
 
@@ -218,14 +233,55 @@ def _retitled(pool: Variant, live: str) -> str:
     return _SOURCE.sub(rf"\g<1>{pool.source_revision[:7]}\g<2>", retitled, count=1)
 
 
-def refresh_card(live: str, pools: list[Variant], pending: Sequence[str], files: Sequence[str]) -> str:
+def refresh_card(
+    live: str,
+    pools: list[Variant],
+    pending: Sequence[str],
+    files: Sequence[str],
+    rendered: Sequence[str] = (),
+) -> str:
     """Return the root card re-rendered from ``pools``, keeping the sections others added.
 
-    Sections this package does not write are carried over from the ``live`` card; its
-    dataset configs are only those of ``listing``.
+    Sections this package does not write are carried over from the ``live`` card, unless
+    ``rendered`` holds a fresh copy of them (whole ``## `` sections rendered again from
+    their published files); its dataset configs are only those of ``listing``.
     """
-    owned = _names(_SECTION, render_comparison(pools, ["-"])) | set(RETIRED)
-    return render_comparison(pools, pending, _others(_SECTION, live, owned), files)
+    owned = (
+        _names(_SECTION, render_comparison(pools, ["-"])) | set(RETIRED) | _names(_SECTION, "".join(rendered))
+    )
+    return render_comparison(pools, pending, [*_others(_SECTION, live, owned), *rendered], files)
+
+
+def broken_links(card: str, files: Sequence[str]) -> list[str]:
+    """Return the files ``card`` links to, in the order it does, that ``files`` does not hold."""
+    held = set(files)
+    return [link for link in _links(card) if link not in held]
+
+
+def orphan_figures(card: str, files: Sequence[str]) -> list[str]:
+    """Return the root card's figures in ``files`` (under ``assets/``) that ``card`` never links to."""
+    linked = set(_links(card))
+    return sorted(
+        path
+        for path in files
+        if path.startswith(ASSETS_FOLDER) and path.endswith(_FIGURE) and path not in linked
+    )
+
+
+def checked(card: str, files: Sequence[str]) -> str:
+    """Return ``card``, refused if it links to a file the repo lacks or leaves a figure unlinked."""
+    problems = [f"no such file: {path}" for path in broken_links(card, files)]
+    problems += [f"not on the card: {path}" for path in orphan_figures(card, files)]
+    if problems:
+        raise ValueError("; ".join(problems))
+    return card
+
+
+def _links(card: str) -> list[str]:
+    """Return the repository files ``card`` links to: no web addresses, no bare anchors."""
+    return [
+        target for target in _LINK.findall(card) if "://" not in target and not target.startswith("mailto:")
+    ]
 
 
 def _names(pattern: re.Pattern[str], text: str) -> set[str]:
@@ -241,14 +297,20 @@ def _others(pattern: re.Pattern[str], text: str, known: set[str]) -> list[str]:
 def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str]) -> list[CommitOperationAdd]:
     """Return the root card, the results table and every pool folder's card, re-rendered from ``root``.
 
-    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list.
+    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. The root
+    card is refused if it links to a file the repo lacks or leaves one of its figures unlinked.
     """
     pools = {name: hub_variant(root / name, name) for name in ROOT_POOLS if (root / name).is_dir()}
-    card = refresh_card(
-        (root / "README.md").read_text(encoding="utf-8"),
-        list(pools.values()),
-        pending,
-        sorted({*files, RESULTS}),
+    listed = sorted({*files, RESULTS})
+    card = checked(
+        refresh_card(
+            (root / "README.md").read_text(encoding="utf-8"),
+            list(pools.values()),
+            pending,
+            listed,
+            _rendered(root),
+        ),
+        [*listed, HERO],
     )
     return [
         *comparison_operations(card),
@@ -265,6 +327,12 @@ def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str])
             for name, pool in pools.items()
         ),
     ]
+
+
+def _rendered(root: Path) -> list[str]:
+    """Return the added sections rendered again from their files in ``root``: the text quality audit."""
+    summary = root / QUALITY_SUMMARY
+    return [quality_section(pl.read_csv(summary))] if summary.exists() else []
 
 
 def publish_root_card(pending: Sequence[str], pr: str | None = None) -> str:  # pragma: no cover

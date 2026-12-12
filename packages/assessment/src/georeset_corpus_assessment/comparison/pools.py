@@ -42,6 +42,8 @@ class Variant:
     ``landscape`` holds a photo pool's scores per landscape-score bin, once computed.
     ``shared`` holds a sentence pool's scores on the sentences its sample shares
     with the other labeller's, once computed.
+    ``location`` holds its nearest neighbours by text against by location alone, per
+    test text (``location.gap``), once computed.
     """
 
     landuse: str
@@ -61,6 +63,7 @@ class Variant:
     source_revision: str = ""
     landscape: Landscape | None = None
     shared: pl.DataFrame | None = None
+    location: pl.DataFrame | None = None
 
     @property
     def prefix(self) -> str:

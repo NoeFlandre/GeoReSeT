@@ -43,8 +43,9 @@ tags:
 - eunis
 - habitat
 - land-cover
+- worldcover
 - openstreetmap
-- llm-evaluation
+- geospatial
 """
 
 KEPT = {

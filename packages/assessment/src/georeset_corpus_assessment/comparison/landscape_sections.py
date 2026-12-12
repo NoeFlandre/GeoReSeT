@@ -14,8 +14,6 @@ from georeset_corpus_assessment.card import (
 from georeset_corpus_assessment.comparison.by_source import SMALL_SLICE, gold_mix, slice_cells
 from georeset_corpus_assessment.comparison.pools import Variant, best_k
 from georeset_corpus_assessment.landscape import (
-    EXAMPLES_CREDITS,
-    EXAMPLES_FIGURE,
     LANDSCAPE_CLASSES,
     LANDSCAPE_CLASSES_FIGURE,
     LANDSCAPE_DIR,
@@ -81,13 +79,7 @@ def landscape_section(pools: list[Variant]) -> str:
         return ""
     return f"""### Scores by landscape score
 
-Does a caption say more about the land when its photo shows the land? Each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}): high for open views of the land, low for close-ups, people, text and maps. Each photo pool's sample is ranked by it and cut into tenths of equal size, each scored on its own (level 1, 95% intervals) and not reweighted to one class mix.
-
-What the photos of each tenth look like:
-
-![Example photos of each tenth, from the lowest landscape scores to the highest.]({EXAMPLES_FIGURE})
-
-*Figure: example photos of each tenth of the landscape score, from the lowest (left) to the highest (right).*
+Does a caption say more about the land when its photo shows the land? Each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}): high for open views of the land, low for close-ups, people, text and maps; the [photos dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}#how-it-was-built) shows example photos at each score. Each photo pool's sample is ranked by it and cut into tenths of equal size, each scored on its own (level 1, 95% intervals) and not reweighted to one class mix.
 
 How the scores change from tenth to tenth:
 
@@ -103,7 +95,7 @@ And class by class, for the frequent classes:
 
 {landscape_conclusion(evals)}
 
-Each photo folder's card gives its scores and class mix per third; every tenth, level and class is in its `{LANDSCAPE_DIR}/` tables, and the example photos are credited in [`{EXAMPLES_CREDITS}`]({EXAMPLES_CREDITS}).
+Each photo folder's card gives its scores and class mix per third; every tenth, level and class is in its `{LANDSCAPE_DIR}/` tables.
 """
 
 
@@ -197,7 +189,7 @@ def pool_landscape_section(pool: Variant, tables: Landscape) -> str:
     """Return a photo pool's own section: its scores and class mix per third."""
     return f"""## Landscape score
 
-Each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}), as published with the [photos](https://huggingface.co/datasets/{settings.PHOTO_DATASET}): high for open views of the land, low for close-ups, people, text and maps. The sample is ranked by that score and cut into thirds of equal size, each scored on its own (micro and macro F1 at level 1, 95% intervals). The thirds are not reweighted to one class mix: `Gold classes` gives each third's most frequent classes, so a gap between thirds can come from easier classes as well as from better captions. Nearest neighbours are at the k with the best micro F1, on their own test photos. Every level, k and tenth, and a baseline that answers each part's most frequent class, are in `{LANDSCAPE_SCORES}`; every class of every part is in `{LANDSCAPE_GOLD}`, with the model's F1 on it in `{LANDSCAPE_CLASSES}`.
+Each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}), as published with the [photos](https://huggingface.co/datasets/{settings.PHOTO_DATASET}): high for open views of the land, low for close-ups, people, text and maps; the [photos dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}#how-it-was-built) shows example photos at each score. The sample is ranked by that score and cut into thirds of equal size, each scored on its own (micro and macro F1 at level 1, 95% intervals). The thirds are not reweighted to one class mix: `Gold classes` gives each third's most frequent classes, so a gap between thirds can come from easier classes as well as from better captions. Nearest neighbours are at the k with the best micro F1, on their own test photos. Every level, k and tenth, and a baseline that answers each part's most frequent class, are in `{LANDSCAPE_SCORES}`; every class of every part is in `{LANDSCAPE_GOLD}`, with the model's F1 on it in `{LANDSCAPE_CLASSES}`.
 
 {_third_table(pool, tables)}
 

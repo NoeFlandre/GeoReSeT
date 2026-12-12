@@ -1,2 +1,2 @@
-{'landuse': 'no', 'pool': 1000, 'knn': None, 'places': None, 'labelling_round': 'gemma4-e4b-p2fb4856', 'polygon_map': False, 'folder': '', 'task': 'eunis', 'unit': 'sentence', 'captioner': '', 'sentences': 'original', 'source_revision': '', 'landscape': None, 'shared': None}
+{'landuse': 'no', 'pool': 1000, 'knn': None, 'places': None, 'labelling_round': 'gemma4-e4b-p2fb4856', 'polygon_map': False, 'folder': '', 'task': 'eunis', 'unit': 'sentence', 'captioner': '', 'sentences': 'original', 'source_revision': '', 'landscape': None, 'shared': None, 'location': None}
 eunis/sentences/no/gemma4/

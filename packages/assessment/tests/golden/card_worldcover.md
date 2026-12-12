@@ -15,8 +15,9 @@ tags:
 - eunis
 - habitat
 - land-cover
+- worldcover
 - openstreetmap
-- llm-evaluation
+- geospatial
 ---
 
 # GeoReSeT Corpus Assessment: WorldCover land cover, corpus sentences: Gemma 4 E4B-it, does not

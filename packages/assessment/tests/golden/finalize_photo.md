@@ -15,8 +15,9 @@ tags:
 - eunis
 - habitat
 - land-cover
+- worldcover
 - openstreetmap
-- llm-evaluation
+- geospatial
 ---
 
 # GeoReSeT Corpus Assessment: WorldCover land cover, photo captions: LFM3-VL-2B captions

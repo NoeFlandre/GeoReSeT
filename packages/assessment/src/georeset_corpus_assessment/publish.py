@@ -67,7 +67,9 @@ KEPT_AT_ROOT = ("README.md", ".gitattributes", HERO)
 SKELETON = "assets/card.skeleton"
 EUNIS_FOLDER = "eunis/"
 WORLDCOVER_FOLDER = "worldcover/"
-QUALITY_FOLDER = "quality/"
+QUALITY_FOLDER = "quality/"  # the text quality audit's summary table
+ASSETS_FOLDER = "assets/"  # every figure of the root card, one subfolder per section
+QUALITY_FIGURES = f"{ASSETS_FOLDER}quality/"
 # What the dataset keeps besides the root files; anything else is an earlier layout.
 PHOTO_FLAGS_FOLDER = "photo_flags/"  # the photo evals by the photos dataset's flags (`photo-flags`)
 RESULTS_FOLDER = "results/"  # every pool's headline scores in one table (`results`)
@@ -357,9 +359,11 @@ def _broken_rules(card: str) -> list[str]:
 
 
 def quality_operations(report: Path) -> list[CommitOperationAdd]:
-    """Return the text quality audit's summary and figures, under ``quality/``."""
-    files = [report / "summary.csv", *(report / name for name in FIGURES)]
-    return [CommitOperationAdd(f"{QUALITY_FOLDER}{path.name}", str(path)) for path in files]
+    """Return the text quality audit's summary (``quality/``) and its figures (``assets/quality/``)."""
+    return [
+        CommitOperationAdd(f"{QUALITY_FOLDER}summary.csv", str(report / "summary.csv")),
+        *(CommitOperationAdd(f"{QUALITY_FIGURES}{name}", str(report / name)) for name in FIGURES),
+    ]
 
 
 def stale_quality_deletions(existing: Iterable[str], keep: Iterable[str]) -> list[CommitOperationDelete]:
@@ -368,7 +372,7 @@ def stale_quality_deletions(existing: Iterable[str], keep: Iterable[str]) -> lis
     return [
         CommitOperationDelete(path)
         for path in sorted(existing)
-        if path.startswith(QUALITY_FOLDER) and path not in current
+        if path.startswith((QUALITY_FOLDER, QUALITY_FIGURES)) and path not in current
     ]
 
 

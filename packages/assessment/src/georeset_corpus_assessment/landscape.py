@@ -49,11 +49,8 @@ LANDSCAPE_SCORES = f"{LANDSCAPE_DIR}/metrics.parquet"
 LANDSCAPE_GOLD = f"{LANDSCAPE_DIR}/gold_labels.parquet"
 LANDSCAPE_CLASSES = f"{LANDSCAPE_DIR}/classes.parquet"
 # The charts of the root card, drawn from every photo pool's tables.
-LANDSCAPE_FIGURE = "assets/landscape.png"
-LANDSCAPE_CLASSES_FIGURE = "assets/landscape_classes.png"
-# Example photos of each tenth, and their credits.
-EXAMPLES_FIGURE = "assets/landscape_examples.jpg"
-EXAMPLES_CREDITS = "assets/landscape_examples.csv"
+LANDSCAPE_FIGURE = "assets/landscape/scores.png"
+LANDSCAPE_CLASSES_FIGURE = "assets/landscape/classes.png"
 SCORE_MODEL = "google/siglip2-base-patch16-224"
 # Each binning cuts the sample into this many parts of equal size.
 BINNINGS = {"tercile": 3, "decile": 10}

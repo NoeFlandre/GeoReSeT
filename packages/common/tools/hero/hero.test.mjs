@@ -85,17 +85,14 @@ test("photos: the pipeline names its sources, steps, models and output", () => {
   }
 });
 
-test("assessment: the eval names its texts, methods, maps and score", () => {
-  for (const label of [
+test("assessment: the eval names its texts, methods, maps and score, in bold labels only", () => {
+  assert.deepEqual(labels("assessment"), [
     "sentences",
-    "yes · no · translated",
     "captions",
-    "Gemma · LFM3-VL",
     "LLM",
     "k-NN",
+    "vs",
     "EUNIS · WorldCover",
     "F1 ± 95% CI",
-  ]) {
-    assert.ok(labels("assessment").includes(label), label);
-  }
+  ]);
 });

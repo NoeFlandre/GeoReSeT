@@ -190,7 +190,7 @@ def test_card_operations_splice_the_section_upload_the_report_and_drop_stale_fil
     assert b"## Text quality" in cast("bytes", card.path_or_fileobj)
     assert [op.path_in_repo for op in rest] == [
         "quality/summary.csv",
-        *(f"quality/{name}" for name in FIGURES),
+        *(f"assets/quality/{name}" for name in FIGURES),
         "quality/old.png",
     ]
     assert isinstance(rest[-1], CommitOperationDelete)

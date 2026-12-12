@@ -77,9 +77,12 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    adds a "Scores by source" and a "Gold classes" table per eval for the pools
    that have them. Each source row gives its scores with their intervals, marks a
    slice of fewer than 100 texts, and lists the source's most frequent gold classes. Sections that
-   other runs added, such as the text quality audit, are kept as they are; the
-   configs are only its own. The
-   commit is refused if the card changed while it was being rebuilt.
+   other runs added (translated sentences, location only, noise filters, photo flags)
+   are kept as they are, in that order; the text quality section is rendered again
+   from `quality/summary.csv`, its figures under `assets/quality/`. The configs are
+   only its own. The refresh refuses a root card that links to a file the dataset
+   lacks or leaves a figure under `assets/` unlinked, and the commit is refused if
+   the card changed while it was being rebuilt.
    `georeset-assess landscape --snapshot <dir> --scores <dir>` slices the four
    photo pools by each photo's SigLIP2 landscape score (`scores/` of the photo
    dataset, `google/siglip2-base-patch16-224`, read at
@@ -91,14 +94,12 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    reweighted, goes to `landscape/gold_labels.parquet`, and the model's precision,
    recall and F1 on each true class of each part to `landscape/classes.parquet`, so a
    class can be followed across the parts with the mix held out. The command draws
-   `assets/landscape.png` (micro and macro F1 per tenth, with the baseline) and
-   `assets/landscape_classes.png` (F1 of each frequent class per tenth), picks three
-   open-licensed photos of each tenth from a few whole shards of the photo dataset
-   (`assets/landscape_examples.jpg`, credited in `assets/landscape_examples.csv`),
-   and commits it all at once, refused if the dataset moved meanwhile. It runs on
-   any machine with a few GB of memory: one download of the scores (about 1.3 GB),
-   of six photo shards and of the photo answers. Then `refresh-card` folds the
-   charts, the examples and a computed conclusion under "More results" on the root
+   `assets/landscape/scores.png` (micro and macro F1 per tenth, with the baseline) and
+   `assets/landscape/classes.png` (F1 of each frequent class per tenth), and commits
+   it all at once, refused if the dataset moved meanwhile. It runs on any machine
+   with a few GB of memory: one download of the scores (about 1.3 GB) and of the
+   photo answers. Example photos at each score are on the photo dataset's card. Then
+   `refresh-card` folds the charts and a computed conclusion under "Detailed results" on the root
    card, and adds a "Landscape score" section (each third's scores and class mix) to
    each photo pool's card.
    `georeset-assess shared --snapshot <dir>` scores each LFM and Gemma sentence

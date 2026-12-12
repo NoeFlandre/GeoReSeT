@@ -1,9 +1,13 @@
 # GeoReSeT Corpus Assessment
 ## Results
-| Eval and best pool | Language model, micro FN | Macro FN | Nearest neighbours, micro FN | Macro FN | Baseline, micro FN | Macro FN |
-## Quick start
-## How it works
-## More results
+| Eval and best pool | Majority class | Location only | Text, nearest neighbours | Words add | Text, language model |
+| Eval and best pool | Majority class | Location only | Text, nearest neighbours | Words add | Text, language model |
+## Using the data
+## Dataset structure
+| Folder | Eval | Texts | In the pool | Labelled or captioned by | Source revision |
+| Column | Meaning |
+## How the evaluation works
+## Detailed results
 ### EUNIS habitats, corpus sentences
 | Pool | Method | Micro FN LN | Micro FN LN | Micro FN LN | Macro FN LN | Macro FN LN | Macro FN LN |
 ### EUNIS habitats, photo captions
@@ -35,7 +39,6 @@
 | Class | LFMN-NB, describes land use | LFMN-NB, does not | Gemma N ENB-it, describes land use | Gemma N ENB-it, does not | LFMN-NB, describes land use, translated | Gemma N ENB-it, describes land use, translated | LFMN-NB, describes land use, English in the translated cells | Gemma N ENB-it, describes land use, English in the translated cells |
 #### WorldCover land cover, photo captions
 | Class | Gemma N ENB-it captions | LFMN-VL-NB captions |
-| Folder | Eval | Texts | In the pool | Labelled or captioned by | Source revision |
 ### EUNIS habitats, corpus sentences: LFMN-NB, describes land use
 ### EUNIS habitats, corpus sentences: LFMN-NB, does not
 ### EUNIS habitats, corpus sentences: Gemma N ENB-it, describes land use
@@ -56,9 +59,6 @@
 ### WorldCover land cover, corpus sentences: Gemma N ENB-it, describes land use, translated
 ### WorldCover land cover, corpus sentences: LFMN-NB, describes land use, English in the translated cells
 ### WorldCover land cover, corpus sentences: Gemma N ENB-it, describes land use, English in the translated cells
-| Column | Meaning |
-## Text quality
-| Dataset | Source | Texts | Words | Sentences | MTLD | Repeated N-grams | Language confidence |
 ## Translated sentences
 ### EUNIS habitats
 | Pool | Method | Micro FN LN | Micro FN LN | Micro FN LN | Macro FN LN | Macro FN LN | Macro FN LN |
@@ -78,6 +78,8 @@
 ## Photo flags
 | task | captions | method | raw gap | class mix gap | same cells gap |
 | flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
+## Text quality
+| Dataset | Source | Texts | Words | Sentences | MTLD | Repeated N-grams | Language confidence |
 ## Limitations
 ## License
 ## Changelog
