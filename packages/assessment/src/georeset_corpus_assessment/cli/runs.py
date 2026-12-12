@@ -37,7 +37,6 @@ from georeset_corpus_assessment.layout import (
     LLM_PREDICTIONS,
     METRICS,
     PLACES_DIR,
-    POLYGON_MAP,
     PREDICTIONS,
     SUMMARY,
 )
@@ -152,7 +151,6 @@ def variant_of(root: Path) -> Variant:
         pool=record["pool"],
         knn=knn,
         places=places,
-        polygon_map=(root / "final" / POLYGON_MAP).exists(),
         labelling_round=record.get("labelling_round", settings.DEFAULT_ROUND),
         # A pool in a land-use folder has no folder of its own on the root card.
         folder=run.prefix if run.folder else "",

@@ -1,2 +1,2 @@
-{'landuse': 'photos', 'pool': 1000, 'knn': None, 'places': None, 'labelling_round': 'lfm25-dspark-p2fb4856', 'polygon_map': False, 'folder': 'worldcover/photos/lfm3_vl/', 'task': 'worldcover', 'unit': 'photo', 'captioner': 'lfm3_vl', 'sentences': 'original', 'source_revision': '', 'landscape': None, 'shared': None, 'location': None}
+{'landuse': 'photos', 'pool': 1000, 'knn': None, 'places': None, 'labelling_round': 'lfm25-dspark-p2fb4856', 'folder': 'worldcover/photos/lfm3_vl/', 'task': 'worldcover', 'unit': 'photo', 'captioner': 'lfm3_vl', 'sentences': 'original', 'source_revision': '', 'landscape': None, 'shared': None, 'location': None}
 worldcover/photos/lfm3_vl/

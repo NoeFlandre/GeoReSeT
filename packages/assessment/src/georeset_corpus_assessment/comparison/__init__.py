@@ -18,49 +18,34 @@ the data, the method, the results, the limitations and how to cite it.
 from georeset_corpus_assessment.comparison.by_source import (
     GOLD_MIX,
     SMALL_SLICE,
-    breakdown_section,
-    gold_table,
-    source_table,
 )
 from georeset_corpus_assessment.comparison.folders import (
     folder_files,
-    folders_table,
-    maps_section,
     source_revision_of,
 )
-from georeset_corpus_assessment.comparison.headline import headline_tables, takeaways
+from georeset_corpus_assessment.comparison.headline import takeaways
 from georeset_corpus_assessment.comparison.labellers import (
     pool_shared_section,
-    relevance_section,
-    shared_section,
 )
 from georeset_corpus_assessment.comparison.landscape_sections import (
-    FLAT,
-    FOLLOWED_CLASSES,
     THIRDS,
     LandscapeEval,
     eval_changes,
-    landscape_conclusion,
     landscape_evals,
-    landscape_section,
     pool_landscape_section,
     short_heading,
 )
 from georeset_corpus_assessment.comparison.pools import LEVELS, Variant, best_k
 from georeset_corpus_assessment.comparison.readme import render_comparison
-from georeset_corpus_assessment.comparison.results import results_exhibit, results_section
+from georeset_corpus_assessment.comparison.results import results_exhibit
 from georeset_corpus_assessment.comparison.splicing import (
     folded,
-    folded_section,
-    pending_section,
     place_section,
     splice_quality,
     splice_section,
 )
 
 __all__ = [
-    "FLAT",
-    "FOLLOWED_CLASSES",
     "GOLD_MIX",
     "LEVELS",
     "SMALL_SLICE",
@@ -68,30 +53,17 @@ __all__ = [
     "LandscapeEval",
     "Variant",
     "best_k",
-    "breakdown_section",
     "eval_changes",
     "folded",
-    "folded_section",
     "folder_files",
-    "folders_table",
-    "gold_table",
-    "headline_tables",
-    "landscape_conclusion",
     "landscape_evals",
-    "landscape_section",
-    "maps_section",
-    "pending_section",
     "place_section",
     "pool_landscape_section",
     "pool_shared_section",
-    "relevance_section",
     "render_comparison",
     "results_exhibit",
-    "results_section",
-    "shared_section",
     "short_heading",
     "source_revision_of",
-    "source_table",
     "splice_quality",
     "splice_section",
     "takeaways",

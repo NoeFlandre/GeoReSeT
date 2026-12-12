@@ -12,7 +12,6 @@ from huggingface_hub import (
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.cli.hub_io import commit_to_hub, hub_token
-from georeset_corpus_assessment.cli.options import Pending
 from georeset_corpus_assessment.cli.runs import experiment_folders, variant_of
 from georeset_corpus_assessment.comparison import render_comparison
 from georeset_corpus_assessment.publish import (
@@ -29,7 +28,6 @@ def _publish_comparison(
     roots: Annotated[
         list[Path], typer.Option("--root", help="A run root; repeat for each, the first one leads")
     ],
-    pending: Pending = None,
     tag: Annotated[str, typer.Option(help="Tag the published commit, for example v1.0")] = "",
 ) -> None:  # pragma: no cover
     # The root card lists the pools in the order given; the first one leads.
@@ -39,7 +37,7 @@ def _publish_comparison(
         for root, variant in zip(roots, variants, strict=True)
         for op in operations(root / "final", experiment_folders(root), prefix=variant.prefix)
     ]
-    readme = render_comparison(variants, pending or [])
+    readme = render_comparison(variants)
     existing = HfApi().list_repo_files(settings.RESULTS_DATASET, repo_type="dataset")
     commit = commit_to_hub(
         [*uploads, *comparison_operations(readme), *legacy_deletions(existing)],

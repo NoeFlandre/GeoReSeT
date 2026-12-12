@@ -900,17 +900,6 @@
   "publish-comparison": {
    "handler": "_publish_comparison",
    "help": "Upload both pools and the comparison, one commit",
-   "pending": {
-    "default": "None",
-    "flags": [
-     "--pending"
-    ],
-    "help": "A run still to come; repeat for each",
-    "metavar": null,
-    "repeated": true,
-    "required": false,
-    "type": "<list[str]>"
-   },
    "roots": {
     "default": "None",
     "flags": [
@@ -1083,17 +1072,6 @@
   "refresh-card": {
    "handler": "_refresh_card",
    "help": "Rebuild the root card and the results table from the published pools, one commit",
-   "pending": {
-    "default": "None",
-    "flags": [
-     "--pending"
-    ],
-    "help": "A run still to come; repeat for each",
-    "metavar": null,
-    "repeated": true,
-    "required": false,
-    "type": "<list[str]>"
-   },
    "pr": {
     "default": "None",
     "flags": [

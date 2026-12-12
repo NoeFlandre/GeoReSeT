@@ -10,14 +10,10 @@ from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_GOLD,
     LANDSCAPE_SCORES,
-    class_f1,
     landscape,
     photo_scores,
     read_landscape,
     score_bins,
-    shrinking_class,
-    third_change,
-    third_micro_f1,
     write_landscape,
 )
 from georeset_corpus_assessment.legend import Legend
@@ -192,28 +188,3 @@ def test_a_map_class_is_named_by_its_prompt_description(legend: Legend) -> None:
 
     urban = rows(tables.classes, binning="tercile", bin=1, level=1)
     assert urban[0]["name"] == "Built-up areas: towns, villages, industry, roads"
-
-
-def test_a_class_missing_from_an_end_third_has_no_change(legend: Legend) -> None:
-    tables = landscape(model_rows(), None, SCORES, legend)
-
-    # MA2 is never true in the bottom third, nor URBAN in the top one.
-    assert third_change(tables, "MA2") is None
-    assert third_change(tables, "URBAN") is None
-
-
-def test_the_class_losing_most_photos_to_the_top_third_is_found(
-    legend: Legend,
-) -> None:
-    tables = landscape(model_rows(), None, SCORES, legend)
-
-    assert shrinking_class(tables) == ("URBAN", 2, 0)
-
-
-def test_a_class_and_a_whole_third_have_their_f1(legend: Legend) -> None:
-    tables = landscape(model_rows(), None, SCORES, legend)
-
-    # The middle third: one MA2 hit, one URBAN miss, MA2 answered for both.
-    assert class_f1(tables, "MA2", 2) == pytest.approx(2 / 3)
-    assert class_f1(tables, "URBAN", 2) == 0.0
-    assert third_micro_f1(tables, 2) == pytest.approx(0.5)

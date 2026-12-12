@@ -51,7 +51,6 @@ LANDSCAPE_CLASSES = f"{LANDSCAPE_DIR}/classes.parquet"
 # The charts of the root card, drawn from every photo pool's tables.
 LANDSCAPE_FIGURES = "assets/landscape/"  # the root card's landscape charts
 LANDSCAPE_FIGURE = f"{LANDSCAPE_FIGURES}scores.png"
-LANDSCAPE_CLASSES_FIGURE = f"{LANDSCAPE_FIGURES}classes.png"
 SCORE_MODEL = "google/siglip2-base-patch16-224"
 # Each binning cuts the sample into this many parts of equal size.
 BINNINGS = {"tercile": 3, "decile": 10}
@@ -290,74 +289,3 @@ def tenth_change(tables: Landscape) -> float:
     ).sort("bin")
     change = tenths["micro_f1"][-1] - tenths["micro_f1"][0]
     return cast("float", change)  # pragma: no mutate (types only)
-
-
-def frequent_classes(tables: Landscape, count: int) -> list[str]:
-    """Return the ``count`` most frequent level-1 true classes of the sample."""
-    totals = (
-        _level_one(tables, "decile")
-        .group_by("identifier")
-        .agg(pl.col("photos").sum())
-        .sort(["photos", "identifier"], descending=[True, False])
-    )
-    frequent = totals["identifier"].head(count).to_list()
-    return cast("list[str]", frequent)  # pragma: no mutate (types only)
-
-
-def third_change(tables: Landscape, identifier: str) -> float | None:
-    """Return a class's F1 in the top third minus the bottom one, if in both."""
-    thirds = _level_one(tables, "tercile").filter(pl.col("identifier") == identifier)
-    ends = dict(zip(thirds["bin"], thirds["f1"], strict=True))
-    top = BINNINGS["tercile"]
-    if 1 not in ends or top not in ends:
-        return None
-    change = ends[top] - ends[1]
-    return cast("float", change)  # pragma: no mutate (types only)
-
-
-def class_name(tables: Landscape, identifier: str) -> str:
-    """Return a class's name, up to its first colon or comma, or its identifier."""
-    names = tables.classes.filter(pl.col("identifier") == identifier)
-    name = names["name"][0] if names.height else None
-    short = (name or identifier).split(":")[0].split(",")[0]
-    return cast("str", short)  # pragma: no mutate (types only)
-
-
-def shrinking_class(tables: Landscape) -> tuple[str, int, int]:
-    """Return the class that loses most photos from the bottom to the top third.
-
-    With its photos in the bottom third and in the top one.
-    """
-    top = BINNINGS["tercile"]
-    counts = (
-        _level_one(tables, "tercile")
-        .filter(pl.col("bin").is_in([1, top]))
-        .pivot(on="bin", index="identifier", values="photos")
-        .fill_null(0)
-        .sort(pl.col(str(top)) - pl.col("1"), "identifier")
-    )
-    shrinking = counts.row(0)
-    return cast("tuple[str, int, int]", shrinking)  # pragma: no mutate (types only)
-
-
-def class_f1(tables: Landscape, identifier: str, third: int) -> float:
-    """Return the model's F1 on a class in a third (1 is the bottom one)."""
-    rows = _level_one(tables, "tercile").filter(pl.col("bin") == third, pl.col("identifier") == identifier)
-    f1 = rows["f1"][0]
-    return cast("float", f1)  # pragma: no mutate (types only)
-
-
-def third_micro_f1(tables: Landscape, third: int) -> float:
-    """Return the model's level-1 micro F1 over a whole third."""
-    rows = tables.scores.filter(
-        pl.col("binning") == "tercile",
-        pl.col("bin") == third,
-        pl.col("level") == 1,
-        pl.col("method") == "model",
-    )
-    micro_f1 = rows["micro_f1"][0]
-    return cast("float", micro_f1)  # pragma: no mutate (types only)
-
-
-def _level_one(tables: Landscape, binning: str) -> pl.DataFrame:
-    return tables.classes.filter(pl.col("binning") == binning, pl.col("level") == 1)

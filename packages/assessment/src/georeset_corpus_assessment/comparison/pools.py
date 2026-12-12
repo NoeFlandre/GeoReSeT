@@ -9,8 +9,6 @@ import polars as pl
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import (
-    EVALS,
-    eval_heading,
     pool_name,
 )
 from georeset_corpus_assessment.publish import (
@@ -53,7 +51,6 @@ class Variant:
     knn: KnnResults | None = None
     places: PlaceResults | None = None
     labelling_round: str = settings.DEFAULT_ROUND
-    polygon_map: bool = False
     folder: str = ""
     task: str = "eunis"
     unit: str = "sentence"
@@ -79,12 +76,6 @@ def eval_members(pools: list[Variant], task: str, unit: str) -> list[Variant]:
     return [pool for pool in pools if pool.task == task and pool.unit == unit]
 
 
-def eval_groups(pools: list[Variant]) -> list[tuple[str, list[Variant]]]:
-    """Return the heading and the pools of each eval that has pools, in card order."""
-    groups = [(heading, eval_members(pools, task, unit)) for task, unit, heading in EVALS]
-    return [(heading, members) for heading, members in groups if members]
-
-
 def originals(pools: list[Variant], task: str, unit: str) -> list[Variant]:
     """Return an eval's pools of sentences as written: no translated or matched."""
     return [pool for pool in eval_members(pools, task, unit) if pool.sentences == "original"]
@@ -101,11 +92,6 @@ def by_landuse(pools: list[Variant], labelling_round: str) -> dict[str, Variant]
 
 
 # --- One pool's names and scores -------------------------------------------------
-
-
-def heading_of(pool: Variant) -> str:
-    """Return the heading of the pool's eval."""
-    return eval_heading(pool.task, pool.unit)
 
 
 def name_of(pool: Variant) -> str:

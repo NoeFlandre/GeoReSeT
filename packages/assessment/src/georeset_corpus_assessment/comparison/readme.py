@@ -13,53 +13,39 @@ from georeset_corpus_assessment.card import (
     columns_table,
     exhibit,
     front_matter,
+    markdown_table,
 )
-from georeset_corpus_assessment.comparison.by_source import breakdown_section
-from georeset_corpus_assessment.comparison.folders import (
-    folder_files,
-    folders_table,
-    maps_section,
-)
-from georeset_corpus_assessment.comparison.headline import headline_tables, takeaways
-from georeset_corpus_assessment.comparison.labellers import relevance_section, shared_section
-from georeset_corpus_assessment.comparison.landscape_sections import landscape_section
-from georeset_corpus_assessment.comparison.results import results_section
-from georeset_corpus_assessment.comparison.splicing import folded, folded_section, pending_section
+from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
+from georeset_corpus_assessment.comparison.folders import folder_files
+from georeset_corpus_assessment.comparison.headline import takeaways, text_takeaways
+from georeset_corpus_assessment.comparison.landscape_sections import landscape_evals, landscape_takeaway
+from georeset_corpus_assessment.comparison.splicing import folded
 from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
 from georeset_corpus_assessment.knn import KS, SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
+from georeset_corpus_assessment.landscape import LANDSCAPE_FIGURE, SCORE_MODEL
 from georeset_corpus_assessment.metrics import CONFIDENCE, RESAMPLES
 from georeset_corpus_assessment.photos import CAPTIONERS
-from georeset_corpus_assessment.publish import (
-    HERO,
-)
+from georeset_corpus_assessment.publish import HERO
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection
 
     from georeset_corpus_assessment.comparison.pools import Variant
 
 
-def render_comparison(
-    pools: list[Variant],
-    pending: Sequence[str] = (),
-    extras: Sequence[str] = (),
-    files: Collection[str] | None = None,
-) -> str:
-    """Return the root README: what it measures, the headline results, how to use it, the method.
+def render_comparison(pools: list[Variant], files: Collection[str] | None = None) -> str:
+    """Return the root README: what it measures, the results in two figures, how to use it, the method.
 
-    The card is short on purpose: the question and what answers it, two tables of the
-    best pool of each eval against the majority-class and location-only baselines, the
-    takeaways, how to load the data, its layout, then the method in brief. Every full
-    table and map is folded under "Detailed results". ``pending`` lists the runs not
-    published yet, one line each; none hides the section. ``extras`` are whole ``## ``
-    sections written by other runs, such as the location-only baseline: each is kept,
-    folded, in ``ANALYSES`` order. The configs list the folder tables among ``files``,
-    the dataset's files, or by default those of ``pools``.
+    The card is short on purpose: the question and what answers it, one figure of the
+    best pool of each eval against the majority-class and location-only baselines, one
+    of what the kind of text changes, a few takeaways computed from the scores, how to
+    load the data, its layout, then the method in brief. Every number lives in the
+    ``results`` config and the folder cards, not here. The configs list the folder
+    tables among ``files``, the dataset's files, or by default those of ``pools``.
     """
     configs = listing(_pool_files(pools) if files is None else files)
     texts = sum(pool.summary.sentences for pool in pools)
-    added = "".join(f"\n{folded_section(section)}\n" for section in _ordered(extras))
     body = f"""
 # GeoReSeT Corpus Assessment
 
@@ -71,20 +57,31 @@ From a text to the EUNIS habitat and the WorldCover land cover at its place:
 
 *Figure: the evaluation, step by step; [How the evaluation works](#how-the-evaluation-works) gives each step.*
 
-- **Texts:** {texts:,} scored texts in {len(pools)} pools of up to {settings.LIMIT:,}, at Corpus tag `{settings.SOURCE_DATASET_TAG}` and photos tag `{settings.PHOTO_DATASET_TAG}`. {_pinned_line()}
-- **Targets:** EUNIS habitats, a three-level class tree scored at each level, and WorldCover land cover, one level.
-- **Predictors:** nearest neighbours over [`{EMBEDDING_MODEL}`](https://huggingface.co/{EMBEDDING_MODEL}) embeddings, learning from texts of other regions; [`{settings.MODEL_ID}`](https://huggingface.co/{settings.MODEL_ID}), zero-shot.
-- **Baselines:** the majority class; nearest neighbours by location alone, which never read the text.
-- **Scores:** micro and macro F1 with 95% bootstrap intervals; every answer and score is in the dataset.
+- **Texts:** {texts:,} corpus sentences and photo captions in {len(pools)} pools, from Corpus `{settings.SOURCE_DATASET_TAG}` and photos `{settings.PHOTO_DATASET_TAG}`. {_pinned_line()}
+- **Predictors:** nearest neighbours over [`{EMBEDDING_MODEL}`](https://huggingface.co/{EMBEDDING_MODEL}) embeddings, and [`{settings.MODEL_ID}`](https://huggingface.co/{settings.MODEL_ID}) zero-shot.
+- **Baselines:** the majority class, and nearest neighbours by location alone, which never read the text.
+- **Scores:** micro and macro F1 with 95% bootstrap intervals, in the `results` config; every answer is in the dataset.
 
 ## Results
 
-Level-1 F1 (0 to 1, higher is better) of the best pool of each eval, the one where the language model scores highest. *Words add* is nearest neighbours by text minus by location, on the same test texts, with its 95% paired bootstrap interval: what the words say beyond where the text is.
+Level-1 F1 (0 to 1, higher is better) of the best pool of each eval, the one where the language model scores highest, against the two baselines that never read the text:
 
-{headline_tables(pools)}
+![Level-1 micro and macro F1 of each eval's best pool: the majority class, nearest neighbours by location alone, nearest neighbours by text and the language model, each with its 95% interval.]({SIGNAL_FIGURE})
+
+*Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables). Nearest neighbours and location only score the texts of held-out regions, the other two the whole sample.*
 
 {takeaways(pools)}
 
+## What changes the signal
+
+The same predictors on other kinds of text: sentences a labelling model kept as describing land use against the others, and sentences machine-translated into English against English sentences of the same cells:
+
+![Language-model micro F1 at level 1 per eval and labeller: land-use sentences against the others, and translated sentences against English ones of the same cells.]({TEXTS_FIGURE})
+
+*Figure: one row per eval and labeller; each marker is the language model's level-1 micro F1, with its 95% interval.*
+
+{text_takeaways(pools)}
+{_landscape_part(pools)}
 ## Using the data
 
 ```python
@@ -107,7 +104,7 @@ Every row starts with the columns that name its pool and inputs: `task`, `unit`,
 
 One folder per pool, `<task>/sentences/<pool>/<labeller>/` or `<task>/photos/<captioner>/`: for example `eunis/sentences/yes/lfm25/` holds the EUNIS eval of the sentences LFM2.5-2.6B labelled as describing land use, and `worldcover/photos/gemma4/` the WorldCover eval of the Gemma 4 captions. Each folder has its card and `summary.json`, then one subfolder per method, each with its answers (`predictions.parquet`) and scores (`metrics.parquet`): `llm/` the language model, `knn/` and `knn_places/` the nearest neighbours per text and per place, `location/` and `location_places/` the same by location only. `analyses/` holds the slices (scores by source, noise filters, landscape score, shared sentences) and `assets/` the folder's maps; each folder card lists its files. `results/` holds the default config; `assets/` the figures of this card.
 
-{_structure(pools)}
+{_structure()}
 
 ## How the evaluation works
 
@@ -121,12 +118,6 @@ One folder per pool, `<task>/sentences/<pool>/<labeller>/` or `<task>/photos/<ca
 - **Scores.** Micro F1 pools every answer; macro F1 averages over classes, so rare classes count as much as common ones. Intervals: {RESAMPLES:,} bootstrap resamples of the texts; overlapping intervals are not told apart.
 - **Models.** Folders and the `captioner` column name the labelling and captioning models by alias: {glossary(["gemma4", "lfm25", "lfm3_vl"])}, at the revisions the source datasets' cards give.
 
-## Detailed results
-
-Every table behind the results, and the analyses run on the published answers, each folded under its question.
-
-{_more_results(pools)}
-{added}{pending_section(pending)}
 ## Limitations
 
 - **The truth is a model too.** Both maps classify satellite data, with their own errors, and a polygon is larger than what one sentence speaks of.
@@ -141,19 +132,9 @@ The results are released for research; the code is MIT ([`packages/assessment`](
 
 ## Changelog
 
-Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases). From v2.0 on, each Hub tag has its own release, cut on the commit that built it; earlier rows name the release of the package's former repository, `GeoReSeT-Corpus-Assessment`, whose history is now part of GeoReSeT.
+Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases):
 
-| Hub tag | Date | Change | Code release |
-|---|---|---|---|
-| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets: folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), configs and figures are snake_case, the tables name the answering model `model` and `model_revision` once (`llm`, `llm_revision`, `model_id` and `dataset_revision` are gone), `CITATION.cff` and a STAC Collection at the root, every table's footer names the code commit that wrote it (`code_commit`), three configs instead of 23 (`results`, a new table of every score, then `predictions` and `knn_predictions`; every other table stays a file), a card rewritten around the land signal in a text (location-only baseline in the headline, the photo flags, no example-photo grid); also the WorldCover CC BY 4.0 credit, the photo revision sentence and the seven authors | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
-| v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
-| v1.3 | 2026-12-09 | Every table and figure of the card has an intro sentence and a caption with its units | v1.0.0 |
-| v1.2 | 2026-12-09 | One config per kind of table instead of one per file, each row tagged with its folder and inputs (source dataset and revision, labelling round or captioner, language model and revision); the per-file configs are gone | v1.0.0 |
-| v1.1 | 2026-12-04 | Record each sentence pool's corpus revision and full pool size | v1.0.0 |
-| v1.0 | 2026-12-02 | Publish the land-use pools, the labelling comparison and the comparison card | none |
-
-*Table: one row per Hub tag, newest first; dates are UTC, as YYYY-MM-DD.*
-
+{_changelog()}
 ## Citation
 
 ```bibtex
@@ -169,37 +150,90 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
     return front_matter(configs) + body
 
 
+def _landscape_part(pools: list[Variant]) -> str:
+    """Return the landscape-score chart of the photo evals and its one-line reading, or nothing."""
+    evals = landscape_evals(pools)
+    if not evals:
+        return ""
+    return f"""
+For photos, how much of the land the photo shows: each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}), high for open views of the land, low for close-ups, people, text and maps ([examples](https://huggingface.co/datasets/{settings.PHOTO_DATASET}#how-it-was-built)), and each photo pool is cut into tenths by it:
+
+![Micro and macro F1 of the language model per tenth of the landscape score, per eval and captioner, beside a baseline that answers each tenth's most frequent class.]({LANDSCAPE_FIGURE})
+
+*Figure: level-1 micro and macro F1 of the language model per tenth of the landscape score (1 = lowest), with 95% intervals, per eval and captioner; the baseline answers each tenth's most frequent class.*
+
+- {landscape_takeaway(evals)}
+"""
+
+
+# Each Hub tag, newest first: tag, date (UTC), change, code release (a tag of GeoReSeT, or a
+# release of the package's former repository, GeoReSeT-Corpus-Assessment, before v2.0).
+CHANGELOG = (
+    (
+        "v2.1",
+        "2026-12-12",
+        (
+            "A lighter card: the results in two figures, every number in the `results` config; "
+            "the `predictions` config is `llm_predictions`; nearest-neighbour tables name the embedding model"
+        ),
+        "assessment-v2.1",
+    ),
+    (
+        "v2.0",
+        "2026-12-11",
+        (
+            "One naming across the GeoReSeT datasets, one subfolder per method, three configs "
+            "(`results`, a new table of every score), `CITATION.cff` and a STAC Collection, "
+            "the code commit in every table's footer, a card around the land signal in a text"
+        ),
+        "assessment-v2.0",
+    ),
+    ("v1.4", "2026-12-10", "The Results say which corpus and photo releases the scores describe", "v1.0.0"),
+    ("v1.3", "2026-12-09", "An intro sentence and a caption with units for every table and figure", "v1.0.0"),
+    (
+        "v1.2",
+        "2026-12-09",
+        "One config per kind of table, each row tagged with its folder and inputs",
+        "v1.0.0",
+    ),
+    ("v1.1", "2026-12-04", "Each sentence pool's corpus revision and full pool size", "v1.0.0"),
+    ("v1.0", "2026-12-02", "The land-use pools, the labelling comparison and the comparison card", ""),
+)
+
+
+def _changelog() -> str:
+    """Return the changelog table, folded under one line."""
+    rows = [
+        [tag, date, change, f"[`{release}`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/{release})"]
+        if release.startswith("assessment-")
+        else [tag, date, change, release or "none"]
+        for tag, date, change, release in CHANGELOG
+    ]
+    return folded(
+        "Every Hub tag",
+        exhibit(
+            "One row per Hub tag:",
+            markdown_table(["Hub tag", "Date", "Change", "Code release"], rows),
+            "one row per Hub tag, newest first; dates are UTC, as YYYY-MM-DD.",
+        ),
+    )
+
+
 def _pool_files(pools: list[Variant]) -> list[str]:
     return [path for pool in pools for path in folder_files(pool)]
 
 
 def _pinned_line() -> str:
     return (
-        "The scores describe these releases and are not recomputed for later ones: later Corpus releases "
-        "repair failed labels and add sentences, so pools drawn from them would differ; the photos and "
-        "captions scored here are unchanged in later photo releases."
+        "The scores are not recomputed for later releases: later Corpus releases repair labels and "
+        "add sentences, while the photos and captions scored here are unchanged."
     )
 
 
-# The analyses that other commands add to the card, in the order the card gives them.
-ANALYSES = ("Translated sentences", "Location only", "Noise filters", "Photo flags", "Text quality")
-
-
-def _ordered(sections: Sequence[str]) -> list[str]:
-    """Return the added ``## `` sections in ``ANALYSES`` order, any other after them as given."""
-
-    def rank(section: str) -> int:
-        heading = section.strip().partition("\n")[0].removeprefix("## ")
-        return ANALYSES.index(heading) if heading in ANALYSES else len(ANALYSES)
-
-    return sorted(sections, key=rank)
-
-
-def _structure(pools: list[Variant]) -> str:
-    """Return the folders and the columns of the answers, each folded under its own line."""
+def _structure() -> str:
+    """Return the columns of the answers, folded under their own line."""
     return _folds(
         [
-            ("The folders", folders_table(pools)),
             (
                 "Data fields",
                 exhibit(
@@ -208,20 +242,6 @@ def _structure(pools: list[Variant]) -> str:
                     "one row per column or group of columns, with what it holds.",
                 ),
             ),
-        ]
-    )
-
-
-def _more_results(pools: list[Variant]) -> str:
-    """Return every full table and map, each folded under its own line."""
-    return _folds(
-        [
-            ("Every pool and method, at every level", results_section(pools)),
-            ("Does the land-use label matter?", relevance_section(pools)),
-            ("LFM and Gemma on the same sentences", shared_section(pools)),
-            ("Does a photo that shows more of the land help?", landscape_section(pools)),
-            ("Scores by source and gold classes", breakdown_section(pools)),
-            ("Maps", maps_section(pools)),
         ]
     )
 

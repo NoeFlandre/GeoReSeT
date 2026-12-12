@@ -6,13 +6,13 @@ from pathlib import Path
 import polars as pl
 
 from georeset_corpus_assessment.comparison import Variant, render_comparison
+from georeset_corpus_assessment.comparison.figures import signal_points
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
     SMALL_FILES,
     broken_links,
     hub_variant,
     orphan_figures,
-    refresh_card,
 )
 from test_comparison import landscaped, make_variant
 from test_root_card import write_folder
@@ -69,10 +69,10 @@ def test_the_card_goes_from_summary_to_results_to_use_to_method(legend: Legend) 
     text = render_comparison([make_variant(legend, "yes", 10)])
     order = [
         "## Results",
+        "## What changes the signal",
         "## Using the data",
         "## Dataset structure",
         "## How the evaluation works",
-        "## Detailed results",
         "## Limitations",
         "## License",
         "## Changelog",
@@ -81,25 +81,23 @@ def test_the_card_goes_from_summary_to_results_to_use_to_method(legend: Legend) 
     assert [text.index(f"\n{part}\n") for part in order] == sorted(
         text.index(f"\n{part}\n") for part in order
     )
-    for old in ("## Quick start", "## How it works", "## More results"):
+    for old in ("## Quick start", "## How it works", "## More results", "## Detailed results", "| Pool |"):
         assert old not in text
 
 
-def test_the_headline_sets_the_text_against_the_majority_class_and_the_location(legend: Legend) -> None:
-    text = render_comparison([located(legend)])
-    results = section(text, "Results")
+def test_the_signal_chart_sets_the_text_against_the_majority_class_and_the_location(legend: Legend) -> None:
+    majority, location, knn, model = signal_points(located(legend), "micro_f1")
 
-    assert "| Eval and best pool | Majority class | Location only | Text, nearest neighbours |" in results
-    # Micro F1: location 0.060, text kNN 0.100 at its best k, words add +0.040 [+0.030, +0.050].
-    assert "| 0.060 | 0.100 | +0.040 [+0.030, +0.050] |" in results
-    # Macro F1: location 0.020, words add -0.010.
-    assert "| 0.020 | 0.010 | -0.010 [-0.020, +0.000] |" in results
+    # Micro F1: location 0.060 (no interval), text kNN 0.100 at its best k.
+    assert location == (0.06, 0.06, 0.06)
+    assert knn is not None
+    assert knn[0] == 0.1
+    assert majority == (1.0, 1.0, 1.0)
+    assert model == (0.5, 0.0, 1.0)
 
 
-def test_a_pool_without_the_location_baseline_shows_a_dash(legend: Legend) -> None:
-    results = section(render_comparison([make_variant(legend, "yes", 10)]), "Results")
-
-    assert "| - | 0.100 | - |" in results
+def test_a_pool_without_the_location_baseline_has_no_location_point(legend: Legend) -> None:
+    assert signal_points(make_variant(legend, "yes", 10), "micro_f1")[1] is None
 
 
 def test_the_takeaways_say_what_the_words_add_to_the_place(legend: Legend) -> None:
@@ -116,8 +114,8 @@ def test_the_results_say_the_inputs_are_pinned(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
     lead = text.split("# GeoReSeT Corpus Assessment\n", 1)[1].split("\n## Results", 1)[0]
 
-    assert "Corpus tag `v2.2`" in lead
-    assert "photos tag `v2.0`" in lead
+    assert "Corpus `v2.2`" in lead
+    assert "photos `v2.0`" in lead
     assert "not recomputed" in lead
 
 
@@ -140,47 +138,6 @@ def test_a_hub_folder_reads_back_its_location_gap(tmp_path: Path, legend: Legend
     assert "*/location/gap.parquet" in SMALL_FILES
     assert pool.location is not None
     assert pool.location.height == 2
-
-
-def test_refresh_drops_the_sections_the_rewrite_renamed(legend: Legend) -> None:
-    pools = [make_variant(legend, "yes", 10)]
-    old = render_comparison(pools).replace(
-        "## Limitations",
-        "## Quick start\n\nOld.\n\n## How it works\n\nOld.\n\n## More results\n\nOld.\n\n## Limitations",
-    )
-
-    card = refresh_card(old, pools, [], [])
-
-    assert "\nOld.\n" not in card
-
-
-def test_refresh_puts_the_added_analyses_in_one_order(legend: Legend) -> None:
-    pools = [make_variant(legend, "yes", 10)]
-    extras = "".join(
-        f"## {name}\n\nBody of {name}.\n\n"
-        for name in ("Text quality", "Photo flags", "Noise filters", "Location only", "Translated sentences")
-    )
-    live = render_comparison(pools).replace("## Limitations", f"{extras}## Limitations")
-
-    card = refresh_card(live, pools, [], [])
-    order = ["Translated sentences", "Location only", "Noise filters", "Photo flags", "Text quality"]
-
-    assert [card.index(f"\n## {name}\n") for name in order] == sorted(
-        card.index(f"\n## {name}\n") for name in order
-    )
-    assert card.index("\n## Detailed results\n") < card.index("\n## Translated sentences\n")
-
-
-def test_refresh_renders_the_text_quality_section_again_from_its_summary(legend: Legend) -> None:
-    pools = [make_variant(legend, "yes", 10)]
-    stale = "## Text quality\n\n![Corpus length](quality/corpus_length.png)\n\n"
-    live = render_comparison(pools).replace("## Limitations", f"{stale}## Limitations")
-
-    card = refresh_card(live, pools, [], [], rendered=["## Text quality\n\nFresh.\n\n"])
-
-    assert "](quality/corpus_length.png)" not in card
-    assert card.count("\n## Text quality\n") == 1
-    assert "Fresh." in card
 
 
 def test_links_to_missing_files_and_unlinked_figures_are_found() -> None:

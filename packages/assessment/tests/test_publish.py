@@ -158,7 +158,7 @@ def test_a_root_card_with_a_new_section_is_refused() -> None:
 
 def test_a_root_card_with_a_table_without_a_legend_is_refused() -> None:
     card = _card_of_the_skeleton().replace("\n\n*Table: caption.*", "", 1)
-    with pytest.raises(CardStructureError, match=r"no legend: \| Eval and best pool"):
+    with pytest.raises(CardStructureError, match=r"no legend: \| Column \| Meaning"):
         locked(comparison_operations(card))
 
 
