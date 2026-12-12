@@ -194,7 +194,8 @@ On level-1 macro F1, against matched controls, after Holm:
 The published photo answers (both captioners, EUNIS and WorldCover; the LLM's and kNN's at
 k = 10) scored again on subsets picked by the `flags` table of the
 [photos dataset](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
-(`photo_flags`). Nothing is answered or searched again; the numbers go into the photos card.
+(`photo_flags`). Nothing is answered or searched again; the numbers go into the root card's
+"Photo flags" section, with the JSON at `photo_flags/results.json`.
 
 - **360° and flat**, Mapillary photos only: the photos flagged `is_360` against the flat
   ones, raw; with the flat photos reweighted to the 360s' mix of level-1 gold classes; and
@@ -207,13 +208,14 @@ k = 10) scored again on subsets picked by the `flags` table of the
   unflagged photos per stratum (1,000 matched draws, 1,000 resamples).
 
 ```bash
-uv run georeset-assess photo-flags --snapshot /tmp/photo-flags \
-  --out ../photos/dataset/assessment_flags.json
+uv run georeset-assess photo-flags --snapshot /tmp/photo-flags --out /tmp/photo-flags.json
+uv run georeset-assess photo-flags-card --snapshot /tmp/photo-flags-card --results /tmp/photo-flags.json
 ```
 
 It reads about 400 MB (the photo pools' answers and the `flags` table), records both
 datasets' revisions in the JSON, and takes about 45 minutes on 4 CPU cores. Then
-`georeset-photos card` puts the numbers into the photos card.
+`photo-flags-card` splices the section before the Limitations and opens a pull request on the dataset
+with the card and the JSON, for its owner to merge.
 
 ## Land-use comparison
 

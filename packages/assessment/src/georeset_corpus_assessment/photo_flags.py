@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
     from georeset_corpus_assessment.legend import Legend
 
-# The location flags of the photos dataset's ``flags`` table, in the order its card lists them.
+# The location flags of the photos dataset's ``flags`` table, in the order its card lists them (and ours).
 LOCATION_FLAGS = (
     "bad_location",
     "coarse_location",
