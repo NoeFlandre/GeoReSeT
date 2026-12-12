@@ -291,7 +291,7 @@ georeset geofabrik-index --pbf pbf/ --manifests corpus/provenance/sources/descri
 
 `georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
 the Corpus extraction (`src/georeset/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
-(resolution 4, from its centroid) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
+(resolution 5, from its centroid; the Corpus maps use 4) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
 object once, even when it is in several extracts, and draws polygons per cell in the style of the card's maps.
 The map is `assets/polygons_map.png` of that dataset. Spread the counting over sites (each job runs `WORKERS`
 shares side by side), gather the cells on one site, then draw:

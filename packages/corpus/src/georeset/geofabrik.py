@@ -5,8 +5,8 @@ itself serves only current extracts). The map of their polygons per H3 cell coun
 not the Corpus kept it, with the polygon selection of the Corpus extraction (``osmium export`` of polygon
 geometries, ``area_tags`` and ``linear_tags`` on, see ``OSMIUM_CONFIG``):
 
-1. ``count`` (one Grid'5000 job per batch of extracts): each polygon's centroid, as its H3 cell, with its OSM
-   type and id, in one Parquet file per extract;
+1. ``count`` (one Grid'5000 job per batch of extracts): each polygon's centroid, as its H3 cell of
+   ``RESOLUTION`` (finer than the Corpus maps), with its OSM type and id, in one Parquet file per extract;
 2. ``cell_counts``: polygons per cell over all those files, each OSM object counted once (an object that
    crosses an extract's border is in several extracts), drawn with the Corpus map code.
 
@@ -39,6 +39,7 @@ OSMIUM_CONFIG = files("georeset").joinpath("osmium-export.json")
 CHUNK_BYTES = 1 << 26  # osmium's output is parsed 64 MiB at a time
 OSM_TYPE = pl.Enum(["way", "relation"])  # an area is a closed way or a multipolygon relation
 SCHEMA = {"osm_type": OSM_TYPE, "osm_id": pl.Int64, "cell": pl.UInt64}
+RESOLUTION = 5  # finer than the Corpus maps (``geo.CELL_RESOLUTION``): cells of about 250 km²
 INDEX = "extracts.csv"  # one row per extract, as INDEX_SCHEMA
 INDEX_SCHEMA = {
     "file": pl.String, "geofabrik_region": pl.String, "continent": pl.String, "size_bytes": pl.Int64,
@@ -160,7 +161,9 @@ def parse(chunk: bytes) -> pl.DataFrame:
     """The OSM type, id and centroid cell of each polygon in COPY rows (see ``rows``)."""
     polygons = rows(chunk)
     lon, lat = shapely.get_coordinates(shapely.centroid(shapely.from_wkb(polygons["wkb"].to_numpy()))).T
-    return polygons.select("osm_type", "osm_id", cell=pl.Series(geo.h3_cells(lon, lat), dtype=pl.UInt64))
+    return polygons.select(
+        "osm_type", "osm_id", cell=pl.Series(geo.h3_cells(lon, lat, RESOLUTION), dtype=pl.UInt64)
+    )
 
 
 def count(pbf: Path, out: Path) -> int:
@@ -211,5 +214,5 @@ def cell_counts(paths: Iterable[Path]) -> tuple[np.ndarray, np.ndarray]:
 def draw(cells_dir: Path, path: Path) -> int:
     """The map of every polygon counted in ``cells_dir``; return the number of distinct polygons."""
     cells, values = cell_counts(sorted(cells_dir.glob("*.parquet")))
-    figures.world_map(cells, values, path, "Polygons")
+    figures.world_map(cells, values, path, "Polygons", resolution=RESOLUTION)
     return int(values.sum())

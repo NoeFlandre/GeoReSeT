@@ -13,6 +13,7 @@ import shapely
 from typer.testing import CliRunner
 
 from georeset import cli, geofabrik, hub
+from georeset.publish import figures
 
 PARIS, CAPE_TOWN = (2.35, 48.85), (18.42, -33.92)
 
@@ -28,7 +29,7 @@ def _rows(*polygons: tuple[str, int, tuple[float, float]]) -> bytes:
 
 
 def _cell(lon: float, lat: float) -> int:
-    return int(h3_int.latlng_to_cell(lat, lon, 4))
+    return int(h3_int.latlng_to_cell(lat, lon, geofabrik.RESOLUTION))
 
 
 def test_the_export_is_the_corpus_polygon_selection():
@@ -47,6 +48,10 @@ def test_chunks_end_at_line_ends():
 
 def test_chunks_carry_a_line_longer_than_a_chunk():
     assert list(geofabrik.chunks(io.BytesIO(b"aaaaaa\nb\n"), size=3)) == [b"aaaaaa\nb\n"]
+
+
+def test_the_map_is_finer_than_the_corpus_maps():
+    assert geofabrik.RESOLUTION == 5
 
 
 def test_parse_gives_each_polygon_its_centroid_cell():
@@ -157,10 +162,14 @@ def test_draw_and_the_commands(tmp_path, monkeypatch):
     assert result.exit_code == 0, result.output
     assert counted == [(["3/40"], cells)]
     png = tmp_path / "map.png"
+    labels = []
+    colorbar = figures._colorbar
+    monkeypatch.setattr(figures, "_colorbar", lambda *a: labels.append(a[-1]) or colorbar(*a))
     result = runner.invoke(cli.app, ["geofabrik-map", "--cells", str(cells), "--out", str(png)])
     assert result.exit_code == 0, result.output
     assert result.output == "2 polygons\n"
     assert png.read_bytes()[:4] == b"\x89PNG"
+    assert labels == ["Polygons per H3 cell (resolution 5)"]
     assert np.isfinite(geofabrik.cell_counts(cells.glob("*.parquet"))[1]).all()
 
 

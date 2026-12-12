@@ -1,8 +1,8 @@
 """Numbers behind the maps: H3 cells, the Equal Earth projection, log-spaced colour bins.
 
-Every map and every count is at one resolution, ``CELL_RESOLUTION``: points are counted in their H3 cell,
-and the maps draw those cells on the Equal Earth projection, which keeps areas true. The PCA maps use the
-same cells: each text counts once, in its cell, and each cell shows the mean of its texts.
+Every map and every count of the Corpus is at one resolution, ``CELL_RESOLUTION``: points are counted in
+their H3 cell, and the maps draw those cells on the Equal Earth projection, which keeps areas true. The PCA
+maps use the same cells: each text counts once, in its cell, and each cell shows the mean of its texts.
 """
 
 import itertools
