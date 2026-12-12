@@ -20,7 +20,6 @@ from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 from georeset_corpus_assessment import contracts, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
 from georeset_corpus_assessment.card import render, render_photo_card, render_worldcover_card
-from georeset_corpus_assessment.landscape import LANDSCAPE_FIGURES
 from georeset_corpus_assessment.layout import (
     KNN_DIR,
     KNN_MAP,
@@ -83,7 +82,6 @@ TOP_FOLDERS = (
     RESULTS_FOLDER,
     STAC_FOLDER,
     QUALITY_FIGURES,
-    LANDSCAPE_FIGURES,
 )
 
 

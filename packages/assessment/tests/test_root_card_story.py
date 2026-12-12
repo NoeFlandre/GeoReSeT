@@ -119,12 +119,11 @@ def test_the_results_say_the_inputs_are_pinned(legend: Legend) -> None:
     assert "not recomputed" in lead
 
 
-def test_the_landscape_section_links_the_photo_cards_mosaics(legend: Legend) -> None:
-
+def test_the_card_no_longer_charts_the_landscape_score(legend: Legend) -> None:
     text = render_comparison([landscaped(legend)])
 
-    assert "landscape_examples" not in text
-    assert "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos#" in text
+    assert "assets/landscape" not in text
+    assert "tenth of the landscape score" not in text
 
 
 def test_a_hub_folder_reads_back_its_location_gap(tmp_path: Path, legend: Legend) -> None:

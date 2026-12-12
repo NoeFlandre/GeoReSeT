@@ -18,15 +18,14 @@ from georeset_corpus_assessment.card import (
 from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
 from georeset_corpus_assessment.comparison.folders import folder_files
 from georeset_corpus_assessment.comparison.headline import best_pools, takeaways, text_takeaways
-from georeset_corpus_assessment.comparison.landscape_sections import landscape_evals, landscape_takeaway
-from georeset_corpus_assessment.comparison.pools import name_of
+from georeset_corpus_assessment.comparison.pools import compared_row, name_of
 from georeset_corpus_assessment.comparison.splicing import folded
 from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
 from georeset_corpus_assessment.knn import KS, SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
-from georeset_corpus_assessment.landscape import LANDSCAPE_FIGURE, SCORE_MODEL
 from georeset_corpus_assessment.metrics import CONFIDENCE, RESAMPLES
 from georeset_corpus_assessment.photos import CAPTIONERS
+from georeset_corpus_assessment.pool import H3_RESOLUTION
 from georeset_corpus_assessment.publish import HERO
 
 if TYPE_CHECKING:
@@ -69,7 +68,9 @@ Each eval is run on several *pools*, samples of up to {settings.LIMIT:,} texts t
 
 ![Level-1 micro and macro F1 of each eval's best pool: the majority class, nearest neighbours by location alone, nearest neighbours by text and the language model, each with its 95% interval.]({SIGNAL_FIGURE})
 
-*Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables). Nearest neighbours and location only score the texts of held-out regions, the other two the whole sample.*
+*Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables).*
+
+**A like-for-like comparison.** All four score the very same texts: those of the held-out regions ({TEST_SHARE:.0%} of the H3 resolution-{SPLIT_RESOLUTION} cells{_held_out_texts(pools)}), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
 
 {_pools_shown(pools)}
 
@@ -77,14 +78,16 @@ Each eval is run on several *pools*, samples of up to {settings.LIMIT:,} texts t
 
 ## What changes the signal
 
-The same predictors on other kinds of text: sentences a labelling model kept as describing land use against the others, and sentences machine-translated into English against English sentences of the same cells:
+The language model on other kinds of text: sentences a labelling model kept as describing land use against the others, and non-English sentences, machine-translated into English, against English sentences of the same cells. Each group has its own majority class, since the class mix differs between groups:
 
-![Language-model micro F1 at level 1 per eval and labeller: land-use sentences against the others, and translated sentences against English ones of the same cells.]({TEXTS_FIGURE})
+![Language-model micro F1 at level 1 per eval and labeller, beside each group's majority class: land-use sentences against the others, and non-English translated sentences against English ones of the same cells.]({TEXTS_FIGURE})
 
-*Figure: one row per eval and labeller; each marker is the language model's level-1 micro F1, with its 95% interval.*
+*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, on the whole sample.*
+
+**Not the same texts.** Each group is its own sample, so a gap between two dots mixes the kind of text with what the texts are about. What is held equal: the truth, the language model, the scoring and the way each sample is drawn (round robin over H3 resolution-{H3_RESOLUTION} cells); the English sentences are drawn from the cells the translated sample covers. What is not: the places and classes of each group (hence each group's own majority tick: read a dot against its tick), and for translation, the countries and what the sentences say. The class mix is not reweighted.
 
 {text_takeaways(pools)}
-{_landscape_part(pools)}
+
 ## Using the data
 
 ```python
@@ -157,22 +160,6 @@ def _pools_shown(pools: list[Variant]) -> str:
     """Name the pool the results chart shows for each eval."""
     shown = "; ".join(f"{heading}: *{name_of(pool)}*" for heading, pool in best_pools(pools))
     return f"**Pools shown:** {shown}."
-
-
-def _landscape_part(pools: list[Variant]) -> str:
-    """Return the landscape-score chart of the photo evals and its one-line reading, or nothing."""
-    evals = landscape_evals(pools)
-    if not evals:
-        return ""
-    return f"""
-For photos, how much of the land the photo shows: each photo has a landscape score from [`{SCORE_MODEL}`](https://huggingface.co/{SCORE_MODEL}), high for open views of the land, low for close-ups, people, text and maps ([examples](https://huggingface.co/datasets/{settings.PHOTO_DATASET}#how-it-was-built)), and each photo pool is cut into tenths by it:
-
-![Micro and macro F1 of the language model per tenth of the landscape score, per eval and captioner, beside a baseline that answers each tenth's most frequent class.]({LANDSCAPE_FIGURE})
-
-*Figure: level-1 micro and macro F1 of the language model per tenth of the landscape score (1 = lowest), with 95% intervals, per eval and captioner; the baseline answers each tenth's most frequent class.*
-
-- {landscape_takeaway(evals)}
-"""
 
 
 # Each Hub tag, newest first: tag, date (UTC), change, code release (a tag of GeoReSeT, or a
@@ -257,6 +244,12 @@ def _structure() -> str:
 
 def _folds(parts: list[tuple[str, str]]) -> str:
     return "\n".join(folded(summary, body) for summary, body in parts if body.strip())
+
+
+def _held_out_texts(pools: list[Variant]) -> str:
+    """Return the range of held-out texts the results chart scores per eval, or nothing."""
+    counts = [compared_row(pool)["sentences"] for _, pool in best_pools(pools) if pool.held_out is not None]
+    return f"; {min(counts):,} to {max(counts):,} texts per eval" if counts else ""
 
 
 def _test_texts(pools: list[Variant]) -> str:

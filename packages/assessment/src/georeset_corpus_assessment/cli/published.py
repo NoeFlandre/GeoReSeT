@@ -26,12 +26,12 @@ from georeset_corpus_assessment.cli.hub_io import (
 )
 from georeset_corpus_assessment.cli.options import Snapshot
 from georeset_corpus_assessment.configs import method_tables, tagged_operations
+from georeset_corpus_assessment.held_out import held_out_scores, write_held_out
 from georeset_corpus_assessment.landscape import (
     landscape,
     photo_scores,
     write_landscape,
 )
-from georeset_corpus_assessment.landscape_figure import render_landscape_figures
 from georeset_corpus_assessment.layout import (
     KNN_DIR,
     LLM_METRICS,
@@ -45,7 +45,6 @@ from georeset_corpus_assessment.publish import redraw_operations
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
     apply_operations,
-    hub_variant,
     publish_root_card,
     refresh_operations,
 )
@@ -115,8 +114,6 @@ def _landscape(
     )
     photo_scores = _photo_scores(scores, pool_ids.unique())
     written = _write_landscapes(snapshot, photo_scores, load_legends(snapshot))
-    pools = [hub_variant(snapshot / name, name) for name in PHOTO_POOLS]
-    written += render_landscape_figures(pools, snapshot)
     commit_to_hub(
         uploads_of(written, snapshot),
         "Score the photo evals per landscape-score bin, per class and to a baseline",
@@ -246,6 +243,39 @@ def _retag(
             uploads, lambda where: json.loads((snapshot / where / SUMMARY).read_text(encoding="utf-8"))
         ),
         commit_message="Name the model that answers each table: the embedding model for nearest neighbours",
+        parent_commit=head,
+        revision=target,
+    )
+    say(info.oid)
+
+
+@app.command("held-out", help="Score the language model on the nearest neighbours' test texts, one commit")
+def _held_out(
+    snapshot: Snapshot,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+) -> None:  # pragma: no cover
+    # One download of both methods' answers, then one commit of a table per pool.
+    api = HfApi(token=hub_token())
+    target = pr or "main"
+    head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
+    patterns = [f"*/{path}" for path in SHARED_INPUTS]
+    hub.snapshot(settings.RESULTS_DATASET, patterns, revision=head, local_dir=snapshot)
+    legends = load_legends(snapshot)
+    written: list[Path] = []
+    for name in ROOT_POOLS:
+        folder = snapshot / name
+        model, knn = read_answers(folder / LLM_PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
+        if knn is not None:
+            legend = legends[published_record(folder).task]
+            written.append(write_held_out(folder, held_out_scores(model, knn, legend)))
+    info = api.create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=tagged_operations(
+            uploads_of(written, snapshot),
+            lambda where: json.loads((snapshot / where / SUMMARY).read_text(encoding="utf-8")),
+        ),
+        commit_message="Score the language model on the nearest neighbours' test texts alone",
         parent_commit=head,
         revision=target,
     )

@@ -23,7 +23,6 @@
 ::: georeset_corpus_assessment.knn
 ::: georeset_corpus_assessment.labelling
 ::: georeset_corpus_assessment.landscape
-::: georeset_corpus_assessment.landscape_figure
 ::: georeset_corpus_assessment.legend
 ::: georeset_corpus_assessment.location
 ::: georeset_corpus_assessment.metrics

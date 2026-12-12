@@ -12,8 +12,10 @@ from georeset_corpus_assessment.comparison.figures import (
     TEXTS_FIGURE,
     card_figures,
     landuse_rows,
+    signal_points,
     translated_rows,
 )
+from georeset_corpus_assessment.comparison.readme import render_comparison
 from test_comparison import make_variant
 
 if TYPE_CHECKING:
@@ -40,9 +42,12 @@ def test_the_land_use_chart_pairs_the_no_and_yes_pools_of_each_labeller(legend: 
     rows, series = landuse_rows([yes, no])
 
     assert rows == [
-        ("EUNIS habitats, corpus sentences\nLFM2.5-2.6B labels", [(0.4, 0.4, 0.4), (0.6, 0.6, 0.6)])
+        (
+            "EUNIS habitats, corpus sentences\nLFM2.5-2.6B labels",
+            [(1.0, 1.0, 1.0), (0.4, 0.4, 0.4), (1.0, 1.0, 1.0), (0.6, 0.6, 0.6)],
+        )
     ]
-    assert [name for name, _, _ in series] == ["Does not describe land use", "Describes land use"]
+    assert [name for name, *_ in series][1::2] == ["Does not describe land use", "Describes land use"]
 
 
 def test_the_translation_chart_pairs_each_run_with_its_english_cells(legend: Legend) -> None:
@@ -53,7 +58,10 @@ def test_the_translation_chart_pairs_each_run_with_its_english_cells(legend: Leg
     rows, _ = translated_rows([yes, translated, matched])
 
     assert rows == [
-        ("EUNIS habitats, corpus sentences\nLFM2.5-2.6B labels", [(0.5, 0.5, 0.5), (0.3, 0.3, 0.3)])
+        (
+            "EUNIS habitats, corpus sentences\nLFM2.5-2.6B labels",
+            [(1.0, 1.0, 1.0), (0.5, 0.5, 0.5), (1.0, 1.0, 1.0), (0.3, 0.3, 0.3)],
+        )
     ]
     assert translated_rows([yes, translated]) == ([], translated_rows([])[1])
 
@@ -71,3 +79,15 @@ def test_both_charts_come_out_as_png_images(legend: Legend) -> None:
 
     assert list(figures) == [SIGNAL_FIGURE, TEXTS_FIGURE]
     assert all(image.startswith(PNG) for image in figures.values())
+
+
+def test_the_results_chart_reads_the_model_on_the_held_out_texts_when_scored(legend: Legend) -> None:
+    pool = make_variant(legend, "yes", 10)
+    scores = {"micro_f1": [0.9], "baseline_micro_f1": [0.2], "macro_f1": [0.5], "baseline_macro_f1": [0.1]}
+    held_out = pl.DataFrame({"level": [1], "sentences": [7]} | scores)
+
+    points = signal_points(replace(pool, held_out=held_out), "micro_f1")
+
+    assert (points[0], points[-1]) == ((0.2, 0.2, 0.2), (0.9, 0.9, 0.9))
+    assert signal_points(pool, "micro_f1")[-1] != (0.9, 0.9, 0.9)
+    assert "; 7 to 7 texts per eval)" in render_comparison([replace(pool, held_out=held_out)])

@@ -1,4 +1,4 @@
-"""The photo evals' scores by landscape score: the root card's section and each photo pool's own."""
+"""Each photo pool's own section: its scores by landscape score."""
 
 from __future__ import annotations
 
@@ -7,10 +7,7 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.card import (
-    EVALS,
-    markdown_table,
-)
+from georeset_corpus_assessment.card import markdown_table
 from georeset_corpus_assessment.comparison.by_source import SMALL_SLICE, gold_mix, slice_cells
 from georeset_corpus_assessment.comparison.pools import Variant, best_k
 from georeset_corpus_assessment.landscape import (
@@ -18,7 +15,6 @@ from georeset_corpus_assessment.landscape import (
     LANDSCAPE_GOLD,
     LANDSCAPE_SCORES,
     SCORE_MODEL,
-    tenth_change,
 )
 
 if TYPE_CHECKING:
@@ -27,52 +23,6 @@ if TYPE_CHECKING:
 
 # The landscape-score thirds, lowest scores first.
 THIRDS = ("bottom", "middle", "top")
-
-
-type LandscapeEval = tuple[str, list[tuple[Variant, Landscape]]]
-
-
-def landscape_evals(pools: list[Variant]) -> list[LandscapeEval]:
-    """Return each photo eval that has landscape tables, with its pools, in card order."""
-    by_eval: dict[tuple[str, str], list[tuple[Variant, Landscape]]] = {}
-    for pool in pools:
-        if pool.landscape is not None:
-            by_eval.setdefault((pool.task, pool.unit), []).append((pool, pool.landscape))
-    return [(heading, by_eval[task, unit]) for task, unit, heading in EVALS if (task, unit) in by_eval]
-
-
-def short_heading(heading: str) -> str:
-    """Return an eval heading's map, as ``EUNIS habitats``."""
-    return heading.split(",", maxsplit=1)[0]
-
-
-def landscape_takeaway(evals: list[LandscapeEval]) -> str:
-    """Say how micro F1 moves from the bottom tenth of the landscape score to the top one, per eval."""
-    lead = landscape_lead([_mean_change(members) for _, members in evals])
-    return (
-        f"**{lead}**: from the lowest tenth of the landscape score to the highest, micro F1 changes by "
-        f"{eval_changes(evals)}. The class mix shifts across tenths too, so part of each change comes from the classes."
-    )
-
-
-def landscape_lead(changes: list[float]) -> str:
-    """Return the lead of the landscape takeaway: up in every eval, down in every eval, or mixed."""
-    if all(change > 0 for change in changes):
-        return "Photos that show more of the land are read better"
-    if all(change < 0 for change in changes):
-        return "Photos that show more of the land are not read better"
-    return "Showing more of the land does not help everywhere"
-
-
-def eval_changes(evals: list[LandscapeEval]) -> str:
-    """Say each eval's mean micro F1 change from the bottom tenth to the top one."""
-    return " and ".join(
-        f"{_mean_change(members):+.2f} on {short_heading(heading)}" for heading, members in evals
-    )
-
-
-def _mean_change(members: list[tuple[Variant, Landscape]]) -> float:
-    return sum(tenth_change(tables) for _, tables in members) / len(members)
 
 
 def _thirds(tables: Landscape) -> pl.DataFrame:

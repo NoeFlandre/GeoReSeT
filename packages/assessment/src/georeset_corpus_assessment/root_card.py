@@ -35,6 +35,7 @@ from georeset_corpus_assessment.comparison import (
     source_revision_of,
 )
 from georeset_corpus_assessment.comparison.figures import card_figures
+from georeset_corpus_assessment.held_out import LLM_HELD_OUT, read_held_out
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_GOLD,
@@ -103,6 +104,7 @@ SMALL_FILES = [
     f"*/{BY_SOURCE}",
     f"*/{GOLD_LABELS}",
     f"*/{LLM_LANGUAGES}",
+    f"*/{LLM_HELD_OUT}",
     f"*/{LANDSCAPE_SCORES}",
     f"*/{LANDSCAPE_GOLD}",
     f"*/{LANDSCAPE_CLASSES}",
@@ -142,6 +144,7 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         landscape=read_landscape(folder),
         shared=read_shared(folder),
         location=pl.read_parquet(gap) if (gap := folder / GEO_DIR / GAP).exists() else None,
+        held_out=read_held_out(folder),
     )
 
 

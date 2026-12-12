@@ -40,6 +40,7 @@ GEO_PLACES_DIR = "location_places"
 LLM_PREDICTIONS = f"{LLM_DIR}/{PREDICTIONS}"
 LLM_METRICS = f"{LLM_DIR}/{METRICS}"
 LLM_LANGUAGES = f"{LLM_DIR}/{LANGUAGES}"
+LLM_HELD_OUT = f"{LLM_DIR}/held_out.parquet"
 ANALYSES_DIR = "analyses"
 BREAKDOWN_DIR = f"{ANALYSES_DIR}/breakdown"
 FILTERS_DIR = f"{ANALYSES_DIR}/filters"
@@ -56,6 +57,7 @@ FILES = {
     LLM_PREDICTIONS: "The language model's answer to every text, in sampling order.",
     LLM_METRICS: "Its micro and macro F1 with 95% intervals, per sample size and level, and the baseline.",
     LLM_LANGUAGES: "Its scores per source language.",
+    LLM_HELD_OUT: "Its scores on the nearest neighbours' test texts alone, per level, with their baseline.",
     f"{KNN_DIR}/{PREDICTIONS}": "The classes of every test text, per k.",
     f"{KNN_DIR}/{METRICS}": "Their scores, per k and level, with the baseline.",
     f"{KNN_DIR}/{LANGUAGES}": "Their scores per source language.",

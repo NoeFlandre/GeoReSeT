@@ -1,0 +1,46 @@
+"""The language model scored again on the nearest neighbours' test texts.
+
+The language model answers the whole sample; the nearest neighbours answer only
+the texts of the held-out regions. To set the two side by side on the same texts,
+the model's published answers are scored again on those test texts alone: micro
+and macro F1 at every level with their 95% bootstrap intervals, beside a baseline
+that always answers the most common true class of those texts, as the nearest
+neighbours' own baseline does. Each pool folder keeps them in ``llm/held_out.parquet``.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import polars as pl
+
+from georeset_corpus_assessment.layout import LLM_HELD_OUT
+from georeset_corpus_assessment.scoring import most_frequent_gold, score_rows
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from georeset_corpus_assessment.legend import Legend
+
+__all__ = ["LLM_HELD_OUT", "held_out_scores", "read_held_out", "write_held_out"]
+
+
+def held_out_scores(model: pl.DataFrame, knn: pl.DataFrame, legend: Legend) -> pl.DataFrame:
+    """Score the model's answers (``model``) on the texts the neighbours answer (``knn``)."""
+    rows = model.filter(pl.col("id").is_in(knn["id"].unique().implode()))
+    baseline, _ = most_frequent_gold(rows)
+    return pl.DataFrame(score_rows(rows, legend, baseline))
+
+
+def write_held_out(folder: Path, scores: pl.DataFrame) -> Path:
+    """Write the scores under ``folder``; return their path."""
+    path = folder / LLM_HELD_OUT
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scores.write_parquet(path)
+    return path
+
+
+def read_held_out(folder: Path) -> pl.DataFrame | None:
+    """Read the scores of a folder, or ``None`` when it has none."""
+    path = folder / LLM_HELD_OUT
+    return pl.read_parquet(path) if path.exists() else None

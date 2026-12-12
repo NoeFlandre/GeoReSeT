@@ -41,7 +41,9 @@ Each eval is run on several *pools*, samples of up to 100,000 texts that differ 
 
 ![Level-1 micro and macro F1 of each eval's best pool: the majority class, nearest neighbours by location alone, nearest neighbours by text and the language model, each with its 95% interval.](assets/results/signal.png)
 
-*Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables). Nearest neighbours and location only score the texts of held-out regions, the other two the whole sample.*
+*Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables).*
+
+**A like-for-like comparison.** All four score the very same texts: those of the held-out regions (20% of the H3 resolution-2 cells), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
 
 **Pools shown:** EUNIS habitats, corpus sentences: *LFM2.5-2.6B, describes land use*; EUNIS habitats, photo captions: *LFM3-VL-2B captions*; WorldCover land cover, corpus sentences: *LFM2.5-2.6B, describes land use*.
 
@@ -50,11 +52,13 @@ Each eval is run on several *pools*, samples of up to 100,000 texts that differ 
 
 ## What changes the signal
 
-The same predictors on other kinds of text: sentences a labelling model kept as describing land use against the others, and sentences machine-translated into English against English sentences of the same cells:
+The language model on other kinds of text: sentences a labelling model kept as describing land use against the others, and non-English sentences, machine-translated into English, against English sentences of the same cells. Each group has its own majority class, since the class mix differs between groups:
 
-![Language-model micro F1 at level 1 per eval and labeller: land-use sentences against the others, and translated sentences against English ones of the same cells.](assets/results/texts.png)
+![Language-model micro F1 at level 1 per eval and labeller, beside each group's majority class: land-use sentences against the others, and non-English translated sentences against English ones of the same cells.](assets/results/texts.png)
 
-*Figure: one row per eval and labeller; each marker is the language model's level-1 micro F1, with its 95% interval.*
+*Figure: one row per eval and labeller; dots are the language model's level-1 micro F1 with its 95% interval, ticks of the same colour the majority class of that group, on the whole sample.*
+
+**Not the same texts.** Each group is its own sample, so a gap between two dots mixes the kind of text with what the texts are about. What is held equal: the truth, the language model, the scoring and the way each sample is drawn (round robin over H3 resolution-5 cells); the English sentences are drawn from the cells the translated sample covers. What is not: the places and classes of each group (hence each group's own majority tick: read a dot against its tick), and for translation, the countries and what the sentences say. The class mix is not reweighted.
 
 - **Sentences labelled as describing land use against the others**: micro F1 +0.000 to +0.000 against the other sentences, per eval and labeller.
 
