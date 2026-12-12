@@ -1,6 +1,6 @@
 """PCA maps of the relevant sentences on the corpus: multilingual, and English (original and translated).
 
-compute   (CPU job) release ``RELEASE``: the relevant sentences placed by the SHA-256 of their text (one
+compute   (CPU job) a release's pull request: the relevant sentences placed by the SHA-256 of their text (one
           place per distinct text, the smallest ``id`` keeps it), lined up with the vectors of ``embeddings``
           (``text_sha256``) and ``embeddings_en`` (``text_en_sha256``); translations failing a check of
           ``translation_drop.DROPPED_FLAGS`` are left out; ``themes.compute`` for both maps, into the bucket
@@ -98,10 +98,12 @@ def sentence_shards(data: pl.LazyFrame, vectors: Path, scratch: Path) -> tuple[l
     return landuse, aligned(translations(data), english, scratch / "translated")
 
 
-def compute(scratch: Path, work: Path, bucket: Bucket) -> None:  # pragma: no cover (Grid'5000 CPU job)
-    """Compute the PCA of the release's embeddings and upload it to the bucket."""
+def compute(
+    pr: int, scratch: Path, work: Path, bucket: Bucket
+) -> None:  # pragma: no cover (Grid'5000 CPU job)
+    """Compute the PCA of pull request ``pr``'s embeddings, at its places, and upload it to the bucket."""
     bucket.create()
-    rev = hub.revision_of(REPO, RELEASE)
+    rev = hub.pull_request_revision(REPO, pr)
     folder = scratch / "release"
     patterns = [
         "data/*",
@@ -144,5 +146,9 @@ def render(pr: int, out: Path, work: Path, bucket: Bucket) -> None:  # pragma: n
     hub.snapshot(REPO, hub.revision_of(REPO, ref), out, CARD_READ)
     fetch_themes(work, bucket)
     report.build_card(Layout(work, out), REPO)
-    written = [out / "README.md", *(out / "assets").rglob("*"), *(out / "stac").rglob("*")]
+    written = [
+        *(out / name for name in hub.ROOT_FILES),
+        *(out / "assets").rglob("*"),
+        *(out / "stac").rglob("*"),
+    ]
     hub.add_to_pr(REPO, pr, {p.relative_to(out).as_posix(): p for p in written if p.is_file()}, CARD_MESSAGE)
