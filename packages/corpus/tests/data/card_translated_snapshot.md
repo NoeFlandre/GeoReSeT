@@ -122,7 +122,7 @@ Per source: how many sentences, words, polygons, languages and regions, and the 
 
 No answer: the share of sentences the model gave no usable yes/no for (`decision` = `failed`).
 
-`polygons` counts distinct polygons linked to the sentences: 3 of the 7 polygons in `shapes` have at least one sentence. The others stay in `shapes` as the record of what was extracted; v4.1 adds a `has_text` column to mark them. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
+`polygons` counts distinct polygons linked to the sentences: 3 of the 7 polygons in `shapes` have at least one sentence. The others stay in `shapes` as the record of what was extracted. Words are whitespace-separated tokens, so Chinese, Japanese and Thai are undercounted.
 
 The 20 language labels with the most sentences, all sources together. A label is a language and its script (`srp_Cyrl`, `srp_Latn`), so one language can have several; the headline's 1 languages count each language once (see [Languages](#languages)).
 
