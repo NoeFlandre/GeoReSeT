@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 from itertools import pairwise
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
@@ -25,7 +25,7 @@ import polars as pl
 from georeset_common.log import say
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from georeset_photos import attribution, embed, hub
+from georeset_photos import attribution, embed, hub, layout
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, SCORES_DIR, VERSION, load_thresholds
 from georeset_photos.schema import ALL_SOURCES
@@ -39,7 +39,6 @@ if TYPE_CHECKING:
 
 PUBLISHED: tuple[str, ...] = ALL_SOURCES
 INDEX_BATCH = 256  # index parts read at the same time
-ASSET = "assets/scores_landscape_{source}.jpg"
 SAMPLE = 6  # photos per row
 SEED = 0
 BELOW = 2  # bands below the lowest threshold
@@ -319,7 +318,7 @@ def _mosaic(api: HubApi, fs: HubFs, work: Path, source: str, thresholds: Sequenc
     members = band_members(scored[SCORE].to_numpy(), bands)
     rows = [(band_label(b), m) for b, m in zip(bands, members, strict=True)]
     image = draw(_title(source, "open licences"), sampled_rows(api, fs, scored, rows[::-1]))
-    repo_path = ASSET.format(source=source)
+    repo_path = layout.LANDSCAPE_MOSAIC.format(source=source)
     local = work / Path(repo_path).name
     local.parent.mkdir(parents=True, exist_ok=True)
     image.save(local, quality=JPEG_QUALITY)
@@ -338,5 +337,5 @@ def publish_main(*, source: str | None = None) -> None:
     api, fs = hub.connect()
     sources = [source] if source else None
     files = publish(api, fs, work_root() / "mosaics", load_thresholds(), sources)
-    names = ", ".join(repo.removeprefix("assets/scores_landscape_").removesuffix(".jpg") for _, repo in files)
+    names = ", ".join(PurePosixPath(repo).stem for _, repo in files)
     hub.commit(api, files, [], f"Add the landscape score mosaics of {names}")

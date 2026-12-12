@@ -159,14 +159,14 @@ def clean_columns(
     step.main(folder=folder, revision=revision, pr=pr, part=part)
 
 
-@app.command()
-def harmonise(
-    work: Annotated[Path, typer.Option(help="empty scratch folder, one folder of tables at a time")],
+@app.command("move-assets")
+def move_assets(
+    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
 ) -> None:
-    """One-off: move the published tables to the v4.0 naming (GeoReSeT#273); the photo data stay."""
-    from georeset_photos import harmonise as step
+    """One-off: move the card's figures to one folder per kind of figure (GeoReSeT#311)."""
+    from georeset_photos import assets_move as step
 
-    step.main(work=work)
+    step.main(pr=pr)
 
 
 @app.command()

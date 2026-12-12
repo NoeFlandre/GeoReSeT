@@ -230,7 +230,7 @@ def test_publish_writes_one_mosaic_per_source_with_its_repo_path(
     monkeypatch.setattr(mosaic, "PUBLISHED", ("flickr",))
     hub = _flickr_hub(hub_root, write_table, tmp_path)
     written = mosaic.publish(hub, hub, tmp_path / "out", {"flickr": (0.1, 0.2, 0.3)})
-    assert [repo for _, repo in written] == ["assets/scores_landscape_flickr.jpg"]
+    assert [repo for _, repo in written] == ["assets/mosaics/flickr.jpg"]
     local, _ = written[0]
     with Image.open(local) as image:
         assert image.format == "JPEG"
@@ -244,9 +244,7 @@ def test_publish_main_commits_the_mosaic_of_one_source(hub_root, write_table, tm
 
     mosaic.publish_main(source="flickr")
 
-    assert hub.uploads == [
-        ("assets/scores_landscape_flickr.jpg", "Add the landscape score mosaics of flickr")
-    ]
+    assert hub.uploads == [("assets/mosaics/flickr.jpg", "Add the landscape score mosaics of flickr")]
 
 
 def test_preview_main_writes_the_previews_into_its_folder(hub_root, write_table, tmp_path, monkeypatch):

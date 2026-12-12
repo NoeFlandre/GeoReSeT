@@ -3,7 +3,7 @@ from datetime import date
 import polars as pl
 from tables import card_index
 
-from georeset_photos import card, landscape_mosaic, landscape_score
+from georeset_photos import card, landscape_mosaic, landscape_score, layout
 
 SCORES = pl.DataFrame(
     {
@@ -90,5 +90,5 @@ def test_read_scores_and_shape_without_paths_are_empty():
 def test_the_card_links_every_landscape_mosaic_and_embeds_none():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     for source in landscape_mosaic.PUBLISHED:
-        assert f"]({landscape_mosaic.ASSET.format(source=source)})" in template
+        assert f"]({layout.LANDSCAPE_MOSAIC.format(source=source)})" in template
     assert "![Landscape score" not in template

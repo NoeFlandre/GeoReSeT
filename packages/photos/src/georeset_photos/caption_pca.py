@@ -4,11 +4,8 @@ Each caption's embedding is averaged per H3 cell (resolution 4). One PCA per pla
 weighted by each cell's captions (up to 100), so thin cells count less; each cell is coloured by its
 scores on the axes (red, green, blue), each axis stretched between its 2nd and 98th percentile, and
 cells with fewer than 100 captions are drawn fainter. The photo maps use the same rule.
-The captions at both ends of each axis are kept for naming it.
 
-Writes the map and its report (the variance per axis and the captions at each end) on the Hub, as
-assets/captions_gemma4_pca_<source>.png and .json for the Gemma captions,
-and assets/captions_lfm3_vl_pca_<source>.png and .json for the LFM captions.
+Writes the map on the Hub at ``layout.CAPTION_PCA``: assets/maps/caption_pca/<model>/<source>.png.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-pca --source mapillary
       [--model lfm3_vl]
@@ -16,9 +13,7 @@ Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-pca --sourc
 
 from __future__ import annotations
 
-import heapq
-import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 from georeset_common.log import say
@@ -26,7 +21,6 @@ from georeset_common.log import say
 from georeset_photos import hub, layout, maps
 from georeset_photos.caption_embed import DIM
 from georeset_photos.config import work_root
-from georeset_photos.schema import VECTOR
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -34,34 +28,8 @@ if TYPE_CHECKING:
     from georeset_photos.hub import HubApi, HubFs
 
 LOW, HIGH = 2, 98
-EXTREMES = 5
 AXES = 3
 MODEL_NAMES = {layout.GEMMA: "Gemma 4 E4B", layout.LFM: "LFM3-VL-2B"}
-ASSET_STEMS = {model: f"captions_{model}_pca_{{source}}" for model in layout.CAPTION_MODELS}
-
-
-def with_metadata(report: dict[str, Any], source: str, model: str) -> dict[str, Any]:
-    """The caption report with its source, model, cell resolution and full count."""
-    return {
-        **report,
-        "source": source,
-        "model": model,
-        "cell_resolution": maps.CELL_RESOLUTION,
-        "full_count": maps.FULL_COUNT,
-    }
-
-
-def asset_stem(source: str, model: str) -> str:
-    """The file name, without extension, of the map of one platform's captions from one model."""
-    return ASSET_STEMS[model].format(source=source)
-
-
-def variance_shares(
-    means: np.ndarray, mean: np.ndarray, axes: np.ndarray, weights: np.ndarray | None = None
-) -> np.ndarray:
-    """The share of the weighted spread of the cell means that each axis captures."""
-    w = maps.normalised(weights, len(means))
-    return (w[:, None] * ((means - mean) @ axes) ** 2).sum(axis=0) / (w @ ((means - mean) ** 2).sum(axis=1))
 
 
 def caption_map(
@@ -83,63 +51,6 @@ def caption_map(
     return maps.save_figure(fig, path)
 
 
-class Extremes:
-    """The EXTREMES captions with the highest and lowest score on each axis: (score, photo_id, caption)."""
-
-    def __init__(self, axes: int = AXES) -> None:
-        self.axes = axes
-        self.high: list[list[tuple[float, str, str]]] = [[] for _ in range(axes)]
-        self.low: list[list[tuple[float, str, str]]] = [[] for _ in range(axes)]
-
-    def update(self, photo_ids: list[str], captions: list[str], scores: np.ndarray) -> None:
-        """Keep the captions at both ends of each axis, from one batch of scores."""
-        for k in range(self.axes):
-            column = scores[:, k]
-            order = np.argsort(column)
-            top = [(float(column[i]), photo_ids[i], captions[i]) for i in order[-EXTREMES:]]
-            bottom = [(float(column[i]), photo_ids[i], captions[i]) for i in order[:EXTREMES]]
-            self.high[k] = heapq.nlargest(EXTREMES, self.high[k] + top)
-            self.low[k] = heapq.nsmallest(EXTREMES, self.low[k] + bottom)
-
-    def report(self, shares: np.ndarray) -> dict[str, Any]:
-        """The variance share of each axis and the captions at both of its ends."""
-        return {
-            "variance": [round(float(v), 4) for v in shares],
-            "high": _captions(self.high),
-            "low": _captions(self.low),
-        }
-
-
-def _captions(axes: list[list[tuple[float, str, str]]]) -> list[list[str]]:
-    return [[caption for _, _, caption in axis] for axis in axes]
-
-
-def track_extremes(
-    api: HubApi, fs: HubFs, source: str, model: str, *, mean: np.ndarray, axes: np.ndarray
-) -> Extremes:
-    """The captions at both ends of each axis, over every caption embedding of one platform and model.
-
-    Each embedding file is read with its caption file, a batch of files at a time; captions are matched to
-    embeddings by photo id, whatever their order.
-    """
-    tracker = Extremes(axes.shape[1])
-    names = hub.list_files(api, f"caption_embeddings/{model}/{source}/")
-    for start in range(0, len(names), hub.READ_BATCH):
-        batch = names[start : start + hub.READ_BATCH]
-        for embedded, captioned in zip(
-            hub.read_each(fs, batch, ["photo_id", VECTOR]),
-            hub.read_each(
-                fs, [n.replace("caption_embeddings/", "captions/") for n in batch], ["photo_id", "caption"]
-            ),
-            strict=True,
-        ):
-            text = dict(zip(captioned["photo_id"].to_pylist(), captioned["caption"].to_pylist(), strict=True))
-            ids = embedded["photo_id"].to_pylist()
-            vectors = maps.float_rows(embedded[VECTOR], list(range(len(ids))), DIM)
-            tracker.update(ids, [text[i] for i in ids], (vectors - mean) @ axes)
-    return tracker
-
-
 def run(
     api: HubApi, fs: HubFs, source: str, work: Path, model: str = layout.GEMMA
 ) -> Path:  # pragma: no cover
@@ -149,21 +60,13 @@ def run(
     counts = photos.group_by("h3_cell").len().sort("h3_cell")["len"].to_numpy().astype(float)
     weights = maps.cell_weights(counts)
     mean, axes = maps.principal_axes(means, AXES, weights)
-    scores = (means - mean) @ axes
-    shares = variance_shares(means, mean, axes, weights)
-    rgb = maps.rgb_from_scores(scores, LOW, HIGH)
-    stem = asset_stem(source, model)
+    rgb = maps.rgb_from_scores((means - mean) @ axes, LOW, HIGH)
     png = caption_map(
-        cells, np.column_stack([rgb, maps.cell_alpha(counts)]), work / f"{stem}.png", source, model
-    )
-    tracker = track_extremes(api, fs, source, model, mean=mean, axes=axes)
-    report = work / f"{stem}.json"
-    report.write_text(
-        json.dumps(with_metadata(tracker.report(shares), source, model), indent=2) + "\n", encoding="utf-8"
+        cells, np.column_stack([rgb, maps.cell_alpha(counts)]), work / f"{model}_{source}.png", source, model
     )
     hub.commit(
         api,
-        [(png, f"assets/{png.name}"), (report, f"assets/{report.name}")],
+        [(png, layout.CAPTION_PCA.format(model=model, source=source))],
         [],
         f"Caption PCA of {source}, {MODEL_NAMES[model]} captions",
     )

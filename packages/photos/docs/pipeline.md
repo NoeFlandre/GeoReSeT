@@ -8,7 +8,7 @@ fetch                 download per source, shards of about 40 MB of images      
 mapillary-fetch       the mapillary:// rows through the Graph API, capped          -> data/mapillary/shard-NNNNN.parquet
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
-harmonise             one-off: the v4.0 naming of the published tables (GeoReSeT#273); photo data unchanged
+move-assets           one-off: the card's figures into assets/ folders by kind of figure (GeoReSeT#311)
 clean-columns         one-off: the v4.0 photo columns of data/ and index/, into a pull request (GeoReSeT#311)
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
@@ -19,7 +19,7 @@ location              location artifacts from the index and captions (bad, coars
 embed                 SigLIP2 embedding of each stored photo                      -> embeddings/<source>/shard-NNNNN.parquet
 landscape-embeddings  the stored iNaturalist photos' embeddings, copied        -> embeddings/inaturalist/shards-AAAAA-BBBBB.parquet
 landscape-score       landscape score of each embedded photo (one prompt)         -> scores/<source>/shard-NNNNN.parquet
-landscape-mosaic      three thresholds per source, one mosaic each                -> assets/scores_landscape_<source>.jpg
+landscape-mosaic      three thresholds per source, one mosaic each                -> assets/mosaics/<source>.jpg
 
 # Captions, by Gemma 4 E4B-it and LFM3-VL-2B
 dispatch              caption workers on Grid'5000 GPUs until every shard is done -> captions/<model>/<source>/shard-NNNNN.parquet
@@ -28,10 +28,10 @@ caption-embed         Harrier embedding of each caption                         
 caption-embed-queue   the same, for the shards of a site queue (GPU)
 caption-similarity    cosine of each photo's two caption embeddings               -> caption_similarity in the flags table
 caption-agreement     the same cosine against random pairs: card numbers, figures -> dataset/caption_agreement.json, dataset/assets/
-caption-pca           PCA maps of the caption embeddings, per platform            -> assets/
+caption-pca           PCA maps of the caption embeddings, per platform            -> assets/maps/caption_pca/
 
 # Publication
-maps                  two maps (counts, PCA) of each subset, landscape and platforms -> assets/*.png
+maps                  two maps (counts, PCA) of each subset, landscape and platforms -> assets/maps/
 card                  dataset card, statistics computed from the index            -> README.md and stac/collection.json of the dataset
 explorer              the sample of the explorer Space (plan, thumbs, assemble, publish) -> the Space and its data repository
 verify                every file under 50 MB, one file per shard number, each photo once -> report, exit status 1 on failure
