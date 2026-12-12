@@ -12,7 +12,6 @@ from georeset_corpus_assessment.breakdown import (
     breakdown,
     write_breakdown,
 )
-from georeset_corpus_assessment.comparison import Variant, render_comparison
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_GOLD,
     LANDSCAPE_SCORES,
@@ -25,17 +24,10 @@ from georeset_corpus_assessment.root_card import (
     SMALL_FILES,
     folder_card,
     hub_variant,
-    refresh_card,
 )
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from georeset_corpus_assessment.shared import SHARED_SCORES, shared_scores, write_shared
-from support import configs_of, knn_results, make_results, place_results
-
-FOREIGN_SECTION = "## Translated sentences\n\nScores on translated text.\n\n"
-FOREIGN_CONFIG = (
-    "- config_name: filters_eunis_rerun\n  data_files: eunis/sentences/*/*/filters/rerun.parquet\n"
-)
-
+from support import knn_results, make_results, place_results
 
 FILES = [
     "extra/scores.parquet",
@@ -84,69 +76,13 @@ def test_a_hub_folder_reads_back_as_its_pool(tmp_path: Path, legend: Legend) -> 
     assert pool.prefix == "worldcover/photos/gemma4/"
     assert pool.knn is not None
     assert pool.places is None
-    assert not pool.polygon_map
 
 
-def test_a_hub_folder_with_places_and_a_polygon_map(tmp_path: Path, legend: Legend) -> None:
+def test_a_hub_folder_with_places(tmp_path: Path, legend: Legend) -> None:
     folder = tmp_path / "eunis/sentences/yes/lfm25"
     write_folder(folder, legend, places=True)
-    (folder / "assets").mkdir()
-    (folder / "assets" / "polygons.png").write_bytes(b"png")
 
-    pool = hub_variant(folder)
-
-    assert pool.places is not None
-    assert pool.polygon_map
-
-
-def live_card(tmp_path: Path, legend: Legend) -> tuple[str, list[Variant]]:
-    """Return a published card with a section and a config written by another run."""
-    write_folder(tmp_path / "pool", legend, places=True)
-    pools = [hub_variant(tmp_path / "pool")]
-    card = render_comparison(pools, ["old pending run"], [FOREIGN_SECTION], FILES)
-    card = card.replace("configs:\n", f"configs:\n{FOREIGN_CONFIG}", 1)
-    return card.replace("## Results", "## Results\n\nStale scores.\n", 1), pools
-
-
-def test_refresh_rewrites_its_own_sections_and_keeps_the_others(tmp_path: Path, legend: Legend) -> None:
-    live, pools = live_card(tmp_path, legend)
-
-    card = refresh_card(live, pools, ["new pending run"], FILES)
-
-    assert "Stale scores." not in card
-    assert "old pending run" not in card
-    assert "new pending run" in card
-    assert card.count("## Translated sentences\n") == 1
-    assert "<summary>Show</summary>\n\nScores on translated text." in card
-    assert card.index("## Translated sentences") < card.index("## Limitations")
-
-
-def test_refresh_drops_the_sections_of_the_earlier_long_card(tmp_path: Path, legend: Legend) -> None:
-    live, pools = live_card(tmp_path, legend)
-    old = live.replace("## Limitations", "## At a glance\n\nOld table.\n\n## Limitations")
-
-    card = refresh_card(old, pools, [], FILES)
-
-    assert "## At a glance" not in card
-
-
-def test_refresh_lists_only_its_own_configs(tmp_path: Path, legend: Legend) -> None:
-    live, pools = live_card(tmp_path, legend)
-
-    card = refresh_card(live, pools, [], [*FILES, "results/metrics.parquet"])
-
-    assert FOREIGN_CONFIG not in card
-    assert configs_of(card) == {
-        "results": ["results/metrics.parquet"],
-        "llm_predictions": ["eunis/sentences/yes/lfm25/llm/predictions.parquet"],
-    }
-
-
-def test_refresh_of_its_own_card_changes_nothing(tmp_path: Path, legend: Legend) -> None:
-    live, pools = live_card(tmp_path, legend)
-    once = refresh_card(live, pools, ["run"], FILES)
-
-    assert refresh_card(once, pools, ["run"], FILES) == once
+    assert hub_variant(folder).places is not None
 
 
 def test_a_hub_folder_reads_back_its_breakdown(tmp_path: Path, legend: Legend) -> None:

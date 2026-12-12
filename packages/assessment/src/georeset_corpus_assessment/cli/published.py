@@ -24,7 +24,7 @@ from georeset_corpus_assessment.cli.hub_io import (
     snapshot_head,
     uploads_of,
 )
-from georeset_corpus_assessment.cli.options import Pending, Snapshot
+from georeset_corpus_assessment.cli.options import Snapshot
 from georeset_corpus_assessment.configs import method_tables, tagged_operations
 from georeset_corpus_assessment.landscape import (
     landscape,
@@ -44,6 +44,7 @@ from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.publish import redraw_operations
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
+    apply_operations,
     hub_variant,
     publish_root_card,
     refresh_operations,
@@ -80,10 +81,9 @@ def _redraw_maps(
     "refresh-card", help="Rebuild the root card and the results table from the published pools, one commit"
 )
 def _refresh_card(
-    pending: Pending = None,
     pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
 ) -> None:  # pragma: no cover
-    typer.echo(publish_root_card(pending or [], pr))
+    typer.echo(publish_root_card(pr))
 
 
 PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)
@@ -215,8 +215,7 @@ def _harmonise(
     points = pl.concat([pl.scan_parquet(path).select("lat", "lon") for path in folders])
     root_files.write(out, points, harmonise.VERSION)
     files = [path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file()]
-    for operation in refresh_operations(out, [], files):
-        (out / operation.path_in_repo).write_bytes(operation.path_or_fileobj)  # ty: ignore[invalid-argument-type]
+    apply_operations(out, refresh_operations(out, files))
     info = HfApi(token=hub_token()).upload_folder(
         repo_id=settings.RESULTS_DATASET,
         repo_type="dataset",

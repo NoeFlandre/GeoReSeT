@@ -3,19 +3,19 @@
 ``publish-comparison`` writes the card from local run roots. Once the runs are
 published, this module rebuilds it from the Hub alone: it reads each pool's small
 files (summary, metrics, nearest-neighbour scores, per-source and gold tables),
-re-renders the card, and keeps what other runs spliced in, such as the text quality
-section, untouched. The image at the top of the card is committed with it.
+re-renders the card and its figures, and deletes the root figures it no longer shows.
+The image at the top of the card is committed with it.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import polars as pl
 from georeset_common import retry
-from huggingface_hub import CommitOperationAdd, HfApi
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
@@ -34,6 +34,7 @@ from georeset_corpus_assessment.comparison import (
     render_comparison,
     source_revision_of,
 )
+from georeset_corpus_assessment.comparison.figures import card_figures
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
     LANDSCAPE_GOLD,
@@ -47,7 +48,6 @@ from georeset_corpus_assessment.layout import (
     LLM_METRICS,
     METRICS,
     PLACES_DIR,
-    POLYGON_MAP,
     SUMMARY,
     with_files,
 )
@@ -55,12 +55,10 @@ from georeset_corpus_assessment.location import GAP
 from georeset_corpus_assessment.publish import (
     ASSETS_FOLDER,
     HERO,
-    QUALITY_FOLDER,
     RESULTS,
     comparison_operations,
     locked,
 )
-from georeset_corpus_assessment.quality_report import quality_section
 from georeset_corpus_assessment.results import results_operation
 from georeset_corpus_assessment.scoring import Summary
 from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
@@ -93,7 +91,6 @@ ROOT_POOLS = (
     "worldcover/sentences/matched/gemma4",
 )
 REGIONS = "regions.parquet"
-QUALITY_SUMMARY = f"{QUALITY_FOLDER}summary.csv"
 # The only files a refresh reads: no predictions are downloaded.
 SMALL_FILES = [
     "README.md",
@@ -103,7 +100,6 @@ SMALL_FILES = [
     f"*/{KNN_DIR}/{METRICS}",
     f"*/{KNN_DIR}/{REGIONS}",
     f"*/{PLACES_DIR}/{METRICS}",
-    f"*/{POLYGON_MAP}",
     f"*/{BY_SOURCE}",
     f"*/{GOLD_LABELS}",
     f"*/{LLM_LANGUAGES}",
@@ -112,28 +108,11 @@ SMALL_FILES = [
     f"*/{LANDSCAPE_CLASSES}",
     f"*/{SHARED_SCORES}",
     f"*/{GEO_DIR}/{GAP}",
-    QUALITY_SUMMARY,
 ]
-# Sections of the earlier, longer root card: a refresh drops them, not keeps them.
-RETIRED = (
-    "Table of contents",
-    "What is it?",
-    "At a glance",
-    "What is being released",
-    "How to use it",
-    "How the evaluation works",
-    "Maps",
-    "Data fields",
-    "Licence",
-    "Quick start",
-    "How it works",
-    "More results",
-)
 _TITLE = re.compile(r"^# GeoReSeT Corpus Assessment: .*$", re.MULTILINE)
 _SOURCE = re.compile(r"^(- \*\*Source:\*\* .*revision `)[0-9a-f]{7}(`)", re.MULTILINE)
 # The section of a folder card that the added sections go before.
 FILES = "Files"
-_SECTION = re.compile(r"^## ([^\n]+)\n.*?(?=^## |\Z)", re.DOTALL | re.MULTILINE)
 # A Markdown link or image target, without its anchor; a bare anchor matches nothing.
 _LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 _FIGURE = (".png", ".jpg", ".svg")
@@ -153,7 +132,6 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         else None,
         places=PlaceResults(pl.read_parquet(places / METRICS), {}) if (places / METRICS).exists() else None,
         labelling_round=record.get("labelling_round", settings.DEFAULT_ROUND),
-        polygon_map=(folder / POLYGON_MAP).exists(),
         folder=f"{name or folder.name}/",
         task=record.get("task", "eunis"),
         unit=record.get("unit", "sentence"),
@@ -238,25 +216,6 @@ def _retitled(pool: Variant, live: str) -> str:
     return _SOURCE.sub(rf"\g<1>{pool.source_revision[:7]}\g<2>", retitled, count=1)
 
 
-def refresh_card(
-    live: str,
-    pools: list[Variant],
-    pending: Sequence[str],
-    files: Sequence[str],
-    rendered: Sequence[str] = (),
-) -> str:
-    """Return the root card re-rendered from ``pools``, keeping the sections others added.
-
-    Sections this package does not write are carried over from the ``live`` card, unless
-    ``rendered`` holds a fresh copy of them (whole ``## `` sections rendered again from
-    their published files); its dataset configs are only those of ``listing``.
-    """
-    owned = (
-        _names(_SECTION, render_comparison(pools, ["-"])) | set(RETIRED) | _names(_SECTION, "".join(rendered))
-    )
-    return render_comparison(pools, pending, [*_others(_SECTION, live, owned), *rendered], files)
-
-
 def broken_links(card: str, files: Sequence[str]) -> list[str]:
     """Return the files ``card`` links to, in the order it does, that ``files`` does not hold."""
     held = set(files)
@@ -289,50 +248,53 @@ def _links(card: str) -> list[str]:
     ]
 
 
-def _names(pattern: re.Pattern[str], text: str) -> set[str]:
-    """Return the names (first group) of every block of ``text`` that matches."""
-    return {match[1] for match in pattern.finditer(text)}
+def refresh_operations(root: Path, files: Sequence[str]) -> list[CommitOperationAdd | CommitOperationDelete]:
+    """Return the root card, its figures, the results table and every pool folder's card, from ``root``.
 
-
-def _others(pattern: re.Pattern[str], text: str, known: set[str]) -> list[str]:
-    """Return the blocks of ``text`` whose names are not in ``known``."""
-    return [match[0] for match in pattern.finditer(text) if match[1] not in known]
-
-
-def refresh_operations(root: Path, pending: Sequence[str], files: Sequence[str]) -> list[CommitOperationAdd]:
-    """Return the root card, the results table and every pool folder's card, re-rendered from ``root``.
-
-    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. The root
-    card is refused if it links to a file the repo lacks or leaves one of its figures unlinked.
+    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. Root
+    figures the card no longer shows are deleted. The root card is refused if it links to a
+    file the repo lacks.
     """
     pools = {name: hub_variant(root / name, name) for name in ROOT_POOLS if (root / name).is_dir()}
-    listed = sorted({*files, RESULTS})
-    card = checked(
-        refresh_card(
-            (root / "README.md").read_text(encoding="utf-8"),
-            list(pools.values()),
-            pending,
-            listed,
-            _rendered(root),
-        ),
-        [*listed, HERO],
-    )
+    figures = card_figures(list(pools.values()))
+    listed = sorted({*files, RESULTS, *figures})
+    card = render_comparison(list(pools.values()), listed)
+    stale = orphan_figures(card, listed)
+    checked(card, sorted({*listed, HERO} - set(stale)))
     return [
         *comparison_operations(card),
+        *(CommitOperationAdd(path, image) for path, image in figures.items()),
+        *(CommitOperationDelete(path) for path in stale),
         results_operation(root, pools),
-        *(
-            CommitOperationAdd(
-                f"{name}/README.md",
-                folder_card(
-                    pool,
-                    root / name,
-                    (root / name / "README.md").read_text(encoding="utf-8"),
-                    in_folder(files, name),
-                ).encode("utf-8"),
-            )
-            for name, pool in pools.items()
-        ),
+        *_folder_cards(root, pools, files),
     ]
+
+
+def _folder_cards(root: Path, pools: dict[str, Variant], files: Sequence[str]) -> list[CommitOperationAdd]:
+    """Return every pool folder's card, re-rendered from its files in ``root``."""
+    return [
+        CommitOperationAdd(
+            f"{name}/README.md",
+            folder_card(
+                pool,
+                root / name,
+                (root / name / "README.md").read_text(encoding="utf-8"),
+                in_folder(files, name),
+            ).encode("utf-8"),
+        )
+        for name, pool in pools.items()
+    ]
+
+
+def apply_operations(root: Path, operations: Sequence[CommitOperationAdd | CommitOperationDelete]) -> None:
+    """Apply commit operations to the local tree ``root``: write each upload, remove each deletion."""
+    for operation in operations:
+        path = root / operation.path_in_repo
+        if isinstance(operation, CommitOperationDelete):
+            path.unlink(missing_ok=True)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(cast("bytes", operation.path_or_fileobj))
 
 
 def in_folder(files: Sequence[str], name: str) -> list[str]:
@@ -341,13 +303,7 @@ def in_folder(files: Sequence[str], name: str) -> list[str]:
     return [path.removeprefix(prefix) for path in files if path.startswith(prefix)]
 
 
-def _rendered(root: Path) -> list[str]:
-    """Return the added sections rendered again from their files in ``root``: the text quality audit."""
-    summary = root / QUALITY_SUMMARY
-    return [quality_section(pl.read_csv(summary))] if summary.exists() else []
-
-
-def publish_root_card(pending: Sequence[str], pr: str | None = None) -> str:  # pragma: no cover
+def publish_root_card(pr: str | None = None) -> str:  # pragma: no cover
     """Refresh every card and the results table in one commit, refused if the target moved since.
 
     The target is the dataset's main, or the Hub pull request ``pr`` (``refs/pr/N``) when given.
@@ -364,8 +320,8 @@ def publish_root_card(pending: Sequence[str], pr: str | None = None) -> str:  # 
     info = api.create_commit(
         settings.RESULTS_DATASET,
         repo_type="dataset",
-        operations=locked(refresh_operations(root, pending, files)),
-        commit_message="Refresh the root and folder cards and the results table from the published pools",
+        operations=locked(refresh_operations(root, files)),
+        commit_message="Refresh the cards, their figures and the results table from the published pools",
         parent_commit=head,
         revision=target,
     )

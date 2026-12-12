@@ -13,20 +13,12 @@ from georeset_corpus_assessment.comparison.pools import (
     LEVELS,
     Variant,
     best_k,
-    eval_groups,
     full_run,
     name_of,
     rows_at_k,
 )
 
 _METRICS = ("micro", "macro")
-
-
-def results_section(pools: list[Variant]) -> str:
-    """Return one table per eval that has pools, under its heading."""
-    return "\n\n".join(
-        f"### {heading}\n\n{results_exhibit(members)}" for heading, members in eval_groups(pools)
-    )
 
 
 def results_exhibit(pools: list[Variant]) -> str:

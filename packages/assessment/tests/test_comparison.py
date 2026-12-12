@@ -4,30 +4,29 @@ import re
 from dataclasses import replace
 
 import polars as pl
+import pytest
 from georeset_common.skeleton import missing_legends
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.breakdown import breakdown
 from georeset_corpus_assessment.comparison import (
     Variant,
-    landscape_conclusion,
     place_section,
     pool_landscape_section,
     pool_shared_section,
     render_comparison,
     splice_section,
 )
+from georeset_corpus_assessment.comparison.by_source import gold_mix, slice_cells
+from georeset_corpus_assessment.comparison.headline import best_pools
+from georeset_corpus_assessment.comparison.landscape_sections import landscape_lead
+from georeset_corpus_assessment.comparison.results import results_exhibit
 from georeset_corpus_assessment.configs import TAGS
-from georeset_corpus_assessment.landscape import Landscape, landscape
+from georeset_corpus_assessment.landscape import landscape
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from georeset_corpus_assessment.shared import shared_scores
 from support import configs_of, knn_results, make_results, place_results
-
-EUNIS_HEADER = (
-    "| Pool | Method | Micro F1, L1 | Micro F1, L2 | Micro F1, L3 "
-    "| Macro F1, L1 | Macro F1, L2 | Macro F1, L3 |"
-)
 
 
 def make_variant(
@@ -48,34 +47,13 @@ def make_variant(
     )
 
 
-def full_value(variant: Variant, column: str, level: int) -> float:
-    full = variant.metrics.filter(pl.col("prefix") == 3)
-    return float(full.filter(pl.col("level") == level)[column][0])
-
-
-def test_folders_table_lists_each_pool_with_its_size(legend: Legend) -> None:
-    text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20)])
-    yes_row = (
-        "| [`eunis/sentences/yes/lfm25/`](eunis/sentences/yes/lfm25/README.md) "
-        "| EUNIS habitats, corpus sentences | describes land use | 10 | LFM2.5-2.6B |"
-    )
-    no_row = (
-        "| [`eunis/sentences/no/lfm25/`](eunis/sentences/no/lfm25/README.md) "
-        "| EUNIS habitats, corpus sentences | does not | 20 | LFM2.5-2.6B |"
-    )
-    assert yes_row in text
-    assert no_row in text
-
-
-def test_gemma_pool_has_its_own_row_folder_and_configs(legend: Legend) -> None:
+def test_gemma_pool_has_its_own_configs(legend: Legend) -> None:
     gemma = replace(
         make_variant(legend, "yes", 30, labelling_round="gemma4-e4b-p2fb4856"),
         knn=None,
         places=None,
     )
     text = render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20), gemma])
-    assert "Gemma 4 E4B-it, describes land use |" in text
-    assert "[`eunis/sentences/yes/gemma4/`]" in text
     assert "eunis/sentences/yes/gemma4/llm/predictions.parquet" in configs_of(text)["llm_predictions"]
 
 
@@ -97,84 +75,13 @@ def test_pool_without_knn_lists_only_the_model_configs(legend: Legend) -> None:
     assert configs["knn_predictions"] == ["eunis/sentences/yes/lfm25/knn/predictions.parquet"]
 
 
-def test_maps_show_each_pool_its_places_and_its_regions(legend: Legend) -> None:
-    yes = replace(make_variant(legend, "yes", 10), polygon_map=True)
-    no = replace(make_variant(legend, "no", 20), knn=None, places=None)
-    text = render_comparison([yes, no])
-    assert "(eunis/sentences/yes/lfm25/assets/worldmap.png)" in text
-    assert "(eunis/sentences/yes/lfm25/assets/polygons.png)" in text
-    assert "(eunis/sentences/yes/lfm25/assets/knn_split.png)" in text
-    assert "(eunis/sentences/no/lfm25/assets/worldmap.png)" in text
-    assert "eunis/sentences/no/lfm25/assets/polygons.png" not in text
-    assert "eunis/sentences/no/lfm25/assets/knn_split.png" not in text
-
-
-def test_worldcover_and_photo_pools_get_their_own_sections(legend: Legend) -> None:
-    worldcover = replace(
-        make_variant(legend, "yes", 40),
-        knn=None,
-        places=None,
-        folder="worldcover/sentences/yes/lfm25/",
-        task="worldcover",
-    )
-    photos = replace(
-        make_variant(legend, "photos", 50),
-        knn=None,
-        places=None,
-        folder="eunis/photos/gemma4/",
-        unit="photo",
-        captioner="gemma4",
-    )
-    text = render_comparison([make_variant(legend, "yes", 10), worldcover, photos])
-    assert "### WorldCover land cover, corpus sentences" in text
-    assert "| Pool | Method | Micro F1 | Macro F1 |" in text
-    assert "### EUNIS habitats, photo captions" in text
-    assert "| Gemma 4 E4B-it captions |" in text
-    assert "worldcover/sentences/yes/lfm25/llm/predictions.parquet" in configs_of(text)["llm_predictions"]
-    assert "(eunis/photos/gemma4/assets/worldmap.png)" in text
-    assert text.count("default: true") == 1
-
-
-def test_pending_work_is_listed_after_the_results(legend: Legend) -> None:
-    text = render_comparison(
-        [make_variant(legend, "yes", 10)],
-        pending=["WorldCover on photo captions: running."],
-    )
-    assert "## Pending\n" in text
-    assert "\n- WorldCover on photo captions: running.\n" in text
-    assert text.index("## Results") < text.index("## Pending")
-
-
 def test_no_pending_section_when_nothing_is_pending(legend: Legend) -> None:
     assert "## Pending" not in render_comparison([make_variant(legend, "yes", 10)])
-
-
-def test_full_tables_are_folded_under_detailed_results(legend: Legend) -> None:
-    text = render_comparison([make_variant(legend, "yes", 10)])
-    more = text.split("## Detailed results")[1].split("## Limitations")[0]
-    assert "<summary>Every pool and method, at every level</summary>" in more
-    assert EUNIS_HEADER in more
-    assert "<summary>Maps</summary>" in more
 
 
 def test_no_relevance_table_without_both_pools(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
     assert "### Does the land-use label matter?" not in text
-
-
-def test_sections_from_other_runs_are_kept_before_the_pending_list(
-    legend: Legend,
-) -> None:
-    text = render_comparison(
-        [make_variant(legend, "yes", 10)],
-        pending=["More to come."],
-        extras=["## Text quality\n\nScores by source.\n"],
-    )
-    assert (
-        "## Text quality\n\n<details>\n<summary>Show</summary>\n\nScores by source.\n\n</details>"
-    ) in text
-    assert text.index("## Results") < text.index("## Text quality")
-    assert text.index("## Text quality") < text.index("## Pending")
 
 
 def test_card_ends_with_limitations_licence_changelog_and_citation(legend: Legend) -> None:
@@ -201,68 +108,9 @@ def cells(variant: Variant, prefix: str = "") -> str:
     )
 
 
-def test_results_give_micro_and_macro_f1_at_every_level(legend: Legend) -> None:
-    yes = make_variant(legend, "yes", 10)
-    text = render_comparison([yes])
-    assert EUNIS_HEADER in text
-    assert f"| LFM2.5-2.6B, describes land use | Language model | {cells(yes)} |" in text
-    assert f"|  | Baseline: most common class | {cells(yes, 'baseline_')} |" in text
-
-
-def test_results_add_the_nearest_neighbours_of_a_pool(legend: Legend) -> None:
-    text = render_comparison([make_variant(legend, "yes", 10)])
-    assert ("|  | Nearest neighbours, k=1 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |") in text
-    assert (
-        "|  | Nearest neighbours per place, k=1 | 0.110 | 0.210 | 0.310 | 0.010 | 0.020 | 0.030 |"
-    ) in text
-    assert ("|  | Baseline on the neighbour test | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |") in text
-
-
 def test_a_pool_without_neighbours_has_no_neighbour_rows(legend: Legend) -> None:
     yes = replace(make_variant(legend, "yes", 10), knn=None, places=None)
     assert "Nearest neighbours, k=" not in render_comparison([yes])
-
-
-def test_photo_knn_without_places_lists_its_knn_answers_and_one_place_table(
-    legend: Legend,
-) -> None:
-    photos = replace(
-        make_variant(legend, "photos", 50),
-        places=None,
-        folder="worldcover/photos/gemma4/",
-        task="worldcover",
-        unit="photo",
-        captioner="gemma4",
-    )
-    text = render_comparison([make_variant(legend, "yes", 10), photos])
-    configs = configs_of(text)
-    assert "worldcover/photos/gemma4/knn/predictions.parquet" in configs["knn_predictions"]
-    assert "|  | Nearest neighbours, k=1 | 0.100 | 0.010 |" in text
-    assert text.count("Nearest neighbours per place, k=") == 1
-
-
-def test_relevance_table_compares_the_yes_and_no_pools(legend: Legend) -> None:
-    yes = make_variant(legend, "yes", 10)
-    no = make_variant(legend, "no", 20)
-    text = render_comparison([yes, no])
-    row = " | ".join(
-        f"{full_cell(yes, column, 1)} | {full_cell(no, column, 1)} "
-        f"| {full_value(yes, column, 1) - full_value(no, column, 1):+.3f}"
-        for column in ("micro_f1", "macro_f1")
-    )
-    assert "### Does the land-use label matter?" in text
-    assert f"| EUNIS habitats, corpus sentences | LFM2.5-2.6B | {row} |" in text
-
-
-def test_headline_gives_each_eval_its_best_pool(legend: Legend) -> None:
-    yes = make_variant(legend, "yes", 10)
-    text = render_comparison([yes])
-    model = full_value(yes, "micro_f1", 1)
-    baseline = full_value(yes, "baseline_micro_f1", 1)
-    assert (
-        "| EUNIS habitats, corpus sentences<br>*LFM2.5-2.6B, describes land use* "
-        f"| {baseline:.3f} | - | 0.100 | - | {model:.3f} |"
-    ) in text
 
 
 def broken_down(legend: Legend, landuse: str = "yes") -> Variant:
@@ -274,84 +122,6 @@ def broken_down(legend: Legend, landuse: str = "yes") -> Variant:
         make_variant(legend, landuse, 10),
         breakdown=breakdown(rows, knn, sources, legend),
     )
-
-
-def test_scores_by_source_list_each_slice_with_its_size(legend: Legend) -> None:
-    text = render_comparison([broken_down(legend)])
-
-    assert "## Results" in text
-    assert "### Scores by source" in text
-    assert (
-        "| Pool | Source | Texts | Micro F1 | Macro F1 "
-        "| Gold classes | Neighbour texts | Neighbour micro F1 "
-        "| Neighbour macro F1 |"
-    ) in text
-    # The model hits s0 and misses s1 (truncated); s2 is a miss on website.
-    assert (
-        "| LFM2.5-2.6B, describes land use | wikipedia | 2 † "
-        "| _0.667 [0.000, 1.000]_ | _0.667 [0.000, 1.000]_ | `MA2` 100% |"
-    ) in text
-    assert "|  | website | 1 † | _0.000 [0.000, 0.000]_ " in text
-
-
-def test_large_slices_are_not_marked(legend: Legend) -> None:
-    pool = broken_down(legend)
-    tables = pool.breakdown
-    assert tables is not None
-    large = replace(
-        pool,
-        breakdown=replace(tables, by_source=tables.by_source.with_columns(texts=pl.lit(500))),
-    )
-
-    text = render_comparison([large])
-
-    assert "| wikipedia | 500 | 0.667 [0.000, 1.000] | 0.667 [0.000, 1.000] |" in text
-    assert "fewer than 100 texts" in text
-
-
-def test_a_pool_without_neighbours_leaves_their_columns_empty(legend: Legend) -> None:
-    pool = broken_down(legend)
-    tables = pool.breakdown
-    assert tables is not None
-    no_knn = replace(
-        pool,
-        knn=None,
-        places=None,
-        breakdown=replace(
-            tables,
-            by_source=tables.by_source.filter(pl.col("method") == "model"),
-        ),
-    )
-
-    text = render_comparison([no_knn])
-
-    assert "| `MA2` 100% | - | - | - |" in text
-
-
-def test_gold_classes_are_shared_out_per_pool(legend: Legend) -> None:
-    text = render_comparison([broken_down(legend), broken_down(legend, "no")])
-
-    assert "### Gold classes" in text
-    assert "| Class | LFM2.5-2.6B, describes land use | LFM2.5-2.6B, does not |" in text
-    assert "| `MA2` Littoral | 100.0% (3) | 100.0% (3) |" in text
-    assert "counted once per text that holds it" in text
-
-
-def test_a_class_missing_from_a_pool_shows_a_dash(legend: Legend) -> None:
-    pool = broken_down(legend)
-    tables = pool.breakdown
-    assert tables is not None
-    urban = pl.DataFrame(
-        [("model", "all", 1, "URBAN", None, 2, 1.0, 1.0)],
-        schema=tables.gold_labels.schema,
-        orient="row",
-    )
-    other = replace(pool, breakdown=replace(tables, gold_labels=urban))
-
-    text = render_comparison([pool, other])
-
-    assert "| `MA2` Littoral | 100.0% (3) | - |" in text
-    assert "| `URBAN` | - | 100.0% (2) |" in text
 
 
 def test_pools_without_tables_have_no_breakdown_sections(legend: Legend) -> None:
@@ -368,7 +138,7 @@ def test_detail_tables_are_files_not_configs(legend: Legend) -> None:
     assert list(configs_of(render_comparison(pools))) == ["llm_predictions", "knn_predictions"]
 
 
-def test_at_a_glance_leaves_out_the_matched_control_pools(legend: Legend) -> None:
+def test_the_best_pools_leave_out_the_matched_control_pools(legend: Legend) -> None:
     yes = make_variant(legend, "yes", 10)
     matched = replace(
         make_variant(legend, "yes", 10, labelling_round="gemma4-e4b-p2fb4856"),
@@ -376,10 +146,7 @@ def test_at_a_glance_leaves_out_the_matched_control_pools(legend: Legend) -> Non
         metrics=yes.metrics.with_columns(micro_f1=pl.lit(0.9)),
     )
 
-    results = render_comparison([yes, matched]).split("## Results")[1]
-
-    row = results.split("| EUNIS habitats, corpus sentences<br>")[1].split("\n")[0]
-    assert row.startswith("*LFM2.5-2.6B, describes land use* |")
+    assert best_pools([yes, matched]) == [("EUNIS habitats, corpus sentences", yes)]
 
 
 def landscaped(legend: Legend) -> Variant:
@@ -394,103 +161,6 @@ def landscaped(legend: Legend) -> Variant:
         unit="photo",
         captioner="gemma4",
         landscape=landscape(rows, knn, scores, legend),
-    )
-
-
-def test_root_card_folds_the_landscape_charts_under_detailed_results(
-    legend: Legend,
-) -> None:
-    text = render_comparison([landscaped(legend)])
-
-    folded_at = text.index("<summary>Does a photo that shows more of the land help?</summary>")
-    assert folded_at > text.index("<summary>Every pool and method, at every level")
-    assert text.index("### Scores by landscape score") > folded_at
-    assert "google/siglip2-base-patch16-224" in text
-    for image in (
-        "assets/landscape/scores.png",
-        "assets/landscape/classes.png",
-    ):
-        assert f"({image})" in text
-    assert "| Third |" not in text
-
-
-def test_the_landscape_section_ends_with_its_conclusion(legend: Legend) -> None:
-    text = render_comparison([landscaped(legend)])
-
-    # s2 has the lowest score and is a miss; s0 has the highest and is a hit.
-    name = legend.name_of("MA2")
-    assert (
-        "**In short:** from the lowest to the highest tenth, micro F1 changes by "
-        "+1.00 on EUNIS habitats. Within one class, from the bottom to the top "
-        f"third, F1 rises for {name}. Meanwhile the class mix shifts: {name} goes "
-        "from 1 photos in the bottom third to 1 in the top one.\n"
-    ) in text
-
-
-def with_classes(tables: Landscape) -> Landscape:
-    """Add two frequent classes: Y rises from the bottom to the top third, Z not."""
-    rows = [
-        (binning, part, 1, identifier, f"Class {identifier}", 9, 0.5, 0.5, f1)
-        for identifier, low, high in (("Y", 0.1, 0.9), ("Z", 0.5, 0.5))
-        for binning, part, f1 in (
-            ("tercile", 1, low),
-            ("tercile", 3, high),
-            ("decile", 1, low),
-        )
-    ]
-    added = pl.DataFrame(rows, schema=tables.classes.schema, orient="row")
-    return replace(tables, classes=pl.concat([tables.classes, added]))
-
-
-def test_a_fall_as_the_best_class_leaves_is_put_down_to_the_class_mix(
-    legend: Legend,
-) -> None:
-    pool = landscaped(legend)
-    tables = landscape(
-        make_results(legend),
-        None,
-        pl.DataFrame({"id": ["s0", "s1", "s2"], "score": [0.1, 0.5, 0.9]}),
-        legend,
-    )
-
-    text = landscape_conclusion([("EUNIS habitats, photo captions", [(pool, with_classes(tables))])])
-
-    assert "changes by -1.00 on EUNIS habitats" in text
-    assert (f"F1 rises for Class Y; stays flat for Class Z; falls for {legend.name_of('MA2')}.") in text
-    # The bottom third is s0, a hit: MA2 scores 1.00, as the whole third does.
-    assert not text.endswith("not the captions.")
-
-
-def test_a_fall_as_an_easy_class_leaves_is_put_down_to_the_class_mix(
-    legend: Legend,
-) -> None:
-    pool = landscaped(legend)
-    tables = landscape(
-        make_results(legend),
-        None,
-        pl.DataFrame({"id": ["s0", "s1", "s2"], "score": [0.1, 0.5, 0.9]}),
-        legend,
-    )
-    # X leaves the top third and scores 0.95 at the bottom, where all score 0.50.
-    easy = pl.DataFrame(
-        [("tercile", 1, 1, "X", "Class X", 9, 0.95, 0.95, 0.95)],
-        schema=tables.classes.schema,
-        orient="row",
-    )
-    bottom = (pl.col("binning") == "tercile") & (pl.col("bin") == 1)
-    tables = replace(
-        tables,
-        classes=pl.concat([tables.classes, easy]),
-        scores=tables.scores.with_columns(micro_f1=pl.when(bottom).then(0.5).otherwise(pl.col("micro_f1"))),
-    )
-
-    text = landscape_conclusion([("EUNIS habitats, photo captions", [(pool, tables)])])
-
-    assert "Class X goes from 9 photos in the bottom third to 0 in the top one" in text
-    assert text.endswith(
-        "than on the rest (Class X 0.95 against 0.50 overall), so their leaving "
-        "pulls the score down: part of the overall fall is the class mix, not the "
-        "captions."
     )
 
 
@@ -552,25 +222,6 @@ def with_shared(legend: Legend, labelling_round: str) -> Variant:
         folder=f"eunis/sentences/yes/{settings.ROUND_FOLDERS[labelling_round]}/",
         shared=shared_scores(rows, knn, pl.Series("id", ["s0", "s1"]), legend),
     )
-
-
-def test_root_card_compares_the_labellers_on_their_shared_sentences(
-    legend: Legend,
-) -> None:
-    pools = [
-        with_shared(legend, settings.DEFAULT_ROUND),
-        with_shared(legend, GEMMA_ROUND),
-    ]
-
-    text = render_comparison(pools)
-
-    assert "### Same sentences for both labellers" in text
-    assert ("| Eval | Sentences | Shared | LFM2.5-2.6B | Gemma 4 E4B-it | Difference |") in text
-    # s0 is a hit and s1 a truncated miss: P = 1, R = 1/2.
-    assert (
-        "| EUNIS habitats, corpus sentences | describes land use | 2 "
-        "| 0.667 [0.000, 1.000] | 0.667 [0.000, 1.000] | +0.000 |"
-    ) in text
 
 
 def test_a_lone_labeller_has_no_shared_table(legend: Legend) -> None:
@@ -660,4 +311,61 @@ def test_root_card_changelog_lists_every_hub_tag_newest_first(legend: Legend) ->
         line.split(" | ")[0].removeprefix("| ") for line in changelog.splitlines() if line.startswith("| v")
     ]
 
-    assert tags == ["v2.0", "v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]
+    assert tags == ["v2.1", "v2.0", "v1.4", "v1.3", "v1.2", "v1.1", "v1.0"]
+
+
+def test_the_results_table_gives_micro_and_macro_f1_at_every_level(legend: Legend) -> None:
+    yes = make_variant(legend, "yes", 10)
+    text = results_exhibit([yes])
+    assert "| Pool | Method | Micro F1, L1 | Micro F1, L2 | Micro F1, L3 | Macro F1, L1 |" in text
+    assert "L1 to L3 are the levels of the class tree" in text
+    assert f"| LFM2.5-2.6B, describes land use | Language model | {cells(yes)} |" in text
+    assert f"|  | Baseline: most common class | {cells(yes, 'baseline_')} |" in text
+
+
+def test_the_results_table_adds_the_nearest_neighbours_of_a_pool(legend: Legend) -> None:
+    text = results_exhibit([make_variant(legend, "yes", 10)])
+    assert "|  | Nearest neighbours, k=1 | 0.100 | 0.200 | 0.300 | 0.010 | 0.020 | 0.030 |" in text
+    assert "|  | Nearest neighbours per place, k=1 | 0.110 | 0.210 | 0.310 | 0.010 | 0.020 | 0.030 |" in text
+    assert "|  | Baseline on the neighbour test | 0.300 | 0.300 | 0.300 | 0.030 | 0.030 | 0.030 |" in text
+    assert "the k with the best micro F1" in text
+
+
+def test_a_one_level_eval_without_neighbours_or_places_has_two_rows(legend: Legend) -> None:
+    photos = replace(
+        make_variant(legend, "photos", 50),
+        places=None,
+        folder="worldcover/photos/gemma4/",
+        task="worldcover",
+        unit="photo",
+        captioner="gemma4",
+    )
+    text = results_exhibit([photos])
+    assert "| Pool | Method | Micro F1 | Macro F1 |" in text
+    assert "|  | Nearest neighbours, k=1 | 0.100 | 0.010 |" in text
+    assert "per place" not in text
+    assert "L1 to" not in text
+    assert "Nearest neighbours" not in results_exhibit([replace(photos, knn=None)])
+
+
+def test_a_source_without_gold_classes_shows_a_dash() -> None:
+    assert gold_mix(pl.DataFrame({"identifier": [], "share": []})) == "-"
+
+
+@pytest.mark.parametrize(
+    ("changes", "lead"),
+    [
+        ([0.1, 0.2], "Photos that show more of the land are read better"),
+        ([-0.1, -0.2], "Photos that show more of the land are not read better"),
+        ([-0.1, 0.2], "Showing more of the land does not help everywhere"),
+    ],
+)
+def test_the_landscape_lead_follows_the_signs_of_the_changes(changes: list[float], lead: str) -> None:
+    assert landscape_lead(changes) == lead
+
+
+def test_a_large_slice_is_not_marked_and_a_missing_one_is_a_dash() -> None:
+    row = {"texts": 500, "micro_f1": 0.5, "micro_f1_low": 0.4, "micro_f1_high": 0.6}
+    row |= {"macro_f1": 0.5, "macro_f1_low": 0.4, "macro_f1_high": 0.6}
+    assert slice_cells(row)[0] == "500"
+    assert slice_cells(None) == ["-", "-", "-"]

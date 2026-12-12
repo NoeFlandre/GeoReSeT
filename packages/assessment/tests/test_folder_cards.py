@@ -7,6 +7,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import (
@@ -16,9 +17,13 @@ from georeset_corpus_assessment.card import (
     render_worldcover_card,
 )
 from georeset_corpus_assessment.comparison import Variant, render_comparison
+from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
+from georeset_corpus_assessment.comparison.headline import text_takeaways
 from georeset_corpus_assessment.layout import files_section
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
+    apply_operations,
+    checked,
     folder_card,
     hub_variant,
     refresh_operations,
@@ -128,9 +133,7 @@ def test_label_comparison_uses_the_pools_as_written(legend: Legend) -> None:
         sentences="matched",
         folder="eunis/sentences/matched/lfm25/",
     )
-    text = render_comparison([yes, no, matched])
-    section = text.split("### Does the land-use label matter?")[1]
-    assert "| +0.000 |" in section
+    assert "micro F1 +0.000 to +0.000" in text_takeaways([yes, no, matched])
 
 
 def test_takeaways_are_computed_from_the_scores(legend: Legend) -> None:
@@ -245,15 +248,28 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, leg
         *(pl.col(score).alias(f"{score}_{end}") for score in scores for end in ("low", "high"))
     ).write_parquet(knn)
 
-    operations = refresh_operations(tmp_path, [], files)
+    operations = refresh_operations(tmp_path, [*files, "assets/quality/corpus_length.png"])
 
     paths = [operation.path_in_repo for operation in operations]
-    assert paths == ["README.md", "assets/pipeline.png", "results/metrics.parquet", f"{name}/README.md"]
-    results = operations[2].path_or_fileobj
+    assert paths == [
+        "README.md",
+        "assets/pipeline.png",
+        SIGNAL_FIGURE,
+        TEXTS_FIGURE,
+        "assets/quality/corpus_length.png",
+        "results/metrics.parquet",
+        f"{name}/README.md",
+    ]
+    assert isinstance(operations[4], CommitOperationDelete)
+    uploads = {op.path_in_repo: op.path_or_fileobj for op in operations if isinstance(op, CommitOperationAdd)}
+    signal = uploads[SIGNAL_FIGURE]
+    assert isinstance(signal, bytes)
+    assert signal.startswith(b"\x89PNG")
+    results = uploads["results/metrics.parquet"]
     assert isinstance(results, bytes)
     table = pl.read_parquet(io.BytesIO(results))
     assert table.group_by("method").len().sort("method").rows() == [("knn", 2), ("llm", 1)]
-    folder = operations[-1].path_or_fileobj
+    folder = uploads[f"{name}/README.md"]
     assert isinstance(folder, bytes)
     assert b"## Nearest neighbours per caption" in folder
 
@@ -267,8 +283,6 @@ def test_each_pool_shows_the_corpus_revision_it_was_scored_on(tmp_path: Path, le
         10,
         source_revision="a631910c0642911c64f43c0107df260a9ba75ee9",
     )
-    text = render_comparison([old])
-    assert "| `a631910` |" in text
     live = (
         "# GeoReSeT Corpus Assessment: land use = yes\n\n"
         "- **Source:** [corpus](https://example.org), revision `2d89d7c`.\n"
@@ -301,11 +315,23 @@ def test_translated_runs_are_compared_with_their_matched_english(
     assert "**Machine-translated sentences**, against English sentences" in text
 
 
-def test_a_refresh_refuses_a_card_that_links_a_missing_file(tmp_path: Path, legend: Legend) -> None:
-    name = "worldcover/photos/gemma4"
-    write_photo_folder(tmp_path / name, legend)
-    (tmp_path / name / "README.md").write_text("# Old\n")
-    (tmp_path / "README.md").write_text("---\nconfigs:\n---\n\n## Maps\n")
+def test_a_card_that_links_a_missing_file_or_leaves_a_figure_out_is_refused() -> None:
+    card = "![Chart](assets/results/signal.png)"
+    with pytest.raises(ValueError, match=r"no such file: assets/results/signal\.png"):
+        checked(card, [])
+    with pytest.raises(ValueError, match=r"not on the card: assets/old\.png"):
+        checked(card, ["assets/results/signal.png", "assets/old.png"])
+    assert checked(card, ["assets/results/signal.png"]) == card
 
-    with pytest.raises(ValueError, match=f"no such file: {name}/assets/worldmap.png"):
-        refresh_operations(tmp_path, [], [f"{name}/README.md"])
+
+def test_operations_applied_to_a_local_tree_write_and_remove_files(tmp_path: Path) -> None:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "old.png").write_bytes(b"old")
+
+    apply_operations(
+        tmp_path,
+        [CommitOperationAdd("assets/results/signal.png", b"new"), CommitOperationDelete("assets/old.png")],
+    )
+
+    assert (tmp_path / "assets" / "results" / "signal.png").read_bytes() == b"new"
+    assert not (tmp_path / "assets" / "old.png").exists()

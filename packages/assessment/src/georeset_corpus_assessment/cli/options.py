@@ -49,6 +49,3 @@ Round = Annotated[str, choice(ROUNDS, "--round")]
 
 
 Snapshot = Annotated[Path, typer.Option(help="Local copy of the published files")]
-
-
-Pending = Annotated[list[str] | None, typer.Option(help="A run still to come; repeat for each")]

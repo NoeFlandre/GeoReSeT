@@ -10,14 +10,14 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - **WorldCover, corpus sentences:** the same eight pools.
 - **Photo captions:** both captioners (LFM3-VL-2B and Gemma 4 E4B-it) on the same photos, for EUNIS and for WorldCover, pinned to the photo dataset at `f5e6790`, with scores per SigLIP2 landscape-score bin.
 - **Methods:** the LLM, the nearest-neighbour vote with held-out regions, and the per-place nearest neighbours, each with a one-word baseline and 95% bootstrap intervals; tables per source, per gold class and per source language.
-- **Location-only baseline:** the nearest neighbours of every pool searched again by place, the text never read, with the paired gap to the text in each folder's `location/` and `location_places/` and a "Location only" section on the root card ([evaluation](evaluation.md#location-only)).
+- **Location-only baseline:** the nearest neighbours of every pool searched again by place, the text never read, with the paired gap to the text in each folder's `location/` and `location_places/` and location only beside the text in the root card's main chart ([evaluation](evaluation.md#location-only)).
 - **Noise-filter audit:** nine filters on the eight sentence pools, rescored and searched again against matched controls ([evaluation](evaluation.md#noise-filter-audit)). No filter is applied; a fresh 100,000-sentence run would be needed to confirm any.
 - **v1.2 to v1.4:** one config per kind of table, each row tagged with its folder and inputs; every table and
   figure introduced and captioned; the Results name the corpus and photo releases they score.
 - **v2.0:** one naming across the GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
   folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), snake_case configs and figures, the answering model
   named once (`model`, `model_revision`), a root `CITATION.cff` and a STAC Collection.
-- **Card:** a short root card (headline table, takeaways, everything else folded) and one card per folder, all rebuilt from the published files by `refresh-card`.
+- **Card:** a short root card (two result charts and takeaways computed from the scores, no tables of numbers) and one card per folder, all rebuilt from the published files by `refresh-card`.
 
 ## Next
 

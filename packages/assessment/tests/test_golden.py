@@ -74,7 +74,6 @@ def _root_pools(legend: Legend) -> list[Variant]:
             folder="eunis/photos/lfm3_vl/",
             unit="photo",
             captioner="lfm3_vl",
-            polygon_map=True,
         ),
     ]
 
