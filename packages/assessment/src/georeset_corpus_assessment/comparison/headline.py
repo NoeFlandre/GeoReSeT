@@ -93,23 +93,23 @@ def _headline_rows(pools: list[Variant], metric: str) -> list[list[str]]:
     return rows
 
 
+# The scores of a headline row that carry a 95% interval.
+INTERVAL_SCORES = ("micro_f1", "macro_f1", "baseline_micro_f1", "baseline_macro_f1")
+
+
 def widest_interval(pools: list[Variant]) -> float:
     """Return the largest half-width of the 95% intervals behind the headline's scores."""
-    rows = [
-        row
-        for _, pool in _best_pools(pools)
-        for row in (level_one_row(pool), _knn_level_one(pool))
-        if row is not None
-    ]
-    return max(
-        (
-            (row[f"{column}_high"] - row[f"{column}_low"]) / 2
-            for row in rows
-            for column in ("micro_f1", "macro_f1", "baseline_micro_f1", "baseline_macro_f1")
-            if f"{column}_low" in row
-        ),
-        default=0.0,
-    )
+    rows = [level_one_row(pool) for _, pool in _best_pools(pools)] + _knn_rows(pools)
+    return max((width for row in rows for width in _half_widths(row)), default=0.0)
+
+
+def _knn_rows(pools: list[Variant]) -> list[dict[str, Any]]:
+    """Return the neighbours' level-1 row of each eval's best pool that has them."""
+    return [row for _, pool in _best_pools(pools) if (row := _knn_level_one(pool)) is not None]
+
+
+def _half_widths(row: dict[str, Any]) -> list[float]:
+    return [(row[f"{c}_high"] - row[f"{c}_low"]) / 2 for c in INTERVAL_SCORES if f"{c}_low" in row]
 
 
 def _location_row(pool: Variant, metric: str) -> dict[str, Any] | None:
@@ -134,26 +134,33 @@ def takeaways(pools: list[Variant]) -> str:
 
 def _signal_takeaway(best: list[Variant]) -> str:
     rows = [level_one_row(pool) for pool in best]
-    macro = sum(row["macro_f1"] > row["baseline_macro_f1"] for row in rows)
     knn = [row for pool in best if (row := _knn_level_one(pool)) is not None]
-    knn_macro = sum(row["macro_f1"] > row["baseline_macro_f1"] for row in knn)
-    neighbours = f", nearest neighbours in {knn_macro} of {len(knn)}" if knn else ""
+    neighbours = f", nearest neighbours in {_above_majority(knn)} of {len(knn)}" if knn else ""
     return (
         "**The texts carry signal about the land.** On macro F1, which weighs every class alike, the "
-        f"language model beats the majority class in {macro} of {len(rows)} evals{neighbours}."
+        f"language model beats the majority class in {_above_majority(rows)} of {len(rows)} evals{neighbours}."
     )
 
 
+def _above_majority(rows: list[dict[str, Any]]) -> int:
+    """Return how many rows score above their majority class on macro F1."""
+    return sum(row["macro_f1"] > row["baseline_macro_f1"] for row in rows)
+
+
+def _location_gaps(pools: list[Variant], metric: str) -> list[float]:
+    """Return each pool's level-1 text-minus-location gap on ``metric``, for the pools that have one."""
+    return [row["gap"] for pool in pools if (row := _location_row(pool, metric)) is not None]
+
+
 def _words_takeaway(pools: list[Variant]) -> str:
-    gaps = [row["gap"] for pool in pools if (row := _location_row(pool, "micro_f1")) is not None]
+    gaps, macro = _location_gaps(pools, "micro_f1"), _location_gaps(pools, "macro_f1")
     if not gaps:
         return ""
-    macro = [row["gap"] for pool in pools if (row := _location_row(pool, "macro_f1")) is not None]
-    wins = sum(gap > 0 for gap in gaps)
     return (
         "**The words add to the place.** Nearest neighbours by text beat nearest neighbours by location "
-        f"alone on micro F1 in {wins} of {len(gaps)} pools, by {min(gaps):+.3f} to {max(gaps):+.3f}, so the "
-        f"score is not only geography; on macro F1 by {min(macro):+.3f} to {max(macro):+.3f}."
+        f"alone on micro F1 in {sum(gap > 0 for gap in gaps)} of {len(gaps)} pools, by {min(gaps):+.3f} to "
+        f"{max(gaps):+.3f}, so the score is not only geography; on macro F1 by {min(macro):+.3f} to "
+        f"{max(macro):+.3f}."
     )
 
 
