@@ -1,9 +1,8 @@
 """Tests for maps.py: run with `uv run --script maps.py --test` or `pytest test_maps.py`."""
 
+import maps
 import numpy as np
 import pytest
-
-import maps
 
 
 def test_count_bins_run_from_one_to_the_cap():

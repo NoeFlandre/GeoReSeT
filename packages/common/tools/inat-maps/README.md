@@ -11,4 +11,4 @@ uv run --script maps.py /tmp/maps --local ./copy       # or from a local copy of
 uv run --with pytest --with h3 --with matplotlib --with huggingface_hub --with pyarrow pytest test_maps.py
 ```
 
-Upload the PNGs to the card's `assets/` through a Hub pull request.
+Upload the three images to the card's `assets/` through a Hub pull request.

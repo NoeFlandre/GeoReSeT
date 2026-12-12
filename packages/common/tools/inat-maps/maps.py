@@ -48,7 +48,8 @@ LEGENDS = {
     ),
     "look.png": (
         "What the photos show per H3 cell (resolution 5), all photos: the 3 first principal components\n"
-        f"of the mean SigLIP2 embedding of {PER_CELL} photos as red, green and blue (similar colours: similar photos)"
+        f"of the mean SigLIP2 embedding of {PER_CELL} photos as red, green and blue "
+        "(similar colours: similar photos)"
     ),
 }
 
@@ -99,6 +100,7 @@ def unit_range(values: np.ndarray, low: float = 2, high: float = 98) -> np.ndarr
 
 
 def ramp(colors: tuple[str, ...], n: int) -> ListedColormap:
+    """`n` colours evenly spaced along `colors`."""
     return ListedColormap(LinearSegmentedColormap.from_list("ramp", colors)(np.linspace(0, 1, n)))
 
 
@@ -124,7 +126,8 @@ FRAME = np.column_stack(
 
 def sides(ring: np.ndarray) -> list[np.ndarray]:
     """The (lon, lat) ring with continuous longitudes, twice if it crosses 180°: once on each side."""
-    lon = ring[:, 0] - TURN * (ring[:, 0] - ring[0, 0] > HALF_TURN) + TURN * (ring[:, 0] - ring[0, 0] < -HALF_TURN)
+    step = ring[:, 0] - ring[0, 0]
+    lon = ring[:, 0] - TURN * (step > HALF_TURN) + TURN * (step < -HALF_TURN)
     ring = np.column_stack([lon, ring[:, 1]])
     if lon.min() >= -HALF_TURN and lon.max() <= HALF_TURN:
         return [ring]
@@ -144,7 +147,9 @@ def polygons(cells: np.ndarray) -> tuple[PolyCollection, np.ndarray]:
 # --- Drawing ---------------------------------------------------------------------
 
 
-def world(cells: np.ndarray, values: np.ndarray, land: np.ndarray) -> tuple[plt.Figure, plt.Axes, PolyCollection]:
+def world(
+    cells: np.ndarray, values: np.ndarray, land: np.ndarray
+) -> tuple[plt.Figure, plt.Axes, PolyCollection]:
     """A map of the cells with their values (numbers or RGB rows), over grey land cells."""
     fig, ax = plt.subplots(figsize=SIZE)
     frame = Polygon(FRAME, transform=ax.transData)
@@ -152,20 +157,39 @@ def world(cells: np.ndarray, values: np.ndarray, land: np.ndarray) -> tuple[plt.
     grey.set(facecolor=LAND_GREY, zorder=0)
     shapes, owner = polygons(cells)
     picked = values[owner]
-    shapes.set_facecolor(picked) if picked.ndim > 1 else shapes.set_array(picked)
+    if picked.ndim > 1:  # RGB rows
+        shapes.set_facecolor(picked)
+    else:
+        shapes.set_array(picked)
     for layer in (grey, shapes):
         ax.add_collection(layer, autolim=False)
         layer.set_clip_path(frame)
-    ax.set(xlim=(FRAME[:, 0].min(), FRAME[:, 0].max()), ylim=(FRAME[:, 1].min(), FRAME[:, 1].max()), aspect="equal")
+    x, y = FRAME[:, 0], FRAME[:, 1]
+    ax.set(xlim=(x.min(), x.max()), ylim=(y.min(), y.max()), aspect="equal")
     ax.axis("off")
     return fig, ax, shapes
 
 
-def binned(path: Path, cells, values, land, bounds, labels, colors) -> None:
+def binned(
+    path: Path,
+    cells: np.ndarray,
+    values: np.ndarray,
+    *,
+    land: np.ndarray,
+    bounds: list[float],
+    labels: list[str],
+    colors: tuple[str, ...],
+) -> None:
+    """Write a map of `values` in the bins of `bounds`, with a legend bar."""
     fig, ax, shapes = world(cells, np.asarray(values, float), land)
     shapes.set(cmap=ramp(colors, len(bounds) - 1), norm=BoundaryNorm(bounds, len(bounds) - 1))
     bar = fig.colorbar(
-        shapes, ax=ax, orientation="horizontal", fraction=0.04, pad=0.02, aspect=45,
+        shapes,
+        ax=ax,
+        orientation="horizontal",
+        fraction=0.04,
+        pad=0.02,
+        aspect=45,
         ticks=[(lo + hi) / 2 for lo, hi in pairwise(bounds)],
     )
     bar.ax.set_xticklabels(labels)
@@ -176,6 +200,7 @@ def binned(path: Path, cells, values, land, bounds, labels, colors) -> None:
 
 
 def save(fig: plt.Figure, path: Path) -> None:
+    """Write the figure as a PNG and free it."""
     fig.savefig(path, dpi=DPI, bbox_inches="tight", pad_inches=0.1)
     plt.close(fig)
 
@@ -185,19 +210,31 @@ def draw(out: Path, h3_cells: np.ndarray, diversity: dict[str, np.ndarray], land
     out.mkdir(parents=True, exist_ok=True)
     cells, counts = np.unique(h3_cells, return_counts=True)
     bounds = count_bounds(CAP)
-    binned(out / "map.png", cells, counts, land, bounds, count_labels(bounds), BLUES)
-    bounds = quantile_bounds(diversity["diversity"], 10)
-    binned(out / "diversity.png", diversity["h3_cell"], diversity["diversity"], land, bounds, range_labels(bounds), GREENS)
+    labels = count_labels(bounds)
+    binned(out / "map.png", cells, counts, land=land, bounds=bounds, labels=labels, colors=BLUES)
+    edges = quantile_bounds(diversity["diversity"], 10)
+    binned(
+        out / "diversity.png",
+        diversity["h3_cell"],
+        diversity["diversity"],
+        land=land,
+        bounds=edges,
+        labels=range_labels(edges),
+        colors=GREENS,
+    )
     rgb = unit_range(np.column_stack([diversity[f"pc{i}"] for i in (1, 2, 3)]))
     fig, ax, _ = world(diversity["h3_cell"], rgb, land)
-    ax.text(0.5, -0.02, LEGENDS["look.png"], transform=ax.transAxes, ha="center", va="top", fontsize=13, color=MUTED)
+    legend = LEGENDS["look.png"]
+    ax.text(0.5, -0.02, legend, transform=ax.transAxes, ha="center", va="top", fontsize=13, color=MUTED)
     save(fig, out / "look.png")
 
 
 # --- Inputs ----------------------------------------------------------------------
 
 
-def read_inputs(root: str, filesystem=None) -> tuple[np.ndarray, dict[str, np.ndarray], np.ndarray]:
+def read_inputs(
+    root: str, filesystem: HfFileSystem | None = None
+) -> tuple[np.ndarray, dict[str, np.ndarray], np.ndarray]:
     """`h3_cell` of every photo of data/all, the diversity table and the land cells, under `root`."""
     photos = ds.dataset(f"{root}/data/all", format="parquet", filesystem=filesystem)
     h3_cells = photos.to_table(columns=["h3_cell"])["h3_cell"].drop_null().to_numpy()
@@ -208,6 +245,7 @@ def read_inputs(root: str, filesystem=None) -> tuple[np.ndarray, dict[str, np.nd
 
 
 def main() -> None:
+    """Draw the maps from the Hub, or from a local copy of the dataset."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("out", type=Path, help="folder for map.png, diversity.png and look.png")
     parser.add_argument("--revision", default="main", help="revision of the dataset on the Hub")
