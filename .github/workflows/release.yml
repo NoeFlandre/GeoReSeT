@@ -1,7 +1,9 @@
 # Publish one package's version (its pyproject.toml) as a release: run it from the Actions tab ("Run workflow")
 # on main and pick the package. It tags the commit <package>-vX.Y.Z and publishes a GitHub release with the
 # sdist, the wheel and notes generated from the merged pull requests. By default the commit is main's head;
-# `commit` releases an earlier commit of main instead, such as the one that built a dataset's Hub tag.
+# `commit` releases an earlier commit of main instead, such as the one that built a dataset's Hub tag, and
+# `dataset` names the release after that Hub tag (photos-v4.0) instead of the package's version: the dataset
+# cards' changelogs link each Hub tag to the release <package>-v<Hub tag>.
 # The package's container images of that commit (built by the Image workflow) get the release's tag too
 # (`label-<tag>` for the corpus's label image), so the release names the exact image that ran it.
 name: Release
@@ -16,6 +18,10 @@ on:
         required: true
       commit:
         description: The commit of main to release (full SHA); empty for main's head
+        type: string
+        default: ""
+      dataset:
+        description: The dataset's Hub tag this commit built (e.g. 4.0, no v); empty for the package's version
         type: string
         default: ""
 
@@ -53,8 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ inputs.package }}
+          DATASET: ${{ inputs.dataset }}
         run: |
-          tag="$PACKAGE-v$VERSION"
+          tag="$PACKAGE-v${DATASET:-$VERSION}"
           gh release create "$tag" dist/* --title "$tag" --target "$(git rev-parse HEAD)" --generate-notes
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - name: Tag the package's images of the commit with the release's tag
