@@ -11,12 +11,14 @@ import typer
 from georeset_common.log import say
 from huggingface_hub import (
     CommitOperationAdd,
+    HfApi,
 )
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.cli.files import SHAPES_FILE, knn_pool, write_atomic
 from georeset_corpus_assessment.cli.hub_io import (
     commit_to_hub,
+    hub_token,
     kept_rows,
     load_legends,
     snapshot_head,
@@ -25,6 +27,7 @@ from georeset_corpus_assessment.cli.hub_io import (
 )
 from georeset_corpus_assessment.cli.options import Folder, Root, Snapshot, Workers, choice
 from georeset_corpus_assessment.knn import (
+    CARD_K,
     TEST_SHARE,
     VECTOR_FOLDERS,
     Sets,
@@ -198,3 +201,25 @@ def _location_card(snapshot: Snapshot) -> None:  # pragma: no cover
         "Add the location-only baseline and its gaps to the root card",
         parent=head,
     )
+
+
+@app.command("location-gap", help="Compare text and location-only neighbours at the card's k, one commit")
+def _location_gap(
+    snapshot: Snapshot,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+) -> None:  # pragma: no cover
+    # One download of both tests' answers, then one commit of every gap table.
+    api = HfApi(token=hub_token())
+    target = pr or "main"
+    head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
+    hub.snapshot(settings.RESULTS_DATASET, location_inputs(ROOT_POOLS), revision=head, local_dir=snapshot)
+    _, written = compare_pools(snapshot, ROOT_POOLS, load_legends(snapshot))
+    info = api.create_commit(
+        settings.RESULTS_DATASET,
+        repo_type="dataset",
+        operations=uploads_of(written, snapshot),
+        commit_message=f"Compare text and location-only neighbours at k = {CARD_K}, fixed in advance",
+        parent_commit=head,
+        revision=target,
+    )
+    say(info.oid)

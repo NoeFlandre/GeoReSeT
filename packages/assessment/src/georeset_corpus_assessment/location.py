@@ -23,8 +23,7 @@ from scipy.spatial import KDTree
 
 from georeset_corpus_assessment.ablation import level_counts
 from georeset_corpus_assessment.card import exhibit, markdown_table
-from georeset_corpus_assessment.comparison import best_k
-from georeset_corpus_assessment.knn import KS, run_knn
+from georeset_corpus_assessment.knn import CARD_K, KS, run_knn
 from georeset_corpus_assessment.layout import (
     GEO_DIR,
     GEO_PLACES_DIR,
@@ -73,7 +72,7 @@ _INTRO = (
     "mean of its texts' points."
 )
 _READING = (
-    "Level-1 F1, each method at its own best k. *Words add*: nearest neighbours by text minus by location, "
+    f"Level-1 F1, both methods at k = {CARD_K}. *Words add*: nearest neighbours by text minus by location, "
     "with its 95% paired bootstrap interval (1,000 resamples of the same test texts). A gap near zero means "
     "the text test mostly reads geography. *Nearest*: the median distance from a test text to its closest "
     "training text."
@@ -143,28 +142,22 @@ def read_located(folder: Path, legend: Legend) -> Located | None:
     summary = json.loads((folder / GEO_DIR / SUMMARY).read_text(encoding="utf-8"))
     places = None
     if (folder / GEO_PLACES_DIR / PREDICTIONS).exists():
-        places = gap(*_answers(folder / PLACES_DIR), *_answers(folder / GEO_PLACES_DIR), legend)
+        places = gap(_answers(folder / PLACES_DIR), _answers(folder / GEO_PLACES_DIR), legend)
     return Located(
-        gap(*_answers(folder / KNN_DIR), *_answers(folder / GEO_DIR), legend), places, summary["nearest_km"]
+        gap(_answers(folder / KNN_DIR), _answers(folder / GEO_DIR), legend), places, summary["nearest_km"]
     )
 
 
-def _answers(folder: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
-    return pl.read_parquet(folder / PREDICTIONS), pl.read_parquet(folder / METRICS_FILE)
+def _answers(folder: Path) -> pl.DataFrame:
+    return pl.read_parquet(folder / PREDICTIONS)
 
 
-def gap(
-    text: pl.DataFrame,
-    text_metrics: pl.DataFrame,
-    location: pl.DataFrame,
-    location_metrics: pl.DataFrame,
-    legend: Legend,
-) -> pl.DataFrame:
+def gap(text: pl.DataFrame, location: pl.DataFrame, legend: Legend) -> pl.DataFrame:
     """Return, per level and metric, text minus location F1 with its paired bootstrap interval.
 
-    Each method answers at its own best k (``comparison.best_k``); both must answer the same texts.
+    Both methods answer at ``CARD_K``; both must answer the same texts.
     """
-    text_k, location_k = best_k(text_metrics), best_k(location_metrics)
+    text_k = location_k = CARD_K
     ours = text.filter(pl.col("k") == text_k).sort("id")
     theirs = location.filter(pl.col("k") == location_k).sort("id")
     if ours["id"].to_list() != theirs["id"].to_list():

@@ -22,7 +22,7 @@ from matplotlib.figure import Figure
 from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.card import EVALS
 from georeset_corpus_assessment.comparison.headline import best_pools, knn_level_one, location_row
-from georeset_corpus_assessment.comparison.pools import by_landuse, compared_row, level_one_row, originals
+from georeset_corpus_assessment.comparison.pools import by_landuse, compared_row, originals, paired_row
 from georeset_corpus_assessment.photos import CAPTIONERS
 
 if TYPE_CHECKING:
@@ -155,8 +155,11 @@ def _cells(pool: Variant) -> tuple[str, str]:
 
 
 def _pair(first: Variant, second: Variant) -> list[Point | None]:
-    """Return each pool's majority class and language model, level-1 micro F1, ``first`` first."""
-    rows = [level_one_row(pool) for pool in (first, second)]
+    """Return each pool's majority class and language model, level-1 micro F1, ``first`` first.
+
+    Both are scored on the cells the two pools share, at one class mix, once computed.
+    """
+    rows = [paired_row(pool) for pool in (first, second)]
     return [_point(row, column) for row in rows for column in ("baseline_micro_f1", "micro_f1")]
 
 

@@ -18,6 +18,7 @@ from georeset_common import retry
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
 from georeset_corpus_assessment import hub, settings
+from georeset_corpus_assessment.balanced import BALANCED, read_balanced
 from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
 from georeset_corpus_assessment.card import (
     KnnResults,
@@ -105,6 +106,7 @@ SMALL_FILES = [
     f"*/{GOLD_LABELS}",
     f"*/{LLM_LANGUAGES}",
     f"*/{LLM_HELD_OUT}",
+    f"*/{BALANCED}",
     f"*/{LANDSCAPE_SCORES}",
     f"*/{LANDSCAPE_GOLD}",
     f"*/{LANDSCAPE_CLASSES}",
@@ -145,6 +147,7 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         shared=read_shared(folder),
         location=pl.read_parquet(gap) if (gap := folder / GEO_DIR / GAP).exists() else None,
         held_out=read_held_out(folder),
+        balanced=read_balanced(folder),
     )
 
 

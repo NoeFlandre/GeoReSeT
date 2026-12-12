@@ -10,7 +10,7 @@ from georeset_common.skeleton import missing_legends
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from georeset_corpus_assessment.knn import build_sets, parent_cell, run_knn
+from georeset_corpus_assessment.knn import CARD_K, build_sets, parent_cell, run_knn
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.location import (
     EARTH_RADIUS_KM,
@@ -148,7 +148,7 @@ def test_location_only_neighbours_are_the_closest_places_whatever_they_say(legen
     assert places.predictions.sort("id")["predicted"].to_list() == [["MA211"], ["URBAN"]]
 
 
-def answers(predicted: list[list[str]], gold: list[list[str]], k: int = 1) -> pl.DataFrame:
+def answers(predicted: list[list[str]], gold: list[list[str]], k: int = CARD_K) -> pl.DataFrame:
     return pl.DataFrame(
         {
             "id": [f"t{i}" for i in range(len(gold))],
@@ -168,7 +168,7 @@ GOLD = [["URBAN"], ["MA211"], ["URBAN"], ["MA211"]] * 5
 
 def test_gap_is_zero_when_both_methods_answer_alike(legend: Legend) -> None:
     same = answers(GOLD, GOLD)
-    table = gap(same, scores({1: 1.0}), same, scores({1: 1.0}), legend)
+    table = gap(same, same, legend)
     assert set(table["level"].to_list()) == {1, 2, 3}
     assert set(table["metric"].to_list()) == {"micro_f1", "macro_f1"}
     assert table["gap"].to_list() == pytest.approx([0.0] * table.height)
@@ -176,12 +176,12 @@ def test_gap_is_zero_when_both_methods_answer_alike(legend: Legend) -> None:
     assert table["texts"].to_list() == [20] * table.height
 
 
-def test_gap_compares_each_method_at_its_own_best_k_on_the_same_texts(legend: Legend) -> None:
-    right = answers(GOLD, GOLD, k=10)
-    wrong = pl.concat([answers([["URBAN"]] * 20, GOLD, k=1), answers([["MA211"]] * 20, GOLD, k=5)])
-    table = gap(right, scores({10: 1.0}), wrong, scores({1: 0.5, 5: 0.4}), legend)
+def test_gap_compares_both_methods_at_the_card_k_on_the_same_texts(legend: Legend) -> None:
+    right = answers(GOLD, GOLD)
+    wrong = pl.concat([answers([["URBAN"]] * 20, GOLD), answers([["MA211"]] * 20, GOLD, k=1)])
+    table = gap(right, wrong, legend)
     row = table.filter((pl.col("level") == 1) & (pl.col("metric") == "micro_f1")).row(0, named=True)
-    assert (row["text_k"], row["location_k"]) == (10, 1)
+    assert (row["text_k"], row["location_k"]) == (CARD_K, CARD_K)
     assert row["text"] == pytest.approx(1.0)
     assert row["location"] == pytest.approx(0.5)
     assert row["gap"] == pytest.approx(0.5)
@@ -191,7 +191,7 @@ def test_gap_compares_each_method_at_its_own_best_k_on_the_same_texts(legend: Le
 def test_gap_refuses_answers_on_different_texts(legend: Legend) -> None:
     text = answers(GOLD, GOLD)
     with pytest.raises(ValueError, match="same texts"):
-        gap(text, scores({1: 1.0}), text.head(3), scores({1: 1.0}), legend)
+        gap(text, text.head(3), legend)
 
 
 def gap_rows(text: float, location: float) -> pl.DataFrame:

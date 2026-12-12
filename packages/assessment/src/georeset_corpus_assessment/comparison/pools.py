@@ -44,6 +44,8 @@ class Variant:
     test text (``location.gap``), once computed.
     ``held_out`` holds the model's scores on the nearest neighbours' test texts alone
     (``held_out.held_out_scores``), once computed.
+    ``balanced`` holds its level-1 scores against its paired group, on the cells both hold
+    and at one class mix (``balanced.balanced_scores``), once computed.
     """
 
     landuse: str
@@ -64,6 +66,7 @@ class Variant:
     shared: pl.DataFrame | None = None
     location: pl.DataFrame | None = None
     held_out: pl.DataFrame | None = None
+    balanced: pl.DataFrame | None = None
 
     @property
     def prefix(self) -> str:
@@ -117,6 +120,16 @@ def level_one_row(pool: Variant) -> dict[str, Any]:
     """Return the model's level-1 scores on the pool's whole sample."""
     full = full_run(pool.metrics)
     return full.filter(pl.col("level") == 1).to_dicts()[0]
+
+
+def paired_row(pool: Variant) -> dict[str, Any]:
+    """Return the model's level-1 scores against its paired group, on shared cells at one class mix.
+
+    Those are ``balanced`` once computed, else the scores on the whole sample.
+    """
+    if pool.balanced is None:
+        return level_one_row(pool)
+    return pool.balanced.to_dicts()[0]
 
 
 def compared_row(pool: Variant) -> dict[str, Any]:

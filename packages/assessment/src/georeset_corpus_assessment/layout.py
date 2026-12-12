@@ -12,7 +12,7 @@ maps)::
     knn_places/       nearest neighbours per place (sentence pools)
     location/         nearest neighbours per text, by location only
     location_places/  nearest neighbours per place, by location only
-    analyses/         breakdown/, filters/, landscape/, shared/
+    analyses/         breakdown/, filters/, landscape/, shared/, balanced/
     assets/           the folder card's maps
 
 ``FILES`` says what every file holds; ``files_section`` lists a folder's files with it.
@@ -46,6 +46,7 @@ BREAKDOWN_DIR = f"{ANALYSES_DIR}/breakdown"
 FILTERS_DIR = f"{ANALYSES_DIR}/filters"
 LANDSCAPE_DIR = f"{ANALYSES_DIR}/landscape"
 SHARED_DIR = f"{ANALYSES_DIR}/shared"
+BALANCED = f"{ANALYSES_DIR}/balanced/metrics.parquet"
 MAP = "assets/worldmap.png"
 KNN_MAP = "assets/knn_split.png"
 POLYGON_MAP = "assets/polygons.png"
@@ -83,6 +84,7 @@ FILES = {
     f"{LANDSCAPE_DIR}/gold_labels.parquet": "The class mix of each tenth and third.",
     f"{LANDSCAPE_DIR}/classes.parquet": "Each true class's precision, recall and F1 per tenth and third.",
     f"{SHARED_DIR}/{METRICS}": "Scores on the texts this sample shares with the other labeller's.",
+    BALANCED: "Level-1 scores against the paired group, on the cells both hold, at one class mix.",
     MAP: "The sampled texts per H3 cell.",
     POLYGON_MAP: "The places (polygons) of the sample.",
     KNN_MAP: "The regions the nearest neighbours learn from and are tested on.",

@@ -38,6 +38,9 @@ if TYPE_CHECKING:
 SPLIT_RESOLUTION = 2
 TEST_SHARE = 0.2
 KS = (1, 5, 10, 25, 50)
+# The k every card shows, for every method and eval: fixed in advance at the middle of ``KS``, not
+# tuned on the test texts. The tables keep every k.
+CARD_K = 25
 VOTE_SHARE = 0.5
 # Where the corpus keeps each kind of sentence's vectors: folder and key column, the
 # SHA-256 of the text embedded (``text``, or the translation ``text_en``).
