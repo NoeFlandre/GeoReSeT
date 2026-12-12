@@ -28,7 +28,7 @@ from georeset_corpus_assessment.comparison.splicing import folded, folded_sectio
 from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
 from georeset_corpus_assessment.knn import KS, SPLIT_RESOLUTION, TEST_SHARE, VOTE_SHARE
-from georeset_corpus_assessment.metrics import RESAMPLES
+from georeset_corpus_assessment.metrics import CONFIDENCE, RESAMPLES
 from georeset_corpus_assessment.photos import CAPTIONERS
 from georeset_corpus_assessment.publish import (
     HERO,
@@ -97,7 +97,7 @@ eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_rou
 
 Three configs:
 
-- `results` (the default): every score in one table, one row per pool, `method` (`llm` for the language model, `knn` for nearest neighbours per text, `knn_places` for nearest neighbours per place), `k` (empty for `llm`) and `level`, with the `texts` scored, micro and macro F1 with their 95% intervals (`_low`, `_high`), and the same for the `baseline` class.
+- `results` (the default): every score in one table, one row per pool, `method` (`llm` for the language model, `knn` for nearest neighbours per text, `knn_places` for nearest neighbours per place), `k` (empty for `llm`) and `level`, with the `texts` scored, micro and macro F1 with the ends of their {CONFIDENCE:.0%} interval (`_low`, `_high`: percentiles of {RESAMPLES:,} bootstrap resamples of the texts scored), the same for the `baseline` (always the most common true class, named in `baseline`), and `labels`, the number of classes macro F1 averages over (every class in the truth or the answers at that level). `texts` is the whole sample for `llm`; `knn` and `knn_places` score only their test texts or places, those in the {TEST_SHARE:.0%} of held-out regions{_test_texts(pools)}.
 - `predictions`: the language model's answer to every text.
 - `knn_predictions`: the nearest neighbours' answer to every test text.
 
@@ -228,6 +228,12 @@ def _more_results(pools: list[Variant]) -> str:
 
 def _folds(parts: list[tuple[str, str]]) -> str:
     return "\n".join(folded(summary, body) for summary, body in parts if body.strip())
+
+
+def _test_texts(pools: list[Variant]) -> str:
+    """Return the range of the nearest neighbours' test texts per pool, in brackets, or nothing."""
+    counts = [max(pool.knn.metrics["sentences"].to_list()) for pool in pools if pool.knn is not None]
+    return f" ({min(counts):,} to {max(counts):,} texts per pool)" if counts else ""
 
 
 def _texts_line() -> str:

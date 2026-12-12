@@ -219,3 +219,34 @@ def test_no_italics_are_nested_in_a_caption(legend: Legend) -> None:
     for line in results.splitlines():
         if line.startswith("*Table:"):
             assert line.count("*") == 2, line
+
+
+def test_the_results_config_says_the_neighbours_score_only_their_test_texts(legend: Legend) -> None:
+    pools = [make_variant(legend, "yes", 10), make_variant(legend, "no", 20)]
+    small, large = (
+        replace(pool, knn=replace(pool.knn, metrics=pool.knn.metrics.with_columns(sentences=pl.lit(count))))
+        for pool, count in zip(pools, (1_800, 2_000), strict=True)
+        if pool.knn is not None
+    )
+
+    bullet = (
+        section(render_comparison([small, large]), "Using the data").split("- `results`", 1)[1].split("\n")[0]
+    )
+
+    assert "`texts` is the whole sample for `llm`" in bullet
+    assert "only their test texts or places, those in the 20% of held-out regions" in bullet
+    assert "(1,800 to 2,000 texts per pool)" in bullet
+
+
+def test_the_results_config_says_what_low_and_high_are(legend: Legend) -> None:
+    bullet = section(render_comparison([make_variant(legend, "yes", 10)]), "Using the data")
+
+    assert (
+        "the ends of their 95% interval (`_low`, `_high`: percentiles of 1,000 bootstrap resamples" in bullet
+    )
+
+
+def test_the_results_config_says_what_labels_counts(legend: Legend) -> None:
+    bullet = section(render_comparison([make_variant(legend, "yes", 10)]), "Using the data")
+
+    assert "`labels`, the number of classes macro F1 averages over" in bullet
