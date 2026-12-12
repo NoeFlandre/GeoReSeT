@@ -1,0 +1,14 @@
+{
+  "name": "georeset-figures",
+  "private": true,
+  "description": "rough.js diagrams of the GeoReSeT pipelines, rendered to PDF, SVG and PNG",
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs corpus-pipeline && node render.mjs ground-truth && node render.mjs photos-pipeline"
+  },
+  "dependencies": {
+    "@fontsource/kalam": "5.3.1",
+    "playwright-core": "1.66.0",
+    "roughjs": "4.6.6"
+  }
+}
