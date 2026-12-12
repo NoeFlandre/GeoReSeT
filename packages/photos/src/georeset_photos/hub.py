@@ -57,6 +57,12 @@ DOWNLOAD_ATTEMPTS = 10
 DOWNLOAD_FIRST_WAIT_S = 2
 
 
+class PullRequest(Protocol):  # pragma: no mutate block (signatures only)
+    """The part of huggingface_hub's answer to a new pull request that this package uses."""
+
+    num: int
+
+
 class HubApi(Protocol):  # pragma: no mutate block (signatures only)
     """The part of huggingface_hub.HfApi this package uses. Tests pass a fake with the same methods."""
 
@@ -84,6 +90,11 @@ class HubApi(Protocol):  # pragma: no mutate block (signatures only)
         revision: str | None = None,
     ) -> object:
         """Commit operations to a repository."""
+
+    def create_pull_request(
+        self, repo_id: str, title: str, *, description: str, repo_type: str | None = None
+    ) -> PullRequest:
+        """Open a pull request on a repository."""
 
 
 class HubFs(Protocol):  # pragma: no mutate block (signatures only)
@@ -167,9 +178,12 @@ def send(
     message: str,
     *,
     repo: str = REPO,
+    revision: str | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
     """Send the operations (adds, copies, deletes) to `repo` as one atomic commit; none are sent when empty.
+
+    The commit goes to main, or to `revision` (a pull request's ``refs/pr/N``, see `open_pr`).
 
     A rate-limited commit (429) is retried, waiting from COMMIT_FIRST_WAIT_S seconds up, so a run waits for
     the hourly limit to reset instead of failing. Any other error is raised at once: a commit that failed on
@@ -179,7 +193,7 @@ def send(
         return
 
     def attempt() -> None:
-        api.create_commit(repo, operations, commit_message=message, repo_type="dataset")
+        api.create_commit(repo, operations, commit_message=message, repo_type="dataset", revision=revision)
 
     retry.retry(
         attempt, attempts=COMMIT_ATTEMPTS, first_s=COMMIT_FIRST_WAIT_S, sleep=sleep, again=_rate_limited
@@ -193,6 +207,7 @@ def commit(
     message: str,
     *,
     repo: str = REPO,
+    revision: str | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
     """Add local files and delete files of `repo` in one atomic commit; nothing is sent when both are empty.
@@ -201,7 +216,16 @@ def commit(
     private repo may hold the images of photos whose license does not allow sharing them.
     """
     contracts.enforce((local for local, _ in adds), shared=repo != PRIVATE_REPO)
-    send(api, _operations(adds, deletes), message, repo=repo, sleep=sleep)
+    send(api, _operations(adds, deletes), message, repo=repo, revision=revision, sleep=sleep)
+
+
+def open_pr(api: HubApi, title: str, description: str, *, repo: str = REPO) -> str:
+    """Open a pull request on `repo` for its owner to review and merge; return its revision, ``refs/pr/N``.
+
+    Commit to it with ``revision=``: the dataset changes only once the pull request is merged.
+    """
+    number = api.create_pull_request(repo, title, description=description, repo_type="dataset").num
+    return f"refs/pr/{number}"
 
 
 def move(api: HubApi, pairs: list[tuple[str, str]], message: str, *, repo: str = REPO) -> None:
@@ -224,9 +248,11 @@ class CommitBuffer:
         limit: int = COMMIT_BYTES,
         keep_local: bool = False,
         repo: str = REPO,
+        revision: str | None = None,
     ) -> None:
         self._api = api
         self._repo = repo
+        self._revision = revision
         self._message = message
         self._limit = limit
         self._keep_local = keep_local
@@ -244,14 +270,14 @@ class CommitBuffer:
         """Commit the staged files, if any."""
         if not self._staged:
             return
-        commit(self._api, self._staged, [], self._message, repo=self._repo)
+        commit(self._api, self._staged, [], self._message, repo=self._repo, revision=self._revision)
         if not self._keep_local:
             for local, _ in self._staged:
                 local.unlink()
         self._staged, self._size = [], 0
 
 
-def _entries(api: HubApi, prefix: str, repo: str = REPO) -> list[Any]:
+def _entries(api: HubApi, prefix: str, repo: str = REPO, revision: Revision | None = None) -> list[Any]:
     """The entries under the folder of `prefix` whose path starts with it (none if the folder is missing).
 
     Only that folder is listed: a listing of the whole repo costs one Hub API request per page of entries,
@@ -259,15 +285,17 @@ def _entries(api: HubApi, prefix: str, repo: str = REPO) -> list[Any]:
     """
     folder = prefix.rsplit("/", 1)[0] if "/" in prefix else None
     try:
-        entries = api.list_repo_tree(repo, path_in_repo=folder, recursive=True, repo_type="dataset")
+        entries = api.list_repo_tree(
+            repo, path_in_repo=folder, recursive=True, repo_type="dataset", revision=revision
+        )
         return [e for e in entries if e.path.startswith(prefix)]
     except EntryNotFoundError:
         return []
 
 
-def list_files(api: HubApi, prefix: str, repo: str = REPO) -> list[str]:
-    """Parquet files of the dataset repo (or of `repo`) whose path starts with `prefix`."""
-    return sorted(e.path for e in _entries(api, prefix, repo) if e.path.endswith(".parquet"))
+def list_files(api: HubApi, prefix: str, repo: str = REPO, revision: Revision | None = None) -> list[str]:
+    """Parquet files of the dataset repo (or of `repo`) under `prefix`, on main or at `revision`."""
+    return sorted(e.path for e in _entries(api, prefix, repo, revision) if e.path.endswith(".parquet"))
 
 
 def list_shards(api: HubApi, source: str | None = None) -> list[str]:
@@ -350,9 +378,15 @@ def each[T](paths: list[str], one: Callable[[str], T], workers: int = READ_WORKE
         return list(pool.map(read, paths))
 
 
+def open_file(fs: HubFs, path: str, repo: str = REPO, revision: Revision | None = None) -> BinaryIO:
+    """Open a file of the dataset repo (or of `repo`), on main or at `revision` (a commit, a tag), paced."""
+    at = f"{repo}@{revision}" if revision else repo
+    return _paced_open(fs, f"datasets/{at}/{path}")
+
+
 def read_table(fs: HubFs, path: str, repo: str = REPO) -> pa.Table:
     """Read a whole Parquet file of the dataset repo (or of `repo`), metadata included."""
-    with _paced_open(fs, f"datasets/{repo}/{path}") as handle:
+    with open_file(fs, path, repo) as handle:
         return pq.read_table(handle)
 
 

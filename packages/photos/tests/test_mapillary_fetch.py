@@ -131,7 +131,7 @@ def test_row_of_matches_the_dataset_schema():
     }
     row = fetch.row_of(source, "7", {"status": "ok", "data": b"jpeg", "fetch_url": "https://cdn/x.jpg"})
     table = pa.Table.from_pylist([row], schema=SCHEMA)
-    assert table.column("url").to_pylist() == ["mapillary://7"]
+    assert table.column("url").to_pylist() == ["https://www.mapillary.com/app/?pKey=7"]
     assert table.column("bytes").to_pylist() == [4]
     assert table.column("image").to_pylist()[0]["bytes"] == b"jpeg"
 

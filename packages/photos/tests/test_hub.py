@@ -524,3 +524,27 @@ def test_a_public_commit_refuses_an_image_that_may_not_be_shared(tmp_path, hub_r
     with pytest.raises(ContractError):
         hub.commit(public, [(local, "data/flickr/shard-00000.parquet")], [], "leak")
     assert public.uploads == []
+
+
+def test_commit_goes_to_the_revision_it_is_given(tmp_path, hub_root):
+    fake = FakeHub(hub_root)
+    local = tmp_path / "new.bin"
+    local.write_bytes(b"new")
+    hub.commit(fake, [(local, "a.bin")], [], "to the pull request", revision="refs/pr/7")
+    assert fake.revisions == ["refs/pr/7"]
+
+
+def test_commit_buffer_sends_to_its_revision(tmp_path, hub_root):
+    fake = FakeHub(hub_root)
+    buffer = hub.CommitBuffer(fake, "to the pull request", revision="refs/pr/7")
+    local = tmp_path / "new.bin"
+    local.write_bytes(b"new")
+    buffer.add(local, "a.bin")
+    buffer.flush()
+    assert fake.revisions == ["refs/pr/7"]
+
+
+def test_open_pr_gives_the_revision_of_the_new_pull_request(hub_root):
+    fake = FakeHub(hub_root)
+    assert hub.open_pr(fake, "Clean the columns", "Why.") == "refs/pr/1"
+    assert fake.pull_requests == [("Clean the columns", "Why.")]

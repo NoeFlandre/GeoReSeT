@@ -35,33 +35,17 @@ RAW = pl.DataFrame(
 )
 
 
-def test_normalize_raw_renames_and_keeps_the_manifest_columns():
+def test_normalize_raw_renames_and_keeps_the_photo_columns():
     out = manifest.normalize_raw(RAW)
-    assert out.columns == manifest.PHOTO_COLUMNS[1:]  # all but origin, which normalize_raw does not set
+    assert out.columns == manifest.PHOTO_COLUMNS
     assert out["url"][0] == "https://live.example/1.jpg"
 
 
-def test_parse_cluster_samples_keeps_only_https_samples_with_their_cluster():
+def test_parse_cluster_samples_keeps_only_https_samples():
     samples = manifest.parse_cluster_samples(JS)
     assert samples["platform"].to_list() == ["mapillary", "kartaview"]
-    assert samples["cluster_id"].to_list() == [7, 8]
     assert samples["photo_id"].to_list() == ["111", "333"]
-    assert set(samples["origin"]) == {"cluster_sample"}
-
-
-def test_read_scene_ids_without_audit_table_is_empty(tmp_path):
-    out = manifest.read_scene_ids(tmp_path)
-    assert out.height == 0
-    assert out.columns == ["platform", "photo_id", "scene_id"]
-
-
-def test_read_scene_ids_reads_the_audit_table(tmp_path, write_table):
-    write_table(
-        tmp_path / "data" / "photos" / "part.parquet",
-        {"platform": ["flickr", "flickr"], "photo_id": ["1", "1"], "scene_id": [4, 4]},
-    )
-    out = manifest.read_scene_ids(tmp_path)
-    assert out.rows() == [("flickr", "1", 4)]
+    assert "cluster_id" not in samples.columns
 
 
 def test_build_manifest_keeps_https_raw_rows_and_prefers_them_over_samples():
@@ -69,27 +53,11 @@ def test_build_manifest_keeps_https_raw_rows_and_prefers_them_over_samples():
     samples = manifest.parse_cluster_samples(
         JS.replace('"id": "111"', '"id": "1"').replace('"platform": "mapillary"', '"platform": "flickr"')
     )
-    ours = pl.DataFrame(
-        {"platform": ["flickr"], "photo_id": ["1"], "scene_id": pl.Series([4], dtype=pl.Int32)}
-    )
-    out = manifest.build_manifest(raw, samples, ours)
+    out = manifest.build_manifest(raw, samples)
     flickr_1 = out.filter((pl.col("platform") == "flickr") & (pl.col("photo_id") == "1")).row(0, named=True)
-    assert flickr_1["origin"] == "raw"
-    assert flickr_1["cluster_id"] is None
-    assert flickr_1["scene_id"] == 4
+    assert flickr_1["url"] == "https://live.example/1.jpg"
     assert out.filter(pl.col("platform") == "mapillary").height == 0
-    assert out.columns == manifest.MANIFEST_COLUMNS
-
-
-def test_build_manifest_extracts_signed_link_expiry():
-    samples = manifest.parse_cluster_samples(JS)
-    out = manifest.build_manifest(
-        manifest.normalize_raw(RAW).head(0),
-        samples,
-        pl.DataFrame(schema={"platform": pl.String, "photo_id": pl.String, "scene_id": pl.Int32}),
-    )
-    expires = dict(zip(out["photo_id"], out["url_expires"], strict=True))
-    assert expires == {"111": "6AFA944C", "333": None}
+    assert out.columns == manifest.PHOTO_COLUMNS
 
 
 @pytest.fixture
@@ -106,7 +74,7 @@ def test_main_writes_the_manifest(audit_tree, tmp_path, monkeypatch):
     manifest.main()
     written = pl.read_parquet(tmp_path / "work" / "manifest.parquet")
     assert written.columns == manifest.MANIFEST_COLUMNS
-    assert sorted(written["platform"].unique().to_list()) == ["flickr", "kartaview", "mapillary"] or True
+    assert sorted(written["platform"].unique().to_list()) == ["flickr", "kartaview", "mapillary"]
     assert written.filter(pl.col("platform") == "flickr").height == 1
 
 

@@ -1,7 +1,8 @@
 """Index: one row per photo of the source table, with the status of its recovery. Holds no image bytes.
 
 Run:  PHOTOS_INPUTS=... PHOTOS_WORK=... HF_TOKEN=... python -m georeset_photos index
-Writes PHOTOS_WORK/index/part-NNNNN.parquet and uploads the parts to index/ in the dataset.
+Writes PHOTOS_WORK/index/part-NNNNN.parquet and uploads the parts to index/ in the dataset. Each photo's
+`url` is its public link (`links`) and its `country` and `continent` come from its coordinates (`countries`).
 
 status values
   ok                             stored in the shard named in `shard`
@@ -17,9 +18,9 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from georeset_photos import hub
+from georeset_photos import countries, hub, links
 from georeset_photos.config import inputs_root, work_root
-from georeset_photos.manifest import PHOTO_COLUMNS, RAW_COLUMNS, normalize_raw, read_scene_ids
+from georeset_photos.manifest import MANIFEST_COLUMNS, PHOTO_COLUMNS, RAW_COLUMNS, normalize_raw
 from georeset_photos.schema import part_name
 
 if TYPE_CHECKING:
@@ -30,12 +31,7 @@ if TYPE_CHECKING:
 ATTEMPT_COLUMNS = ["platform", "photo_id", "status", "bytes"]
 INDEX_PREFIX = "index/part-"
 INDEX_ROWS_PER_PART = 150_000
-REPEATED = [
-    "origin",
-    "license",
-    "country",
-    "continent",
-]
+INDEX_COLUMNS = [*MANIFEST_COLUMNS, "status", "bytes", "shard", "embedded"]
 
 
 def status_expr() -> pl.Expr:
@@ -88,20 +84,13 @@ def read_embedded(api: HubApi, fs: HubFs) -> pl.DataFrame:
 def build_index(
     raw: pl.DataFrame,
     manifest: pl.DataFrame,
-    ours: pl.DataFrame,
     attempts: pl.DataFrame,
     embedded: pl.DataFrame,
 ) -> pl.DataFrame:
     """Every photo of the source table, plus cluster-sample photos missing from it, with their status."""
-    columns = [*PHOTO_COLUMNS, "url_expires"]
-    from_raw = raw.with_columns(origin=pl.lit("raw"), url_expires=pl.lit(None, dtype=pl.String))
     extra = manifest.join(raw.select("platform", "photo_id"), on=["platform", "photo_id"], how="anti")
-    photos = pl.concat([from_raw.select(columns), extra.select(columns)], how="vertical_relaxed")
-    photos = photos.with_columns(pl.col(REPEATED).cast(pl.Categorical))
-    photos = photos.join(ours, on=["platform", "photo_id"], how="left")
-    photos = photos.join(
-        manifest.select("platform", "photo_id", "cluster_id"), on=["platform", "photo_id"], how="left"
-    )
+    photos = pl.concat([raw.select(PHOTO_COLUMNS), extra.select(PHOTO_COLUMNS)], how="vertical_relaxed")
+    photos = photos.with_columns(pl.col("license").cast(pl.Categorical))
     best = best_attempts(attempts).select("platform", "photo_id", "status", "bytes", "shard")
     photos = photos.join(best, on=["platform", "photo_id"], how="left")
     photos = photos.with_columns(pl.col("shard").cast(pl.Categorical))
@@ -134,7 +123,8 @@ def run(api: HubApi, fs: HubFs, audit: Path, work: Path) -> pl.DataFrame:
     raw = normalize_raw(pl.read_parquet(audit / "raw" / "geo_space_cleaned.parquet", columns=RAW_COLUMNS))
     manifest = pl.read_parquet(work / "manifest.parquet")
     attempts = read_attempts(fs, hub.list_shards(api))
-    index = build_index(raw, manifest, read_scene_ids(audit), attempts, read_embedded(api, fs))
+    index = build_index(raw, manifest, attempts, read_embedded(api, fs))
+    index = countries.place(links.public(index, links.wikimedia_links())).select(INDEX_COLUMNS)
     parts = write_parts(index, work / "index")
     names = {f"index/{part.name}" for part in parts}
     stale = [path for path in hub.list_files(api, INDEX_PREFIX) if path not in names]

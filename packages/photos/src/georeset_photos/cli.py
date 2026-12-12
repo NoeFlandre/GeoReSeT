@@ -144,6 +144,21 @@ def rewrite_cap(
     step.main(part=part, only_index=only_index)
 
 
+@app.command("clean-columns")
+def clean_columns(
+    folder: Annotated[str, _choice(("data", "index"), "the folder")],
+    revision: Annotated[str, typer.Option(help="the commit of the dataset to read")],
+    pr: Annotated[
+        str | None, typer.Option(help="the pull request to commit to (refs/pr/N); none opens it")
+    ] = None,
+    part: PartOption = NO_PART,
+) -> None:
+    """One-off: clean the photo columns of data/ or index/ into a pull request (GeoReSeT#311)."""
+    from georeset_photos import columns as step
+
+    step.main(folder=folder, revision=revision, pr=pr, part=part)
+
+
 @app.command()
 def harmonise(
     work: Annotated[Path, typer.Option(help="empty scratch folder, one folder of tables at a time")],
