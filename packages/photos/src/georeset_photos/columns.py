@@ -35,6 +35,7 @@ DROPPED = ("origin", "scene_id", "cluster_id", "url_expires")
 CHANGED = ("url", "country", "continent")
 FOLDERS = {"data": SCHEMA, "index": None}  # the folders to clean, with the schema their files take
 BATCH = 16  # files read at once: each is held in memory, about 40 MB for a shard of `data/`
+COMMIT_BYTES = 8_000_000_000  # about 75 commits for the 747 GB of `data/`, within the Hub's hourly limit
 TITLE = "v4.0: clean the photo columns (GeoReSeT#311)"
 DESCRIPTION = (
     "Removes `origin`, `scene_id`, `cluster_id` and `url_expires` from `data/` and `index/`, gives each "
@@ -105,7 +106,8 @@ def run(
     """
     paths = [p for p in hub.list_files(api, f"{folder}/", revision=revision) if shards.in_part(p, part)]
     wikimedia = links.wikimedia_links()
-    buffer = hub.CommitBuffer(api, f"{folder}/: clean the photo columns (GeoReSeT#311)", revision=pr)
+    message = f"{folder}/: clean the photo columns (GeoReSeT#311)"
+    buffer = hub.CommitBuffer(api, message, limit=COMMIT_BYTES, revision=pr)
     total: Counter[str] = Counter()
     for start in range(0, len(paths), BATCH):
         batch = paths[start : start + BATCH]
