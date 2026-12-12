@@ -116,7 +116,7 @@ The columns of the `llm_predictions` config:
 - **Truth.** A sentence's truth is every class covering at least 10% of its place's polygon; a photo's is the class of the pixel under it.
 - **Sample.** 100,000 texts per pool, spread over the map: H3 cells (resolution 5) take turns in a fixed random order (seed 42).
 - **Nearest neighbours.** Each test text takes the classes of its k most similar texts from other regions (H3 resolution 2, 20% of regions held out), by [`microsoft/harrier-oss-v1-0.6b`](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) embeddings; a class wins with 50% of the votes. k in 1, 5, 10, 25, 50; the tables show the best. Per place, a polygon's texts are pooled into one vector.
-- **Location only.** The same test with the text never read: each test text takes the classes of the k training texts closest on the map. The gap to nearest neighbours by text is what the words add.
+- **Location only.** The same test with the text never read: each test text takes the classes of the k training texts closest on the map, by the same rule as nearest neighbours by text (a class wins with 50% of the votes, else the most held class; same split, k and scores). The gap to nearest neighbours by text is what the words add.
 - **Language model.** Zero-shot, the full class list in the prompt, greedy decoding (`Qwen/Qwen3.5-9B` at `c202236`, `vllm==0.34.0`).
 - **Majority class.** Always answers the most common true class of the texts scored.
 - **Scores.** Micro F1 pools every answer; macro F1 averages over classes, so rare classes count as much as common ones. Intervals: 1,000 bootstrap resamples of the texts; overlapping intervals are not told apart.
