@@ -266,14 +266,15 @@ def translation_drop_rewrite(
 
 @app.command("pca-compute")
 def pca_compute(
+    pr: Release,
     scratch: Scratch = Path("/tmp/georeset-pca"),
     work: Work = Path("/tmp/georeset-pca-work"),
 ) -> None:
-    """PCA of the relevant sentences, multilingual and English (CPU job).
+    """PCA of the pull request's relevant sentences, multilingual and English (CPU job).
 
     English covers the original and the translated sentences; the outputs go to the bucket.
     """
-    pca.compute(scratch, work, Bucket(pca.BUCKET))
+    pca.compute(pr, scratch, work, Bucket(pca.BUCKET))
 
 
 @app.command("pca-propose")
