@@ -69,7 +69,8 @@ EUNIS_FOLDER = "eunis/"
 WORLDCOVER_FOLDER = "worldcover/"
 QUALITY_FOLDER = "quality/"
 # What the dataset keeps besides the root files; anything else is an earlier layout.
-TOP_FOLDERS = (EUNIS_FOLDER, WORLDCOVER_FOLDER, QUALITY_FOLDER)
+PHOTO_FLAGS_FOLDER = "photo_flags/"  # the photo evals by the photos dataset's flags (`photo-flags`)
+TOP_FOLDERS = (EUNIS_FOLDER, WORLDCOVER_FOLDER, QUALITY_FOLDER, PHOTO_FLAGS_FOLDER)
 
 
 def result_files(results: Path) -> list[Path]:

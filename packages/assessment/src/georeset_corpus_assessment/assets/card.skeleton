@@ -75,6 +75,9 @@
 | Filter | What it flags | Flagged | LLM, change | LLM, effect | kNN, effect | Place kNN, effect |
 | Filter | What it flags | Flagged | LLM, change | LLM, effect | kNN, effect | Place kNN, effect |
 | Filter | Pool | Eval | Effect |
+## Photo flags
+| task | captions | method | raw gap | class mix gap | same cells gap |
+| flag | EUNIS Gemma | EUNIS LFM | WorldCover Gemma | WorldCover LFM |
 ## Limitations
 ## License
 ## Changelog

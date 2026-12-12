@@ -440,7 +440,7 @@
     "flags": [
      "--out"
     ],
-    "help": "The JSON to write, e.g. the photos card's dataset/assessment_flags.json",
+    "help": "The JSON to write, then put into the root card with photo-flags-card",
     "metavar": null,
     "repeated": false,
     "required": true,
@@ -467,6 +467,32 @@
     "repeated": false,
     "required": false,
     "type": "<str>"
+   },
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
+  "photo-flags-card": {
+   "handler": "_photo_flags_card",
+   "help": "Put the photo evals by the photos dataset's flags into the root card, as a pull request",
+   "results": {
+    "default": "None",
+    "flags": [
+     "--results"
+    ],
+    "help": "The JSON that photo-flags wrote",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
    },
    "snapshot": {
     "default": "None",

@@ -36,8 +36,11 @@ from georeset_corpus_assessment.cli.neighbours import neighbour_sets
 from georeset_corpus_assessment.cli.options import Root, Snapshot, choice
 from georeset_corpus_assessment.cli.published import PHOTO_POOLS
 from georeset_corpus_assessment.comparison import best_k
+from georeset_corpus_assessment.comparison.splicing import splice_section
 from georeset_corpus_assessment.legend import load_legend
 from georeset_corpus_assessment.photo_flags import photo_flags, report, score_pool
+from georeset_corpus_assessment.photo_flags_card import RESULTS as PHOTO_FLAGS_RESULTS
+from georeset_corpus_assessment.photo_flags_card import photo_flags_section
 from georeset_corpus_assessment.publish import (
     KNN_DIR,
     PREDICTIONS,
@@ -117,7 +120,7 @@ def _ablation_card(snapshot: Snapshot) -> None:  # pragma: no cover
 def _photo_flags(
     snapshot: Snapshot,
     out: Annotated[
-        Path, typer.Option(help="The JSON to write, e.g. the photos card's dataset/assessment_flags.json")
+        Path, typer.Option(help="The JSON to write, then put into the root card with photo-flags-card")
     ],
     revision: Annotated[
         str | None, typer.Option(help="Revision of the Assessment dataset (default: head)")
@@ -155,3 +158,19 @@ def _photo_flags(
     result = {**revisions, **report(pools, pl.concat(ids), flags)}
     out.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     typer.echo(f"wrote {out}")
+
+
+@app.command(
+    "photo-flags-card",
+    help="Put the photo evals by the photos dataset's flags into the root card, as a pull request",
+)
+def _photo_flags_card(
+    snapshot: Snapshot,
+    results: Annotated[Path, typer.Option(help="The JSON that photo-flags wrote")],
+) -> None:  # pragma: no cover
+    head = snapshot_head(snapshot, ["README.md"])
+    readme = (snapshot / "README.md").read_text(encoding="utf-8")
+    card = splice_section(readme, photo_flags_section(json.loads(results.read_text(encoding="utf-8"))))
+    operations = [*comparison_operations(card), CommitOperationAdd(PHOTO_FLAGS_RESULTS, str(results))]
+    url = commit_to_hub(operations, "Add the photo evals by the photos dataset's flags", parent=head, pr=True)
+    typer.echo(url)
