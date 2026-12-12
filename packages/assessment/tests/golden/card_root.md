@@ -93,7 +93,7 @@ eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_rou
 
 Three configs:
 
-- `results` (the default): every score in one table, one row per pool, `method` (`llm` for the language model, `knn` for nearest neighbours per text, `knn_places` for nearest neighbours per place), `k` (empty for `llm`) and `level`, with the `texts` scored, micro and macro F1 with their 95% intervals (`_low`, `_high`), and the same for the `baseline` class.
+- `results` (the default): every score in one table, one row per pool, `method` (`llm` for the language model, `knn` for nearest neighbours per text, `knn_places` for nearest neighbours per place), `k` (empty for `llm`) and `level`, with the `texts` scored, micro and macro F1 with the ends of their 95% interval (`_low`, `_high`: percentiles of 1,000 bootstrap resamples of the texts scored), the same for the `baseline` (always the most common true class, named in `baseline`), and `labels`, the number of classes macro F1 averages over (every class in the truth or the answers at that level). `texts` is the whole sample for `llm`; `knn` and `knn_places` score only their test texts or places, those in the 20% of held-out regions (2 to 2 texts per pool).
 - `predictions`: the language model's answer to every text.
 - `knn_predictions`: the nearest neighbours' answer to every test text.
 
