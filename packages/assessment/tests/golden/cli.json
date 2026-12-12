@@ -1106,21 +1106,6 @@
     "type": "<str>"
    }
   },
-  "relayout": {
-   "handler": "_relayout",
-   "help": "One-off: move every pool folder to one subfolder per method, one commit",
-   "pr": {
-    "default": "None",
-    "flags": [
-     "--pr"
-    ],
-    "help": "Commit to this Hub pull request (refs/pr/N)",
-    "metavar": null,
-    "repeated": false,
-    "required": false,
-    "type": "<str>"
-   }
-  },
   "sample-shapes": {
    "handler": "_sample_shapes",
    "help": "Keep the polygons of the sample, for its map (CPU)",
