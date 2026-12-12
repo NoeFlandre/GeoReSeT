@@ -37,11 +37,13 @@ From a text to the EUNIS habitat and the WorldCover land cover at its place:
 
 ## Results
 
-Level-1 F1 (0 to 1, higher is better) of the best pool of each eval, the one where the language model scores highest, against the two baselines that never read the text:
+Each eval is run on several *pools*, samples of up to 100,000 texts that differ by labelling model and land-use label (sentences) or by captioning model (photos), 6 in all, one folder each. Level-1 F1 (0 to 1, higher is better) of the pool where the language model scores highest in each eval, against the two baselines that never read the text:
 
 ![Level-1 micro and macro F1 of each eval's best pool: the majority class, nearest neighbours by location alone, nearest neighbours by text and the language model, each with its 95% interval.](assets/results/signal.png)
 
 *Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables). Nearest neighbours and location only score the texts of held-out regions, the other two the whole sample.*
+
+**Pools shown:** EUNIS habitats, corpus sentences: *LFM2.5-2.6B, describes land use*; EUNIS habitats, photo captions: *LFM3-VL-2B captions*; WorldCover land cover, corpus sentences: *LFM2.5-2.6B, describes land use*.
 
 - **The texts carry signal about the land.** On macro F1, which weighs every class alike, the language model beats the majority class in 0 of 3 evals, nearest neighbours in 0 of 2.
 - **Two ways to read a text.** Nearest neighbours, which learn from texts of other regions, score above the zero-shot language model, which learns nothing, on micro F1 in 0 of 2 evals.

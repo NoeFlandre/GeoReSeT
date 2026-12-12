@@ -207,3 +207,12 @@ def test_the_results_config_says_what_labels_counts(legend: Legend) -> None:
     bullet = section(render_comparison([make_variant(legend, "yes", 10)]), "Using the data")
 
     assert "`labels`, the number of classes macro F1 averages over" in bullet
+
+
+def test_the_results_define_pools_and_name_the_one_shown_per_eval(legend: Legend) -> None:
+    results = section(
+        render_comparison([make_variant(legend, "yes", 10), make_variant(legend, "no", 20)]), "Results"
+    )
+
+    assert "Each eval is run on several *pools*" in results
+    assert "**Pools shown:** EUNIS habitats, corpus sentences: *LFM2.5-2.6B, describes land use*." in results

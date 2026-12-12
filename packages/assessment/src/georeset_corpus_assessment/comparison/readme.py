@@ -17,8 +17,9 @@ from georeset_corpus_assessment.card import (
 )
 from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
 from georeset_corpus_assessment.comparison.folders import folder_files
-from georeset_corpus_assessment.comparison.headline import takeaways, text_takeaways
+from georeset_corpus_assessment.comparison.headline import best_pools, takeaways, text_takeaways
 from georeset_corpus_assessment.comparison.landscape_sections import landscape_evals, landscape_takeaway
+from georeset_corpus_assessment.comparison.pools import name_of
 from georeset_corpus_assessment.comparison.splicing import folded
 from georeset_corpus_assessment.configs import listing
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
@@ -64,11 +65,13 @@ From a text to the EUNIS habitat and the WorldCover land cover at its place:
 
 ## Results
 
-Level-1 F1 (0 to 1, higher is better) of the best pool of each eval, the one where the language model scores highest, against the two baselines that never read the text:
+Each eval is run on several *pools*, samples of up to {settings.LIMIT:,} texts that differ by labelling model and land-use label (sentences) or by captioning model (photos), {len(pools)} in all, one folder each. Level-1 F1 (0 to 1, higher is better) of the pool where the language model scores highest in each eval, against the two baselines that never read the text:
 
 ![Level-1 micro and macro F1 of each eval's best pool: the majority class, nearest neighbours by location alone, nearest neighbours by text and the language model, each with its 95% interval.]({SIGNAL_FIGURE})
 
 *Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables). Nearest neighbours and location only score the texts of held-out regions, the other two the whole sample.*
+
+{_pools_shown(pools)}
 
 {takeaways(pools)}
 
@@ -148,6 +151,12 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
 ```
 """
     return front_matter(configs) + body
+
+
+def _pools_shown(pools: list[Variant]) -> str:
+    """Name the pool the results chart shows for each eval."""
+    shown = "; ".join(f"{heading}: *{name_of(pool)}*" for heading, pool in best_pools(pools))
+    return f"**Pools shown:** {shown}."
 
 
 def _landscape_part(pools: list[Variant]) -> str:
