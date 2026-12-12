@@ -5,12 +5,13 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Any
 
+import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from huggingface_hub import constants
 
-from georeset_photos import explorer, hub
+from georeset_photos import countries, explorer, hub, links
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,3 +67,27 @@ def pytest_configure() -> None:
     os.environ["CODE_COMMIT"] = "0123abc"  # the commit a job exports (dispatch.sh), named in the footers
     constants.HF_HUB_OFFLINE = True
     constants.HF_TOKEN_PATH = os.devnull
+
+
+# One square country, Testland, on [0, 10] x [0, 10]: tests place their photos without downloading borders.
+TESTLAND = countries.borders_from(
+    [
+        {
+            "properties": {"ADMIN": "Testland", "CONTINENT": "Europe"},
+            "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]},
+        }
+    ]
+)
+
+
+@pytest.fixture(autouse=True)
+def _offline_borders(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`countries.natural_earth` gives TESTLAND instead of downloading the pinned borders."""
+    monkeypatch.setattr(countries, "natural_earth", lambda: TESTLAND)
+
+
+@pytest.fixture(autouse=True)
+def _offline_links(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`links.wikimedia_links` gives one Commons link instead of downloading the Google Landmarks v2 table."""
+    commons = pl.DataFrame({"photo_id": ["5"], "url": ["https://upload.wikimedia.org/5.jpg"]})
+    monkeypatch.setattr(links, "wikimedia_links", lambda: commons)

@@ -140,6 +140,18 @@ WITH_OPTIONS = [
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
     (["harmonise", "--work", "w"], "harmonise", "main", {"work": Path("w")}),
+    (
+        ["clean-columns", "--folder", "index", "--revision", "abc"],
+        "columns",
+        "main",
+        {"folder": "index", "revision": "abc", "pr": None, "part": Part(0, 1)},
+    ),
+    (
+        ["clean-columns", "--folder", "data", "--revision", "abc", "--pr", "refs/pr/9", "--part", "1/4"],
+        "columns",
+        "main",
+        {"folder": "data", "revision": "abc", "pr": "refs/pr/9", "part": Part(1, 4)},
+    ),
     (["private", "--part", "1/4"], "private", "main", {"part": Part(1, 4), "check_only": False}),
     (["private", "--check"], "private", "main", {"part": Part(0, 1), "check_only": True}),
     (

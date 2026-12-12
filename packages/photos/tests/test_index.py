@@ -88,14 +88,11 @@ def _inputs():
         '"url": "https://s/7.jpg", "lat": 5.0, "lon": 6.0, "captured_at": "2019", "license": "CC BY 2.0", '
         '"country": "Peru", "continent": "south-america"}]}];'
     )
-    ours = pl.DataFrame(
-        {"platform": ["flickr"], "photo_id": ["1"], "scene_id": pl.Series([42], dtype=pl.Int32)}
-    )
-    return raw, manifest.build_manifest(raw, samples, ours), ours
+    return raw, manifest.build_manifest(raw, samples)
 
 
 def test_build_index_lists_every_photo_once_with_its_status():
-    raw, man, ours = _inputs()
+    raw, man = _inputs()
     attempts = pl.DataFrame(
         {
             "platform": ["flickr"],
@@ -105,17 +102,15 @@ def test_build_index_lists_every_photo_once_with_its_status():
             "shard": ["flickr/shard-00000.parquet"],
         }
     )
-    out = index.build_index(raw, man, ours, attempts, NO_EMBEDDINGS)
+    out = index.build_index(raw, man, attempts, NO_EMBEDDINGS)
     assert out.height == 4
     assert out.select("platform", "photo_id").is_unique().all()
     by_key = {(r["platform"], r["photo_id"]): r for r in out.iter_rows(named=True)}
     assert by_key[("flickr", "1")]["status"] == "ok"
-    assert by_key[("flickr", "1")]["scene_id"] == 42
     assert by_key[("flickr", "1")]["shard"] == "flickr/shard-00000.parquet"
     assert by_key[("flickr", "2")]["status"] == "no_public_link_local_path"
     assert by_key[("mapillary", "9")]["status"] == "no_public_link_mapillary_key"
-    assert by_key[("kartaview", "7")]["origin"] == "cluster_sample"
-    assert by_key[("kartaview", "7")]["cluster_id"] == 3
+    assert "origin" not in out.columns
     assert by_key[("kartaview", "7")]["status"] == "not_attempted"
     assert by_key[("flickr", "2")]["bytes"] == 0
 
@@ -133,7 +128,7 @@ def test_run_uploads_the_parts_and_removes_stale_ones(tmp_path, hub_root, write_
     write_table(audit / "raw" / "geo_space_cleaned.parquet", RAW_TABLE)
     work = tmp_path / "work"
     work.mkdir()
-    _, man, _ = _inputs()
+    _, man = _inputs()
     man.write_parquet(work / "manifest.parquet")
     shard = write_table(
         tmp_path / "s.parquet", {"platform": ["flickr"], "photo_id": ["1"], "status": ["ok"], "bytes": [9]}
@@ -186,7 +181,7 @@ def test_read_embedded_without_embeddings_is_empty(hub_root):
 
 
 def test_build_index_marks_the_photos_that_have_an_embedding():
-    raw, man, ours = _inputs()
+    raw, man = _inputs()
     attempts = pl.DataFrame(
         {
             "platform": ["flickr"],
@@ -197,7 +192,7 @@ def test_build_index_marks_the_photos_that_have_an_embedding():
         }
     )
     embedded = pl.DataFrame({"platform": ["flickr"], "photo_id": ["1"], "embedded": [True]})
-    out = index.build_index(raw, man, ours, attempts, embedded)
+    out = index.build_index(raw, man, attempts, embedded)
     flags = {(r["platform"], r["photo_id"]): r["embedded"] for r in out.iter_rows(named=True)}
     assert flags[("flickr", "1")] is True
     assert flags[("flickr", "2")] is False

@@ -1,0 +1,82 @@
+"""The country and continent of each photo, from its coordinates and one pinned set of borders.
+
+Every platform gets them the same way: the borders are Natural Earth's 1:10m Admin 0 countries, version 5.1.2
+(`URL`, pinned by `SHA256`). A point takes the country whose polygon holds it, else the nearest one within
+`MAX_DEGREES` (about 11 km at the equator: photos on the shore or just off it, which the coastline's 1:10m
+generalization leaves outside); a point farther out, or without coordinates, has none. `country` is the
+polygon's ``ADMIN`` name and `continent` its ``CONTINENT``.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from functools import cache
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import polars as pl
+import shapely
+
+from georeset_photos import pinned
+from georeset_photos.config import work_root
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries.geojson"
+SHA256 = "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255"
+MAX_DEGREES = 0.1
+COUNTRY, CONTINENT = "ADMIN", "CONTINENT"
+
+
+@dataclass(frozen=True)
+class Borders:
+    """Country polygons in a search tree, with each one's country and continent."""
+
+    tree: shapely.STRtree
+    country: np.ndarray
+    continent: np.ndarray
+
+
+def borders_from(features: Sequence[dict[str, Any]]) -> Borders:
+    """The borders of GeoJSON features with ``ADMIN`` and ``CONTINENT`` properties."""
+    geometries = [shapely.geometry.shape(feature["geometry"]) for feature in features]
+    names = np.array([feature["properties"][COUNTRY] for feature in features], dtype=object)
+    continents = np.array([feature["properties"][CONTINENT] for feature in features], dtype=object)
+    return Borders(shapely.STRtree(geometries), names, continents)
+
+
+@cache
+def natural_earth() -> Borders:  # pragma: no cover
+    """The pinned Natural Earth borders, downloaded once into the work folder."""
+    path = pinned.fetch(URL, SHA256, work_root() / "natural-earth")
+    return borders_from(json.loads(path.read_text(encoding="utf-8"))["features"])
+
+
+def locate(lat: np.ndarray, lon: np.ndarray, borders: Borders) -> tuple[np.ndarray, np.ndarray]:
+    """The country and continent of each point (None where there is none), as two object arrays."""
+    country = np.full(len(lat), None, dtype=object)
+    continent = np.full(len(lat), None, dtype=object)
+    known = np.flatnonzero(~(np.isnan(lat) | np.isnan(lon)))
+    points = shapely.points(lon[known], lat[known])
+    inside, polygon = borders.tree.query(points, predicate="intersects")
+    first = np.unique(inside, return_index=True)[1]  # a point on a shared border takes the first polygon
+    inside, polygon = inside[first], polygon[first]
+    outside = np.setdiff1d(np.arange(len(known)), inside)
+    near, nearest = borders.tree.query_nearest(points[outside], max_distance=MAX_DEGREES, all_matches=False)
+    rows = np.concatenate([known[inside], known[outside[near]]])
+    found = np.concatenate([polygon, nearest])
+    country[rows], continent[rows] = borders.country[found], borders.continent[found]
+    return country, continent
+
+
+def place(frame: pl.DataFrame, borders: Borders | None = None) -> pl.DataFrame:
+    """`frame` with `country` and `continent` from its `lat` and `lon` (added if missing, kept in place)."""
+    lat = frame["lat"].cast(pl.Float64).fill_null(np.nan).to_numpy()
+    lon = frame["lon"].cast(pl.Float64).fill_null(np.nan).to_numpy()
+    country, continent = locate(lat, lon, borders or natural_earth())
+    return frame.with_columns(
+        pl.Series("country", country.tolist(), dtype=pl.String),
+        pl.Series("continent", continent.tolist(), dtype=pl.String),
+    )

@@ -43,7 +43,6 @@ _IMAGE = pa.struct([pa.field("bytes", pa.binary()), pa.field("path", pa.string()
 
 COLUMNS: dict[str, tuple[pa.DataType, str | None]] = {
     "image": (_IMAGE, None),
-    "origin": (pa.string(), "string"),
     "platform": (pa.string(), "string"),
     "photo_id": (pa.string(), "string"),
     "status": (pa.string(), "string"),
@@ -56,9 +55,6 @@ COLUMNS: dict[str, tuple[pa.DataType, str | None]] = {
     "license": (pa.string(), "string"),
     "country": (pa.string(), "string"),
     "continent": (pa.string(), "string"),
-    "scene_id": (pa.int32(), "int32"),
-    "cluster_id": (pa.int64(), "int64"),
-    "url_expires": (pa.string(), "string"),
 }
 
 FEATURES: dict[str, dict[str, str]] = {

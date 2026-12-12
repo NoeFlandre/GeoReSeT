@@ -22,7 +22,17 @@ from georeset_common.citation import dataset_cff
 from georeset_common.layout import glossary
 from georeset_common.skeleton import changes, missing_legends
 
-from georeset_photos import assessment_evals, attribution, hub, layout, location, markdown, packs, stac
+from georeset_photos import (
+    assessment_evals,
+    attribution,
+    countries,
+    hub,
+    layout,
+    location,
+    markdown,
+    packs,
+    stac,
+)
 from georeset_photos.config import work_root
 from georeset_photos.landscape_score import SCORE, load_thresholds
 from georeset_photos.schema import FLAGS_DIR, LANDSCAPE
@@ -440,6 +450,7 @@ def render(
         not_photo_flagged=f"{int(shape.get_column('not_photo', default=pl.Series([0])).sum()):,}",
         **agreement_placeholders(agreement),
         **assessment_evals.placeholders(evals),
+        ne_sha256=countries.SHA256,
         code=code_reference(),
     )
 

@@ -16,13 +16,12 @@ from __future__ import annotations
 import json
 import os
 import random
-import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import polars as pl
 import pyarrow as pa
@@ -30,7 +29,7 @@ import pyarrow.parquet as pq
 from georeset_common import retry
 from georeset_common.log import say
 
-from georeset_photos import hub
+from georeset_photos import countries, hub, links
 from georeset_photos.config import work_root
 from georeset_photos.hub import CommitBuffer, HubApi, HubFs
 from georeset_photos.schema import SCHEMA
@@ -51,8 +50,6 @@ SOURCE_COLUMNS = [
     "Longitude",
     "Captured_At",
     "License",
-    "country",
-    "continent",
 ]
 TOKEN_FILE = Path("~/.config/georeset/mapillary_token")
 SEED = 0
@@ -65,7 +62,6 @@ RETRIES = 3
 TIMEOUT_S = 60
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
 REFUSED = frozenset({403, 404, 410})
-_EXPIRES = re.compile(r"[?&]oe=([0-9A-Fa-f]+)")  # the same pattern as manifest.py
 
 
 def candidates(table: pa.Table) -> pl.DataFrame:
@@ -148,34 +144,23 @@ def fetch_photo(
         return None
 
 
-def _expiry(url: str | None) -> str | None:
-    """The expiry of a signed link as hex Unix time (its oe parameter), as the other shards store it."""
-    match = _EXPIRES.search(url or "")
-    found = match.group(1) if match else None
-    return cast("str | None", found)  # pragma: no mutate (types only)
-
-
 def row_of(source: dict[str, Any], photo_id: str, result: dict[str, Any]) -> dict[str, Any]:
     """One row of a shard in the dataset schema, from the source row and the fetch result."""
     data = result["data"]
     return {
         "image": None if data is None else {"bytes": data, "path": f"{SOURCE}__{photo_id}.jpg"},
-        "origin": "raw",
         "platform": SOURCE,
         "photo_id": photo_id,
         "status": result["status"],
-        "url": f"{MLY_PREFIX}{photo_id}",
+        "url": f"{links.MAPILLARY_PAGE}{photo_id}",
         "fetch_url": result["fetch_url"],
         "bytes": None if data is None else len(data),
         "lat": source["Latitude"],
         "lon": source["Longitude"],
         "captured_at": source["Captured_At"],
         "license": source["License"],
-        "country": source["country"],
-        "continent": source["continent"],
-        "scene_id": None,
-        "cluster_id": None,
-        "url_expires": _expiry(result["fetch_url"]),
+        "country": None,
+        "continent": None,
     }
 
 
@@ -185,8 +170,17 @@ def read_source(fs: HubFs) -> pa.Table:
         return pq.read_table(handle, columns=SOURCE_COLUMNS)
 
 
-def run(api: HubApi, fs: HubFs, token: str, *, limit: int, work: Path, table: pa.Table) -> dict[str, Any]:
-    """Fetch the chosen photos and store them as shards. Returns the counts of the run."""
+def run(
+    api: HubApi,
+    fs: HubFs,
+    token: str,
+    *,
+    limit: int,
+    work: Path,
+    table: pa.Table,
+    borders: countries.Borders | None = None,
+) -> dict[str, Any]:
+    """Fetch the chosen photos and store them as shards, each placed by `countries`. Returns the counts."""
     stored, _ = hub.stored_photos(api, fs, SOURCE)
     stored_ids = {photo_id for platform, photo_id in stored if platform == SOURCE}
     chosen = choose(candidates(table), stored_ids, limit)
@@ -200,6 +194,8 @@ def run(api: HubApi, fs: HubFs, token: str, *, limit: int, work: Path, table: pa
         for source, result in zip(sources, results, strict=True)
         if result is not None
     ]
+    placed = countries.place(pl.DataFrame(pa.Table.from_pylist(rows, schema=SCHEMA)), borders)
+    rows = placed.to_arrow().cast(SCHEMA).to_pylist()
     _store(api, work, rows)
     return _counts(sources, rows)
 

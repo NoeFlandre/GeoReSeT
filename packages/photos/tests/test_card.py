@@ -397,7 +397,7 @@ def test_write_card_reads_the_caption_files_beside_the_index(tmp_path):
 
 def test_the_card_fills_the_lfm_caption_statistics_from_its_own_captions():
     lfm = card.caption_lengths(CAPTIONS.lazy()).collect()
-    index = card_index(license=["x"], origin=["raw"], lat=[0.0], lon=[0.0])
+    index = card_index(license=["x"], lat=[0.0], lon=[0.0])
     text = card.render(index, "{lfm_caption_count} LFM captions", date(2026, 1, 1), lfm_lengths=lfm)
     assert text.startswith("3 LFM captions")
 

@@ -139,7 +139,15 @@ The links and stored photos of each platform:
 *Table: one row per platform; links ('photos') and photos stored, as counts; the share of links stored; the median size of a stored image, in KB.*
 
 Images are kept as downloaded (iNaturalist: the medium size, about 500 px). Coordinates, dates and licenses are
-copied from the source table, not corrected: see the location flags below.
+copied from the source table, not corrected: see the location flags below. `country` and `continent` are computed
+from the coordinates for every platform, with one pinned border set: the `ADMIN` and `CONTINENT` fields of
+[Natural Earth](https://www.naturalearthdata.com) 1:10m admin 0 countries
+[v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2) (SHA-256 `{ne_sha256}`); a photo outside
+every country takes the nearest one within 0.1°, and stays empty farther out at sea. `url` is the photo's public
+page or file: for Mapillary, its page on mapillary.com (the signed image links that were downloaded, in `fetch_url`,
+have expired); for Wikimedia, its file on Wikimedia Commons from the
+[Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) `train.csv`; the camera-trap
+platforms (iWildCam, Snapshot USA, Wildlife Insights, WildObs) publish no link per photo, so their `url` is empty.
 
 <details>
 <summary>Why some links have no photo</summary>
@@ -200,12 +208,15 @@ The two caption models and how they ran:
 | model | [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it), revision `4ecc2ba63bcac23ba4a767fc87025b1450f84c9c` | [LiquidAI/LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B), revision `23387beda43c60310348e83e25f78f33c3140d3a` |
 | serving | vLLM, bfloat16, 280 visual tokens per photo | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
 | new tokens | 1,024 | 1,024; the 311 captions cut there were generated again with 2,048, and 18 of them with 4,096 |
-| sampling | temperature 1.0, top_p 0.95, top_k 64, seed from the photo | temperature 0.1, top_k 50, repetition penalty 1.1 |
+| sampling | temperature 1.0, top_p 0.95, top_k 64 (the model card's defaults), seed from the photo | temperature 0.1, top_k 50, repetition penalty 1.1 (the model card's defaults) |
 | captions | {caption_count} | {lfm_caption_count} |
 | words per caption | {caption_words_mean} on average ({caption_words_range}) | {lfm_caption_words_mean} on average ({lfm_caption_words_range}) |
 | sentences per caption | {caption_sentences_mean} | {lfm_caption_sentences_mean} |
 
 *Table: one column per caption model; counts and means are over all of its captions.*
+
+The 280 visual tokens per photo (one of Gemma's budgets, from 70 to 1,120; its model card suggests a low one for
+captioning) and the 1,024-token budget were set once and not tuned: no other value was tried.
 
 Gemma, per platform:
 
@@ -418,19 +429,18 @@ The columns of the configs:
 |---|---|
 | `platform`, `photo_id` | the photo on its platform; joins every config |
 | `image` | the photo (Hugging Face `Image`); empty when its license does not allow sharing it |
-| `lat`, `lon`, `country`, `continent` | as in the source table |
+| `lat`, `lon` | as in the source table |
+| `country`, `continent` | from `lat` and `lon`, Natural Earth v5.1.2 (see [Photos](#photos)); empty at sea |
 | `captured_at` | when the photo was taken, as its platform gives it, in text: iNaturalist gives the date only, and Flickr the camera's local time (its `Z` is not a real time zone) |
 | `license` | the license of the photo |
-| `url`, `fetch_url` | link in the source table, link downloaded |
+| `url`, `fetch_url` | public link of the photo (its page for Mapillary, empty for the camera traps), link downloaded |
 | `status` | `ok`, or why there is no photo (`http_404`, ...) |
 | `bytes` | size of the image |
-| `scene_id`, `cluster_id` | scene and cluster in the GeoReSeT corpus, when known |
-| `origin` | where the row came from: `raw`, `cluster_sample` or `inaturalist` |
 | `caption`, `finish_reason`, `n_new_tokens` | captions: the paragraph, why it stopped, its length in tokens |
 | `vector` | `embeddings`: 768 numbers; caption embeddings: 1,024 numbers |
 | `score_landscape` | `scores`: the landscape score |
 | `shard` | `index`, `flags`: the file that holds the photo |
-| `width`, `height`, `edge_score`, `is_360` | `flags`: image size, how well its edges join (2:1 photos only), 360° panorama |
+| `width`, `height`, `edge_score`, `is_360` | `flags`: image size, how well its edges join (filled only for the 360° candidates, photos at least 400 px wide and twice as wide as high; empty otherwise), 360° panorama |
 | `bad_location`, `coarse_location`, `stacked_location`, `at_sea`, `aircraft_view`, `not_photo`, `bad_timestamp` | `flags`: location artifacts |
 | `sea_km`, `pile` | `flags`: distance to the coast in km (0 on land), photos of the platform on the same point |
 | `caption_similarity` | `flags`: cosine of the photo's two caption embeddings |
@@ -447,6 +457,10 @@ The columns of the configs:
 - **Flagged, not removed.** Wrong coordinates and dates, 360° panoramas and non-photographs are flagged in `flags`
   and kept everywhere else (see [Flags](#flags)). The flags miss some: `not_photo` marks {not_photo_flagged} photos, while
   {agreement_gemma_not_photo} Gemma captions do not call the image a photograph.
+- **iNaturalist is selected differently.** Its photos were preselected by a separate pipeline, on a landscape score
+  from a 240 px image (see [iNaturalist landscape subset](#inaturalist-landscape-subset)), while every other platform
+  keeps its photos whatever their score. One selection for all platforms is future work
+  ([#216](https://github.com/NoeFlandre/GeoReSeT/issues/216)).
 - **Machine captions.** Both captions are written by models and nobody checked them; they can be wrong or invent
   details.
 
@@ -461,7 +475,7 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 - **NonCommercial and NoDerivatives.** {nc_photos} photos are under a NonCommercial (NC) Creative Commons license and
   {nd_photos} under a NoDerivatives (ND) one. They may not be used for commercial purposes (NC), or shared once
   changed (ND). Check that your use, model training included, fits these terms.
-- Links rot: a stored photo stays here, a missing one may be gone at the source. Signed Mapillary links have expired.
+- Links rot: a stored photo stays here, a missing one may be gone at the source. Mapillary's signed links in `fetch_url` have expired.
 - **Takedown.** To have a photo or its data removed, open a discussion on this repository.
 
 <details>
@@ -483,7 +497,7 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
+| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed. Columns: `cluster_id`, `scene_id`, `origin` and `url_expires` are removed (leftovers of an earlier clustering and of signed links), `country` and `continent` are computed from the coordinates for every platform with Natural Earth v5.1.2 (iNaturalist had none), and `url` is a public link: the photo's page for Mapillary instead of `mapillary://<id>` or an expired signed link, Wikimedia Commons for Wikimedia, and empty for the camera traps instead of a path on its author's machine. Card: `edge_score` is filled only for the 360° candidates, the caption sampling settings are the model cards' defaults, the 280 visual tokens and 1,024-token budget were not tuned, and iNaturalist's different selection is a consideration | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
 | v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |

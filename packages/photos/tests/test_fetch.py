@@ -12,7 +12,6 @@ from georeset_photos.hub import CommitBuffer
 
 def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict[str, Any]:
     base = {
-        "origin": "raw",
         "platform": "flickr",
         "photo_id": "1",
         "status": status,
@@ -24,9 +23,6 @@ def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict[str, Any]:
         "license": "CC BY 2.0",
         "country": "Peru",
         "continent": "south-america",
-        "scene_id": 4,
-        "cluster_id": None,
-        "url_expires": None,
         "content": content,
         "ext": ext,
     }
@@ -35,7 +31,6 @@ def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict[str, Any]:
 
 def _row(platform: str, photo_id: str) -> dict[str, Any]:
     return {
-        "origin": "raw",
         "platform": platform,
         "photo_id": photo_id,
         "url": f"https://i/{photo_id}.jpg",
@@ -45,9 +40,6 @@ def _row(platform: str, photo_id: str) -> dict[str, Any]:
         "license": "CC BY 2.0",
         "country": "",
         "continent": "",
-        "cluster_id": None,
-        "scene_id": None,
-        "url_expires": None,
     }
 
 
@@ -67,7 +59,7 @@ def test_to_row_stores_bytes_and_path_when_ok():
     assert row["image"] == {"bytes": b"IMG", "path": "flickr__1.jpg"}
     assert row["bytes"] == 3
     assert row["status"] == "ok"
-    assert row["scene_id"] == 4
+    assert row["country"] == "Peru"
 
 
 def test_to_row_for_a_failure_has_no_image_and_zero_bytes():
@@ -82,7 +74,7 @@ def test_to_row_fills_missing_attributes_with_none():
         {"platform": "kartaview", "photo_id": "9", "content": None, "ext": None, "status": "x"}
     )
     assert row["lat"] is None
-    assert row["cluster_id"] is None
+    assert row["country"] is None
     assert set(row) == set(schema.COLUMNS)
 
 

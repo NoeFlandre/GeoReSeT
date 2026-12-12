@@ -17,9 +17,9 @@ from typing import TYPE_CHECKING
 import polars as pl
 from georeset_common.log import say
 
-from georeset_photos import hub
+from georeset_photos import countries, hub
 from georeset_photos.config import work_root
-from georeset_photos.manifest import MANIFEST_COLUMNS
+from georeset_photos.manifest import PHOTO_COLUMNS
 from georeset_photos.schema import LANDSCAPE
 
 if TYPE_CHECKING:
@@ -52,9 +52,8 @@ def unique_photos(subset: pl.DataFrame) -> pl.DataFrame:
 
 
 def landscape_rows(subset: pl.DataFrame) -> pl.DataFrame:
-    """The subset as manifest rows: one per photo, with the 500 px link and the location."""
+    """The subset as manifest rows, one per photo, with the 500 px link and the location (no country yet)."""
     rows = unique_photos(subset).select(
-        origin=pl.lit(LANDSCAPE),
         platform=pl.lit(LANDSCAPE),
         photo_id=pl.col("photo_id").cast(pl.String),
         url=pl.col("url_medium"),
@@ -62,18 +61,13 @@ def landscape_rows(subset: pl.DataFrame) -> pl.DataFrame:
         lon=pl.col("longitude"),
         captured_at=pl.col("observed_on"),
         license=pl.col("license"),
-        country=pl.lit(None, dtype=pl.String),
-        continent=pl.lit(None, dtype=pl.String),
-        cluster_id=pl.lit(None, dtype=pl.Int64),
-        scene_id=pl.lit(None, dtype=pl.Int32),
-        url_expires=pl.lit(None, dtype=pl.String),
     )
-    return rows.select(MANIFEST_COLUMNS)
+    return rows.select(PHOTO_COLUMNS)
 
 
 def replace_landscape_rows(manifest: pl.DataFrame, rows: pl.DataFrame) -> pl.DataFrame:
     """The manifest without its old landscape rows, plus `rows`: running it twice gives the same result."""
-    kept = manifest.filter(pl.col("origin") != LANDSCAPE)
+    kept = manifest.filter(pl.col("platform") != LANDSCAPE)
     return pl.concat([kept, rows.select(kept.columns)], how="vertical_relaxed")
 
 
@@ -90,6 +84,7 @@ def main() -> None:  # pragma: no cover
     path = hub.download_file(SUBSET_REPO, SUBSET_FILE, work / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
     manifest_path = work / "manifest.parquet"
-    manifest = replace_landscape_rows(pl.read_parquet(manifest_path), landscape_rows(subset))
+    rows = countries.place(landscape_rows(subset))
+    manifest = replace_landscape_rows(pl.read_parquet(manifest_path), rows)
     write_atomic(manifest, manifest_path)
     say(f"{unique_photos(subset).height:,} photos in the landscape subset")
