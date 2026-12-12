@@ -216,3 +216,9 @@ def test_the_results_define_pools_and_name_the_one_shown_per_eval(legend: Legend
 
     assert "Each eval is run on several *pools*" in results
     assert "**Pools shown:** EUNIS habitats, corpus sentences: *LFM2.5-2.6B, describes land use*." in results
+
+
+def test_location_only_says_it_votes_like_the_text_neighbours(legend: Legend) -> None:
+    method = section(render_comparison([make_variant(legend, "yes", 10)]), "How the evaluation works")
+
+    assert "by the same rule as nearest neighbours by text (a class wins with 50% of the votes" in method
