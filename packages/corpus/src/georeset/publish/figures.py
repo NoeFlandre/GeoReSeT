@@ -110,14 +110,20 @@ def _bar(fig: Figure, ax: Axes, hexes: PolyCollection, label: str, **kwargs: Any
 
 
 def world_map(
-    cells: np.ndarray, values: np.ndarray, path: Path, unit: str, grey: np.ndarray | None = None
+    cells: np.ndarray,
+    values: np.ndarray,
+    path: Path,
+    unit: str,
+    grey: np.ndarray | None = None,
+    *,
+    resolution: int = CELL_RESOLUTION,
 ) -> Path:
-    """``values`` per H3 cell of ``CELL_RESOLUTION``, log-binned on one blue ramp.
+    """``values`` per H3 cell (of ``resolution``, which the label names), log-binned on one blue ramp.
 
     ``grey``: cells drawn grey under them (the full dataset).
     """
     fig, ax = _figure(12, 6.4)
-    label = f"{unit} per H3 cell (resolution {CELL_RESOLUTION})"
+    label = f"{unit} per H3 cell (resolution {resolution})"
     if grey is not None:
         _grey(ax, grey)
         label += " (grey: the full dataset)"
