@@ -16,6 +16,7 @@
 ::: georeset_corpus_assessment.embedding
 ::: georeset_corpus_assessment.engine
 ::: georeset_corpus_assessment.filters
+::: georeset_corpus_assessment.folder_readme
 ::: georeset_corpus_assessment.g5k
 ::: georeset_corpus_assessment.geometry
 ::: georeset_corpus_assessment.hub
@@ -34,10 +35,6 @@
 ::: georeset_corpus_assessment.prepare
 ::: georeset_corpus_assessment.prompt
 ::: georeset_corpus_assessment.publish
-::: georeset_corpus_assessment.quality
-::: georeset_corpus_assessment.quality_figures
-::: georeset_corpus_assessment.quality_hub
-::: georeset_corpus_assessment.quality_report
 ::: georeset_corpus_assessment.record
 ::: georeset_corpus_assessment.root_card
 ::: georeset_corpus_assessment.sampling

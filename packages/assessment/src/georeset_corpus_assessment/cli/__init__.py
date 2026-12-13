@@ -17,13 +17,12 @@
 - ``publish``: push the answers, metrics and card to the Hub in one commit.
 - ``publish-comparison``: push every pool and the root card, then tag the release.
 - ``refresh-card``: rebuild the root card from the pools already on the Hub.
+- ``folder-cards``: rewrite every pool folder's short card from the Hub, as a pull request.
 - ``card-translated``: splice the translated runs' section into the live root card.
 - ``landscape``: score the photo evals per landscape-score bin, per class and against
   a majority baseline, draw their charts, and publish them all in one commit (CPU job).
 - ``shared``: score each LFM and Gemma sentence pool again on the sentences both
   samples hold, and publish the scores, in one commit (CPU job).
-- ``quality score``: sample one dataset and score it with GlotLID (CPU job).
-- ``quality report``: summary table and boxplots of the scores (CPU job).
 
 ``georeset-assess --help`` lists the commands, and ``<command> --help`` their options.
 Exit codes: 0 the command finished; 1 it failed (the traceback is in the job log);
@@ -32,7 +31,7 @@ choices.
 
 The commands live in modules by step, each with its own Typer app, merged here in
 the order ``--help`` lists them: ``prepare``, ``answering``, ``neighbours``,
-``runs``, ``published``, ``noise_filters``, ``release`` and ``quality_audit``.
+``runs``, ``published``, ``noise_filters`` and ``release``.
 ``options``, ``hub_io`` and ``files`` hold what several of them share.
 """
 
@@ -68,7 +67,6 @@ from georeset_corpus_assessment.cli.published import (
     SENTENCE_PAIRS,
     SHARED_INPUTS,
 )
-from georeset_corpus_assessment.cli.quality_audit import quality
 from georeset_corpus_assessment.cli.runs import CARD_ATTEMPTS, SOURCES_FILE
 
 __all__ = [
@@ -95,7 +93,6 @@ __all__ = [
     "Workers",
     "app",
     "main",
-    "quality",
 ]
 
 app = typer.Typer(
@@ -107,7 +104,6 @@ app = typer.Typer(
 )
 for commands in (prepare, answering, neighbours, runs, published, noise_filters, release):
     app.add_typer(commands.app)
-app.add_typer(quality, name="quality")
 
 
 def main() -> None:

@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from typing import Annotated
 
 import polars as pl
 import typer
 from huggingface_hub import (
     CommitOperationAdd,
-    HfApi,
 )
 
 from georeset_corpus_assessment import hub, settings
@@ -22,21 +19,15 @@ from georeset_corpus_assessment.ablation_knn import rerun
 from georeset_corpus_assessment.cli.files import published_record
 from georeset_corpus_assessment.cli.hub_io import (
     commit_to_hub,
-    hub_token,
     load_legends,
     snapshot_head,
     uploads_of,
 )
 from georeset_corpus_assessment.cli.neighbours import neighbour_sets
 from georeset_corpus_assessment.cli.options import Root, Snapshot, choice
-from georeset_corpus_assessment.cli.published import PHOTO_POOLS
 from georeset_corpus_assessment.comparison import best_k
-from georeset_corpus_assessment.comparison.splicing import splice_section
-from georeset_corpus_assessment.layout import FILTERS_DIR, KNN_DIR, LLM_PREDICTIONS, PREDICTIONS
+from georeset_corpus_assessment.layout import FILTERS_DIR
 from georeset_corpus_assessment.legend import load_legend
-from georeset_corpus_assessment.photo_flags import photo_flags, report, score_pool
-from georeset_corpus_assessment.photo_flags_card import RESULTS as PHOTO_FLAGS_RESULTS
-from georeset_corpus_assessment.photo_flags_card import photo_flags_section
 from georeset_corpus_assessment.publish import comparison_operations
 from georeset_corpus_assessment.search import GpuNearest
 from georeset_corpus_assessment.translated_card import (
@@ -100,68 +91,3 @@ def _ablation_card(snapshot: Snapshot) -> None:  # pragma: no cover
     readme = (snapshot / "README.md").read_text(encoding="utf-8")
     card = splice(readme, filters_section(pools))
     commit_to_hub(comparison_operations(card), "Add the noise-filter audit to the root card", parent=head)
-
-
-@app.command(
-    "photo-flags",
-    help="Score the photo evals on the photos dataset's flags (360° and location flags) into one JSON",
-)
-def _photo_flags(
-    snapshot: Snapshot,
-    out: Annotated[
-        Path, typer.Option(help="The JSON to write, then put into the root card with photo-flags-card")
-    ],
-    revision: Annotated[
-        str | None, typer.Option(help="Revision of the Assessment dataset (default: head)")
-    ] = None,
-    photos_revision: Annotated[
-        str | None, typer.Option(help="Revision of the photos dataset (default: head)")
-    ] = None,
-) -> None:  # pragma: no cover
-    # One download of each dataset's files, at a revision the JSON records.
-    api = HfApi(token=hub_token())
-    revisions = {
-        "assessment_revision": api.dataset_info(settings.RESULTS_DATASET, revision=revision).sha,
-        "photos_revision": api.dataset_info(settings.PHOTO_DATASET, revision=photos_revision).sha,
-    }
-    paths = [
-        f"{pool}/{name}" for pool in PHOTO_POOLS for name in (LLM_PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
-    ]
-    hub.snapshot(
-        settings.RESULTS_DATASET, paths, revision=revisions["assessment_revision"], local_dir=snapshot
-    )
-    photos = hub.snapshot(
-        settings.PHOTO_DATASET,
-        ["flags/*"],
-        revision=revisions["photos_revision"],
-        local_dir=snapshot / "photos",
-    )
-    flags = photo_flags(pl.read_parquet(photos / "flags/*/*.parquet"))
-    legends = load_legends(snapshot)
-    pools, ids = {}, []
-    for pool in PHOTO_POOLS:
-        task, _, captioner = pool.split("/")
-        llm = pl.read_parquet(snapshot / pool / LLM_PREDICTIONS)
-        knn = pl.read_parquet(snapshot / pool / KNN_DIR / PREDICTIONS)
-        pools[task, captioner] = score_pool(llm, knn, flags, legends[task])
-        ids.append(llm["id"])
-        typer.echo(f"{pool}: scored")
-    result = {**revisions, **report(pools, pl.concat(ids), flags)}
-    out.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    typer.echo(f"wrote {out}")
-
-
-@app.command(
-    "photo-flags-card",
-    help="Put the photo evals by the photos dataset's flags into the root card, as a pull request",
-)
-def _photo_flags_card(
-    snapshot: Snapshot,
-    results: Annotated[Path, typer.Option(help="The JSON that photo-flags wrote")],
-) -> None:  # pragma: no cover
-    head = snapshot_head(snapshot, ["README.md"])
-    readme = (snapshot / "README.md").read_text(encoding="utf-8")
-    card = splice_section(readme, photo_flags_section(json.loads(results.read_text(encoding="utf-8"))))
-    operations = [*comparison_operations(card), CommitOperationAdd(PHOTO_FLAGS_RESULTS, str(results))]
-    url = commit_to_hub(operations, "Add the photo evals by the photos dataset's flags", parent=head, pr=True)
-    typer.echo(url)

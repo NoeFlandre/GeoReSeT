@@ -187,6 +187,21 @@
     "type": "<path>"
    }
   },
+  "folder-cards": {
+   "handler": "_folder_cards",
+   "help": "Rewrite every pool folder's short card and delete retired files, as one Hub pull request",
+   "snapshot": {
+    "default": "None",
+    "flags": [
+     "--snapshot"
+    ],
+    "help": "Local copy of the published files",
+    "metavar": null,
+    "repeated": false,
+    "required": true,
+    "type": "<path>"
+   }
+  },
   "harmonise": {
    "handler": "_harmonise",
    "help": "One-off: move the dataset to the GeoReSeT#273 names (tag v2.0), one commit",
@@ -497,80 +512,6 @@
     "repeated": false,
     "required": false,
     "type": "<str>"
-   },
-   "snapshot": {
-    "default": "None",
-    "flags": [
-     "--snapshot"
-    ],
-    "help": "Local copy of the published files",
-    "metavar": null,
-    "repeated": false,
-    "required": true,
-    "type": "<path>"
-   }
-  },
-  "photo-flags": {
-   "handler": "_photo_flags",
-   "help": "Score the photo evals on the photos dataset's flags (360\u00b0 and location flags) into one JSON",
-   "out": {
-    "default": "None",
-    "flags": [
-     "--out"
-    ],
-    "help": "The JSON to write, then put into the root card with photo-flags-card",
-    "metavar": null,
-    "repeated": false,
-    "required": true,
-    "type": "<path>"
-   },
-   "photos_revision": {
-    "default": "None",
-    "flags": [
-     "--photos-revision"
-    ],
-    "help": "Revision of the photos dataset (default: head)",
-    "metavar": null,
-    "repeated": false,
-    "required": false,
-    "type": "<str>"
-   },
-   "revision": {
-    "default": "None",
-    "flags": [
-     "--revision"
-    ],
-    "help": "Revision of the Assessment dataset (default: head)",
-    "metavar": null,
-    "repeated": false,
-    "required": false,
-    "type": "<str>"
-   },
-   "snapshot": {
-    "default": "None",
-    "flags": [
-     "--snapshot"
-    ],
-    "help": "Local copy of the published files",
-    "metavar": null,
-    "repeated": false,
-    "required": true,
-    "type": "<path>"
-   }
-  },
-  "photo-flags-card": {
-   "handler": "_photo_flags_card",
-   "help": "Put the photo evals by the photos dataset's flags into the root card, as a pull request",
-   "results": {
-    "default": "None",
-    "flags": [
-     "--results"
-    ],
-    "help": "The JSON that photo-flags wrote",
-    "metavar": null,
-    "repeated": false,
-    "required": true,
-    "type": "<path>"
    },
    "snapshot": {
     "default": "None",
@@ -1048,78 +989,6 @@
     "required": true,
     "type": "<str>"
    }
-  },
-  "quality": {
-   "commands": {
-    "card": {
-     "handler": "_quality_card",
-     "help": "Add the audit to the live root card, with its figures",
-     "report": {
-      "default": "None",
-      "flags": [
-       "--report"
-      ],
-      "help": null,
-      "metavar": null,
-      "repeated": false,
-      "required": true,
-      "type": "<path>"
-     }
-    },
-    "report": {
-     "handler": "_quality_report",
-     "help": "Summary and boxplots",
-     "out": {
-      "default": "None",
-      "flags": [
-       "--out"
-      ],
-      "help": null,
-      "metavar": null,
-      "repeated": false,
-      "required": true,
-      "type": "<path>"
-     },
-     "scores": {
-      "default": "None",
-      "flags": [
-       "--scores"
-      ],
-      "help": null,
-      "metavar": null,
-      "repeated": false,
-      "required": true,
-      "type": "<path>"
-     }
-    },
-    "score": {
-     "dataset": {
-      "default": "None",
-      "flags": [
-       "--dataset"
-      ],
-      "help": null,
-      "metavar": "corpus|captions-gemma4|captions-lfm3_vl",
-      "repeated": false,
-      "required": true,
-      "type": "<str>"
-     },
-     "handler": "_quality_score",
-     "help": "Score one sample",
-     "out": {
-      "default": "None",
-      "flags": [
-       "--out"
-      ],
-      "help": null,
-      "metavar": null,
-      "repeated": false,
-      "required": true,
-      "type": "<path>"
-     }
-    }
-   },
-   "help": "Text quality audit"
   },
   "redraw-maps": {
    "handler": "_redraw_maps",

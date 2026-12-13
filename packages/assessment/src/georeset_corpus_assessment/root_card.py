@@ -23,19 +23,13 @@ from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_br
 from georeset_corpus_assessment.card import (
     KnnResults,
     PlaceResults,
-    card_title,
-    render_photo_card,
-    render_worldcover_card,
 )
 from georeset_corpus_assessment.comparison import (
     Variant,
-    place_section,
-    pool_landscape_section,
-    pool_shared_section,
     render_comparison,
-    source_revision_of,
 )
 from georeset_corpus_assessment.comparison.figures import card_figures
+from georeset_corpus_assessment.folder_readme import folder_readme
 from georeset_corpus_assessment.held_out import LLM_HELD_OUT, read_held_out
 from georeset_corpus_assessment.landscape import (
     LANDSCAPE_CLASSES,
@@ -46,12 +40,10 @@ from georeset_corpus_assessment.landscape import (
 from georeset_corpus_assessment.layout import (
     GEO_DIR,
     KNN_DIR,
-    LLM_LANGUAGES,
     LLM_METRICS,
     METRICS,
     PLACES_DIR,
     SUMMARY,
-    with_files,
 )
 from georeset_corpus_assessment.location import GAP
 from georeset_corpus_assessment.publish import (
@@ -59,6 +51,7 @@ from georeset_corpus_assessment.publish import (
     HERO,
     RESULTS,
     comparison_operations,
+    legacy_deletions,
     locked,
 )
 from georeset_corpus_assessment.results import results_operation
@@ -96,7 +89,6 @@ REGIONS = "regions.parquet"
 # The only files a refresh reads: no predictions are downloaded.
 SMALL_FILES = [
     "README.md",
-    "*/README.md",
     f"*/{SUMMARY}",
     f"*/{LLM_METRICS}",
     f"*/{KNN_DIR}/{METRICS}",
@@ -104,7 +96,6 @@ SMALL_FILES = [
     f"*/{PLACES_DIR}/{METRICS}",
     f"*/{BY_SOURCE}",
     f"*/{GOLD_LABELS}",
-    f"*/{LLM_LANGUAGES}",
     f"*/{LLM_HELD_OUT}",
     f"*/{BALANCED}",
     f"*/{LANDSCAPE_SCORES}",
@@ -113,10 +104,6 @@ SMALL_FILES = [
     f"*/{SHARED_SCORES}",
     f"*/{GEO_DIR}/{GAP}",
 ]
-_TITLE = re.compile(r"^# GeoReSeT Corpus Assessment: .*$", re.MULTILINE)
-_SOURCE = re.compile(r"^(- \*\*Source:\*\* .*revision `)[0-9a-f]{7}(`)", re.MULTILINE)
-# The section of a folder card that the added sections go before.
-FILES = "Files"
 # A Markdown link or image target, without its anchor; a bare anchor matches nothing.
 _LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 _FIGURE = (".png", ".jpg", ".svg")
@@ -149,77 +136,6 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         held_out=read_held_out(folder),
         balanced=read_balanced(folder),
     )
-
-
-def folder_card(pool: Variant, folder: Path, live: str, files: Sequence[str]) -> str:
-    """Return a pool folder's card, from its files on the Hub; ``files`` are its paths in the folder.
-
-    Photo and WorldCover cards are rendered again in full, with their nearest
-    neighbours. A EUNIS sentence card needs the run's legend and counts, which the
-    Hub does not keep, so only its title is brought in line. Every card lists ``files``.
-    """
-    return with_files(_with_sections(pool, _card(pool, folder, live)), files)
-
-
-def _card(pool: Variant, folder: Path, live: str) -> str:
-    """Return a folder's card as the eval writes it, before any added section."""
-    if pool.unit == "photo":
-        return render_photo_card(
-            pool.metrics,
-            pool.summary,
-            pool.pool,
-            pool.captioner,
-            source_revision_of(pool),
-            task=pool.task,
-            knn=pool.knn,
-        )
-    if pool.task == "worldcover":
-        return render_worldcover_card(
-            pool.metrics,
-            pool.summary,
-            pool.pool,
-            pool.labelling_round,
-            pool.landuse,
-            sentences=pool.sentences,
-            source_revision=source_revision_of(pool),
-            languages=_languages(folder),
-            knn=pool.knn,
-            places=pool.places,
-        )
-    return _retitled(pool, live)
-
-
-def _with_sections(pool: Variant, card: str) -> str:
-    """Return a card with the sections of the slices computed for its pool.
-
-    Each goes before the card's file list, or at its end when it has none.
-    """
-    if pool.landscape is not None:
-        card = place_section(card, pool_landscape_section(pool, pool.landscape), FILES)
-    if pool.shared is not None:
-        card = place_section(card, pool_shared_section(pool, pool.shared), FILES)
-    return card
-
-
-def _languages(folder: Path) -> pl.DataFrame | None:
-    """Return a translated run's scores per language, or None for other runs."""
-    path = folder / LLM_LANGUAGES
-    return pl.read_parquet(path) if path.exists() else None
-
-
-def _retitled(pool: Variant, live: str) -> str:
-    """Return a live folder card with the pool's title and its own source revision."""
-    title = card_title(
-        pool.task,
-        pool.unit,
-        pool.landuse,
-        labelling_round=pool.labelling_round,
-        sentences=pool.sentences,
-    )
-    retitled = _TITLE.sub(f"# GeoReSeT Corpus Assessment: {title}", live, count=1)
-    if not pool.source_revision:
-        return retitled
-    return _SOURCE.sub(rf"\g<1>{pool.source_revision[:7]}\g<2>", retitled, count=1)
 
 
 def broken_links(card: str, files: Sequence[str]) -> list[str]:
@@ -272,22 +188,24 @@ def refresh_operations(root: Path, files: Sequence[str]) -> list[CommitOperation
         *(CommitOperationAdd(path, image) for path, image in figures.items()),
         *(CommitOperationDelete(path) for path in stale),
         results_operation(root, pools),
-        *_folder_cards(root, pools, files),
+        *_folder_cards(pools, files),
     ]
 
 
-def _folder_cards(root: Path, pools: dict[str, Variant], files: Sequence[str]) -> list[CommitOperationAdd]:
-    """Return every pool folder's card, re-rendered from its files in ``root``."""
+def folder_operations(root: Path, files: Sequence[str]) -> list[CommitOperationAdd | CommitOperationDelete]:
+    """Return every pool folder's short card, from its files in ``root``, and the retired files' deletions.
+
+    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. The root card
+    and its figures are left as they are.
+    """
+    pools = {name: hub_variant(root / name, name) for name in ROOT_POOLS if (root / name).is_dir()}
+    return [*_folder_cards(pools, files), *legacy_deletions(files)]
+
+
+def _folder_cards(pools: dict[str, Variant], files: Sequence[str]) -> list[CommitOperationAdd]:
+    """Return every pool folder's short card, from its pool and the files of its folder."""
     return [
-        CommitOperationAdd(
-            f"{name}/README.md",
-            folder_card(
-                pool,
-                root / name,
-                (root / name / "README.md").read_text(encoding="utf-8"),
-                in_folder(files, name),
-            ).encode("utf-8"),
-        )
+        CommitOperationAdd(f"{name}/README.md", folder_readme(pool, in_folder(files, name)).encode("utf-8"))
         for name, pool in pools.items()
     ]
 

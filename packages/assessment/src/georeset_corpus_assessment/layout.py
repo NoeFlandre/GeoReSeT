@@ -15,13 +15,12 @@ maps)::
     analyses/         breakdown/, filters/, landscape/, shared/, balanced/
     assets/           the folder card's maps
 
-``FILES`` says what every file holds; ``files_section`` lists a folder's files with it.
+``FILES`` says what every file holds and ``files_section`` lists a folder's files with it, for the
+cards a run writes; ``FOLDERS`` says what every subfolder holds, for the short cards on the Hub.
 """
 
 from __future__ import annotations
 
-import re
-from itertools import takewhile
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -90,6 +89,22 @@ FILES = {
     KNN_MAP: "The regions the nearest neighbours learn from and are tested on.",
 }
 
+# What each subfolder of a pool folder holds, in the order a folder's short card lists them.
+FOLDERS = {
+    SUMMARY: "The pool's record, with its texts, labeller or captioner, sizes and source revision.",
+    f"{LLM_DIR}/": "The language model's answer to every text, and its scores.",
+    f"{KNN_DIR}/": "Nearest neighbours by text embedding, with the test regions and the scores.",
+    f"{PLACES_DIR}/": "The same per place, with all the sentences of a polygon pooled.",
+    f"{GEO_DIR}/": "Nearest neighbours by location only, and their gap to the text.",
+    f"{GEO_PLACES_DIR}/": "The same per place.",
+    f"{BREAKDOWN_DIR}/": "Scores per text source, and how many texts hold each true class.",
+    f"{FILTERS_DIR}/": "Scores without the texts each noise filter flags.",
+    f"{LANDSCAPE_DIR}/": "Scores per landscape score of the photos.",
+    f"{SHARED_DIR}/": "Scores on the sentences that both labellers kept.",
+    f"{ANALYSES_DIR}/balanced/": "Scores against the paired group, on shared cells at one class mix.",
+    "assets/": "Maps of the sample and of the test regions.",
+}
+
 
 def files_section(paths: Iterable[str], columns: str = "") -> str:
     """Return a folder card's ``## Files`` section: each of ``paths`` (in the folder) and what it holds.
@@ -111,26 +126,3 @@ def files_section(paths: Iterable[str], columns: str = "") -> str:
         f"{section}\nThe columns of `{LLM_PREDICTIONS}`:\n\n{columns}\n\n"
         "*Table: one row per column of the language model's answers.*\n"
     )
-
-
-_FILES_SECTION = re.compile(r"^## Files\n.*?(?=^## |\Z)", re.MULTILINE | re.DOTALL)
-
-
-def with_files(card: str, paths: Iterable[str]) -> str:
-    """Return ``card`` with its ``## Files`` section listing ``paths``, keeping its table of columns.
-
-    A card without the section gets it at its end.
-    """
-    match = _FILES_SECTION.search(card)
-    if match is None:
-        return f"{card.rstrip()}\n\n{files_section(paths)}"
-    section = files_section(paths, _columns(match.group(0)))
-    return f"{card[: match.start()]}{section}\n{card[match.end() :]}".rstrip() + "\n"
-
-
-def _columns(section: str) -> str:
-    """Return the table of columns in a ``## Files`` section, or nothing."""
-    lines = section.splitlines()
-    start = next((index for index, line in enumerate(lines) if line.startswith("| Column |")), len(lines))
-    table = list(takewhile(lambda line: line.startswith("|"), lines[start:]))
-    return "\n".join(table)

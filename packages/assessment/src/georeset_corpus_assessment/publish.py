@@ -31,7 +31,6 @@ from georeset_corpus_assessment.layout import (
     POLYGON_MAP,
     SUMMARY,
 )
-from georeset_corpus_assessment.quality_figures import FIGURES
 from georeset_corpus_assessment.scoring import (
     PREFIXES,
     Summary,
@@ -66,22 +65,18 @@ KEPT_AT_ROOT = ("README.md", ".gitattributes", "CITATION.cff", HERO)
 SKELETON = "assets/card.skeleton"
 EUNIS_FOLDER = "eunis/"
 WORLDCOVER_FOLDER = "worldcover/"
-QUALITY_FOLDER = "quality/"  # the text quality audit's summary table
 ASSETS_FOLDER = "assets/"  # every figure of the root card, one subfolder per section
-QUALITY_FIGURES = f"{ASSETS_FOLDER}quality/"
+RESULT_FIGURES = f"{ASSETS_FOLDER}results/"  # the root card's result charts
 STAC_FOLDER = "stac/"  # the dataset's STAC collection
 # What the dataset keeps besides the root files; anything else is an earlier layout.
-PHOTO_FLAGS_FOLDER = "photo_flags/"  # the photo evals by the photos dataset's flags (`photo-flags`)
 RESULTS_FOLDER = "results/"  # every pool's headline scores in one table (`results`)
 RESULTS = f"{RESULTS_FOLDER}metrics.parquet"
 TOP_FOLDERS = (
     EUNIS_FOLDER,
     WORLDCOVER_FOLDER,
-    QUALITY_FOLDER,
-    PHOTO_FLAGS_FOLDER,
     RESULTS_FOLDER,
     STAC_FOLDER,
-    QUALITY_FIGURES,
+    RESULT_FIGURES,
 )
 
 
@@ -364,24 +359,6 @@ def _broken_rules(card: str) -> list[str]:
     """Return how ``card`` leaves :data:`SKELETON`, then each table or figure without a legend."""
     snapshot = files(__package__).joinpath(SKELETON).read_text(encoding="utf-8")
     return changes(card, snapshot) + [f"no legend: {line}" for line in missing_legends(card)]
-
-
-def quality_operations(report: Path) -> list[CommitOperationAdd]:
-    """Return the text quality audit's summary (``quality/``) and its figures (``assets/quality/``)."""
-    return [
-        CommitOperationAdd(f"{QUALITY_FOLDER}summary.csv", str(report / "summary.csv")),
-        *(CommitOperationAdd(f"{QUALITY_FIGURES}{name}", str(report / name)) for name in FIGURES),
-    ]
-
-
-def stale_quality_deletions(existing: Iterable[str], keep: Iterable[str]) -> list[CommitOperationDelete]:
-    """Return deletions of the audit's files on the card that it no longer makes."""
-    current = set(keep)
-    return [
-        CommitOperationDelete(path)
-        for path in sorted(existing)
-        if path.startswith((QUALITY_FOLDER, QUALITY_FIGURES)) and path not in current
-    ]
 
 
 def _made(out: Path, prefix: str) -> list[CommitOperationAdd]:

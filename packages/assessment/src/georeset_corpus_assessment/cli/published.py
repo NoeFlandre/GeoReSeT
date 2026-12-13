@@ -46,7 +46,9 @@ from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.publish import redraw_operations
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
+    SMALL_FILES,
     apply_operations,
+    folder_operations,
     publish_root_card,
     refresh_operations,
 )
@@ -85,6 +87,22 @@ def _refresh_card(
     pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
 ) -> None:  # pragma: no cover
     typer.echo(publish_root_card(pr))
+
+
+@app.command(
+    "folder-cards",
+    help="Rewrite every pool folder's short card and delete retired files, as one Hub pull request",
+)
+def _folder_cards(snapshot: Snapshot) -> None:  # pragma: no cover
+    # One download of the small files at the head, one pull request that leaves the root card as it is.
+    head = snapshot_head(snapshot, list(SMALL_FILES))
+    files = HfApi(token=hub_token()).list_repo_files(
+        settings.RESULTS_DATASET, repo_type="dataset", revision=head
+    )
+    operations = folder_operations(snapshot, files)
+    typer.echo(
+        commit_to_hub(operations, "Rewrite the folder cards and delete retired files", parent=head, pr=True)
+    )
 
 
 PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)

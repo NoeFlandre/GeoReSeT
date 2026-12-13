@@ -199,34 +199,6 @@ On level-1 macro F1, against matched controls, after Holm:
 - Searching the neighbours again changes none of this: with 10 control draws per arm, no
   rerun effect on level-1 macro F1 is significant.
 
-## Photo evals on the photos dataset's flags
-
-The published photo answers (both captioners, EUNIS and WorldCover; the LLM's and kNN's at
-k = 10) scored again on subsets picked by the `flags` table of the
-[photos dataset](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
-(`photo_flags`). Nothing is answered or searched again; the numbers go into the root card's
-"Photo flags" section, with the JSON at `photo_flags/results.json`.
-
-- **360° and flat**, Mapillary photos only: the photos flagged `is_360` against the flat
-  ones, raw; with the flat photos reweighted to the 360s' mix of level-1 gold classes; and
-  only in the H3 cells (resolution 5) that hold both kinds, each cell's flat photos weighted
-  as its 360s. Each group is resampled on its own (1,000 resamples).
-- **Location flags** (`bad_location`, `coarse_location`, `stacked_location`, `at_sea`,
-  `aircraft_view`, `not_photo`, `bad_timestamp`): each flag's photos dropped, against
-  random and matched controls, with the noise-filter audit's `ablation.rescore` (strata:
-  platform and level-1 gold classes); and the flagged photos alone against as many
-  unflagged photos per stratum (1,000 matched draws, 1,000 resamples).
-
-```bash
-uv run georeset-assess photo-flags --snapshot /tmp/photo-flags --out /tmp/photo-flags.json
-uv run georeset-assess photo-flags-card --snapshot /tmp/photo-flags-card --results /tmp/photo-flags.json
-```
-
-It reads about 400 MB (the photo pools' answers and the `flags` table), records both
-datasets' revisions in the JSON, and takes about 45 minutes on 4 CPU cores. Then
-`photo-flags-card` splices the section before the Limitations and opens a pull request on the dataset
-with the card and the JSON, for its owner to merge.
-
 ## Land-use comparison
 
 The same run on the two pools of the default round, and on the yes pool of the

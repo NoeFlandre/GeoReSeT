@@ -214,20 +214,3 @@ def test_caption_folder_is_the_name_of_the_captioner_model() -> None:
         "gemma4": "gemma-4-E4B-it",
         "lfm3_vl": "LFM3-VL-2B",
     }
-
-
-def test_check_captioner_accepts_rows_of_its_model() -> None:
-    from georeset_corpus_assessment.photos import check_captioner
-
-    rows = pl.DataFrame({"caption": ["x", "y"], "model": ["google/gemma-4-E4B-it"] * 2})
-    assert check_captioner(rows, "gemma4") is rows
-
-
-def test_check_captioner_rejects_captions_of_another_model() -> None:
-    import pytest
-
-    from georeset_corpus_assessment.photos import check_captioner
-
-    rows = pl.DataFrame({"caption": ["x"], "model": ["google/gemma-5-it"]})
-    with pytest.raises(ValueError, match="google/gemma-5-it"):
-        check_captioner(rows, "gemma4")

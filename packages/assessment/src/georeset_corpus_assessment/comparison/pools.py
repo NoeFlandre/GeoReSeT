@@ -22,8 +22,6 @@ if TYPE_CHECKING:
     from georeset_corpus_assessment.scoring import Summary
 
 
-# A table cell with nothing to show.
-NONE = "-"
 # Levels each task is scored at: EUNIS is a three-level tree, WorldCover is flat.
 LEVELS = {"eunis": (1, 2, 3), "worldcover": (1,)}
 
