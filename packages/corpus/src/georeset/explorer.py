@@ -40,6 +40,7 @@ import numpy as np
 import polars as pl
 import pyarrow.compute as pc
 import pyarrow.dataset as ds
+from georeset_common.world import EXPLORER_RESOLUTION, EXPLORER_RESOLUTIONS
 
 if TYPE_CHECKING:
     import faiss
@@ -51,8 +52,8 @@ from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import geo, stats, themes
 
-RESOLUTION = 4  # the map opens at cells of about 1,770 km²: coarser than the card maps, light to browse
-RESOLUTIONS = (2, 3, 4, 5, 6)  # the cells the map can show: its own, and coarser and finer ones
+RESOLUTION = EXPLORER_RESOLUTION  # the map opens at cells of about 1,770 km²: coarser than the card maps
+RESOLUTIONS = EXPLORER_RESOLUTIONS  # the cells the map can show: its own, and coarser and finer ones
 MIN_PLACES = 2  # a PCA of the places needs at least two
 SAMPLE = 1_500_000  # sentences in the sample
 FACTORY = "OPQ128,IVF4096,PQ128"  # 128 bytes per vector, rotated for PQ; about 3M vectors in 4096 lists

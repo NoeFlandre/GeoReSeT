@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CAP = 1000  # photos per H3 cell
-RESOLUTION = 5  # H3 resolution of the cells (about 250 km²), as in every map and in the iNaturalist subset
+RESOLUTION = 5  # H3 resolution of the capped cells (about 250 km²), as in the iNaturalist subset
 SEED = "georeset-cap-v1"
 
 

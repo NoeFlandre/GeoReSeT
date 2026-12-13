@@ -12,9 +12,9 @@ import h3
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
-from georeset_common.world import LATITUDES, equal_earth, land
+from georeset_common.world import LATITUDES, MAP_RESOLUTION, equal_earth, land
 
-CELL_RESOLUTION = 5  # the one resolution of every count and map: cells of about 250 km²
+CELL_RESOLUTION = MAP_RESOLUTION  # the one resolution of every count and map: cells of about 250 km²
 
 
 def cell_area_km2(resolution: int = CELL_RESOLUTION) -> str:

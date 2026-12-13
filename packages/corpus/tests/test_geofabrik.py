@@ -13,7 +13,7 @@ import shapely
 from typer.testing import CliRunner
 
 from georeset import cli, geofabrik, hub
-from georeset.publish import figures
+from georeset.publish import figures, geo
 
 PARIS, CAPE_TOWN = (2.35, 48.85), (18.42, -33.92)
 
@@ -29,7 +29,7 @@ def _rows(*polygons: tuple[str, int, tuple[float, float]]) -> bytes:
 
 
 def _cell(lon: float, lat: float) -> int:
-    return int(h3_int.latlng_to_cell(lat, lon, geofabrik.RESOLUTION))
+    return int(h3_int.latlng_to_cell(lat, lon, 5))
 
 
 def test_the_export_is_the_corpus_polygon_selection():
@@ -50,8 +50,8 @@ def test_chunks_carry_a_line_longer_than_a_chunk():
     assert list(geofabrik.chunks(io.BytesIO(b"aaaaaa\nb\n"), size=3)) == [b"aaaaaa\nb\n"]
 
 
-def test_the_map_is_finer_than_the_corpus_maps():
-    assert geofabrik.RESOLUTION == 5
+def test_the_map_is_at_the_resolution_of_the_corpus_maps():
+    assert geo.CELL_RESOLUTION == 5
 
 
 def test_parse_gives_each_polygon_its_centroid_cell():
