@@ -264,6 +264,21 @@ texts, to the shared Trackio Space
 `GeoReSeT-Corpus`, one run per job. `GEORESET_TRACKIO=` (empty) turns it off; tracking never changes an
 output or fails a job.
 
+## Explorer Space
+
+The [Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) shows the sentences
+LFM2.5 labelled relevant. `georeset explorer-build --release <tag or commit>` reads one release and writes the
+Space's data: the map cells (every relevant sentence), a sample of about 1.5 million with at most the same number
+per place and source, its FAISS index (vectors compressed to 128 bytes), the per-place mean vectors behind the PCA
+layer (64 principal axes, computed on the spot for any filter) and a manifest with the release's revision and the
+query model. It needs a node with 250 GB of memory or more.
+
+`scripts/g5k/explorer_job.sh <tag or commit> [--pr]` builds and publishes on Grid'5000. `georeset
+explorer-publish --data <out>` sends the data to the `explorer/` folder of the dataset, then the app in `space/`
+to the Space. With `--pr`, the data goes as a pull request for review, and the app waits until it is merged.
+Without `--data`, only the app goes. `make check` in `space/` runs ruff, ty, pytest at 100% coverage and keeps
+`requirements.txt` in step with `pyproject.toml`.
+
 ## Reshard a folder
 
 `georeset reshard --folder <folder>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet` files
