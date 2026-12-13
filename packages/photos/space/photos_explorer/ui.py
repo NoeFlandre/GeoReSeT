@@ -291,30 +291,25 @@ NO_SIMILAR_PLACES = '<p class="gx-empty">This cell has too few photos to compare
 
 
 def _about(corpus: Corpus) -> str:
-    """What the page shows, where it comes from, and how to download and cite it."""
-    revision = corpus.manifest["revision"][:7]
-    return f"""**{corpus.total:,} openly licensed photos** from {len(views.PLATFORMS)} platforms, each with a
-licence, a credit and two descriptions by vision-language models. The map counts every one of them, and
-colours each place by the mean of all their captions. Search and the photos listed use
-a sample of {corpus.sampled:,}, with a thumbnail: in each place on the map, at every Detail size, one photo
-of each of its platforms.
+    """What the page shows, where it comes from, and how to download and cite it, in plain words."""
+    revision, model = corpus.manifest["revision"][:7], corpus.manifest["model"]
+    return f"""**{corpus.total:,} openly licensed photos** from {len(views.PLATFORMS)} sources. Each photo has
+a licence, a credit and two descriptions written by AI models (Gemma 4 E4B and LFM3-VL 2B).
 
-{_method(corpus)}
+* **Map:** it counts every photo. Each hexagon is an [H3](https://h3geo.org) cell. Its size follows the
+  zoom, or the *Detail* menu. In the *PCA* layer, places with similar descriptions get similar colours.
+* **Photos and search:** they use a sample of {corpus.sampled:,} photos, with a thumbnail. Each hexagon has
+  one photo from each of its sources, at every size.
+* **Search:** [`{model}`](https://huggingface.co/{model}) turns your words into a vector. The
+  closest descriptions win. Each photo counts once, with its better description.
+* **Data:** [GeoReSeT Geotagged Photos]({DATASET}). The sample is the [`explorer/`]({SAMPLE}) folder, at
+  revision `{revision}`. See also the [code]({CODE}).
+* **Licences:** each photo shows its licence and a link to its source page, which names the author. Photos
+  marked "All Rights Reserved" are not shown.
 
-* **Data:** [GeoReSeT Geotagged Photos]({DATASET}) · the sample [`explorer/`]({SAMPLE})
-  at revision `{revision}` · [code]({CODE})
-* **Licences:** each photo keeps its licence, linked on its card, with a link to the page naming its author.
-  Photos marked "All Rights Reserved" are not shown.
+**Cite:**
 
 {CITATION}"""
-
-
-def _method(corpus: Corpus) -> str:
-    """How a search works."""
-    model, resolution = corpus.manifest["model"], corpus.manifest["resolution"]
-    return f"""Queries are embedded with [`{model}`](https://huggingface.co/{model}) and the corpus' own
-instruction, then matched against each photo's two captions (Gemma 4 E4B and LFM3-VL 2B); a photo counts once,
-with its better score. Each hexagon is an [H3](https://h3geo.org) cell of resolution {resolution}."""
 
 
 def _filters(corpus: Corpus) -> tuple[gr.CheckboxGroup, gr.Dropdown, gr.Slider]:
