@@ -17,7 +17,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - **v2.0:** one naming across the GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
   folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), snake_case configs and figures, the answering model
   named once (`model`, `model_revision`), a root `CITATION.cff` and a STAC Collection.
-- **Card:** a short root card (two result charts and takeaways computed from the scores, no tables of numbers) and one card per folder, all rebuilt from the published files by `refresh-card`.
+- **Card:** a short root card (two result charts and takeaways computed from the scores, no tables of numbers) and one short card per folder. The root card's text is edited by hand on the Hub; `refresh-card` redraws its charts, the results table and the folder cards from the published files, as a Hub pull request.
 
 ## Next
 

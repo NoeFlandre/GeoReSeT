@@ -187,11 +187,15 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
     knn.regions.write_parquet(folder / "knn" / "regions.parquet")
 
 
-def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, legend: Legend) -> None:
+def test_one_refresh_redraws_the_figures_and_every_folder_card_but_keeps_the_root_card(
+    tmp_path: Path, legend: Legend
+) -> None:
     name = "worldcover/photos/gemma4"
     write_photo_folder(tmp_path / name, legend)
     (tmp_path / name / "README.md").write_text("# Old\n")
-    (tmp_path / "README.md").write_text("---\nconfigs:\n---\n\n## Maps\n")
+    figures = "".join(f"![x]({path})\n\n" for path in ("assets/pipeline.png", SIGNAL_FIGURE, TEXTS_FIGURE))
+    live = f"---\nconfigs:\n---\n\nHand edited.\n\n{figures}"
+    (tmp_path / "README.md").write_text(live)
     files = [
         f"{name}/{path}"
         for path in (
@@ -212,15 +216,13 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, leg
 
     paths = [operation.path_in_repo for operation in operations]
     assert paths == [
-        "README.md",
-        "assets/pipeline.png",
         SIGNAL_FIGURE,
         TEXTS_FIGURE,
         "assets/quality/corpus_length.png",
         "results/metrics.parquet",
         f"{name}/README.md",
     ]
-    assert isinstance(operations[4], CommitOperationDelete)
+    assert isinstance(operations[2], CommitOperationDelete)
     uploads = {op.path_in_repo: op.path_or_fileobj for op in operations if isinstance(op, CommitOperationAdd)}
     signal = uploads[SIGNAL_FIGURE]
     assert isinstance(signal, bytes)
@@ -232,6 +234,13 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, leg
     folder = uploads[f"{name}/README.md"]
     assert isinstance(folder, bytes)
     assert folder.startswith(b"# WorldCover land cover from Gemma 4 E4B-it photo captions\n")
+
+
+def test_a_refresh_is_refused_when_the_root_card_links_a_missing_file(tmp_path: Path, legend: Legend) -> None:
+    write_photo_folder(tmp_path / "worldcover/photos/gemma4", legend)
+    (tmp_path / "README.md").write_text("![gone](assets/results/gone.png)\n")
+    with pytest.raises(ValueError, match=r"no such file: assets/results/gone\.png"):
+        refresh_operations(tmp_path, ["README.md"])
 
 
 def test_folder_cards_leave_the_root_card_and_delete_retired_files(tmp_path: Path, legend: Legend) -> None:

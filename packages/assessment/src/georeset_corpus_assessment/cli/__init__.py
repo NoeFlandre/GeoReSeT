@@ -16,7 +16,8 @@
 - ``finalize``: score the results, slice them by source and write the dataset card.
 - ``publish``: push the answers, metrics and card to the Hub in one commit.
 - ``publish-comparison``: push every pool and the root card, then tag the release.
-- ``refresh-card``: rebuild the root card from the pools already on the Hub.
+- ``refresh-card``: redraw the root card's charts, the results table and the folder cards
+  from the pools already on the Hub, as a pull request; the root card's text is kept.
 - ``folder-cards``: rewrite every pool folder's short card from the Hub, as a pull request.
 - ``card-translated``: splice the translated runs' section into the live root card.
 - ``landscape``: score the photo evals per landscape-score bin, per class and against

@@ -81,10 +81,13 @@ def _redraw_maps(
 
 
 @app.command(
-    "refresh-card", help="Rebuild the root card and the results table from the published pools, one commit"
+    "refresh-card",
+    help="Redraw the root card's charts, the results table and the folder cards, as a Hub pull request",
 )
 def _refresh_card(
-    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+    pr: Annotated[
+        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
+    ] = None,
 ) -> None:  # pragma: no cover
     typer.echo(publish_root_card(pr))
 
@@ -247,7 +250,9 @@ def _harmonise(
 @app.command("retag", help="Tag every table of a method other than the language model again, one commit")
 def _retag(
     snapshot: Snapshot,
-    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+    pr: Annotated[
+        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
+    ] = None,
 ) -> None:  # pragma: no cover
     # One download of those tables and the summaries, then one commit of the tables tagged again.
     api = HfApi(token=hub_token())
@@ -272,7 +277,9 @@ def _retag(
 @app.command("held-out", help="Score the language model on the nearest neighbours' test texts, one commit")
 def _held_out(
     snapshot: Snapshot,
-    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+    pr: Annotated[
+        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
+    ] = None,
 ) -> None:  # pragma: no cover
     # One download of both methods' answers, then one commit of a table per pool.
     api = HfApi(token=hub_token())
@@ -311,7 +318,9 @@ LABELLERS = ("lfm25", "gemma4")
 )
 def _balanced(
     snapshot: Snapshot,
-    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
+    pr: Annotated[
+        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
+    ] = None,
 ) -> None:  # pragma: no cover
     # One download of the sentence answers, then one commit of a table per pool.
     api = HfApi(token=hub_token())

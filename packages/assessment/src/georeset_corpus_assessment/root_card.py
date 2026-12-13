@@ -1,10 +1,11 @@
-"""Refresh the live root card from the pool folders already on the Hub.
+"""Refresh what the live root card shows from the pool folders already on the Hub.
 
 ``publish-comparison`` writes the card from local run roots. Once the runs are
-published, this module rebuilds it from the Hub alone: it reads each pool's small
-files (summary, metrics, nearest-neighbour scores, per-source and gold tables),
-re-renders the card and its figures, and deletes the root figures it no longer shows.
-The image at the top of the card is committed with it.
+published, this module works from the Hub alone: it reads each pool's small files
+(summary, metrics, nearest-neighbour scores, per-source and gold tables) and redraws
+the card's figures, the results table and every folder card. The root card's text is
+edited by hand on the Hub since its review, so it is kept as it is: it is only checked
+against the files, and the root figures it no longer shows are deleted.
 """
 
 from __future__ import annotations
@@ -26,7 +27,6 @@ from georeset_corpus_assessment.card import (
 )
 from georeset_corpus_assessment.comparison import (
     Variant,
-    render_comparison,
 )
 from georeset_corpus_assessment.comparison.figures import card_figures
 from georeset_corpus_assessment.folder_readme import folder_readme
@@ -50,7 +50,6 @@ from georeset_corpus_assessment.publish import (
     ASSETS_FOLDER,
     HERO,
     RESULTS,
-    comparison_operations,
     legacy_deletions,
     locked,
 )
@@ -171,20 +170,19 @@ def _links(card: str) -> list[str]:
 
 
 def refresh_operations(root: Path, files: Sequence[str]) -> list[CommitOperationAdd | CommitOperationDelete]:
-    """Return the root card, its figures, the results table and every pool folder's card, from ``root``.
+    """Return the root card's figures, the results table and every pool folder's card, from ``root``.
 
-    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. Root
-    figures the card no longer shows are deleted. The root card is refused if it links to a
-    file the repo lacks.
+    ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. The live
+    root card (``root / "README.md"``) is never rewritten: root figures it no longer shows are
+    deleted, and the refresh is refused if it links to a file the repo lacks.
     """
     pools = {name: hub_variant(root / name, name) for name in ROOT_POOLS if (root / name).is_dir()}
     figures = card_figures(list(pools.values()))
     listed = sorted({*files, RESULTS, *figures})
-    card = render_comparison(list(pools.values()), listed)
+    card = (root / "README.md").read_text(encoding="utf-8")
     stale = orphan_figures(card, listed)
     checked(card, sorted({*listed, HERO} - set(stale)))
     return [
-        *comparison_operations(card),
         *(CommitOperationAdd(path, image) for path, image in figures.items()),
         *(CommitOperationDelete(path) for path in stale),
         results_operation(root, pools),
@@ -228,9 +226,10 @@ def in_folder(files: Sequence[str], name: str) -> list[str]:
 
 
 def publish_root_card(pr: str | None = None) -> str:  # pragma: no cover
-    """Refresh every card and the results table in one commit, refused if the target moved since.
+    """Refresh the figures, the results table and the folder cards, refused if the target moved since.
 
-    The target is the dataset's main, or the Hub pull request ``pr`` (``refs/pr/N``) when given.
+    The commit opens a Hub pull request for the dataset's owner to merge, or goes to the open
+    pull request ``pr`` (``refs/pr/N``) when given; it never goes to main. Return its URL or id.
     """
     api = HfApi()
     target = pr or "main"
@@ -245,8 +244,9 @@ def publish_root_card(pr: str | None = None) -> str:  # pragma: no cover
         settings.RESULTS_DATASET,
         repo_type="dataset",
         operations=locked(refresh_operations(root, files)),
-        commit_message="Refresh the cards, their figures and the results table from the published pools",
+        commit_message="Refresh the figures, the results table and the folder cards from the published pools",
         parent_commit=head,
-        revision=target,
+        revision=pr,
+        create_pr=pr is None,
     )
-    return info.oid
+    return info.pr_url or info.oid
