@@ -109,25 +109,25 @@ def test_render_is_a_valid_card():
     assert 'load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")' in text
     assert 'load_dataset("me/data", "labels_lfm25", split="train")' in text
     configs = "`sentences` (default), `labels_lfm25`, `shapes`"
-    assert f"Configs, one per kind of table: {configs}." in text
+    assert f"The configs are {configs}." in text
     assert "$" not in text.replace("$ ", "")
 
 
 def test_card_links_the_explorer_space_above_the_quick_start():
     text = card.render(_context())
     link = text.index(f"(https://huggingface.co/spaces/{EXPLORER_SPACE})")
-    assert link < text.index("## Quick start")
+    assert link < text.index("## How to use it")
 
 
 def test_card_keeps_the_top_short_the_detail_maps_folded_and_no_emoji():
     """The card opens like the other GeoReSeT cards: plain links, then the main map; detail maps fold away."""
     text = card.render(replace(_context(), translation=_translation()))
-    top = text[: text.index("## Quick start")]
+    top = text[: text.index("## How to use it")]
     assert "\N{WORLD MAP}" not in text
     assert "\N{BAR CHART}" not in text
     assert "[**Corpus Explorer**]" in top
     assert "[**GeoReSeT Corpus Assessment**]" in top
-    maps = text.index("<summary>Maps per source, and of the relevant sentences</summary>")
+    maps = text.index("<summary>Maps per source and of the relevant sentences</summary>")
     assert maps < text.index("](assets/map_website.png)") < text.index("</details>", maps)
 
 
@@ -146,7 +146,7 @@ def test_render_matches_snapshot():
 
 
 def test_card_presents_both_labelling_rounds_alike():
-    """LFM2.5 and Gemma each get their model, round folder, benchmark scores and relevant share."""
+    """LFM2.5 and Gemma each get their model, round folder, benchmark score and relevant share."""
     text = card.render(_context())
     for model, folder in (
         ("LiquidAI/LFM2.5-2.6B", "labels/lfm25/"),
@@ -154,15 +154,10 @@ def test_card_presents_both_labelling_rounds_alike():
     ):
         assert f"[`{model}`](https://huggingface.co/{model})" in text
         assert f"`{folder}`" in text
-    assert "| Benchmark macro F1 / balanced accuracy | 0.81 / 0.77 | 0.75 / 0.78 |" in text
-    assert "| GPU-hours | about 3,100, from each job's first to last output | not recorded |" in text
-    assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
-    assert (
-        "| No usable answer | 3,619,673 (3.6%), kept (see Repair below), including the 1,944,885 sentences"
-        " v4.0 added or edited, which LFM2.5 did not label; Gemma's decision covers them"
-        " | 181 after the repair |"
-    ) in text
-    assert "On the 96,267,323 sentences both models labelled, they agree on 84.3% (81,173,363)." in text
+    assert "| Benchmark macro F1 | 0.81 | 0.75 |" in text
+    assert "| Relevant | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
+    assert "| No usable answer | 3,619,673 (3.6%) | 181 |" in text
+    assert "The two models agree on 84.3% of the 96,267,323 sentences that both labelled." in text
     assert "{{" not in text
 
 
@@ -189,7 +184,7 @@ def test_source_table_names_the_labelling_model_without_gemma():
 def test_source_table_gives_lfm25s_no_answer_share_of_the_rows():
     text = card.render(_context())
     assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% | 10.0% |" in text
-    assert "(`decision` = `failed`)" in text
+    assert "No answer is the share with no usable label." in text
     assert "unlabelled" not in text.replace("unlabelled_reason", "")
 
 
@@ -197,23 +192,23 @@ def test_card_introduces_and_captions_the_language_chart():
     text = card.render(_context())
     chart = text.index("](assets/languages.png)")
     intro = text.rindex("\n\n", 0, chart)
-    assert "The 20 language labels with the most sentences" in text[text.rindex("\n\n", 0, intro) : intro]
+    assert "The 20 most common language labels" in text[text.rindex("\n\n", 0, intro) : intro]
     assert text[chart:].startswith("](assets/languages.png)\n\n*Figure: sentences per language label")
 
 
 def test_card_introduces_and_captions_the_continent_table():
     text = card.render(_context())
-    assert "Sentences per continent: a sentence counts toward the continent of its first polygon" in text
+    assert "The sentences and polygons of each continent:" in text
     assert "| Continent | Sentences | Linked polygons |" in text
     table = text.index("| Continent |")
-    assert text[table:].split("\n\n", 2)[1].startswith("*Table: sentences and the distinct polygons")
+    assert text[table:].split("\n\n", 2)[1].startswith("*Table: sentences and their polygons per continent")
 
 
-def test_card_says_why_glotlid_and_lingua():
-    languages = card.render(_context()).split("### Languages\n", 1)[1].split("\n### ", 1)[0]
-    assert "Why two detectors:" in languages
-    assert "short text" in languages
-    assert "Neither detector was benchmarked on this corpus" in languages
+def test_card_names_the_language_detector_of_each_source():
+    method = card.render(_context()).split("## How it was made\n", 1)[1].split("\n## ", 1)[0]
+    assert "[GlotLID v3](https://huggingface.co/cis-lmu/glotlid) reads each web page." in method
+    assert "[Lingua](https://github.com/pemistahl/lingua-py) reads each description." in method
+    assert "A web sentence has the label of its page." in method
 
 
 def test_card_documents_no_label_column_on_the_rows():
@@ -232,8 +227,14 @@ def test_card_reads_the_labels_from_the_current_rounds_decisions():
     assert "path: labels/lfm25/decisions.parquet" in text
 
 
+def _labels_fields(text: str) -> str:
+    """The card's description of the labels folders, from its intro to the line on ``raw/``."""
+    start = text.index("Each labelling model has its folder in `labels/`")
+    return text[start : text.index("\n", text.index("`raw/` keeps", start))]
+
+
 def test_card_describes_the_columns_of_the_decisions():
-    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    labels = _labels_fields(card.render(_context()))
     for column in ("id", "text_sha256", "decision", "failure"):
         assert f"| `{column}` | string |" in labels
 
@@ -257,10 +258,10 @@ def test_example_language_prefers_french_else_first():
 
 
 def test_both_rounds_are_cited_side_by_side_from_the_corpus_alone():
-    """Code, GPU-hours and per-source labels are rows of the rounds table; no per-source dataset is cited."""
+    """The rounds table names each round's folder; no per-source dataset is cited."""
     text = card.render(_context())
-    assert "| Code | [`filter-osm-datasets-llms-landuse`](" in text
-    assert "| Per-source labels | `texts/<source>/labels/` | none: labelled on the corpus |" in text
+    assert "| Folder | `labels/lfm25/` | `labels/gemma4/` |" in text
+    assert "`labels/rounds.json` gives the settings of each round." in text
     assert not [d for d in ("website-tag", "description-tag", "wikipedia") if f"{d}-landuse" in text]
     assert "per source dataset" not in text
 
@@ -310,7 +311,7 @@ def test_themed_card_lists_the_embeddings():
     assert [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]][-1] == "embeddings"
     assert "\nembeddings/train-*.parquet                 relevant sentences, one vector each" in text
     assert "`shapes`, `embeddings`." in text
-    assert "\n7. **Embeddings of the relevant sentences.** The distinct sentences embedded with" in text
+    assert "\n6. **Embeddings of the relevant sentences.** [`org/model`](" in text
     assert "`embeddings` holds 987 vectors" in text
     assert "`Instruct: x\\nQuery: `" in text
     assert "$" not in text.replace("$ ", "")
@@ -319,7 +320,7 @@ def test_themed_card_lists_the_embeddings():
 
 def test_themes_step_follows_the_last_method_step():
     text = card.render(replace(_context(), themes=(_themes(),)))
-    assert "Code: https://github.com/me/code\n7. **Embeddings of the relevant sentences.**" in text
+    assert "in 85 languages.\n6. **Embeddings of the relevant sentences.**" in text
 
 
 def test_english_pca_shares_the_sentences_vectors():
@@ -373,11 +374,8 @@ TRANSLATED_SNAPSHOT = Path(__file__).parents[1] / "data" / "card_translated_snap
 
 def test_translation_says_where_its_extra_source_languages_come_from():
     text = card.render(replace(_context(), translation=_translation()))
-    assert (
-        "6 distinct texts from 2 source languages, each translated once; 1 of them only in 3 `website` "
-        "sentences that GlotLID v3 read as another language than their page's (see Source language below)"
-        in text
-    )
+    assert "1 source languages come only from these 3 sentences." in text
+    assert "with a probability of 0.9 or more" in text
 
 
 def test_translated_card_matches_snapshot():
@@ -392,18 +390,14 @@ def test_translated_card_matches_snapshot():
 
 def test_translated_card_states_what_was_translated():
     text = card.render(replace(_context(), translation=_translation()))
-    assert (
-        "English text comes with them: 7 sentences machine-translated with NLLB-200 and 3 already in English"
-        in text
-    )
-    assert "(6 distinct texts from 2 source languages, each translated once; " in text
+    assert "7 sentences have an English translation, and 3 are in English already." in text
+    assert "translated 7 sentences (6 distinct texts from 2 languages)" in text
     assert "| `nllb` | 7 |" in text
     assert "| truncated | 1 | 14.3% |" in text
-    assert "probability ≥ 0.9" in text
     assert "[revision `1a07f7d`](https://huggingface.co/facebook/nllb-200-3.3B/tree/1a07f7d" in text
     assert "| `translation_flags` | list[string] |" in text
     assert text.index("## English translations") < text.index("## Files")
-    assert text.index("6. **This dataset.**") < text.index("7. **English translations.**")
+    assert text.index("5. **Labels.**") < text.index("6. **English translations.**")
 
 
 def test_untranslated_card_has_no_translation_text():
@@ -440,7 +434,7 @@ def test_card_with_extras_lists_and_describes_the_eunis_labels():
     text = card.render(_with_extras(translation=_translation()))
     configs = [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]]
     assert configs.count("eunis") == 1
-    assert "6 of the 7 polygons have one." in text
+    assert "6 of the 7 polygons have a label." in text
     assert "\npolygons/eunis/train-*.parquet " in text
     assert text.index("## English translations") < text.index("## EUNIS labels") < text.index("## Files")
 
@@ -476,10 +470,10 @@ def _themes_on(folder):
 @pytest.mark.parametrize(
     ("more", "step"),
     [
-        ({}, 7),
-        ({"translation": _translation()}, 8),
-        ({"themes": (_themes_on("a"), _themes_on("a"), _themes_on("b"))}, 9),
-        ({"translation": _translation(), "themes": (_themes_on("a"),)}, 9),
+        ({}, 6),
+        ({"translation": _translation()}, 7),
+        ({"themes": (_themes_on("a"), _themes_on("a"), _themes_on("b"))}, 8),
+        ({"translation": _translation(), "themes": (_themes_on("a"),)}, 8),
     ],
 )
 def test_english_step_follows_every_earlier_step(more, step):
@@ -509,11 +503,9 @@ def test_card_with_english_vectors_matches_snapshot():
 def test_card_with_english_vectors_lists_and_describes_them():
     text = card.render(_with_english(translation=_translation(), extras=_extras()))
     assert [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]][-1] == "embeddings_en"
-    assert "8. **Embeddings of the English translations.** The 4 distinct `text_en`" in text
-    assert "instruction `Instruct: what\\nQuery: `, last-token pooling, at most 512 tokens" in text
-    assert "[`me/embedder`](https://huggingface.co/me/embedder)" in text
+    assert "7. **Embeddings of the English translations.** The same model embeds the 4 distinct" in text
     assert "\nembeddings_en/train-*.parquet " in text
-    assert "keyed by `text_en_sha256`, the SHA-256 (hex) of `text_en`" in text
+    assert "keyed by `text_en_sha256`, the SHA-256 of `text_en`" in text
 
 
 def test_card_without_english_vectors_has_none_of_their_text():
@@ -536,33 +528,31 @@ def _plain_with_pca():
 def test_pca_embed_step_says_which_texts_it_counts():
     text = card.render(_plain_with_pca())
     assert (
-        "(multilingual maps: the 1,234 distinct sentences; a text repeated across rows is embedded once)"
+        "1. **Embed.** [`org/model`](https://huggingface.co/org/model) embeds the 1,234 distinct sentences."
         in text
     )
 
 
 def test_pca_section_has_both_maps_and_a_method():
     text = card.render(_plain_with_pca())
-    assert text.count("## Principal components") == 1
+    assert text.count("## Maps of the text") == 1
     assert (
         "![Colour map of the relevant sentences: red, green, blue = axes 1, 2, 3](assets/map_pca.png)" in text
     )
     assert "(assets/map_pc3_english_pool.png)" in text
-    assert "Principal component analysis (PCA)" in text
-    assert "Each sentence is turned into" in text
-    assert "| 2 (green) | 20.0% |" in text
+    assert "[PCA](https://en.wikipedia.org/wiki/Principal_component_analysis)" in text
+    assert "An embedding model turns each relevant sentence into a list of numbers." in text
+    assert "They explain 40.0%, 20.0% and 10.0% of the variance." in text
 
 
-def test_pca_table_lists_each_axis_with_its_variance_only():
-    assert card._pca_table(_themes()) == (
-        "| Axis | Variance |\n|---|---:|\n| 1 (red) | 40.0% |\n| 2 (green) | 20.0% |\n| 3 (blue) | 10.0% |"
-    )
+def test_variance_names_each_axis_share_in_order():
+    assert card._variance(_themes()) == "40.0%, 20.0% and 10.0%"
 
 
 def test_pca_section_is_empty_without_both_maps():
     assert card.pca_parts(_context()) == {"section": ""}
     assert card.pca_parts(replace(_context(), themes=(_themes(),))) == {"section": ""}
-    assert "## Principal components" in card.render(_plain_with_pca())
+    assert "## Maps of the text" in card.render(_plain_with_pca())
 
 
 def test_plain_card_has_no_sentence_section_maps():
@@ -583,8 +573,11 @@ def test_plain_card_with_pca_matches_snapshot():
 
 
 def test_vectors_are_described_by_their_key():
-    assert "keyed by `text_sha256`, the SHA-256 (hex) of `text`" in card.key_text("text_sha256")
-    assert card.key_text("id") == "with their `id`; join on `id` for the rest"
+    assert (
+        card.key_text("text_sha256")
+        == "one per distinct text. Join them on `text_sha256`, the SHA-256 of `text`"
+    )
+    assert card.key_text("id") == "one per sentence. Join them on `id`"
 
 
 def test_headline_counts_languages_not_their_scripts():
@@ -595,16 +588,15 @@ def test_headline_counts_languages_not_their_scripts():
         ("website", "und_Zzzz"),
     ]
     text = card.render(replace(_context(), partitions=partitions))
-    assert "10 sentences in 2 languages, tied to" in text
-    assert "![How the corpus is made: " in text
-    assert "split into sentences in 2 languages;" in text
-    assert "The corpus covers **2 languages**: every language the" in text
-    assert ": 3 labels in all." in text
+    assert "**10 sentences in 2 languages about" in text
+    assert "![How the corpus is made. " in text
+    assert "split into sentences in 2 languages." in text
+    assert "The corpus has 2 languages and 3 labels." in text
 
 
 def test_card_gives_one_language_count_not_the_splitters():
     assert " 85 languages" not in card.render(_context()).replace(
-        "25,500 labelled sentences in 85 languages", ""
+        "25,500 hand-labelled sentences in 85 languages", ""
     )
 
 
@@ -631,8 +623,8 @@ def test_the_wiki_polygon_ids_are_no_longer_a_known_issue():
 
 def test_card_says_how_many_polygons_of_shapes_have_a_sentence():
     text = card.render(_context())
-    assert "3 of the 7 polygons in `shapes` have at least one sentence" in text
-    assert "tied to 3 OpenStreetMap polygons (of 7 extracted) in" in text
+    assert "3 of the 7 polygons in `shapes` have text." in text
+    assert "about 3 places of OpenStreetMap." in text
     assert "has_text" not in text  # v4.1 never came: no promise of a column that does not exist
 
 
@@ -649,7 +641,7 @@ def test_card_with_worldcover_lists_and_describes_its_labels():
     text = card.render(_with_worldcover(extras=_extras()))
     configs = [c["config_name"] for c in DatasetCard(text).data.to_dict()["configs"]]
     assert configs.index("eunis") + 1 == configs.index("worldcover")
-    assert "5 of the 7 polygons have one." in text
+    assert "5 of the 7 polygons have a label." in text
     assert "\npolygons/worldcover/train-*.parquet " in text
     assert text.index("## EUNIS labels") < text.index("## WorldCover labels") < text.index("## Files")
     assert "cc-by-4.0" in DatasetCard(text).data.to_dict()["license"]
@@ -720,29 +712,24 @@ def test_card_points_at_the_texts_the_provenance_and_the_benchmarks():
     assert "datasets/NoeFlandre/osm-polygon-website-tag)" not in text
     assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
     assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
-    assert "\ntexts/<source>/<table>/train-*.parquet     the fetched text the sentences come from" in text
-    assert "\nprovenance/sources/                        the upstream text datasets' cards" in text
-    assert "`benchmarks/`, `texts/`, `provenance/` and `explorer/` are folders, not configs" in text
+    assert "\ntexts/<source>/<table>/train-*.parquet     the fetched pages and articles" in text
+    assert "\nprovenance/                                the upstream cards, manifests and code" in text
+    assert "Each folder has a README." in text
     assert "/sources/" not in text.replace("provenance/sources/", "")
 
 
 def test_card_licence_covers_the_sources_and_benchmarks():
     licence = card.render(_context()).split("## License\n", 1)[1].split("\n## ", 1)[0]
-    assert "Wikidata facts (`texts/wikidata/`): [CC0 1.0]" in licence
-    assert "`benchmarks/relevance/` holds corpus sentences, under the terms above" in licence
-    assert "Tatoeba ([CC BY 2.0 FR]" in licence
+    assert "Wikidata facts in `texts/wikidata/`: [CC0 1.0]" in licence
+    assert "`benchmarks/`: the terms above, and the licenses of FLORES+, Tatoeba, NTREX and WMT" in licence
 
 
-def test_card_links_no_satellite_repo_and_points_code_to_the_bundles():
-    """The satellite repos go private; their code lives on as git bundles in ``provenance/code/``."""
+def test_card_links_no_satellite_repo():
+    """The satellite repos are private: the card links the monorepo and ``provenance/`` only."""
     text = card.render(replace(_context(), translation=_translation()))
     satellites = ("osm-polygon-", "filter-osm-datasets", "llms-xx-to-en", "benchmark-llms-landuse")
     assert not [s for s in satellites if f"github.com/NoeFlandre/{s}" in text]
-    assert text.count("[code](https://huggingface.co/datasets/me/data/tree/main/provenance/code)") == 4
-    assert (
-        "[`benchmarks/translation/`](https://huggingface.co/datasets/me/data/tree/main/benchmarks/translation)"
-        in text
-    )
+    assert "* **Code.** https://github.com/me/code" in text
 
 
 def test_card_cites_the_pinned_mirror_of_the_geofabrik_extracts():
@@ -760,57 +747,55 @@ def test_card_lists_the_explorer_folder():
 
 
 def test_card_describes_the_answer_column_of_the_decisions():
-    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
+    labels = _labels_fields(card.render(_context()))
     assert "| `answer` | string |" in labels
     assert "`reasoned`" in labels
     assert "`direct`" in labels
 
 
-def test_card_gives_both_rounds_one_raw_layout():
-    labels = card.render(_context()).split("### Labels\n", 1)[1].split("\n### ", 1)[0]
-    for column in ("text_sha256", "raw_output", "finish_reason", "truncated", "generated_tokens"):
-        assert f"`{column}`" in labels.split("`raw/`", 1)[1]
-    for path in ("labels/agreement.json", "agreement.json", "labels/rounds.json"):
-        assert f"`{path}`" in labels
+def test_card_says_raw_keeps_the_full_outputs():
+    labels = _labels_fields(card.render(_context()))
+    assert labels.endswith("`raw/` keeps the full output of the model, with its reasoning.")
 
 
-def test_card_states_the_v4_repair_and_the_benchmark_rule_behind_it():
-    method = card.render(_context()).split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+def test_card_states_the_v4_repair_and_the_rule_behind_it():
+    method = card.render(_context()).split("## How it was made\n", 1)[1].split("\n## ", 1)[0]
     repair = method[method.index("**Repair (v4.0).**") :]
-    for fact in ("0.8006", "0.7926", "0.44", "0.54", "0.70", "ADR 0004"):
-        assert fact in repair
+    assert "below the bar of the benchmark" in repair
+    assert "ADR 0004" in repair
 
 
 def test_changelog_starts_with_v5_0_from_the_extracts_then_v4_0_2():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v5.0 | 2026-12-12 |")
-    assert "straight from the Geofabrik extracts" in rows[0]
-    assert "`sources/` stays readable at v4.0.2" in rows[0]
+    assert rows[0].startswith("| v5.0 | 2026-12-13 |")
+    assert "built from the Geofabrik extracts" in rows[0]
+    assert "which stays at v4.0.2" in rows[0]
+    assert "H3 resolution 5" in rows[0]
     assert rows[1].startswith("| v4.0.2 | 2026-12-11 |")
     assert "`sources/extracts.csv`" in rows[1]
     assert rows[2].startswith("| v4.0.1 | 2026-12-11 |")
 
 
 def test_methodology_names_the_website_pages_kept_on_their_release_polygon():
-    method = card.render(_context()).split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
-    assert "79 website pages (2,399 sentences) keep the 81 polygons they had in v4.0.2" in method
+    method = card.render(_context()).split("## How it was made\n", 1)[1].split("\n## ", 1)[0]
+    assert "79 web pages (2,399 sentences) keep their v4.0.2 polygons." in method
     assert "provenance/v5/rebuild.json" in method
     assert "issues/307" in method
 
 
 def test_card_says_which_sentences_have_vectors_since_v4_0():
     text = card.render(replace(_context(), themes=(_themes(themes.LANDUSE),)))
-    method = text.split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
+    method = text.split("## How it was made\n", 1)[1].split("\n## ", 1)[0]
     assert "Gemma labelled relevant where LFM2.5 has no answer" in method
-    assert "v3.5's vectors" not in method
+    assert "v3.5" not in method
 
 
 def test_pca_section_maps_the_current_vectors():
     text = card.render(_plain_with_pca())
-    section = text[text.index("## Principal components") :].split("\n## ", 1)[0]
+    section = text[text.index("## Maps of the text") :].split("\n## ", 1)[0]
     assert "v3.5" not in section
-    assert "about 250 km² each" in section
+    assert "Each H3 cell of about 250 km²" in section
 
 
 def test_card_cites_the_seven_authors_in_order():
@@ -823,9 +808,15 @@ def test_card_cites_the_seven_authors_in_order():
 
 def test_the_labels_step_counts_come_from_the_two_rounds():
     text = card.render(_context())
-    assert "| Relevant sentences | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
-    assert "both models labelled, they agree on 84.3% (81,173,363)." in text
+    assert "| Relevant | 31,777,817 (31.8%) | 36,187,145 (36.2%) |" in text
+    assert "*Table: the two labelling rounds. Shares are of the 99,887,086 sentences.*" in text
 
 
 def test_a_release_without_both_rounds_prints_no_label_counts():
     assert set(card.label_counts(None).values()) == {"n/a"}
+
+
+def test_card_body_has_no_semicolon():
+    """Plain English, short sentences: no semicolon anywhere in the full card (Noé, 2026-12-13)."""
+    body = card.render(_full()).split("---", 2)[2]
+    assert ";" not in body

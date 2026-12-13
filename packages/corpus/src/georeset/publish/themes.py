@@ -38,11 +38,7 @@ LANDUSE = card.Corpus(
     min_texts=20,
     placement="in the H3 cell of its location",
     key="text_sha256",
-    coverage=(
-        " Since v4.0, the vectors also cover every sentence that Gemma labelled relevant"
-        " where LFM2.5 has no answer, and the sentences v4.0 added or edited, embedded with"
-        " the same settings."
-    ),
+    coverage=" It also holds the sentences that Gemma labelled relevant where LFM2.5 has no answer.",
 )
 # The relevant sentences' vectors, English only: what is left of the map without language.
 ENGLISH = replace(
