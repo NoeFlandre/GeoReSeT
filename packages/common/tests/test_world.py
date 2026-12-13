@@ -47,3 +47,10 @@ def test_cell_rings_draw_one_ring_per_cell_and_two_across_the_antimeridian() -> 
 
 def test_the_maps_span_from_south_of_patagonia_to_north_of_greenland() -> None:
     assert world.LATITUDES == (-60, 85)
+
+
+def test_the_maps_and_the_explorers_each_have_one_h3_resolution() -> None:
+    assert world.MAP_RESOLUTION == 5  # cells of about 250 km², every card map
+    assert world.EXPLORER_RESOLUTION == 4  # cells of about 1,770 km², where the explorers open
+    assert world.EXPLORER_RESOLUTION in world.EXPLORER_RESOLUTIONS
+    assert list(world.EXPLORER_RESOLUTIONS) == sorted(set(world.EXPLORER_RESOLUTIONS))

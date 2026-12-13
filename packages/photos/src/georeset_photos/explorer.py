@@ -49,6 +49,7 @@ import numpy as np
 import polars as pl
 import pyarrow.parquet as pq
 from georeset_common.log import say
+from georeset_common.world import EXPLORER_RESOLUTION, EXPLORER_RESOLUTIONS
 from huggingface_hub import SpaceHardware
 from PIL import Image, UnidentifiedImageError
 
@@ -63,10 +64,10 @@ if TYPE_CHECKING:
 
     from georeset_photos.hub import HubFs
 
-CELL_RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes of the map: the sample has a cell column for each
+CELL_RESOLUTIONS = EXPLORER_RESOLUTIONS  # the Detail sizes of the map: the sample has a cell column for each
 MIN_CELL_PHOTOS = 5  # the map leaves cells with fewer photos off (as the Space's corpus.MIN_CELL_PHOTOS)
 CAPTION_DIMS = 1024  # the dimensions of a caption vector (Harrier)
-RESOLUTION = 4  # the sample's `cell` column and the map's own detail (H3 4, as in the corpus explorer)
+RESOLUTION = EXPLORER_RESOLUTION  # the sample's `cell` column and the map's own detail
 THUMB_SIDE = 384
 THUMB_QUALITY = 70
 INDEX_COLUMNS = ["platform", "photo_id", "lat", "lon", "license", "status", "shard"]
@@ -236,10 +237,7 @@ def build_plan(
     return sample.join(scores.unique(KEYS), on=KEYS, how="left", maintain_order="left")
 
 
-COUNT_RESOLUTIONS = (2, 3, 4, 5, 6)  # the Detail sizes of the explorer
-
-
-def cell_counts(index: pl.DataFrame, resolutions: Sequence[int] = COUNT_RESOLUTIONS) -> pl.DataFrame:
+def cell_counts(index: pl.DataFrame, resolutions: Sequence[int] = CELL_RESOLUTIONS) -> pl.DataFrame:
     """Photos per cell and platform, at each resolution, over every openly licensed, located, stored photo.
 
     Columns: ``resolution``, ``cell``, ``platform``, ``photos``.

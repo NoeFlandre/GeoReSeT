@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
-from georeset_common.world import LATITUDES, cell_rings, equal_earth, land_rings
+from georeset_common.world import LATITUDES, MAP_RESOLUTION, cell_rings, equal_earth, land_rings
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
     from georeset_photos.hub import HubApi, HubFs
 
-CELL_RESOLUTION = 5  # about 250 km², the resolution of every map of the GeoReSeT datasets
+CELL_RESOLUTION = MAP_RESOLUTION  # about 250 km², the resolution of every map of the GeoReSeT datasets
 FULL_COUNT = 15  # photos (or captions) a cell needs to be drawn at full colour; fewer are faded
 FADE_FLOOR = 0.2  # the opacity of a cell with one photo: every cell stays visible
 PLATFORMS: tuple[str, ...] = tuple(source for source in ALL_SOURCES if source != LANDSCAPE)

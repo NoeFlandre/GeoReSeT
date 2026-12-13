@@ -17,6 +17,12 @@ import numpy as np
 
 LAND = files("georeset_common").joinpath("assets/ne_110m_land.geojson")
 LATITUDES = (-60, 85)  # the maps' latitude range: south of Patagonia to north of Greenland
+# The H3 resolutions shared by the datasets: every card map and count is at MAP_RESOLUTION (cells of about
+# 250 km²); the explorer Spaces open at EXPLORER_RESOLUTION (about 1,770 km², light to browse) and can show
+# each of EXPLORER_RESOLUTIONS.
+MAP_RESOLUTION = 5
+EXPLORER_RESOLUTION = 4
+EXPLORER_RESOLUTIONS = (2, 3, 4, 5, 6)
 HALF_TURN = 180  # degrees of longitude: a ring wider than this crosses the antimeridian
 _A1, _A2, _A3, _A4 = 1.340264, -0.081106, 0.000893, 0.003796
 _M = np.sqrt(3) / 2
