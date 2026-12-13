@@ -45,7 +45,7 @@ rest in the job:
 | Repo | Image | Flavours |
 | --- | --- | --- |
 | GeoReSeT-Corpus | [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) | `<sha>` (translate, embed, tokenize, explorer), `label-<sha>` (SGLang on the CUDA toolkit) |
-| GeoReSeT-Corpus-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling, quality) |
+| GeoReSeT-Corpus-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling) |
 | GeoReSeT-geotagged-photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
 
 Each image is tagged `<sha>`, the last commit that touched its package or `packages/common`. A release
