@@ -1,13 +1,15 @@
 """PCA maps of the caption embeddings, one per platform, as in the GeoReSeT corpus.
 
-Each caption's embedding is averaged per H3 cell (resolution 4). One PCA per platform gives three axes,
-weighted by each cell's captions (up to 100), so thin cells count less; each cell is coloured by its
-scores on the axes (red, green, blue), each axis stretched between its 2nd and 98th percentile, and
-cells with fewer than 100 captions are drawn fainter. The photo maps use the same rule.
+Each caption's embedding is averaged per H3 cell (maps.CELL_RESOLUTION). One PCA per platform gives three
+axes, weighted by each cell's captions (up to maps.FULL_COUNT), so thin cells count less; each cell is
+coloured by its scores on the axes (red, green, blue), each axis stretched between its 2nd and 98th
+percentile, and cells with fewer than maps.FULL_COUNT captions are drawn fainter. The photo maps use the
+same rule.
 
 Writes the map on the Hub at ``layout.CAPTION_PCA``: assets/maps/caption_pca/<model>/<source>.png.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-pca --source mapillary
+      (option: --pr refs/pr/N)
       [--model lfm3_vl]
 """
 
@@ -52,7 +54,7 @@ def caption_map(
 
 
 def run(
-    api: HubApi, fs: HubFs, source: str, work: Path, model: str = layout.GEMMA
+    api: HubApi, fs: HubFs, source: str, work: Path, model: str = layout.GEMMA, *, pr: str | None = None
 ) -> Path:  # pragma: no cover
     """Map, variance and axis ends of one platform, written to the Hub. Returns the local map file."""
     photos = maps.platform_photos(api, fs, source)
@@ -69,12 +71,13 @@ def run(
         [(png, layout.CAPTION_PCA.format(model=model, source=source))],
         [],
         f"Caption PCA of {source}, {MODEL_NAMES[model]} captions",
+        revision=pr,
     )
     return png
 
 
-def main(*, source: str, model: str = layout.GEMMA) -> None:  # pragma: no cover
-    """Draw the caption PCA map of one source."""
+def main(*, source: str, model: str = layout.GEMMA, pr: str | None = None) -> None:  # pragma: no cover
+    """Draw the caption PCA map of one source, committed to main or to the pull request `pr`."""
     api, fs = hub.connect()
-    png = run(api, fs, source, work_root(), model)
+    png = run(api, fs, source, work_root(), model, pr=pr)
     say(f"{source}: {png}")

@@ -135,14 +135,20 @@ def download_file(
     filename: str,
     local_dir: Path,
     *,
+    revision: str | None = None,
     attempts: int = DOWNLOAD_ATTEMPTS,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Path:
-    """Download one file of the dataset repo `repo` into `local_dir`, once; return its local path."""
+    """Download one file of the dataset repo `repo` (on main or at `revision`) into `local_dir`, once.
+
+    Returns its local path.
+    """
 
     def download() -> Path:
         return Path(
-            hf_hub_download(repo, filename, repo_type="dataset", local_dir=local_dir, token=hf_token())
+            hf_hub_download(
+                repo, filename, repo_type="dataset", revision=revision, local_dir=local_dir, token=hf_token()
+            )
         )
 
     return retry.retry(download, attempts=attempts, first_s=DOWNLOAD_FIRST_WAIT_S, sleep=sleep)

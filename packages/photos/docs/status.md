@@ -17,7 +17,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-geotagged-photos`](https://hugging
   the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector
   and score files name their model, revision and code commit in their footer, and a root `CITATION.cff`; the photo
   data are unchanged.
-- **Card:** maps and caption PCA at H3 resolution 4, caption configs named after their models.
+- **Card:** maps and caption PCA at H3 resolution 5, caption configs named after their models.
 - **Explorer:** the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) Space and its data repository, with a card.
 - **Code:** package `georeset_photos`; `make check` green with 100% coverage and CRAP at most 5.
 

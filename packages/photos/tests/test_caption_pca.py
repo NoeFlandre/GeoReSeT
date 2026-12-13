@@ -6,9 +6,9 @@ from georeset_photos import caption_pca, layout, maps
 
 
 def test_thin_cells_weigh_less_in_the_axes_and_are_drawn_fainter():
-    counts = np.array([1.0, 10.0, 20.0, 500.0])
-    assert maps.cell_weights(counts).tolist() == [1.0, 10.0, 20.0, float(maps.FULL_COUNT)]
-    assert np.allclose(maps.cell_alpha(counts), [0.2, 0.2, 0.2, 1.0])  # 1, 10 and 20 photos are all under 100
+    counts = np.array([1.0, 6.0, 12.0, 500.0])
+    assert maps.cell_weights(counts).tolist() == [1.0, 6.0, 12.0, float(maps.FULL_COUNT)]
+    assert np.allclose(maps.cell_alpha(counts), [0.2, 0.4, 0.8, 1.0])  # faded under 15 photos, 0.2 at least
 
 
 def test_colours_stretch_each_axis_between_its_2nd_and_98th_percentile():

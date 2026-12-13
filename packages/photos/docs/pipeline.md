@@ -8,6 +8,7 @@ fetch                 download per source, shards of about 40 MB of images      
 mapillary-fetch       the mapillary:// rows through the Graph API, capped          -> data/mapillary/shard-NNNNN.parquet
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
+inat-source-maps      one-off: sources/inaturalist/ maps from the upstream card, at resolution 5 (GeoReSeT#311)
 retitle-mosaics       one-off: the landscape mosaics with a public-facing title, the same photos (GeoReSeT#311)
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet

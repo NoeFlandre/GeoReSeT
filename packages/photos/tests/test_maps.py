@@ -282,8 +282,8 @@ def test_counts_caption_says_per_h3_cell_once_for_the_landscape_subset():
     assert maps.counts_caption(maps.LANDSCAPE_LABEL).count("per H3 cell") == 1
 
 
-def test_photo_pca_caption_describes_the_resolution_4_average_of_all_photos():
+def test_photo_pca_caption_describes_the_resolution_5_average_of_all_photos():
     text = maps.photo_pca_caption("the flickr photos")
-    assert "resolution 4" in text
-    assert "resolution 5" not in text
+    assert "resolution 5" in text
+    assert "resolution 4" not in text
     assert "first 50" not in text
