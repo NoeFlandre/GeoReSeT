@@ -146,10 +146,18 @@ def test_a_new_detail_size_drops_the_selected_place_of_the_old_size(explorer):
 
 
 def test_the_about_text_states_the_counts_and_the_model(explorer):
-    about = ui._about(explorer.corpus)
+    about = " ".join(ui._about(explorer.corpus).split())  # as Markdown reads it: line breaks are spaces
     assert "40 openly licensed photos" in about  # every open photo, as the map counts them
-    assert "a sample of 4" in about
-    assert "microsoft/harrier-oss-v1-0.6b" in ui._method(explorer.corpus)
+    assert "a sample of 4 photos" in about
+    assert "microsoft/harrier-oss-v1-0.6b" in about
+    assert "at revision `abc`" in about
+
+
+def test_the_about_text_is_in_short_plain_sentences(explorer):
+    about = " ".join(ui._about(explorer.corpus).split())  # as Markdown reads it: line breaks are spaces
+    assert ";" not in about.split("```")[0]  # the citation's BibTeX aside
+    assert "resolution" not in about  # the hexagons' size follows the zoom or the Detail menu
+    assert "follows the zoom" in about
 
 
 def test_the_filter_controls_offer_the_platforms_and_the_detail(explorer):
