@@ -146,12 +146,6 @@ WITH_OPTIONS = [
     (["cap", "--out", "x"], "cap", "main", {"out": Path("x")}),
     (["rewrite-cap", "--part", "2/3"], "rewrite", "main", {"part": Part(2, 3), "only_index": False}),
     (["rewrite-cap", "--only-index"], "rewrite", "main", {"part": Part(0, 1), "only_index": True}),
-    (
-        ["retitle-mosaics", "--revision", "v4.1", "--pr", "refs/pr/7"],
-        "mosaic_retitle",
-        "main",
-        {"revision": "v4.1", "pr": "refs/pr/7"},
-    ),
     (["private", "--part", "1/4"], "private", "main", {"part": Part(1, 4), "check_only": False}),
     (["private", "--check"], "private", "main", {"part": Part(0, 1), "check_only": True}),
     (

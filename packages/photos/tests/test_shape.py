@@ -50,24 +50,6 @@ def _rows(rows) -> pl.DataFrame:
     return shape.unset(measured)
 
 
-def _old_flags(path, rows):
-    """A flags part of the older layout: rows (platform, photo_id, shard, candidate, score)."""
-    platform, photo_id, shard, candidate, score = zip(*rows, strict=True)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pl.DataFrame(
-        {
-            "platform": platform,
-            "photo_id": photo_id,
-            "shard": shard,
-            "width": pl.Series([2000] * len(rows), dtype=pl.Int32),
-            "height": pl.Series([1000] * len(rows), dtype=pl.Int32),
-            "candidate": candidate,
-            "score": pl.Series(score, dtype=pl.Float64),
-        }
-    ).write_parquet(path)
-    return path
-
-
 def test_dimensions_read_the_header_and_reject_bytes_that_are_not_images():
     assert shape.dimensions(_wrapping()) == (shape.SCORE_WIDTH, shape.SCORE_WIDTH // 2)
     assert shape.dimensions(b"not an image") is None
@@ -166,55 +148,22 @@ def test_read_flags_is_empty_before_the_first_sweep(hub_root):
     assert shape.read_flags(api, api).schema == shape.FLAGS_SCHEMA
 
 
-def test_read_flags_starts_from_the_older_table_with_each_photo_once(tmp_path, hub_root):
-    old = _old_flags(
-        tmp_path / "f.parquet",
-        [
-            ("mapillary", "1", "data/mapillary/shard-00000.parquet", True, 0.5),
-            ("mapillary", "1", "data/mapillary/shard-00000.parquet", True, 0.5),
-            ("flickr", "2", "data/flickr/shard-00000.parquet", False, None),
-        ],
-    )
-    api = FakeHub(hub_root, {f"{shape.LEGACY_FLAGS_DIR}/part-00000.parquet": old})
-    flags = shape.read_flags(api, api)
-    assert flags.schema == shape.FLAGS_SCHEMA
-    assert flags["photo_id"].to_list() == ["1", "2"]
-    assert flags["edge_score"].to_list() == [0.5, None]
-
-
-def test_sweep_moves_the_older_layout_to_flags_and_measures_only_the_shards_not_covered(tmp_path, hub_root):
+def test_sweep_measures_only_the_shards_not_covered(tmp_path, hub_root, monkeypatch):
     covered = put(tmp_path / "src" / "m.parquet", data_shard([("mapillary", "1", _wrapping())]))
     new = put(tmp_path / "src" / "f.parquet", data_shard([("flickr", "2", _wrapping())]))
-    old = _old_flags(
-        tmp_path / "flags.parquet",
-        [
-            ("mapillary", "1", "data/mapillary/shard-00000.parquet", True, 5.0),
-            ("inaturalist", "9", "data/inaturalist/shard-00004.parquet", True, 0.25),  # shard gone
-        ],
-    )
-    api = FakeHub(
-        hub_root,
-        {
-            "data/mapillary/shard-00000.parquet": covered,
-            "data/flickr/shard-00000.parquet": new,
-            f"{shape.LEGACY_FLAGS_DIR}/part-00000.parquet": old,
-            f"{shape.LEGACY_VIEWER_DIR}/mapillary/subset-00000.parquet": old,
-        },
-    )
+    api = FakeHub(hub_root, {"data/mapillary/shard-00000.parquet": covered})
+    shape.sweep(api, api, tmp_path / "work")
+    (hub_root / "data/flickr").mkdir(parents=True)
+    (hub_root / "data/flickr/shard-00000.parquet").write_bytes(
+        new.read_bytes()
+    )  # fetched since the last sweep
+    measured = []
+    check = shape.check
+    monkeypatch.setattr(shape, "check", lambda table, shard: measured.append(shard) or check(table, shard))
     flags = shape.sweep(api, api, tmp_path / "work").sort("platform")
+    assert measured == ["data/flickr/shard-00000.parquet"]  # mapillary is not measured again
     assert flags["photo_id"].to_list() == ["2", "1"]
-    assert flags.filter(pl.col("platform") == "mapillary")["edge_score"].to_list() == [
-        5.0
-    ]  # not measured again
     assert flags["is_360"].to_list() == [True, True]
-    assert sorted(path for path, _ in api.uploads) == [
-        f"{FLAGS_DIR}/flickr/shards-00000-00000.parquet",
-        f"{FLAGS_DIR}/mapillary/shards-00000-00000.parquet",
-    ]
-    assert sorted(api.deletes) == [
-        f"{shape.LEGACY_FLAGS_DIR}/part-00000.parquet",
-        f"{shape.LEGACY_VIEWER_DIR}/mapillary/subset-00000.parquet",
-    ]
     assert shape.read_flags(api, api).sort("platform").equals(flags)
 
 
