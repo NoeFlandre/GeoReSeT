@@ -74,8 +74,8 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    when `--tag` is given. Every folder table goes up with its inputs as its first
    columns (`configs.TAGS`: eval, texts, source dataset and revision, labelling round
    or captioner, language model and revision), read from the folder's `summary.json`.
-   `georeset-assess refresh-card [--pr refs/pr/N]` rebuilds the root card, its two
-   result charts (`assets/results/signal.png`: each eval's best pool against the
+   `georeset-assess refresh-card [--pr refs/pr/N]` opens a Hub pull request (or adds to
+   the open one `--pr` names) that redraws the root card's two result charts (`assets/results/signal.png`: each eval's best pool against the
    majority-class and location-only baselines, all four on the same held-out texts;
    `assets/results/texts.png`: the land-use split and the translated sentences, each group
    beside its own majority class; both drawn by `comparison/figures.py` in blue, white and
@@ -83,11 +83,12 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    card and `results/metrics.parquet` (every pool's language-model, nearest-neighbour
    and per-place scores in one table, the default `results` config) from the pools already
    on the Hub, reading only their small files (summaries, metrics, nearest-neighbour
-   scores, per-source and gold tables). The root card holds no table of scores: its
-   takeaways are computed from them, and every number is in the `results` config and the
-   folder cards. Root figures under `assets/` that the card no longer shows are deleted in
+   scores, per-source and gold tables). The root card's text is never rewritten: it is
+   edited by hand on the Hub since its review, and the refresh only checks it. Root figures under `assets/` that the card no longer shows are deleted in
    the same commit. The refresh refuses a root card that links to a file the dataset
-   lacks, and the commit is refused if the card changed while it was being rebuilt.
+   lacks, and the commit is refused if the dataset changed while it was being rebuilt.
+   `georeset-assess folder-cards` opens a pull request with only the folder cards and the
+   deletion of files outside the layout.
    `georeset-assess landscape --snapshot <dir> --scores <dir>` slices the four
    photo pools by each photo's SigLIP2 landscape score (`scores/` of the photo
    dataset, `google/siglip2-base-patch16-224`, read at

@@ -64,7 +64,7 @@
     "flags": [
      "--pr"
     ],
-    "help": "Commit to this Hub pull request (refs/pr/N)",
+    "help": "Add to this open Hub pull request (refs/pr/N) instead of opening one",
     "metavar": null,
     "repeated": false,
     "required": false,
@@ -236,7 +236,7 @@
     "flags": [
      "--pr"
     ],
-    "help": "Commit to this Hub pull request (refs/pr/N)",
+    "help": "Add to this open Hub pull request (refs/pr/N) instead of opening one",
     "metavar": null,
     "repeated": false,
     "required": false,
@@ -1018,13 +1018,13 @@
   },
   "refresh-card": {
    "handler": "_refresh_card",
-   "help": "Rebuild the root card and the results table from the published pools, one commit",
+   "help": "Redraw the root card's charts, the results table and the folder cards, as a Hub pull request",
    "pr": {
     "default": "None",
     "flags": [
      "--pr"
     ],
-    "help": "Commit to this Hub pull request (refs/pr/N)",
+    "help": "Add to this open Hub pull request (refs/pr/N) instead of opening one",
     "metavar": null,
     "repeated": false,
     "required": false,
@@ -1039,7 +1039,7 @@
     "flags": [
      "--pr"
     ],
-    "help": "Commit to this Hub pull request (refs/pr/N)",
+    "help": "Add to this open Hub pull request (refs/pr/N) instead of opening one",
     "metavar": null,
     "repeated": false,
     "required": false,
