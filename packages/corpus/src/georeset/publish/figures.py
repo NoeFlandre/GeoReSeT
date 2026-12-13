@@ -40,8 +40,11 @@ LEVELS = 11
 CAPTION_WIDTH = 100  # characters per line of a caption or bar label: the text stays within the map's width
 
 
-def _figure(width: float, height: float) -> tuple[Figure, Axes]:
-    fig, ax = plt.subplots(figsize=(width, height), dpi=200)
+MAP_DPI = 400  # a resolution-5 cell stays a few pixels wide on a world map
+
+
+def _figure(width: float, height: float, dpi: int = 200) -> tuple[Figure, Axes]:
+    fig, ax = plt.subplots(figsize=(width, height), dpi=dpi)
     fig.patch.set_facecolor(SURFACE)
     ax.set_facecolor(SURFACE)
     return fig, ax
@@ -122,7 +125,7 @@ def world_map(
 
     ``grey``: cells drawn grey under them (the full dataset).
     """
-    fig, ax = _figure(12, 6.4)
+    fig, ax = _figure(12, 6.4, MAP_DPI)
     label = f"{unit} per H3 cell (resolution {resolution})"
     if grey is not None:
         _grey(ax, grey)
@@ -145,7 +148,7 @@ def _world(ax: Axes) -> None:
 
 def rgb_map(cells: np.ndarray, rgb: np.ndarray, path: Path, land: np.ndarray, caption: str) -> Path:
     """``cells`` coloured by ``rgb`` (three values in [0, 1] each), over grey ``land``."""
-    fig, ax = _figure(12, 6.4)
+    fig, ax = _figure(12, 6.4, MAP_DPI)
     _grey(ax, land)
     _cells(ax, cells, colours=np.asarray(rgb))
     _world(ax)
@@ -157,7 +160,7 @@ def diverging_map(
     cells: np.ndarray, values: np.ndarray, limit: float, label: str, path: Path, *, land: np.ndarray
 ) -> Path:
     """``cells`` coloured by ``values`` on a two-sided ramp from ``-limit`` to ``limit``, clipped beyond."""
-    fig, ax = _figure(12, 6.4)
+    fig, ax = _figure(12, 6.4, MAP_DPI)
     _grey(ax, land)
     cmap = LinearSegmentedColormap.from_list("diverging", DIVERGING)
     drawn = _cells(ax, cells, values, cmap=cmap, norm=Normalize(-limit, limit))

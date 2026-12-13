@@ -52,7 +52,7 @@ Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage 
 
 ![The full dataset per H3 cell](assets/map.png)
 
-*Figure: sentences per [H3](https://h3geo.org) cell (about 1,770 km² each), on a log colour scale; Equal Earth projection.*
+*Figure: sentences per [H3](https://h3geo.org) cell (about 250 km² each), on a log colour scale; Equal Earth projection.*
 
 ## Quick start
 

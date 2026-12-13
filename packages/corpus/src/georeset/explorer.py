@@ -51,7 +51,7 @@ from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import geo, stats, themes
 
-RESOLUTION = geo.CELL_RESOLUTION
+RESOLUTION = 4  # the map opens at cells of about 1,770 km²: coarser than the card maps, light to browse
 RESOLUTIONS = (2, 3, 4, 5, 6)  # the cells the map can show: its own, and coarser and finer ones
 MIN_PLACES = 2  # a PCA of the places needs at least two
 SAMPLE = 1_500_000  # sentences in the sample

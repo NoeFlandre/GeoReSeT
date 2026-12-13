@@ -803,13 +803,14 @@ def test_card_says_which_sentences_have_vectors_since_v4_0():
     text = card.render(replace(_context(), themes=(_themes(themes.LANDUSE),)))
     method = text.split("## Methodology\n", 1)[1].split("\n## ", 1)[0]
     assert "Gemma labelled relevant where LFM2.5 has no answer" in method
-    assert "the maps use v3.5's vectors" in method
+    assert "v3.5's vectors" not in method
 
 
-def test_pca_section_says_its_maps_predate_v4_0():
+def test_pca_section_maps_the_current_vectors():
     text = card.render(_plain_with_pca())
     section = text[text.index("## Principal components") :].split("\n## ", 1)[0]
-    assert "computed on the vectors of v3.5" in section
+    assert "v3.5" not in section
+    assert "about 250 km² each" in section
 
 
 def test_card_cites_the_seven_authors_in_order():

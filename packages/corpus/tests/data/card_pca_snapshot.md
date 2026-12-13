@@ -56,7 +56,7 @@ Sentences come from the websites, `description` tags and Wikipedia / Wikivoyage 
 
 ![The full dataset per H3 cell](assets/map.png)
 
-*Figure: sentences per [H3](https://h3geo.org) cell (about 1,770 km² each), on a log colour scale; Equal Earth projection.*
+*Figure: sentences per [H3](https://h3geo.org) cell (about 250 km² each), on a log colour scale; Equal Earth projection.*
 
 ## Quick start
 
@@ -204,13 +204,11 @@ Each sentence is turned into a list of 1,024 numbers, its embedding, so that sen
 ### How it is computed
 
 1. **Embed.** Each sentence becomes an embedding with [`org/model`](https://huggingface.co/org/model) (multilingual maps: the 1,234 distinct sentences; a text repeated across rows is embedded once).
-2. **Average per place.** Sentences are grouped by [H3](https://h3geo.org) cell, about 1,770 km² each. Each cell takes the average of its sentences' embeddings, so every place counts once, however much is written there. Places with fewer than 50 sentences are left out.
+2. **Average per place.** Sentences are grouped by [H3](https://h3geo.org) cell, about 250 km² each. Each cell takes the average of its sentences' embeddings, so every place counts once, however much is written there. Places with fewer than 50 sentences are left out.
 3. **Find the directions.** [Principal component analysis (PCA)](https://en.wikipedia.org/wiki/Principal_component_analysis) finds the three directions along which these place averages differ the most. Each direction is an axis, and each place gets a score on each axis.
 4. **Colour.** A place's scores on axes 1, 2 and 3 become its red, green and blue, scaled between each axis' 2nd and 98th percentile. Places with similar colours talk about similar things.
 
 **Variance** is the share of all the differences between places that an axis captures.
-
-The maps were computed on the vectors of v3.5, before the v4.0 repair: they do not include the sentences v4.0 added or newly labelled relevant.
 
 ### Multilingual: all relevant sentences
 
@@ -324,7 +322,7 @@ The [STAC Collection](stac/collection.json) lets Earth-observation catalogues an
 
    **Repair (v4.0).** Up to v3.5, some sentences had no usable answer. v4.0 repairs them under rules fixed before the runs ([ADR 0004](https://github.com/NoeFlandre/GeoReSeT/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md)), each checked on the 25,500-sentence benchmark first. Gemma's failed sentences were labelled again with thinking, which scored a balanced accuracy of 0.8006 against 0.7926 without it, with no unanswered or cut-off output. LFM2.5's were not: closing its cut-off reasoning and forcing an answer scored 0.44 on the benchmark items it had cut off, and a sampled retry 0.54, both below the bar of 0.70, so they stay `failed` in its round and Gemma's decision covers them.
 6. **This dataset.** One row per sentence of each document (a document linked to several polygons appears once); overlapping extracts resolved to the most specific one; language codes normalized; sentences with fewer than two letters dropped, Wikipedia / Wikivoyage edit-link prefixes (`[ edit ]`) stripped, and rows made only of bracketed edit links or citations (`[ edit | edit source ]`, `[Smith 1998]`) removed. Join the raw outputs on `sha256(text)` = `text_sha256`. Code: https://github.com/me/code
-7. **Embeddings of the relevant sentences.** The distinct sentences embedded with [`org/model`](https://huggingface.co/org/model) (sentence-transformers, bf16, instruction `Instruct: x\nQuery: `, last-token pooling, L2-normalised), stored as float16 in `embeddings`, with their `id`; join on `id` for the rest. `embeddings` holds 987 vectors. For the maps, each counts at its location (resolution 4), each cell takes the mean of its texts, cells with fewer than 50 sentences are left out, and PCA is fitted on the means of the other cells (each cell counts once). Maps use the Equal Earth projection.
+7. **Embeddings of the relevant sentences.** The distinct sentences embedded with [`org/model`](https://huggingface.co/org/model) (sentence-transformers, bf16, instruction `Instruct: x\nQuery: `, last-token pooling, L2-normalised), stored as float16 in `embeddings`, with their `id`; join on `id` for the rest. `embeddings` holds 987 vectors. For the maps, each counts at its location (resolution 5), each cell takes the mean of its texts, cells with fewer than 50 sentences are left out, and PCA is fitted on the means of the other cells (each cell counts once). Maps use the Equal Earth projection.
 ## Considerations for using the data
 
 * **Personal information.** Website text and descriptions may name people or give contact details, as published by the site owners or OpenStreetMap contributors; nothing is removed. Do not use the corpus to profile individuals.

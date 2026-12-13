@@ -199,7 +199,8 @@ Grid'5000 (`pca-*` commands); `georeset.publish.themes` holds the maths and the 
 
 Vectors: `microsoft/harrier-oss-v1-0.6b` in bf16, the instruction
 `Identify the land use or land cover described`, L2-normalised and stored as float16.
-Maps use the Equal Earth projection (`georeset.publish.geo`) and a single H3 resolution, 4 (about 1,770 km²).
+Maps use the Equal Earth projection (`georeset.publish.geo`) and a single H3 resolution, 5 (about 250 km²);
+the explorer opens at resolution 4 (`georeset.explorer.RESOLUTION`).
 Each text counts once, in its own cell, and each cell takes the mean embedding of its texts; cells with fewer
 than 20 sentences are dropped and PCA is fitted on the rest. The two passes over the shards (cells, cell means)
 load the next shards in the background. The card shows the PCA only: its maps and each component's share of

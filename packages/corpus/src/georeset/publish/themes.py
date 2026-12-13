@@ -41,7 +41,7 @@ LANDUSE = card.Corpus(
     coverage=(
         " Since v4.0, the vectors also cover every sentence that Gemma labelled relevant"
         " where LFM2.5 has no answer, and the sentences v4.0 added or edited, embedded with"
-        " the same settings; the maps use v3.5's vectors."
+        " the same settings."
     ),
 )
 # The relevant sentences' vectors, English only: what is left of the map without language.

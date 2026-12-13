@@ -14,11 +14,11 @@ import numpy as np
 import polars as pl
 from georeset_common.world import LATITUDES, equal_earth, land
 
-CELL_RESOLUTION = 4  # the one resolution of every count and map: cells of about 1,770 km²
+CELL_RESOLUTION = 5  # the one resolution of every count and map: cells of about 250 km²
 
 
 def cell_area_km2(resolution: int = CELL_RESOLUTION) -> str:
-    """The mean area of a cell, to the nearest ten km² (``1,770`` at resolution 4)."""
+    """The mean area of a cell, to the nearest ten km² (``250`` at resolution 5)."""
     return f"{round(h3.average_hexagon_area(resolution, unit='km^2'), -1):,.0f}"
 
 
