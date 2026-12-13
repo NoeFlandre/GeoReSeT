@@ -12,6 +12,7 @@ import urllib.request
 from typing import TYPE_CHECKING
 
 from georeset_common import retry
+from georeset_common.files import replacing
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -39,9 +40,8 @@ def fetch(url: str, sha256: str, folder: Path) -> Path:
     path = folder / url.rsplit("/", 1)[1]
     if not path.exists():
         folder.mkdir(parents=True, exist_ok=True)
-        partial = path.with_suffix(path.suffix + ".part")
-        retry.retry(lambda: _get(url, partial))
-        partial.replace(path)
+        with replacing(path) as partial:
+            retry.retry(lambda: _get(url, partial))
     found = _sha256(path)
     if found != sha256:
         path.unlink()

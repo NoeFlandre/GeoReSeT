@@ -17,6 +17,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, TypeVar
 
+from georeset_common.files import replacing
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
     from pathlib import Path
@@ -430,13 +432,11 @@ def stage_file(source: Path, dest: Path, sha256: str) -> Path:
     if dest.exists() and sha256_file(dest) == sha256:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    partial = dest.with_name(dest.name + ".partial")
-    shutil.copyfile(source, partial)
-    if sha256_file(partial) != sha256:
-        partial.unlink()
-        message = f"{source} does not match its SHA-256 {sha256}"
-        raise StagingError(message)
-    partial.replace(dest)
+    with replacing(dest) as partial:
+        shutil.copyfile(source, partial)
+        if sha256_file(partial) != sha256:
+            message = f"{source} does not match its SHA-256 {sha256}"
+            raise StagingError(message)
     return dest
 
 

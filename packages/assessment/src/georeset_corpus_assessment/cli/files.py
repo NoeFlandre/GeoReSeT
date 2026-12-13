@@ -7,17 +7,17 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from georeset_common.files import replacing
 
 from georeset_corpus_assessment.record import RunRecord
 
 SHAPES_FILE = "shapes.parquet"
 
 
-def write_atomic(path: Path, text: str) -> None:  # pragma: no cover
-    """Write ``text`` to ``path`` through a temporary file, so a reader never sees half of it."""
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(text, encoding="utf-8")
-    temporary.replace(path)
+def write_atomic(path: Path, text: str) -> None:
+    """Write ``text`` to ``path`` in one step, so a reader never sees half of it."""
+    with replacing(path) as temporary:
+        temporary.write_text(text, encoding="utf-8")
 
 
 def knn_pool(root: Path, columns: list[str] | None = None) -> pl.DataFrame:
