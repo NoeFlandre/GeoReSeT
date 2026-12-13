@@ -20,7 +20,6 @@ from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi
 
 from georeset_corpus_assessment import hub, settings
 from georeset_corpus_assessment.balanced import BALANCED, read_balanced
-from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS, read_breakdown
 from georeset_corpus_assessment.card import (
     KnnResults,
     PlaceResults,
@@ -31,12 +30,6 @@ from georeset_corpus_assessment.comparison import (
 from georeset_corpus_assessment.comparison.figures import card_figures
 from georeset_corpus_assessment.folder_readme import folder_readme
 from georeset_corpus_assessment.held_out import LLM_HELD_OUT, read_held_out
-from georeset_corpus_assessment.landscape import (
-    LANDSCAPE_CLASSES,
-    LANDSCAPE_GOLD,
-    LANDSCAPE_SCORES,
-    read_landscape,
-)
 from georeset_corpus_assessment.layout import (
     GEO_DIR,
     KNN_DIR,
@@ -55,7 +48,6 @@ from georeset_corpus_assessment.publish import (
 )
 from georeset_corpus_assessment.results import results_operation
 from georeset_corpus_assessment.scoring import Summary
-from georeset_corpus_assessment.shared import SHARED_SCORES, read_shared
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -93,14 +85,8 @@ SMALL_FILES = [
     f"*/{KNN_DIR}/{METRICS}",
     f"*/{KNN_DIR}/{REGIONS}",
     f"*/{PLACES_DIR}/{METRICS}",
-    f"*/{BY_SOURCE}",
-    f"*/{GOLD_LABELS}",
     f"*/{LLM_HELD_OUT}",
     f"*/{BALANCED}",
-    f"*/{LANDSCAPE_SCORES}",
-    f"*/{LANDSCAPE_GOLD}",
-    f"*/{LANDSCAPE_CLASSES}",
-    f"*/{SHARED_SCORES}",
     f"*/{GEO_DIR}/{GAP}",
 ]
 # A Markdown link or image target, without its anchor; a bare anchor matches nothing.
@@ -127,10 +113,7 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         unit=record.get("unit", "sentence"),
         captioner=record.get("captioner", ""),
         sentences=record.get("sentences", "original"),
-        breakdown=read_breakdown(folder),
         source_revision=record.get("source_revision", ""),
-        landscape=read_landscape(folder),
-        shared=read_shared(folder),
         location=pl.read_parquet(gap) if (gap := folder / GEO_DIR / GAP).exists() else None,
         held_out=read_held_out(folder),
         balanced=read_balanced(folder),

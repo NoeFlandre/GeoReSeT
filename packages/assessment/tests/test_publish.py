@@ -31,8 +31,6 @@ def _results(tmp_path: Path) -> tuple[Path, Path]:
     for path in (
         out / "llm" / "predictions.parquet",
         out / "llm" / "metrics.parquet",
-        out / "analyses" / "breakdown" / "by_source.parquet",
-        out / "analyses" / "breakdown" / "gold_labels.parquet",
         knn / "metrics.parquet",
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -48,8 +46,6 @@ def test_operations_put_every_upload_under_the_variant_folder(tmp_path: Path) ->
 
     assert paths == [
         "eunis/sentences/no/lfm25/README.md",
-        "eunis/sentences/no/lfm25/analyses/breakdown/by_source.parquet",
-        "eunis/sentences/no/lfm25/analyses/breakdown/gold_labels.parquet",
         "eunis/sentences/no/lfm25/knn/metrics.parquet",
         "eunis/sentences/no/lfm25/llm/metrics.parquet",
         "eunis/sentences/no/lfm25/llm/predictions.parquet",

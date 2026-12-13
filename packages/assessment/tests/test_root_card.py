@@ -4,35 +4,13 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-import polars as pl
-
-from georeset_corpus_assessment.breakdown import (
-    BY_SOURCE,
-    GOLD_LABELS,
-    breakdown,
-    write_breakdown,
-)
-from georeset_corpus_assessment.landscape import (
-    LANDSCAPE_GOLD,
-    LANDSCAPE_SCORES,
-    landscape,
-    write_landscape,
-)
 from georeset_corpus_assessment.layout import LLM_METRICS
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
-    SMALL_FILES,
     hub_variant,
 )
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
 from support import knn_results, make_results, place_results
-
-FILES = [
-    "extra/scores.parquet",
-    "eunis/sentences/yes/lfm25/llm/predictions.parquet",
-    "worldcover/sentences/translated/lfm25/llm/metrics.parquet",
-    "eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet",
-]
 
 
 def write_folder(folder: Path, legend: Legend, *, places: bool) -> None:
@@ -81,34 +59,3 @@ def test_a_hub_folder_with_places(tmp_path: Path, legend: Legend) -> None:
     write_folder(folder, legend, places=True)
 
     assert hub_variant(folder).places is not None
-
-
-def test_a_hub_folder_reads_back_its_breakdown(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "landuse-yes-lfm"
-    write_folder(folder, legend, places=False)
-    assert hub_variant(folder).breakdown is None
-    rows = make_results(legend)
-    sources = rows.select("id", source=pl.lit("website"))
-    write_breakdown(folder, breakdown(rows, None, sources, legend))
-
-    pool = hub_variant(folder)
-
-    assert pool.breakdown is not None
-    assert pool.breakdown.by_source["source"].unique().to_list() == ["website"]
-    assert f"*/{BY_SOURCE}" in SMALL_FILES
-    assert f"*/{GOLD_LABELS}" in SMALL_FILES
-
-
-def test_a_hub_folder_reads_back_its_landscape_tables(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "photos"
-    write_folder(folder, legend, places=False)
-    assert hub_variant(folder).landscape is None
-    rows = make_results(legend)
-    scores = rows.select("id", score=pl.lit(0.5))
-    write_landscape(folder, landscape(rows, None, scores, legend))
-
-    pool = hub_variant(folder)
-
-    assert pool.landscape is not None
-    assert f"*/{LANDSCAPE_SCORES}" in SMALL_FILES
-    assert f"*/{LANDSCAPE_GOLD}" in SMALL_FILES

@@ -28,10 +28,8 @@ from georeset_common import layout
 from huggingface_hub import CommitOperationAdd
 
 from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
 from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
 from georeset_corpus_assessment.embedding import MODEL_REVISION as EMBEDDING_REVISION
-from georeset_corpus_assessment.landscape import LANDSCAPE_CLASSES, LANDSCAPE_GOLD, LANDSCAPE_SCORES
 from georeset_corpus_assessment.layout import (
     KNN_DIR,
     LANGUAGES,
@@ -44,7 +42,6 @@ from georeset_corpus_assessment.layout import (
     PREDICTIONS,
 )
 from georeset_corpus_assessment.publish import RESULTS
-from georeset_corpus_assessment.shared import SHARED_SCORES
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping, Sequence
@@ -79,12 +76,6 @@ KINDS = (
     ("knn_regions", f"{KNN_DIR}/regions.parquet"),
     ("places_predictions", f"{PLACES_DIR}/{PREDICTIONS}"),
     ("places_metrics", f"{PLACES_DIR}/{METRICS}"),
-    ("by_source", BY_SOURCE),
-    ("gold_labels", GOLD_LABELS),
-    ("landscape_metrics", LANDSCAPE_SCORES),
-    ("landscape_gold_labels", LANDSCAPE_GOLD),
-    ("landscape_classes", LANDSCAPE_CLASSES),
-    ("shared_metrics", SHARED_SCORES),
     ("languages", LLM_LANGUAGES),
     ("languages_knn", f"{KNN_DIR}/{LANGUAGES}"),
 )
@@ -144,20 +135,16 @@ def _answering(file: str, summary: Mapping[str, str]) -> dict[str, str | None]:
     """Return the model that answers the table ``file`` of a pool folder, by its method's folder.
 
     The language model's tables name the run's model; the nearest neighbours' name the embedding model.
-    Tables of every method at once (``analyses/``) name none: their ``method`` column says which.
     """
-    method = file.split("/", 1)[0]
-    if method == LLM_DIR:
+    if file.split("/", 1)[0] == LLM_DIR:
         return {"model": summary["model"], "model_revision": summary["model_revision"]}
-    if method in (KNN_DIR, PLACES_DIR):
-        return {"model": EMBEDDING_MODEL, "model_revision": EMBEDDING_REVISION}
-    return {"model": None, "model_revision": None}
+    return {"model": EMBEDDING_MODEL, "model_revision": EMBEDDING_REVISION}
 
 
 def method_tables(paths: Collection[str]) -> list[str]:
     """Return the folder tables of ``paths`` that a method other than the language model wrote, sorted.
 
-    These are the tables whose ``model`` tags name the embedding model or no model: ``retag`` writes
+    These are the tables whose ``model`` tags name the embedding model: ``retag`` writes
     them again when that rule changes.
     """
     return sorted(

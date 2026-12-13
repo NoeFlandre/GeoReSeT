@@ -21,7 +21,6 @@ import numpy as np
 import polars as pl
 from scipy.spatial import KDTree
 
-from georeset_corpus_assessment.ablation import level_counts
 from georeset_corpus_assessment.card import exhibit, markdown_table
 from georeset_corpus_assessment.knn import CARD_K, KS, run_knn
 from georeset_corpus_assessment.layout import (
@@ -40,6 +39,7 @@ from georeset_corpus_assessment.metrics import (
     CONFIDENCE,
     RESAMPLES,
     SEED,
+    label_counts_by_level,
     resample_weights,
     weighted_f1,
 )
@@ -164,8 +164,8 @@ def gap(text: pl.DataFrame, location: pl.DataFrame, legend: Legend) -> pl.DataFr
         msg = "the text and location answers are not on the same texts"
         raise ValueError(msg)
     gold = label_sets(ours["gold_identifiers"])
-    ours_counts = level_counts(gold, label_sets(ours["predicted"]), legend)
-    theirs_counts = level_counts(gold, label_sets(theirs["predicted"]), legend)
+    ours_counts = label_counts_by_level(gold, label_sets(ours["predicted"]), legend)
+    theirs_counts = label_counts_by_level(gold, label_sets(theirs["predicted"]), legend)
     rows = []
     for level in legend.levels:
         point, low, high = paired_bootstrap(ours_counts[level], theirs_counts[level])

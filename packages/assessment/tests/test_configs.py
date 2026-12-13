@@ -28,10 +28,10 @@ from georeset_corpus_assessment.embedding import MODEL_REVISION as EMBEDDING_REV
         ("worldcover/photos/gemma4/llm/predictions.parquet", "llm_predictions"),
         ("eunis/sentences/no/lfm25/knn/neighbours.parquet", "knn_neighbours"),
         ("eunis/sentences/matched/lfm25/knn_places/metrics.parquet", "places_metrics"),
-        ("eunis/photos/lfm3_vl/analyses/landscape/classes.parquet", "landscape_classes"),
+        ("eunis/photos/lfm3_vl/knn/regions.parquet", "knn_regions"),
         ("worldcover/sentences/translated/lfm25/knn/languages.parquet", "languages_knn"),
         ("eunis/sentences/yes/lfm25/location/gap.parquet", None),
-        ("eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", None),
+        ("eunis/sentences/yes/lfm25/analyses/balanced/metrics.parquet", None),
         ("eunis/sentences/yes/lfm25/summary.json", None),
         ("quality/summary.parquet", None),
         ("eunis/sentences/maybe/lfm/predictions.parquet", None),
@@ -99,12 +99,11 @@ def test_tagged_tables_name_the_model_that_answers_by_method() -> None:
 
     assert model("llm/predictions.parquet") == (SUMMARY["model"], SUMMARY["model_revision"])
     assert model("knn_places/metrics.parquet") == (EMBEDDING_MODEL, EMBEDDING_REVISION)
-    assert model("analyses/breakdown/by_source.parquet") == (None, None)  # every method, by its column
 
 
 def test_tagged_keeps_a_table_no_config_lists() -> None:
     frame = pl.DataFrame({"pool": ["x"]})
-    assert tagged(frame, "eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", SUMMARY) is frame
+    assert tagged(frame, "eunis/sentences/yes/lfm25/analyses/balanced/metrics.parquet", SUMMARY) is frame
     assert tagged(frame, "legend.parquet", SUMMARY) is frame
 
 
@@ -171,7 +170,7 @@ def test_tagged_operations_tag_the_uploads_of_listed_tables_only(tmp_path: Path)
 
     readme = CommitOperationAdd("README.md", b"card")
     gone = CommitOperationDelete("old.parquet")
-    other = CommitOperationAdd("eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", str(table))
+    other = CommitOperationAdd("eunis/sentences/yes/lfm25/analyses/balanced/metrics.parquet", str(table))
     listed = CommitOperationAdd("eunis/sentences/yes/lfm25/llm/metrics.parquet", str(table))
     out = tagged_operations([readme, gone, other, listed], summary_of)
     assert out[:2] == [readme, gone]
@@ -189,7 +188,7 @@ def test_tagged_operations_tag_the_uploads_of_listed_tables_only(tmp_path: Path)
 def test_every_table_upload_names_the_code_commit_in_its_footer(tmp_path: Path) -> None:
     table = tmp_path / "rerun.parquet"
     pl.DataFrame({"k": [1]}).write_parquet(table)
-    other = CommitOperationAdd("eunis/sentences/yes/lfm25/analyses/filters/rerun.parquet", str(table))
+    other = CommitOperationAdd("eunis/sentences/yes/lfm25/analyses/balanced/metrics.parquet", str(table))
     listed = CommitOperationAdd("eunis/sentences/yes/lfm25/llm/metrics.parquet", str(table))
     for upload in tagged_operations([other, listed], lambda _: SUMMARY):
         assert isinstance(upload, CommitOperationAdd)
@@ -208,11 +207,11 @@ def test_method_tables_are_the_folder_tables_outside_llm() -> None:
     paths = [
         f"{pool}/llm/predictions.parquet",
         f"{pool}/knn/predictions.parquet",
-        f"{pool}/analyses/breakdown/by_source.parquet",
+        f"{pool}/knn_places/metrics.parquet",
         f"{pool}/location/gap.parquet",  # no config lists it: not tagged
         "results/metrics.parquet",
     ]
     assert method_tables(paths) == [
-        f"{pool}/analyses/breakdown/by_source.parquet",
         f"{pool}/knn/predictions.parquet",
+        f"{pool}/knn_places/metrics.parquet",
     ]

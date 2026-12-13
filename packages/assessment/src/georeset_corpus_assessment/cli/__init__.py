@@ -13,17 +13,13 @@
 - ``knn-geo``: the location-only baseline of experiments 2 and 3, published (CPU job).
 - ``location-card``: compare it with the text, and put the gaps into the root card.
 - ``fetch``: download a pool's published answers, to rebuild its card from them.
-- ``finalize``: score the results, slice them by source and write the dataset card.
+- ``finalize``: score the results and write the dataset card.
 - ``publish``: push the answers, metrics and card to the Hub in one commit.
 - ``publish-comparison``: push every pool and the root card, then tag the release.
 - ``refresh-card``: redraw the root card's charts, the results table and the folder cards
   from the pools already on the Hub, as a pull request; the root card's text is kept.
 - ``folder-cards``: rewrite every pool folder's short card from the Hub, as a pull request.
 - ``card-translated``: splice the translated runs' section into the live root card.
-- ``landscape``: score the photo evals per landscape-score bin, per class and against
-  a majority baseline, draw their charts, and publish them all in one commit (CPU job).
-- ``shared``: score each LFM and Gemma sentence pool again on the sentences both
-  samples hold, and publish the scores, in one commit (CPU job).
 
 ``georeset-assess --help`` lists the commands, and ``<command> --help`` their options.
 Exit codes: 0 the command finished; 1 it failed (the traceback is in the job log);
@@ -32,7 +28,7 @@ choices.
 
 The commands live in modules by step, each with its own Typer app, merged here in
 the order ``--help`` lists them: ``prepare``, ``answering``, ``neighbours``,
-``runs``, ``published``, ``noise_filters`` and ``release``.
+``runs``, ``published`` and ``release``.
 ``options``, ``hub_io`` and ``files`` hold what several of them share.
 """
 
@@ -43,7 +39,6 @@ import typer
 from georeset_corpus_assessment.cli import (
     answering,
     neighbours,
-    noise_filters,
     prepare,
     published,
     release,
@@ -62,27 +57,16 @@ from georeset_corpus_assessment.cli.options import (
     Workers,
 )
 from georeset_corpus_assessment.cli.prepare import POOL_COLUMNS, Runs, Translation
-from georeset_corpus_assessment.cli.published import (
-    PHOTO_POOL_FILES,
-    PHOTO_POOLS,
-    SENTENCE_PAIRS,
-    SHARED_INPUTS,
-)
-from georeset_corpus_assessment.cli.runs import CARD_ATTEMPTS, SOURCES_FILE
+from georeset_corpus_assessment.cli.runs import CARD_ATTEMPTS
 
 __all__ = [
     "CARD_ATTEMPTS",
     "CYCLE_SECONDS",
     "HUB_PAUSE_S",
     "IDLE_MINUTES",
-    "PHOTO_POOLS",
-    "PHOTO_POOL_FILES",
     "POOL_COLUMNS",
     "ROUNDS",
-    "SENTENCE_PAIRS",
     "SHAPES_FILE",
-    "SHARED_INPUTS",
-    "SOURCES_FILE",
     "STOP_BEFORE_END_MINUTES",
     "TASKS",
     "Folder",
@@ -103,7 +87,7 @@ app = typer.Typer(
     pretty_exceptions_enable=False,  # job logs keep the plain traceback
     rich_markup_mode=None,
 )
-for commands in (prepare, answering, neighbours, runs, published, noise_filters, release):
+for commands in (prepare, answering, neighbours, runs, published, release):
     app.add_typer(commands.app)
 
 

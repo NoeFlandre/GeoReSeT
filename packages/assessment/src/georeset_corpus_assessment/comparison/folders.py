@@ -6,12 +6,9 @@ from typing import TYPE_CHECKING
 
 from georeset_corpus_assessment.configs import KINDS
 from georeset_corpus_assessment.layout import (
-    BREAKDOWN_DIR,
     KNN_DIR,
-    LANDSCAPE_DIR,
     LANGUAGES,
     PLACES_DIR,
-    SHARED_DIR,
 )
 
 if TYPE_CHECKING:
@@ -26,8 +23,5 @@ def folder_files(variant: Variant) -> list[str]:
     has = {
         KNN_DIR: variant.knn is not None,
         PLACES_DIR: variant.places is not None,
-        BREAKDOWN_DIR: variant.breakdown is not None,
-        LANDSCAPE_DIR: variant.landscape is not None,
-        SHARED_DIR: variant.shared is not None,
     }
     return [f"{variant.prefix}{file}" for file in TABLES if has.get(file.rpartition("/")[0], True)]

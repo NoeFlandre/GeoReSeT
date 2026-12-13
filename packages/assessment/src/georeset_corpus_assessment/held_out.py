@@ -44,3 +44,15 @@ def read_held_out(folder: Path) -> pl.DataFrame | None:
     """Read the scores of a folder, or ``None`` when it has none."""
     path = folder / LLM_HELD_OUT
     return pl.read_parquet(path) if path.exists() else None
+
+
+# The columns of an answer table that scoring reads.
+ANSWER_COLUMNS = ["id", "gold_identifiers", "predicted"]
+
+
+def read_answers(predictions: Path, knn: Path) -> tuple[pl.DataFrame, pl.DataFrame | None]:
+    """Read the answers to slice: the model's, and the neighbours' if they exist."""
+    model = pl.read_parquet(predictions, columns=ANSWER_COLUMNS)
+    if not knn.exists():
+        return model, None
+    return model, pl.read_parquet(knn, columns=[*ANSWER_COLUMNS, "k"])
