@@ -144,37 +144,15 @@ def rewrite_cap(
     step.main(part=part, only_index=only_index)
 
 
-@app.command()
-def dedupe(
-    revision: Annotated[str, typer.Option(help="the commit of the dataset to read")],
-    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
-    part: PartOption = NO_PART,
-) -> None:
-    """One-off: one row per stored photo in data/, by the index (GeoReSeT#311)."""
-    from georeset_photos import dedupe as step
-
-    step.main(revision=revision, pr=pr, part=part)
-
-
-@app.command("merge-scores")
-def merge_scores(
-    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
-    work: Annotated[Path, typer.Option(help="empty scratch folder for the score files")],
-) -> None:
-    """One-off: merge each platform's score files into one (GeoReSeT#311)."""
-    from georeset_photos import scores_merge as step
-
-    step.main(pr=pr, work=work)
-
-
-@app.command("move-assets")
-def move_assets(
+@app.command("retitle-mosaics")
+def retitle_mosaics(
+    revision: Annotated[str, typer.Option(help="the commit or tag of the dataset to read the mosaics at")],
     pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
 ) -> None:
-    """One-off: move the card's figures to one folder per kind of figure (GeoReSeT#311)."""
-    from georeset_photos import assets_move as step
+    """One-off: the landscape mosaics with a public-facing title, the same photos (GeoReSeT#311)."""
+    from georeset_photos import mosaic_retitle as step
 
-    step.main(pr=pr)
+    step.main(revision=revision, pr=pr)
 
 
 @app.command()

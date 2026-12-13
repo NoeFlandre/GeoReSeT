@@ -20,6 +20,7 @@ from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
 
+import matplotlib as mpl
 import numpy as np
 import polars as pl
 from georeset_common.log import say
@@ -27,7 +28,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from georeset_photos import attribution, embed, hub, layout
 from georeset_photos.config import work_root
-from georeset_photos.landscape_score import SCORE, SCORES_DIR, VERSION, load_thresholds
+from georeset_photos.landscape_score import SCORE, SCORES_DIR, load_thresholds
 from georeset_photos.schema import ALL_SOURCES
 
 if TYPE_CHECKING:
@@ -48,10 +49,23 @@ PREVIEW_WINDOW_DIVISOR = 500  # the window of a quantile spans about 1/500 of th
 READ_BATCH = 8  # image shards read at the same time
 TILE = 240  # px, square
 GAP = 6
-LABEL_WIDTH = 230
-TITLE_HEIGHT = 44
-FONT_SIZE = 18
-JPEG_QUALITY = 85
+MARGIN = 24  # white border around the mosaic
+LABEL_WIDTH = 250  # the left border and the score labels, right-aligned
+LABEL_PAD = 14  # between a label and its row
+HEADER_HEIGHT = 136  # the title, the subtitle and the label column's heading
+TITLE_SIZE = 34
+TEXT_SIZE = 19
+NOTE_SIZE = 15
+INK = (30, 30, 30)
+MUTED = (110, 110, 110)
+EMPTY = (225, 225, 225)  # the colour of a missing photo's square
+SUBTITLE = "Random openly licensed photos in each band of the landscape score, highest scores at the top"
+LABEL_HEADING = "Landscape score"
+JPEG_QUALITY = 90
+TIMES = "\N{MULTIPLICATION SIGN}"
+DASH = "\N{EN DASH}"
+_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+_PLAIN_FROM = 0.01  # numbers from this one up are written plainly, smaller ones as powers of ten
 
 Band = tuple[float, float]
 Row = tuple[str, np.ndarray]  # a label and the indices of its photos
@@ -75,17 +89,21 @@ def score_bands(thresholds: Sequence[float]) -> list[Band]:
 
 
 def band_label(band: Band) -> str:
-    """The label of a band, for example `0.0002 to 0.0005`, `< 0.0002` or `≥ 0.001`."""
+    """The label of a band, for example `0.1 DASH 0.2` (with an en dash), `< 0.1` or `≥ 0.5`."""
     lo, hi = band
     if lo == -math.inf:
         return f"< {_number(hi)}"
     if hi == math.inf:
         return f"≥ {_number(lo)}"
-    return f"{_number(lo)} to {_number(hi)}"
+    return f"{_number(lo)} {DASH} {_number(hi)}"
 
 
 def _number(value: float) -> str:
-    return f"{value:.3g}"
+    """Two significant digits: plainly from 0.01 up (`0.045`), as a power of ten below (`4.5 TIMES 10⁻³`)."""
+    if value == 0 or abs(value) >= _PLAIN_FROM:
+        return f"{value:.2g}"
+    mantissa, exponent = f"{value:.1e}".split("e")
+    return f"{mantissa} {TIMES} 10{str(int(exponent)).translate(_SUPERSCRIPT)}"
 
 
 def band_members(scores: np.ndarray, bands: Sequence[Band]) -> list[np.ndarray]:
@@ -250,28 +268,44 @@ def sampled_rows(
     return [(label, _row_tiles(chosen, keys, tiles)) for label, chosen in picks]
 
 
-def draw(title: str, rows: Sequence[tuple[str, list[Image.Image]]]) -> Image.Image:
-    """One row of SAMPLE tiles per band, the first row on top, with its label on the left."""
-    width = LABEL_WIDTH + SAMPLE * (TILE + GAP)
-    height = TITLE_HEIGHT + len(rows) * (TILE + GAP)
+def _font(*, bold: bool, size: int) -> ImageFont.FreeTypeFont:
+    """DejaVu Sans, shipped with matplotlib: it has every glyph of the labels (≥, DASH, TIMES, 10⁻³)."""
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    return ImageFont.truetype(str(Path(mpl.get_data_path()) / "fonts" / "ttf" / name), size)
+
+
+def draw(title: str, rows: Sequence[tuple[str, list[Image.Image]]], subtitle: str = SUBTITLE) -> Image.Image:
+    """One row of SAMPLE tiles per band, the first row on top, with its label on the left, under a title."""
+    width = LABEL_WIDTH + SAMPLE * (TILE + GAP) + MARGIN
+    height = HEADER_HEIGHT + len(rows) * (TILE + GAP) + MARGIN
     canvas = Image.new("RGB", (width, height), "white")
-    draw_on = ImageDraw.Draw(canvas)
-    font = ImageFont.load_default(size=FONT_SIZE)
-    draw_on.text((GAP, GAP), title, fill="black", font=font)
+    pen = ImageDraw.Draw(canvas)
+    pen.text((MARGIN, MARGIN), title, fill=INK, font=_font(bold=True, size=TITLE_SIZE))
+    pen.text((MARGIN, MARGIN + TITLE_SIZE + 12), subtitle, fill=MUTED, font=_font(bold=False, size=TEXT_SIZE))
+    label_x = LABEL_WIDTH - LABEL_PAD
+    pen.text(
+        (label_x, HEADER_HEIGHT - 12),
+        LABEL_HEADING,
+        fill=MUTED,
+        font=_font(bold=False, size=NOTE_SIZE),
+        anchor="rs",
+    )
+    label_font = _font(bold=False, size=TEXT_SIZE)
     for r, (label, tiles) in enumerate(rows):
-        top = TITLE_HEIGHT + r * (TILE + GAP)
-        draw_on.text((GAP, top + TILE // 2), label, fill="black", font=font, anchor="lm")
+        top = HEADER_HEIGHT + r * (TILE + GAP)
+        pen.text((label_x, top + TILE // 2), label, fill=INK, font=label_font, anchor="rm")
         for c in range(SAMPLE):
             left = LABEL_WIDTH + c * (TILE + GAP)
             if c < len(tiles):
                 canvas.paste(tiles[c], (left, top))
             else:
-                draw_on.rectangle((left, top, left + TILE - 1, top + TILE - 1), fill=(225, 225, 225))
+                pen.rectangle((left, top, left + TILE - 1, top + TILE - 1), fill=EMPTY)
     return canvas
 
 
-def _title(source: str, detail: str) -> str:
-    return f"{source}: landscape score {VERSION}, {detail}"
+def title(source: str) -> str:
+    """The title of a source's mosaic: the platform's name."""
+    return attribution.PLATFORMS[source].name
 
 
 def preview(api: HubApi, fs: HubFs, out: Path) -> list[Path]:
@@ -281,7 +315,9 @@ def preview(api: HubApi, fs: HubFs, out: Path) -> list[Path]:
     for source in PUBLISHED:
         scored = shown_scores(api, fs, source)
         rows = quantile_rows(scored[SCORE].to_numpy())
-        image = draw(_title(source, "quantiles"), sampled_rows(api, fs, scored, rows))
+        image = draw(
+            title(source), sampled_rows(api, fs, scored, rows), "Photos around quantiles of the score"
+        )
         path = out / f"preview_{source}.jpg"
         image.save(path, quality=JPEG_QUALITY)
         paths.append(path)
@@ -317,7 +353,7 @@ def _mosaic(api: HubApi, fs: HubFs, work: Path, source: str, thresholds: Sequenc
     bands = score_bands(thresholds)
     members = band_members(scored[SCORE].to_numpy(), bands)
     rows = [(band_label(b), m) for b, m in zip(bands, members, strict=True)]
-    image = draw(_title(source, "open licences"), sampled_rows(api, fs, scored, rows[::-1]))
+    image = draw(title(source), sampled_rows(api, fs, scored, rows[::-1]))
     repo_path = layout.LANDSCAPE_MOSAIC.format(source=source)
     local = work / Path(repo_path).name
     local.parent.mkdir(parents=True, exist_ok=True)

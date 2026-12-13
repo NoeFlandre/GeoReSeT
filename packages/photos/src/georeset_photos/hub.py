@@ -18,7 +18,6 @@ import pyarrow.parquet as pq
 from georeset_common import retry
 from huggingface_hub import (
     CommitOperationAdd,
-    CommitOperationCopy,
     CommitOperationDelete,
     HfApi,
     HfFileSystem,
@@ -206,27 +205,6 @@ def commit(
     """
     contracts.enforce((local for local, _ in adds), shared=repo != PRIVATE_REPO)
     send(api, _operations(adds, deletes), message, repo=repo, revision=revision, sleep=sleep)
-
-
-def move(
-    api: HubApi,
-    pairs: list[tuple[str, str]],
-    message: str,
-    *,
-    deletes: Sequence[str] = (),
-    repo: str = REPO,
-    revision: str | None = None,
-) -> None:
-    """Move files of `repo` in one commit: each (old, new) is copied on the Hub, then the old one deleted.
-
-    `deletes` are deleted in the same commit; `revision` (refs/pr/N) commits to a pull request.
-    """
-    copies = [
-        CommitOperationCopy(src_path_in_repo=old, path_in_repo=new, src_revision=revision)
-        for old, new in pairs
-    ]
-    removed = [CommitOperationDelete(path_in_repo=path) for path in [*(old for old, _ in pairs), *deletes]]
-    send(api, [*copies, *removed], message, repo=repo, revision=revision)
 
 
 class CommitBuffer:
