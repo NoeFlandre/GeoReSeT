@@ -296,12 +296,6 @@ def card_render(
     pca.render(pr, out, work, Bucket(pca.BUCKET))
 
 
-@app.command("pca-finalize")
-def pca_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
-    """Merge the PCA pull request, tag v1.7, delete the bucket."""
-    next_release.finalize(pr, pca.NEXT_RELEASE, Bucket(pca.BUCKET))
-
-
 LabelBucket = Annotated[str, typer.Option(help="Private bucket of one labelling check.")]
 
 

@@ -18,8 +18,7 @@ The sweep reads every stored shard that the table does not cover yet, so new fet
 rerun resumes where it stopped. It drops the rows of shards no longer on the Hub (resharded or removed), so
 the table only names shards that exist, and it writes the table every CHECKPOINT_SHARDS shards, so a crash
 loses little.
-Nothing is committed when nothing changed. The first write starts from the table of the older layout
-(LEGACY_FLAGS_DIR, with image copies in LEGACY_VIEWER_DIR) and removes both.
+Nothing is committed when nothing changed.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos shape
 """
@@ -53,8 +52,6 @@ SCORE_WIDTH = 1024
 REFERENCE = "mapillary"
 WRAP_QUANTILE = 0.98
 PACK_ROWS = 1_000_000  # rows of one file of the table, a few MB
-LEGACY_FLAGS_DIR = "meta/shape360_flags"
-LEGACY_VIEWER_DIR = "shape360"
 FLAGS_SCHEMA = pl.Schema(
     {
         "platform": pl.String,
@@ -147,25 +144,12 @@ def decide(flags: pl.DataFrame) -> pl.DataFrame:
 
 
 def read_flags(api: HubApi, fs: HubFs) -> pl.DataFrame:
-    """The flags table on the Hub, or the table of the older layout until the first write (empty at first)."""
+    """The flags table on the Hub (empty before the first write)."""
     paths = hub.list_files(api, f"{FLAGS_DIR}/")
-    if paths:
-        return unset(
-            pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], how="diagonal_relaxed")
-        )
-    legacy = hub.list_files(api, f"{LEGACY_FLAGS_DIR}/")
-    if not legacy:
+    if not paths:
         return pl.DataFrame(schema=FLAGS_SCHEMA)
-    return _from_legacy(pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, legacy)]))
-
-
-def _from_legacy(old: pl.DataFrame) -> pl.DataFrame:
-    """The older table in FLAGS_SCHEMA: its score as `edge_score`, each photo once."""
-    return (
-        old.unique(["platform", "photo_id"], keep="last", maintain_order=True)
-        .rename({"score": "edge_score"})
-        .select(_MEASURED.names())
-        .pipe(unset)
+    return unset(
+        pl.concat([pl.DataFrame(table) for table in hub.read_each(fs, paths)], how="diagonal_relaxed")
     )
 
 
@@ -180,21 +164,12 @@ def pack(flags: pl.DataFrame, work: Path) -> list[tuple[Path, str]]:
     ]
 
 
-def _old_files(api: HubApi) -> list[str]:
-    """The files of the table, and of the older layout, on the Hub."""
-    return [
-        path
-        for folder in (FLAGS_DIR, LEGACY_FLAGS_DIR, LEGACY_VIEWER_DIR)
-        for path in hub.list_files(api, f"{folder}/")
-    ]
-
-
 def write(api: HubApi, flags: pl.DataFrame, work: Path) -> pl.DataFrame:
     """Decide `is_360`, commit the table as packs, and remove every other file of the table. Returns it."""
     decided = decide(flags)
     files = pack(decided, work / "flags")
     kept = {repo for _, repo in files}
-    stale = [path for path in _old_files(api) if path not in kept]
+    stale = [path for path in hub.list_files(api, f"{FLAGS_DIR}/") if path not in kept]
     hub.commit(api, files, stale, "flags")
     return decided
 
@@ -237,8 +212,7 @@ def sweep(api: HubApi, fs: HubFs, work: Path) -> pl.DataFrame:
     shards = hub.list_shards(api)
     read = read_flags(api, fs)
     flags = _on_hub(read, shards)
-    legacy = bool(hub.list_files(api, f"{LEGACY_FLAGS_DIR}/") or hub.list_files(api, f"{LEGACY_VIEWER_DIR}/"))
-    for batch in _batches(_pending(flags, shards), changed=legacy or flags.height < read.height):
+    for batch in _batches(_pending(flags, shards), changed=flags.height < read.height):
         flags = write(api, pl.concat([flags, *_checked(fs, batch)], how="vertical"), work)
     return decide(flags)
 

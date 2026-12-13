@@ -5,7 +5,7 @@ compute   (CPU job) a release's pull request: the relevant sentences placed by t
           (``text_sha256``) and ``embeddings_en`` (``text_en_sha256``); translations failing a check of
           ``translation_drop.DROPPED_FLAGS`` are left out; ``themes.compute`` for both maps, into the bucket
 propose   (CPU job) the release's card with the two maps, its figures, and a pull request on the dataset
-          with only the figures and the card; ``pca-finalize`` merges, tags ``NEXT_RELEASE``, drops the bucket
+          with only the figures and the card
 render    (CPU job) the card of a release's pull request, with the two maps, committed to it
 """
 
@@ -23,7 +23,7 @@ from georeset.publish import report, stats, themes
 from georeset.translation_drop import flagged
 
 BUCKET = "NoeFlandre/georeset-pca"
-RELEASE, NEXT_RELEASE = "v2.4", "v2.5"
+RELEASE = "v2.4"
 ENGLISH_LANGUAGE = "eng_Latn"
 PR_TITLE = "Principal components maps rebuilt on the text-keyed vectors"
 CORPORA = (themes.LANDUSE, themes.ENGLISH_POOL)  # the two maps, in the order of the card

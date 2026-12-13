@@ -137,6 +137,9 @@ PR=<n> bash scripts/g5k/card_render_job.sh        # CPU job, last: the card, its
 vectors can be planned, embedded and committed while the translation runs; the last `embed_plan_job.sh` and
 `embed_fill_job.sh` then do only `embeddings_en`, since a folder already planned is not planned again.
 
+The GPU dispatcher (`configs/embed.toml`) asks `embed-pending` which work shards are still in the bucket, and
+starts one `embed-work` job per free GPU until none is left.
+
 `translate-fill` (`georeset.translate.fill`) gives the four columns to the rows with none and leaves every other
 row and file as it was. `embed-plan` and `embed-fill` (`georeset.embedding`) keep one vector per distinct text of
 the relevant sentences in `embeddings` (`text_sha256`) and of their NLLB translations in `embeddings_en`

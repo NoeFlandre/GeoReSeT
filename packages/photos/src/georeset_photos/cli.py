@@ -155,17 +155,6 @@ def inat_source_maps(
     step.main(pr=pr)
 
 
-@app.command("retitle-mosaics")
-def retitle_mosaics(
-    revision: Annotated[str, typer.Option(help="the commit or tag of the dataset to read the mosaics at")],
-    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
-) -> None:
-    """One-off: the landscape mosaics with a public-facing title, the same photos (GeoReSeT#311)."""
-    from georeset_photos import mosaic_retitle as step
-
-    step.main(revision=revision, pr=pr)
-
-
 @app.command()
 def private(
     part: PartOption = NO_PART,
