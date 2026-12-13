@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by the job scripts: `georeset` runs from the image CI built for this checkout's commit
 # (scripts/g5k/image.sh), so a job installs nothing. Everything it writes lives in node-local
 # /tmp/georeset-<job id> and is deleted when the job ends. The Hub token comes from hub_token (image.sh):
@@ -13,6 +14,7 @@ mkdir -p "$WORK" "$TMPDIR" "$POLARS_TEMP_DIR" "$POLARS_OOC_SPILL_DIR"
 trap 'rm -rf "$WORK"' EXIT
 export HF_HOME="$WORK/hf" XDG_CACHE_HOME="$WORK/xdg" HF_XET_HIGH_PERFORMANCE=1  # faster Hub downloads (#155)
 IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus CODE="$SRC" IMAGE_PATHS=". ../common"  # the image of the last commit that touched this package or common
+# shellcheck source=image.sh
 source "$SRC/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"
 export HF_TOKEN

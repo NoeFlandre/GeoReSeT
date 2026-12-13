@@ -50,6 +50,7 @@ else
   rm -f "$STRIKES_FILE"
 fi
 if { [ -e "$ROOT/PUBLISHED" ] || [ -e "$ROOT/COLLECTED" ]; } && [ -n "$SUCCESSOR" ]; then
+  # shellcheck disable=SC2029  # $SUCCESSOR is this job's value, expanded here on purpose
   ssh "$FRONTEND" oardel "$SUCCESSOR" || true
 fi
 exit "$status"

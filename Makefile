@@ -9,9 +9,10 @@ check: workflows $(PACKAGES)  ## Everything CI runs, for every package
 $(PACKAGES):
 	$(MAKE) -C packages/$@ check
 
-workflows:  ## The CI scripts' tests, and the workflows: least privilege, no persisted credentials (zizmor)
+workflows:  ## The CI scripts' tests; the workflows: least privilege, no persisted credentials (zizmor); every shell script (ShellCheck)
 	bash .github/scripts/test-changed-packages.sh
 	cd packages/common && uv run zizmor --offline --quiet ../../.github/workflows
+	git ls-files -z '*.sh' | xargs -0 uv run --project packages/common shellcheck
 
 docs:  ## The documentation site: docs/index.html, and each package's docs under site/<package>/
 	rm -rf site && mkdir site && cp docs/index.html site/

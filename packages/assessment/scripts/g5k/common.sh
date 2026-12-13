@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034  # BASE and ROOT are read by the scripts that source this file
 # Shared settings of the Grid'5000 scripts. Sourced, never run.
 # Every site has its own home: ~/gr-eval holds the code (a git checkout, see deploy.sh), the order, the queue
 # and the model, so jobs copy from their own site's NFS only. Job logs go to ~/georeset-logs/GeoReSeT-Corpus-Assessment.
@@ -15,6 +16,7 @@ CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Hub token (HF_TOKEN, else the file HF_TOKEN_PATH, default ~/.hf_token). Jobs only.
 start_image() {
   IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus-assessment IMAGE_PATHS=". ../common"  # the image of the last commit that touched this package or common
+  # shellcheck source=image.sh
   source "$CODE/scripts/g5k/image.sh"
   HF_TOKEN="$(hub_token)"
   export HF_TOKEN

@@ -6,7 +6,7 @@
 # The successor is cancelled when the dispatcher exits 0 (every caption is on the Hub; a CPU job then rebuilds
 # the dataset card) or 4 (an older dispatcher runs), and after 5 crashes in a row within 10 minutes of their start.
 set -uo pipefail
-cd "$HOME"
+cd "$HOME" || exit 1
 JOB="${OAR_JOB_ID:?run as an OAR job}"
 SITE="$(hostname -f | cut -d. -f2)"
 CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -26,7 +26,8 @@ export UV_CACHE_DIR="$BASE/uv-cache" UV_PROJECT_ENVIRONMENT="$BASE/venv" UV_LINK
 export UV_PYTHON_PREFERENCE=only-system HF_HUB_DISABLE_PROGRESS_BARS=1 PYTHONPATH="$CODE/src"
 HF_TOKEN="${HF_TOKEN:-$(cat "${HF_TOKEN_PATH:-$HOME/.hf_token}")}"
 export HF_TOKEN
-export CODE_COMMIT="$(cat "$CODE/COMMIT" 2>/dev/null || echo unknown)"
+CODE_COMMIT="$(cat "$CODE/COMMIT" 2>/dev/null || echo unknown)"
+export CODE_COMMIT
 "$BASE/bin/uv" sync --project "$CODE" --frozen --no-default-groups -q
 
 START=$(date +%s)
