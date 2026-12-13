@@ -20,6 +20,7 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Duplicate code | pylint | 4 similar lines or more |
 | Spelling | typos | no typo in code, docs or comments; language codes and foreign words listed in `pyproject.toml` |
 | Workflows | zizmor (`make workflows` at the root) | least-privilege permissions, no persisted checkout credentials, pinned actions |
+| Shell scripts | ShellCheck (`make workflows` at the root) | every `.sh` of the repository, following the files it sources |
 | Tests | pytest | 100% branch coverage; any warning fails |
 | CRAP | `georeset_common.crap` | every function under 6 |
 | Docs | mkdocs | `--strict` |

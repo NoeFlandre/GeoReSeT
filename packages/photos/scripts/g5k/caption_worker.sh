@@ -37,5 +37,6 @@ export VLLM_USE_FLASHINFER_SAMPLER=0
     || { echo "no CUDA device of compute capability 8 or more" >&2; exit 1; }
 EXTRA=""
 [ "$COMMAND" = "caption" ] && EXTRA="--gpu-memory-gb $GPU_GB --code-commit $COMMIT"
+# shellcheck disable=SC2086  # $EXTRA holds zero or more options, split into words
 "$LOCAL/venv/bin/python" -m georeset_photos "$COMMAND" --work-dir "$WORK" --job "$JOB" --model "$ARG" \
     --model-dir "$MODEL" --budget-minutes "$BUDGET" $EXTRA

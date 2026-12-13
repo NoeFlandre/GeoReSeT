@@ -20,6 +20,11 @@ repos:
         entry: bash .github/scripts/pre-commit.sh
         language: system
         types: [text]
+      - id: shellcheck
+        name: ShellCheck
+        entry: uv run --project packages/common shellcheck
+        language: system
+        types: [shell]
       - id: workflows
         name: zizmor
         entry: make workflows

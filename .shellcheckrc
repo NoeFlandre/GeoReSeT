@@ -1,0 +1,6 @@
+# ShellCheck, for every script of the repository (`make workflows`): follow the files a script sources, from
+# the script's own folder.
+source-path=SCRIPTDIR
+external-sources=true
+# `ls DIR | wc -l` counts files the jobs wrote themselves, whose names are plain.
+disable=SC2012

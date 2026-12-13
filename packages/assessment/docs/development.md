@@ -18,6 +18,7 @@ project requirements.
 | No duplicated code (DRY) | Pylint `duplicate-code` | Zero duplicates of 4+ similar lines |
 | Spelling | [typos](https://github.com/crate-ci/typos) | Zero typos in code, docs and comments; real words it does not know listed in `pyproject.toml` |
 | Workflows | [zizmor](https://docs.zizmor.sh) (`make workflows` at the root) | Least-privilege permissions, no persisted checkout credentials, pinned actions |
+| Shell scripts | [ShellCheck](https://www.shellcheck.net) (`make workflows` at the root) | Every `.sh` of the repository, following the files it sources |
 | Test coverage | Coverage.py, branch coverage | 100% |
 | Function risk (CRAP) | `georeset_common.crap` ([`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common)) | Every function CRAP < 6 |
 | Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
