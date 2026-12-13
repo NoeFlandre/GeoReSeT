@@ -1,8 +1,8 @@
 <!-- headline -->
- English text comes with them: $translated sentences machine-translated with NLLB-200 and $original already in English (see [English translations](#english-translations)).
+ $translated sentences have an English translation, and $original are in English already.
 <!-- quickstart -->
 
-English only, whatever the original language:
+Read the English text only, whatever the original language:
 
 ```python
 english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en", "translation"])
@@ -10,37 +10,40 @@ english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en
 
 <!-- fields -->
 
-| `text_en` | string | The sentence in English: `text` itself when already English, else its NLLB translation; null when not translated (see [English translations](#english-translations)) |
-| `translation` | string | Where `text_en` comes from: `original`, `nllb` or `unsupported` (language NLLB does not know) |
-| `translation_language` | string | NLLB source code the sentence was translated from (`fra_Latn`, `zho_Hant`); null unless `translation = nllb` |
-| `translation_flags` | list[string] | Failed checks on the translation (empty when none): `empty`, `repetition_loop`, `length_ratio_outlier`, `untranslated_copy`, `wrong_language`, `truncated`, `input_truncated` |
+| `text_en` | string | The sentence in English, null when not translated |
+| `translation` | string | `original` (already English), `nllb` (translated) or `unsupported` |
+| `translation_language` | string | The NLLB code of the source language, for example `fra_Latn` |
+| `translation_flags` | list[string] | The checks that the translation failed, for example `wrong_language` |
 <!-- section -->
 
 ## English translations
 
-$translated sentences were translated into English with [`facebook/nllb-200-3.3B`]($model_url) ($distinct distinct texts from $languages source languages, each translated once; $redetected of them only in $redetected_sentences `website` sentences that GlotLID v3 read as another language than their page's (see Source language below)); the others are English already or were left out:
+[`facebook/nllb-200-3.3B`]($model_url) translated $translated sentences ($distinct distinct texts from $languages languages):
 
 $kinds
 
-*Table: sentences by `translation`, where their `text_en` comes from.*
+*Table: sentences per `translation` value.*
 
-The model was chosen on [`benchmarks/translation/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/translation), a benchmark of 17 open models on the corpus' languages into English, where NLLB-200 3.3B reaches chrF++ 66.4 and COMET-22 0.889; the settings below are the benchmark's.
+[`benchmarks/translation/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/translation) chose NLLB-200 3.3B from 17 open models (chrF++ 66.4, COMET-22 0.889). Each sentence is translated alone, with greedy decoding.
 
-* **Source language.** The row's `language`, except for `website` sentences, which carry their page's language: when GlotLID v3 gives a sentence another language with probability ≥ $threshold, that language is used (an English menu line on a Hindi page is kept as it is). Chinese (`cmn_Hani`) is read as Traditional (`zho_Hant`) when it has more Traditional-only than Simplified-only characters, else Simplified; `fas_Arab`, `ekk_Latn` and `yue_Hani` are NLLB's `pes_Arab`, `est_Latn` and `yue_Hant`; Serbian in Latin script is transliterated to Cyrillic first. Latin, Western Frisian, Uzbek in Cyrillic and romanized Indic and Arabic text are not supported (`unsupported`).
-* **Decoding.** Greedy, float16, with [CTranslate2](https://github.com/OpenNMT/CTranslate2); each sentence alone (no document context); output budget 3× the source tokens, between 32 and 2,048 as in the benchmark, capped at 1,020 because CTranslate2 has no decoder position past 1,023 (outputs reaching the cap are flagged `truncated`).
-* **Checks.** `translation_flags` lists the benchmark's failure checks (empty output, repeated n-grams, output length outside 0.33–3× the source's in words, a copy of the source, an output GlotLID v3 does not label English), plus `truncated` (the output budget was reached) and `input_truncated` (source over 1,022 tokens, cut):
+`translation_flags` marks the translations that fail a check:
 
 $flags
 
-*Table: translated sentences that failed each check, and their share of the translated sentences.*
+*Table: translated sentences per failed check.*
 
-<!-- files -->
+<details>
+<summary>More details</summary>
 
+* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of $threshold or more. Then the translation uses that language. $redetected source languages come only from these $redetected_sentences sentences.
+* **Chinese.** Text with more Traditional than Simplified characters is read as Traditional.
+* **Not supported.** Latin, Western Frisian, Uzbek in Cyrillic, and romanized Indic and Arabic text.
+* **Length.** The output can have 3 times the tokens of the source, up to 1,020. An output that reaches the limit gets the flag `truncated`.
 
-Every row of `data/` has the four translation columns (see [English translations](#english-translations)).
+</details>
+
 <!-- method -->
-
-7. **English translations.** NLLB-200 3.3B ([revision `$model_short`]($model_tree)) through CTranslate2 on [Grid'5000](https://www.grid5000.fr) GPUs, with the settings of the [`benchmarks/translation/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/translation) benchmark ([code](https://huggingface.co/datasets/$repo_id/tree/main/provenance/code); see [English translations](#english-translations)). Code: $code_url
+6. **English translations.** NLLB-200 3.3B ([revision `$model_short`]($model_tree)) translates the other sentences into English, with [CTranslate2](https://github.com/OpenNMT/CTranslate2).
 <!-- license -->
 
-* `text_en` of a `nllb` row is a machine translation of `text` and keeps `text`'s license. NLLB-200's weights are CC-BY-NC 4.0; the translations were produced for research.
+* `text_en`: a machine translation, with the license of `text`. The NLLB-200 weights are CC BY-NC 4.0.

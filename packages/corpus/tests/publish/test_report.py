@@ -17,11 +17,10 @@ def test_build_card(layout):
     assert readme == layout.out / "README.md"
     text = readme.read_text()
     assert 'load_dataset("me/data"' in text
-    assert f"Code: {release.CODE_URL}" in text
+    assert f"* **Code.** {release.CODE_URL}" in text
     assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
-    assert (
-        "**4 sentences in 2 languages, tied to 2 OpenStreetMap polygons (of 3 extracted) in 2 regions" in text
-    )
+    assert "**4 sentences in 2 languages about 2 places of OpenStreetMap.**" in text
+    assert "The text covers 2 regions of the world:" in text
     for name in ["map.png", *report.SENTENCE_MAPS]:
         assert (layout.out / "assets" / name).exists()
     assert (layout.out / "assets" / "languages.png").exists()
@@ -172,7 +171,7 @@ def test_build_card_adds_the_eunis_labels(layout):
     )
     text = report.build_card(layout, "me/data").read_text()
     assert "## EUNIS labels" in text
-    assert "1 of the 3 polygons have one" in text
+    assert "1 of the 3 polygons have a label" in text
 
 
 def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
@@ -195,7 +194,7 @@ def test_build_card_adds_the_english_vectors(layout):
     (layout.out / "embeddings_en").mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings_en" / "train-0.parquet")
     text = report.build_card(layout, "me/data").read_text()
-    assert "7. **Embeddings of the English translations.** The 1 distinct" in text
+    assert "**Embeddings of the English translations.** The same model embeds the 1 distinct" in text
 
 
 def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
@@ -203,7 +202,7 @@ def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
     monkeypatch.setenv("GEORESET_IMAGE", image)
     build_all(layout)
     text = report.build_card(layout, "me/data").read_text()
-    assert f"Code: {release.CODE_URL}, run from the container image `{image}`" in text
+    assert f"* **Code.** {release.CODE_URL}, run from the container image `{image}`" in text
 
 
 def test_worldcover_context_counts_the_worldcover_labels(tmp_path):

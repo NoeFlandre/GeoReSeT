@@ -22,7 +22,7 @@ from georeset.publish import geo
 
 TEMPLATE = files("georeset.publish").joinpath("templates/card.md")
 TRANSLATION_TEMPLATE = files("georeset.publish").joinpath("templates/translation.md")
-TRANSLATION_PARTS = ("headline", "quickstart", "fields", "section", "files", "method", "license")
+TRANSLATION_PARTS = ("headline", "quickstart", "fields", "section", "method", "license")
 PCA_TEMPLATE = files("georeset.publish").joinpath("templates/pca.md")
 EXTRAS_TEMPLATE = files("georeset.publish").joinpath("templates/extras.md")
 EXTRAS_PARTS = ("files", "section", "license")
@@ -59,10 +59,10 @@ def area(m2: float) -> str:
 
 
 def _areas(q: dict[str, float]) -> str:
-    """The polygon area quantiles in one sentence."""
+    """The polygon area quantiles in two short sentences."""
     return (
-        f"Half the polygons cover between {area(q['p25'])} and {area(q['p75'])} (median {area(q['p50'])}); "
-        f"one in ten is under {area(q['p10'])}, one in ten over {area(q['p90'])}."
+        f"the median polygon covers {area(q['p50'])}. "
+        f"Half of them cover between {area(q['p25'])} and {area(q['p75'])}."
     )
 
 
@@ -129,10 +129,10 @@ def size_category(n: int) -> str:
 def hero_alt(languages: int) -> str:
     """The alt text of the hero image (drawn by common/tools/hero), with the corpus' ``languages`` count."""
     return (
-        "How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia / "
-        f"Wikivoyage articles; their text is split into sentences in {fmt(languages)} languages; LFM2.5 and "
-        "Gemma label each sentence for land-use relevance, NLLB translates it to English and Harrier "
-        "embeds it; the corpus is published on the Hub, each sentence tied to its polygon"
+        "How the corpus is made. OpenStreetMap polygons link to websites, description tags and Wikipedia or "
+        f"Wikivoyage articles. Their text is split into sentences in {fmt(languages)} languages. LFM2.5 and "
+        "Gemma label each sentence for land use. NLLB translates it to English and Harrier embeds it. "
+        "The corpus is on the Hub, each sentence with its polygon."
     )
 
 
@@ -360,11 +360,8 @@ def _files_cell(path: str) -> str:
 def key_text(key: str) -> str:
     """How the card says a folder of vectors is keyed and joined."""
     if key == "text_sha256":
-        return (
-            "one row per distinct text keyed by `text_sha256`, the SHA-256 (hex) of `text`; "
-            "hash `text` to join them to the sentences"
-        )
-    return f"with their `{key}`; join on `{key}` for the rest"
+        return "one per distinct text. Join them on `text_sha256`, the SHA-256 of `text`"
+    return f"one per sentence. Join them on `{key}`"
 
 
 def _theme_values(themes: Themes, step: int) -> dict[str, str]:
@@ -482,8 +479,8 @@ def worldcover_parts(ctx: Context) -> dict[str, str]:
 
 
 def _themes_first(ctx: Context) -> int:
-    """The step of the first PCA's method: after the six common steps and the translations."""
-    return 7 + bool(ctx.translation)
+    """The step of the first PCA's method: after the five common steps and the translations."""
+    return 6 + bool(ctx.translation)
 
 
 def english_step(ctx: Context) -> int:
@@ -508,19 +505,14 @@ def english_parts(ctx: Context) -> dict[str, str]:
     return _fill(ENGLISH_TEMPLATE, values)
 
 
-def _pca_table(theme: Themes) -> str:
-    """Each axis: its colour and variance."""
-    axes = pl.DataFrame(
-        {
-            "axis": [f"{i} ({_COLOURS[i - 1]})" for i in range(1, len(theme.explained) + 1)],
-            "share": list(theme.explained),
-        }
-    )
-    return table(axes, {"axis": ("Axis", str), "share": ("Variance", pct)})
+def _variance(theme: Themes) -> str:
+    """Each axis' share of variance, in one phrase."""
+    shares = [pct(share) for share in theme.explained]
+    return f"{', '.join(shares[:-1])} and {shares[-1]}"
 
 
 def _pca_block(theme: Themes) -> str:
-    """One corpus' colour map, its table, and each axis' own map, each with its legend."""
+    """One corpus' colour map and each axis' own map, each with its legend."""
     suffix, what = theme.corpus.suffix, theme.corpus.what
     axes = [
         f"![Axis {i} ({_COLOURS[i - 1]})](assets/map_pc{i}{suffix}.png)"
@@ -531,27 +523,18 @@ def _pca_block(theme: Themes) -> str:
             f"![Colour map of the {what}: red, green, blue = axes 1, 2, 3](assets/map_pca{suffix}.png)",
             "",
             (
-                "*Figure: each H3 cell's colour mixes its scores on axes 1 (red), 2 (green) and 3 (blue); "
-                "cells of a similar colour have similar text.*"
+                "*Figure: red, green and blue are axes 1, 2 and 3. "
+                f"They explain {_variance(theme)} of the variance.*"
             ),
-            "",
-            "How much of the differences between places each axis captures:",
-            "",
-            _pca_table(theme),
-            "",
-            "*Table: the share of variance of each axis.*",
             "",
             "<details>",
             "<summary>Each axis on its own</summary>",
             "",
-            "Each cell's score on one axis, from negative to positive:",
+            "The score of each cell on one axis:",
             "",
             *axes,
             "",
-            (
-                f"*Figure: each cell's score on axes 1 to {len(axes)}, top to bottom, on a diverging colour "
-                "scale centred on 0 and clipped at both ends.*"
-            ),
+            f"*Figure: axes 1 to {len(axes)}, from top to bottom. Blue is negative and orange is positive.*",
             "",
             "</details>",
         ]
