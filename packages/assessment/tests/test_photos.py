@@ -152,12 +152,12 @@ def test_compacted_files_are_read_by_model_and_prefix(tmp_path: Path) -> None:
 
 
 def test_gold_codes_of_reads_the_raster_under_each_photo(tmp_path: Path) -> None:
-    import numpy as np  # noqa: PLC0415
-    from pyproj import Transformer  # noqa: PLC0415
+    import numpy as np
+    from pyproj import Transformer
 
-    from georeset_corpus_assessment.labelling import WGS84  # noqa: PLC0415
-    from georeset_corpus_assessment.photos import gold_codes_of  # noqa: PLC0415
-    from support import RASTER_CRS  # noqa: PLC0415
+    from georeset_corpus_assessment.labelling import WGS84
+    from georeset_corpus_assessment.photos import gold_codes_of
+    from support import RASTER_CRS
 
     data = np.full((10, 10), 4002, dtype=np.uint16)
     data[:, :5] = 4001
@@ -208,7 +208,7 @@ def test_labelled_head_keeps_coded_photos_and_renumbers_positions() -> None:
 
 
 def test_caption_folder_is_the_name_of_the_captioner_model() -> None:
-    from georeset_corpus_assessment.photos import CAPTIONERS, caption_folder  # noqa: PLC0415
+    from georeset_corpus_assessment.photos import CAPTIONERS, caption_folder
 
     assert {key: caption_folder(key) for key in CAPTIONERS} == {
         "gemma4": "gemma-4-E4B-it",
@@ -217,16 +217,16 @@ def test_caption_folder_is_the_name_of_the_captioner_model() -> None:
 
 
 def test_check_captioner_accepts_rows_of_its_model() -> None:
-    from georeset_corpus_assessment.photos import check_captioner  # noqa: PLC0415
+    from georeset_corpus_assessment.photos import check_captioner
 
     rows = pl.DataFrame({"caption": ["x", "y"], "model": ["google/gemma-4-E4B-it"] * 2})
     assert check_captioner(rows, "gemma4") is rows
 
 
 def test_check_captioner_rejects_captions_of_another_model() -> None:
-    import pytest  # noqa: PLC0415
+    import pytest
 
-    from georeset_corpus_assessment.photos import check_captioner  # noqa: PLC0415
+    from georeset_corpus_assessment.photos import check_captioner
 
     rows = pl.DataFrame({"caption": ["x"], "model": ["google/gemma-5-it"]})
     with pytest.raises(ValueError, match="google/gemma-5-it"):

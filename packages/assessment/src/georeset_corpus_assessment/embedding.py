@@ -118,8 +118,8 @@ class VllmEncoder:  # pragma: no cover
 
         GPUs without bfloat16 (before Ampere) run it in float32, as the corpus did.
         """
-        import torch  # noqa: PLC0415  # ty: ignore[import-not-found]
-        from vllm import LLM  # noqa: PLC0415  # ty: ignore[import-not-found]
+        import torch
+        from vllm import LLM
 
         bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
         self._llm = LLM(

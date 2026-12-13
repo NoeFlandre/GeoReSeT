@@ -104,7 +104,7 @@ def _knn_embed(
     # Photo captions are embedded up to 4,096 tokens, as in the photo dataset.
     max_tokens: Workers = 512,
 ) -> None:  # pragma: no cover
-    from georeset_corpus_assessment.embedding import (  # noqa: PLC0415
+    from georeset_corpus_assessment.embedding import (
         VllmEncoder,
         embed_missing,
     )

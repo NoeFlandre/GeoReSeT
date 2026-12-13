@@ -48,8 +48,8 @@ def polygon_shares(
     With ``max_pixels``, a larger window is read at a coarser scale (the raster's
     overviews), so very large polygons stay cheap to read.
     """
-    from affine import Affine  # noqa: PLC0415
-    from rasterio.features import geometry_mask, geometry_window  # noqa: PLC0415
+    from affine import Affine
+    from rasterio.features import geometry_mask, geometry_window
 
     window = geometry_window(src, [geometry])
     height, width = read_shape(int(window.height), int(window.width), max_pixels)
@@ -178,8 +178,8 @@ def point_codes(
     nodata: int = NODATA,
 ) -> list[int | None]:
     """Return the raster code under each WGS84 point, None outside or on nodata."""
-    import rasterio  # noqa: PLC0415
-    from rasterio.warp import transform  # noqa: PLC0415
+    import rasterio
+    from rasterio.warp import transform
 
     with rasterio.open(raster_path) as src:
         xs, ys = transform(WGS84, src.crs, list(lons), list(lats))

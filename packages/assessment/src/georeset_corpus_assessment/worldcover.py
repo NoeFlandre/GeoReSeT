@@ -109,7 +109,7 @@ def gold_codes(label: Label) -> list[int]:
 
 def label_polygons(geometries: Sequence[BaseGeometry], raster_path: Path | str) -> list[Label]:
     """Return the WorldCover label of each WGS84 polygon (the map is in WGS84)."""
-    import rasterio  # noqa: PLC0415
+    import rasterio
 
     with rasterio.open(raster_path) as src:
         return [label_polygon(g, src, NODATA, MAX_PIXELS) for g in geometries]
@@ -179,7 +179,7 @@ def _point_chunk(chunk: tuple[list[float], list[float], str]) -> list[int | None
 
 
 def _label_chunk(chunk: tuple[list[bytes], str]) -> list[Label]:
-    import shapely  # noqa: PLC0415
+    import shapely
 
     wkbs, path = chunk
     return label_polygons(list(shapely.from_wkb(wkbs)), path)
@@ -187,9 +187,9 @@ def _label_chunk(chunk: tuple[list[bytes], str]) -> list[Label]:
 
 def tile_keys() -> list[str]:  # pragma: no cover
     """Return the keys of every map tile in ESA's public bucket (paged listing)."""
-    import re  # noqa: PLC0415
-    import urllib.parse  # noqa: PLC0415
-    import urllib.request  # noqa: PLC0415
+    import re
+    import urllib.parse
+    import urllib.request
 
     keys: list[str] = []
     token = None

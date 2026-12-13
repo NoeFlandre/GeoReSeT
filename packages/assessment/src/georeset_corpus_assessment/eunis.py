@@ -31,10 +31,10 @@ def names(legend: pl.DataFrame) -> dict[int, str]:
 
 def label_polygons(wkbs: Sequence[bytes], raster_path: Path | str) -> list[Label]:
     """The label of each WGS84 polygon given as WKB, projected to the map's CRS."""
-    import numpy as np  # noqa: PLC0415
-    import rasterio  # noqa: PLC0415
-    import shapely  # noqa: PLC0415
-    from rasterio.warp import transform  # noqa: PLC0415
+    import numpy as np
+    import rasterio
+    import shapely
+    from rasterio.warp import transform
 
     with rasterio.open(raster_path) as src:
 

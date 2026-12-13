@@ -27,7 +27,7 @@ def raster_path(tmp_path: Path) -> Path:
 
 
 def test_polygon_over_one_class_has_that_class_alone(raster_path: Path) -> None:
-    import rasterio  # noqa: PLC0415
+    import rasterio
 
     with rasterio.open(raster_path) as src:
         label = polygon_shares(box(0.5, 0.5, 4.5, 9.5), src)
@@ -37,7 +37,7 @@ def test_polygon_over_one_class_has_that_class_alone(raster_path: Path) -> None:
 
 
 def test_polygon_over_two_classes_shares_and_dominant(raster_path: Path) -> None:
-    import rasterio  # noqa: PLC0415
+    import rasterio
 
     with rasterio.open(raster_path) as src:
         label = polygon_shares(box(0.5, 0.5, 8.5, 9.5), src)
@@ -49,7 +49,7 @@ def test_polygon_over_two_classes_shares_and_dominant(raster_path: Path) -> None
 def test_polygon_with_no_pixel_centre_falls_back_to_its_centroid(
     raster_path: Path,
 ) -> None:
-    import rasterio  # noqa: PLC0415
+    import rasterio
 
     tiny = box(7.1, 7.1, 7.2, 7.2)
     with rasterio.open(raster_path) as src:
@@ -60,7 +60,7 @@ def test_polygon_with_no_pixel_centre_falls_back_to_its_centroid(
 
 
 def test_polygon_on_nodata_only_is_all_nodata(raster_path: Path) -> None:
-    import rasterio  # noqa: PLC0415
+    import rasterio
 
     nodata_pixel = box(0.1, 9.1, 0.9, 9.9)
     with rasterio.open(raster_path) as src:
@@ -70,7 +70,7 @@ def test_polygon_on_nodata_only_is_all_nodata(raster_path: Path) -> None:
 
 
 def test_polygon_outside_the_raster_has_no_label(raster_path: Path) -> None:
-    import rasterio  # noqa: PLC0415
+    import rasterio
 
     with rasterio.open(raster_path) as src:
         label = label_polygon(box(20, 20, 21, 21), src)
@@ -78,8 +78,8 @@ def test_polygon_outside_the_raster_has_no_label(raster_path: Path) -> None:
 
 
 def test_centroid_outside_the_raster_is_reported(raster_path: Path) -> None:
-    import rasterio  # noqa: PLC0415
-    from shapely.geometry import Point  # noqa: PLC0415
+    import rasterio
+    from shapely.geometry import Point
 
     with rasterio.open(raster_path) as src:
         label = centroid_label(Point(-1, 5), src)
@@ -87,8 +87,8 @@ def test_centroid_outside_the_raster_is_reported(raster_path: Path) -> None:
 
 
 def test_centroid_on_nodata_is_reported(raster_path: Path) -> None:
-    import rasterio  # noqa: PLC0415
-    from shapely.geometry import Point  # noqa: PLC0415
+    import rasterio
+    from shapely.geometry import Point
 
     with rasterio.open(raster_path) as src:
         label = centroid_label(Point(0.5, 9.5), src)
@@ -96,7 +96,7 @@ def test_centroid_on_nodata_is_reported(raster_path: Path) -> None:
 
 
 def test_point_codes_read_the_pixel_under_each_point(raster_path: Path) -> None:
-    from pyproj import Transformer  # noqa: PLC0415
+    from pyproj import Transformer
 
     back = Transformer.from_crs(RASTER_CRS, WGS84, always_xy=True).transform
     left_lon, left_lat = back(2.5, 5.5)  # pixel column 2, row 4: code 1
@@ -116,7 +116,7 @@ def test_point_codes_with_no_points_inside_returns_nones(raster_path: Path) -> N
 
 
 def test_label_table_has_the_layout_of_the_corpus_polygon_labels() -> None:
-    from georeset_corpus_assessment.labelling import Label, label_table  # noqa: PLC0415
+    from georeset_corpus_assessment.labelling import Label, label_table
 
     labels = [
         Label(codes=(10, 30), shares=(0.25, 0.75), method="polygon"),
@@ -145,7 +145,7 @@ def test_label_table_has_the_layout_of_the_corpus_polygon_labels() -> None:
 
 
 def test_label_table_breaks_a_tie_on_the_lowest_code() -> None:
-    from georeset_corpus_assessment.labelling import Label, label_table  # noqa: PLC0415
+    from georeset_corpus_assessment.labelling import Label, label_table
 
     table = label_table(
         ["way/1"], [Label(codes=(20, 40), shares=(0.5, 0.5), method="polygon")], "x", {20: "a", 40: "b"}

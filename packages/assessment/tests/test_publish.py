@@ -108,7 +108,7 @@ def _published_folder(snapshot: Path, name: str, unit: str) -> Path:
 
 
 def test_redraw_operations_redraw_every_published_map(tmp_path: Path) -> None:
-    from shapely.geometry import box  # noqa: PLC0415
+    from shapely.geometry import box
 
     snapshot = tmp_path / "snapshot"
     _published_folder(snapshot, "eunis/photos/lfm3_vl", "photo")

@@ -15,7 +15,7 @@ class GpuNearest:  # pragma: no cover
 
     def __call__(self, queries: np.ndarray, keys: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
         """Return the indices and similarities of each query's k nearest keys."""
-        import torch  # noqa: PLC0415  # ty: ignore[import-not-found]
+        import torch
 
         on_gpu = torch.from_numpy(keys).to("cuda", torch.float16)
         indices, values = [], []

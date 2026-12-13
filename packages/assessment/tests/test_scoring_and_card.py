@@ -185,7 +185,7 @@ def test_finalize_and_operations_publish_the_knn_files(tmp_path: Path, legend: L
 
 
 def test_finalize_draws_and_publishes_the_places_map(tmp_path: Path, legend: Legend) -> None:
-    from shapely.geometry import box  # noqa: PLC0415
+    from shapely.geometry import box
 
     out_dir = tmp_path / "results"
     out_dir.mkdir()

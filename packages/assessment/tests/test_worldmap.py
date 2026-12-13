@@ -38,7 +38,7 @@ def test_draw_split_shows_train_and_test_regions(tmp_path: Path) -> None:
 
 
 def test_polygon_rings_split_multipolygons() -> None:
-    from shapely.geometry import MultiPolygon, box  # noqa: PLC0415
+    from shapely.geometry import MultiPolygon, box
 
     rings = polygon_rings([box(0, 0, 1, 1), MultiPolygon([box(2, 2, 3, 3), box(4, 4, 5, 5)])])
     assert len(rings) == 3
@@ -46,7 +46,7 @@ def test_polygon_rings_split_multipolygons() -> None:
 
 
 def test_draw_polygons_writes_a_map(tmp_path: Path) -> None:
-    from shapely.geometry import box  # noqa: PLC0415
+    from shapely.geometry import box
 
     target = draw_polygons([box(2.3, 48.8, 2.4, 48.9)], LAND, tmp_path / "places.png")
     assert target.stat().st_size > 0
@@ -88,8 +88,8 @@ def test_frame_gives_every_map_the_shape_of_the_world() -> None:
 
 
 def test_every_map_has_the_same_size(tmp_path: Path) -> None:
-    from matplotlib.image import imread  # noqa: PLC0415
-    from shapely.geometry import box  # noqa: PLC0415
+    from matplotlib.image import imread
+    from shapely.geometry import box
 
     paris = h3.latlng_to_cell(48.85, 2.35, 5)
     rows = pl.DataFrame({"cell": [paris], "lon": [2.35], "lat": [48.85]})

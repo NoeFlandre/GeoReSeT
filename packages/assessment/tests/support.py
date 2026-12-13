@@ -176,10 +176,10 @@ RASTER_CRS = "EPSG:3035"  # the CRS of the EUNIS raster, which the fake rasters 
 
 def write_raster(path: Path, data: np.ndarray) -> Path:
     """Write a 10 by 10 EPSG:3035 raster, unit pixels, origin (0, 10), nodata 65535."""
-    from rasterio.io import MemoryFile  # noqa: PLC0415
-    from rasterio.transform import from_origin  # noqa: PLC0415
+    from rasterio.io import MemoryFile
+    from rasterio.transform import from_origin
 
-    from georeset_corpus_assessment.labelling import NODATA  # noqa: PLC0415
+    from georeset_corpus_assessment.labelling import NODATA
 
     with MemoryFile() as memory:
         with memory.open(

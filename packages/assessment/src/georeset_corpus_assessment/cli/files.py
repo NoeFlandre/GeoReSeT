@@ -34,7 +34,7 @@ def read_shapes(root: Path) -> list[Any]:  # pragma: no cover
     path = root / SHAPES_FILE
     if not path.exists():
         return []
-    import shapely  # noqa: PLC0415
+    import shapely
 
     return list(shapely.from_wkb(pl.read_parquet(path)["geometry"].to_list()))
 

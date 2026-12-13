@@ -229,7 +229,7 @@ def test_score_languages_scores_each_k_per_source_language(legend: Legend) -> No
 
 
 def test_vector_files_prefer_the_merged_file_then_the_shards(tmp_path: Path) -> None:
-    from georeset_corpus_assessment.knn import vector_files  # noqa: PLC0415
+    from georeset_corpus_assessment.knn import vector_files
 
     assert vector_files(tmp_path) == []
     (tmp_path / "vectors-shard-1-of-2.parquet").write_text("")
@@ -243,7 +243,7 @@ def test_vector_files_prefer_the_merged_file_then_the_shards(tmp_path: Path) -> 
 
 
 def test_read_vectors_joins_the_shards_into_one_table(tmp_path: Path) -> None:
-    from georeset_corpus_assessment.knn import read_vectors  # noqa: PLC0415
+    from georeset_corpus_assessment.knn import read_vectors
 
     pl.DataFrame({"id": ["a", "b"], "vector": [[1.0], [2.0]]}).write_parquet(
         tmp_path / "vectors-shard-0-of-2.parquet"
@@ -253,7 +253,7 @@ def test_read_vectors_joins_the_shards_into_one_table(tmp_path: Path) -> None:
 
 
 def test_matrix_reads_variable_list_vectors_as_a_float_array() -> None:
-    from georeset_corpus_assessment.knn import _matrix  # noqa: PLC0415
+    from georeset_corpus_assessment.knn import _matrix
 
     frame = pl.DataFrame({"vector": [[1.0, 2.0], [3.0, 4.0]]})
     matrix = _matrix(frame)
