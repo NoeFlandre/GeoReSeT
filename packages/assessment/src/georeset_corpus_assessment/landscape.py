@@ -48,7 +48,6 @@ if TYPE_CHECKING:
 LANDSCAPE_SCORES = f"{LANDSCAPE_DIR}/metrics.parquet"
 LANDSCAPE_GOLD = f"{LANDSCAPE_DIR}/gold_labels.parquet"
 LANDSCAPE_CLASSES = f"{LANDSCAPE_DIR}/classes.parquet"
-SCORE_MODEL = "google/siglip2-base-patch16-224"
 # Each binning cuts the sample into this many parts of equal size.
 BINNINGS = {"tercile": 3, "decile": 10}
 SCORE_COLUMNS = [

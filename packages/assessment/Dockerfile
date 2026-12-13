@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Runtime image of the Grid'5000 jobs (scripts/g5k), pushed by CI (.github/workflows/image.yml) to
 # cr.hf.co/noeflandre/georeset-corpus-assessment, tagged with the commit it was built from: the package with
-# the gpu (vLLM), labelling and quality extras. Model weights are not included: jobs download them at the
+# the gpu (vLLM), labelling and tracking extras. Model weights are not included: jobs download them at the
 # revisions pinned in settings.py.
 #   docker build -t georeset-corpus-assessment -f packages/assessment/Dockerfile packages   # from the repository root
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
@@ -20,7 +20,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 # runs again whenever pyproject.toml changes (a lint setting, the version), but its output changes only with
 # the dependencies.
 FROM base AS lock
-ARG EXTRAS="--extra gpu --extra labelling --extra quality --extra tracking"
+ARG EXTRAS="--extra gpu --extra labelling --extra tracking"
 RUN --mount=type=bind,source=assessment/pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=assessment/uv.lock,target=uv.lock \
     uv export --frozen --no-dev --no-emit-project --no-emit-local --no-header $EXTRAS -o /pylock.toml

@@ -68,11 +68,3 @@ CLUSTERS: dict[str, tuple[str, ...]] = {
     "rennes": ("abacus25", "abacus4"),
     "sophia": ("musa", "esterel41"),
 }
-
-# Text quality audit (quality.py): a stratified sample per source and language, scored
-# with GlotLID, the fastText language identifier of the Hub model below.
-QUALITY_SAMPLE_SIZE = 3000
-CAPTION_LANGUAGE = "eng_Latn"
-GLOTLID_MODEL = "cis-lmu/glotlid"
-GLOTLID_FILE = "model_v3.bin"
-GLOTLID_REVISION = Revision("e9592e0a9bc3b6f2a946de94faaa188d1dd6f522")

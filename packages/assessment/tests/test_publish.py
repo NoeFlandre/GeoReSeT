@@ -63,7 +63,7 @@ def test_operations_refuse_results_that_break_their_contracts(tmp_path: Path) ->
         operations(out, [knn], prefix="eunis/sentences/no/lfm25/")
 
 
-def test_legacy_deletions_clear_the_root_except_the_card_its_figures_citation_and_stac() -> None:
+def test_legacy_deletions_clear_the_root_except_the_card_its_result_figures_citation_and_stac() -> None:
     paths = [
         "README.md",
         ".gitattributes",
@@ -76,15 +76,21 @@ def test_legacy_deletions_clear_the_root_except_the_card_its_figures_citation_an
         "stac/collection.json",
         "assets/landscape/scores.png",
         "assets/quality/corpus_length.png",
+        "assets/results/signal.png",
+        "quality/summary.csv",
+        "photo_flags/results.json",
     ]
 
     deleted = sorted(op.path_in_repo for op in legacy_deletions(paths))
 
     assert deleted == [
         "assets/landscape/scores.png",
+        "assets/quality/corpus_length.png",
         "assets/worldmap.png",
         "data/item-00000.parquet",
         "metrics.parquet",
+        "photo_flags/results.json",
+        "quality/summary.csv",
     ]
 
 

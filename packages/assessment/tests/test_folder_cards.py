@@ -19,13 +19,11 @@ from georeset_corpus_assessment.card import (
 from georeset_corpus_assessment.comparison import Variant, render_comparison
 from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
 from georeset_corpus_assessment.comparison.headline import text_takeaways
-from georeset_corpus_assessment.layout import files_section
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
     apply_operations,
     checked,
-    folder_card,
-    hub_variant,
+    folder_operations,
     refresh_operations,
 )
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
@@ -189,44 +187,6 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
     knn.regions.write_parquet(folder / "knn" / "regions.parquet")
 
 
-def test_a_photo_folder_card_is_rendered_from_its_hub_files(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "worldcover/photos/gemma4"
-    write_photo_folder(folder, legend)
-    card = folder_card(hub_variant(folder, "worldcover/photos/gemma4"), folder, "# Old\n", [])
-    assert "WorldCover land cover, photo captions: Gemma 4 E4B-it captions" in card
-    assert "## Nearest neighbours per caption" in card
-    assert "sentences labelled by" not in card
-
-
-def test_a_eunis_sentence_card_only_gets_its_new_title(tmp_path: Path, legend: Legend) -> None:
-    rows = make_results(legend)
-    variant = Variant(
-        "no",
-        score_prefixes(rows, legend, (1, 3)),
-        summarize(rows),
-        20,
-        folder="eunis/sentences/no/lfm25/",
-    )
-    live = "---\nlicense: other\n---\n\n# GeoReSeT Corpus Assessment: land use = no\n\nBody.\n"
-    card = folder_card(variant, tmp_path, live, ["llm/predictions.parquet"])
-    assert card == (
-        "---\nlicense: other\n---\n\n# GeoReSeT Corpus Assessment: "
-        "EUNIS habitats, corpus sentences: LFM2.5-2.6B, does not\n\nBody.\n\n"
-        + files_section(["llm/predictions.parquet"])
-    )
-
-
-def test_a_worldcover_sentence_card_is_rendered_from_its_hub_files(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "worldcover/sentences/no/lfm25"
-    write_photo_folder(folder, legend)
-    record = json.loads((folder / "summary.json").read_text())
-    record.update(landuse="no", unit="sentence", captioner="")
-    (folder / "summary.json").write_text(json.dumps(record))
-    card = folder_card(hub_variant(folder, "worldcover/sentences/no/lfm25"), folder, "", [])
-    assert "corpus sentences: LFM2.5-2.6B, does not" in card
-    assert "## Nearest neighbours per sentence" in card
-
-
 def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, legend: Legend) -> None:
     name = "worldcover/photos/gemma4"
     write_photo_folder(tmp_path / name, legend)
@@ -271,24 +231,31 @@ def test_one_refresh_rewrites_the_root_and_every_folder_card(tmp_path: Path, leg
     assert table.group_by("method").len().sort("method").rows() == [("knn", 2), ("llm", 1)]
     folder = uploads[f"{name}/README.md"]
     assert isinstance(folder, bytes)
-    assert b"## Nearest neighbours per caption" in folder
+    assert folder.startswith(b"# WorldCover land cover from Gemma 4 E4B-it photo captions\n")
 
 
-def test_each_pool_shows_the_corpus_revision_it_was_scored_on(tmp_path: Path, legend: Legend) -> None:
-    rows = make_results(legend)
-    old = Variant(
-        "yes",
-        score_prefixes(rows, legend, (1, 3)),
-        summarize(rows),
-        10,
-        source_revision="a631910c0642911c64f43c0107df260a9ba75ee9",
-    )
-    live = (
-        "# GeoReSeT Corpus Assessment: land use = yes\n\n"
-        "- **Source:** [corpus](https://example.org), revision `2d89d7c`.\n"
-    )
-    card = folder_card(old, tmp_path, live, [])
-    assert "revision `a631910`." in card
+def test_folder_cards_leave_the_root_card_and_delete_retired_files(tmp_path: Path, legend: Legend) -> None:
+    name = "worldcover/photos/gemma4"
+    write_photo_folder(tmp_path / name, legend)
+    files = [
+        "README.md",
+        "CITATION.cff",
+        SIGNAL_FIGURE,
+        "results/metrics.parquet",
+        "stac/collection.json",
+        "quality/summary.csv",
+        "photo_flags/results.json",
+        f"{name}/README.md",
+        f"{name}/llm/metrics.parquet",
+    ]
+
+    operations = folder_operations(tmp_path, files)
+
+    assert [(type(op).__name__, op.path_in_repo) for op in operations] == [
+        ("CommitOperationAdd", f"{name}/README.md"),
+        ("CommitOperationDelete", "photo_flags/results.json"),
+        ("CommitOperationDelete", "quality/summary.csv"),
+    ]
 
 
 def test_a_worldcover_card_names_its_own_corpus_revision(legend: Legend) -> None:

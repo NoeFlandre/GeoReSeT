@@ -22,11 +22,9 @@ from georeset_corpus_assessment.layout import LLM_METRICS
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
     SMALL_FILES,
-    folder_card,
     hub_variant,
 )
 from georeset_corpus_assessment.scoring import score_prefixes, summarize
-from georeset_corpus_assessment.shared import SHARED_SCORES, shared_scores, write_shared
 from support import knn_results, make_results, place_results
 
 FILES = [
@@ -114,35 +112,3 @@ def test_a_hub_folder_reads_back_its_landscape_tables(tmp_path: Path, legend: Le
     assert pool.landscape is not None
     assert f"*/{LANDSCAPE_SCORES}" in SMALL_FILES
     assert f"*/{LANDSCAPE_GOLD}" in SMALL_FILES
-
-
-def test_a_photo_folder_card_gets_its_landscape_section(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "photos"
-    write_folder(folder, legend, places=False)
-    assert "## Landscape score" not in folder_card(hub_variant(folder), folder, "", [])
-    rows = make_results(legend)
-    scores = rows.select("id", score=pl.lit(0.5))
-    write_landscape(folder, landscape(rows, None, scores, legend))
-
-    card = folder_card(hub_variant(folder), folder, "", [])
-
-    assert card.index("## Landscape score") < card.index("## Files")
-
-
-def test_a_sentence_folder_card_gets_its_shared_section(tmp_path: Path, legend: Legend) -> None:
-    folder = tmp_path / "sentences"
-    write_folder(folder, legend, places=False)
-    record = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-    record.update(unit="sentence", landuse="no", captioner="")
-    (folder / "summary.json").write_text(json.dumps(record), encoding="utf-8")
-    rows = make_results(legend)
-    knn = rows.select("id", "gold_identifiers", "predicted").with_columns(k=pl.lit(1))
-    write_shared(folder, shared_scores(rows, knn, rows["id"], legend))
-
-    pool = hub_variant(folder)
-    card = folder_card(pool, folder, "", [])
-
-    assert pool.shared is not None
-    assert card.index("bootstrap interval in brackets.*") < card.index("## Files")  # the file list closes it
-    assert "## Same sentences as the other labeller" in card
-    assert f"*/{SHARED_SCORES}" in SMALL_FILES

@@ -34,20 +34,6 @@ def caption_folder(captioner: str) -> str:
     return CAPTIONERS[captioner][1].rsplit("/", 1)[-1]
 
 
-def check_captioner(rows: pl.DataFrame, captioner: str) -> pl.DataFrame:
-    """Return caption rows unchanged, after checking that the captioner's model wrote them all.
-
-    The photo dataset records the model of each caption, so a photo dataset revision
-    captioned by another model fails here instead of being scored under the wrong name.
-    """
-    expected = CAPTIONERS[captioner][1]
-    others = sorted(set(rows["model"].unique().to_list()) - {expected})
-    if others:
-        msg = f"{captioner} captions must come from {expected}, not {', '.join(map(str, others))}"
-        raise ValueError(msg)
-    return rows
-
-
 def _photos_glob(folder: Path, prefix: str, model: str | None = None) -> str:
     stem = f"{prefix}__{model}__*" if model else f"{prefix}__*"
     return str(folder / f"{stem}.parquet")

@@ -1,10 +1,9 @@
-"""Each pool's folder on the Hub: the folders table, the maps and the dataset configs."""
+"""The tables of each pool's folder on the Hub, as the dataset configs list them."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from georeset_corpus_assessment import settings
 from georeset_corpus_assessment.configs import KINDS
 from georeset_corpus_assessment.layout import (
     BREAKDOWN_DIR,
@@ -20,15 +19,6 @@ if TYPE_CHECKING:
 
 # The tables a pool folder can hold, as the root card's configs list them; languages are the translated runs'.
 TABLES = tuple(dict.fromkeys(file for _, file in KINDS if not file.endswith(LANGUAGES)))
-
-
-def source_revision_of(pool: Variant) -> str:
-    """Return the revision of the dataset the pool's texts were read at."""
-    if pool.source_revision:
-        return pool.source_revision
-    if pool.unit == "photo":
-        return settings.PHOTO_DATASET_REVISION
-    return settings.SOURCE_DATASET_REVISION
 
 
 def folder_files(variant: Variant) -> list[str]:

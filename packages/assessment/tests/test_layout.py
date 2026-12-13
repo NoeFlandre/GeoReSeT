@@ -1,6 +1,6 @@
 """Each pool folder lists its files, by method, with what each holds."""
 
-from georeset_corpus_assessment.layout import FILES, LLM_METRICS, LLM_PREDICTIONS, files_section, with_files
+from georeset_corpus_assessment.layout import FILES, LLM_METRICS, LLM_PREDICTIONS, files_section
 
 COLUMNS = "| Column | Meaning |\n|---|---|\n| `id` | Sentence id |"
 
@@ -26,23 +26,3 @@ def test_the_answer_columns_follow_the_files_with_their_own_legend() -> None:
         f"The columns of `{LLM_PREDICTIONS}`:\n\n{COLUMNS}"
     )
     assert section.rstrip().endswith("*Table: one row per column of the language model's answers.*")
-
-
-def test_a_card_gets_its_file_table_in_place_and_keeps_its_columns() -> None:
-    card = (
-        "# Pool\n\n## Files\n\n- `predictions.parquet`: answers.\n\n"
-        f"{COLUMNS}\n\n## Limitations\n\n- One prompt.\n"
-    )
-
-    updated = with_files(card, [LLM_PREDICTIONS])
-
-    assert updated == (
-        f"# Pool\n\n{files_section([LLM_PREDICTIONS], COLUMNS)}\n## Limitations\n\n- One prompt.\n"
-    )
-    assert with_files(updated, [LLM_PREDICTIONS]) == updated  # a second pass changes nothing
-
-
-def test_a_card_without_a_file_list_gets_one_at_its_end() -> None:
-    assert (
-        with_files("# Pool\n\nBody.\n", ["README.md"]) == f"# Pool\n\nBody.\n\n{files_section(['README.md'])}"
-    )

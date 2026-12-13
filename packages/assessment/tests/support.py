@@ -22,14 +22,6 @@ CONFIG = RunConfig(
 )
 
 
-class FakeLanguageIdentifier:
-    """Stands in for the fastText GlotLID model: one fixed prediction."""
-
-    def predict_pairs(self, text: str) -> list[tuple[float, str]]:
-        assert "\n" not in text
-        return [(0.9, "__label__eng_Latn"), (0.05, "__label__fra_Latn")]
-
-
 def photo_order() -> pl.DataFrame:
     """A prepared photo order of one photo, with the text of both captioners."""
     return pl.DataFrame(
