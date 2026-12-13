@@ -188,10 +188,11 @@ forkserver_warmup = "none"
 # Mutate only the lines the tests run: what coverage excludes (`pragma: no cover`, omitted files)
 # has no test that could kill its mutants.
 mutate_only_covered_lines = true
-# Drawing only: what they compute (geometry, scores, summaries) lives and is mutated elsewhere.
+# Drawing only: what they compute (geometry, scores, summaries, chart rows) lives and is mutated elsewhere.
 do_not_mutate = [
     "src/georeset_corpus_assessment/worldmap.py",
     "src/georeset_corpus_assessment/quality_figures.py",
+    "src/georeset_corpus_assessment/comparison/figures.py",
 ]
 
 # --- Dependencies: every import declared, every declaration used (deptry) ------
