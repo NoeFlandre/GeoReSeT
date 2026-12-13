@@ -1,10 +1,5 @@
 # API reference
 
-::: georeset_corpus_assessment.ablation
-::: georeset_corpus_assessment.ablation_card
-::: georeset_corpus_assessment.ablation_hub
-::: georeset_corpus_assessment.ablation_knn
-::: georeset_corpus_assessment.breakdown
 ::: georeset_corpus_assessment.card
 ::: georeset_corpus_assessment.chunks
 ::: georeset_corpus_assessment.cli
@@ -15,7 +10,6 @@
 ::: georeset_corpus_assessment.controller
 ::: georeset_corpus_assessment.embedding
 ::: georeset_corpus_assessment.engine
-::: georeset_corpus_assessment.filters
 ::: georeset_corpus_assessment.folder_readme
 ::: georeset_corpus_assessment.g5k
 ::: georeset_corpus_assessment.geometry
@@ -23,7 +17,6 @@
 ::: georeset_corpus_assessment.identifiers
 ::: georeset_corpus_assessment.knn
 ::: georeset_corpus_assessment.labelling
-::: georeset_corpus_assessment.landscape
 ::: georeset_corpus_assessment.legend
 ::: georeset_corpus_assessment.location
 ::: georeset_corpus_assessment.metrics
@@ -41,7 +34,6 @@
 ::: georeset_corpus_assessment.scoring
 ::: georeset_corpus_assessment.search
 ::: georeset_corpus_assessment.settings
-::: georeset_corpus_assessment.shared
 ::: georeset_corpus_assessment.siteops
 ::: georeset_corpus_assessment.status
 ::: georeset_corpus_assessment.translated_card

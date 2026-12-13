@@ -38,8 +38,6 @@ PHOTO_DATASET_REVISION = Revision("f5e6790298c97426c132489d1e5489139421cbc9")
 PHOTO_DATASET_TAG = "v2.0"  # the photo dataset tag on PHOTO_DATASET_REVISION
 # The short revision the published photo results were computed at (gone, same captions).
 PHOTO_RESULTS_REVISION = "67fb36d"
-# The photos' landscape scores, read at the same revision.
-PHOTO_SCORES_REVISION = PHOTO_DATASET_REVISION
 
 
 MODEL_ID = "Qwen/Qwen3.5-9B"

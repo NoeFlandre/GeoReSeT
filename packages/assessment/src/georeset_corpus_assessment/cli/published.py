@@ -15,9 +15,6 @@ from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import harmonise, hub, root_files, settings
 from georeset_corpus_assessment.balanced import PAIRS, balanced_scores, write_balanced
-from georeset_corpus_assessment.breakdown import (
-    read_answers,
-)
 from georeset_corpus_assessment.cli.files import published_record, read_shapes
 from georeset_corpus_assessment.cli.hub_io import (
     commit_to_hub,
@@ -28,17 +25,10 @@ from georeset_corpus_assessment.cli.hub_io import (
 )
 from georeset_corpus_assessment.cli.options import Snapshot
 from georeset_corpus_assessment.configs import method_tables, tagged_operations
-from georeset_corpus_assessment.held_out import held_out_scores, write_held_out
-from georeset_corpus_assessment.landscape import (
-    landscape,
-    photo_scores,
-    write_landscape,
-)
+from georeset_corpus_assessment.held_out import held_out_scores, read_answers, write_held_out
 from georeset_corpus_assessment.layout import (
     KNN_DIR,
-    LLM_METRICS,
     LLM_PREDICTIONS,
-    METRICS,
     PREDICTIONS,
     SUMMARY,
 )
@@ -52,7 +42,6 @@ from georeset_corpus_assessment.root_card import (
     publish_root_card,
     refresh_operations,
 )
-from georeset_corpus_assessment.shared import shared_ids, shared_scores, write_shared
 
 app = typer.Typer()
 
@@ -108,123 +97,6 @@ def _folder_cards(snapshot: Snapshot) -> None:  # pragma: no cover
     )
 
 
-PHOTO_POOLS = tuple(name for name in ROOT_POOLS if "/photos/" in name)
-
-
-# The published files a landscape run reads from each photo pool.
-PHOTO_POOL_FILES = (
-    "summary.json",
-    LLM_METRICS,
-    LLM_PREDICTIONS,
-    f"{KNN_DIR}/{PREDICTIONS}",
-    f"{KNN_DIR}/{METRICS}",
-    f"{KNN_DIR}/regions.parquet",
-)
-
-
-@app.command("landscape", help="Score the photo evals per landscape-score bin and publish, one commit")
-def _landscape(
-    snapshot: Snapshot, scores: Annotated[Path, typer.Option(help="Local copy of the photo scores")]
-) -> None:  # pragma: no cover
-    # One download of the photo pools, one of the scores, then one commit.
-    head = snapshot_head(
-        snapshot,
-        [f"{name}/{path}" for name in PHOTO_POOLS for path in PHOTO_POOL_FILES],
-    )
-    _download_scores(scores)
-    pool_ids = pl.concat(
-        pl.read_parquet(snapshot / name / LLM_PREDICTIONS, columns=["id"])["id"] for name in PHOTO_POOLS
-    )
-    photo_scores = _photo_scores(scores, pool_ids.unique())
-    written = _write_landscapes(snapshot, photo_scores, load_legends(snapshot))
-    commit_to_hub(
-        uploads_of(written, snapshot),
-        "Score the photo evals per landscape-score bin, per class and to a baseline",
-        parent=head,
-    )
-
-
-def _download_scores(folder: Path) -> None:  # pragma: no cover
-    """Download the photo dataset's landscape scores once, at the pinned revision."""
-    hub.snapshot(
-        settings.PHOTO_DATASET,
-        ["scores/*"],
-        revision=settings.PHOTO_SCORES_REVISION,
-        local_dir=folder,
-        max_workers=4,
-    )
-
-
-def _write_landscapes(snapshot: Path, scores: pl.DataFrame, legends: dict[str, Legend]) -> list[Path]:
-    """Score each photo pool per landscape-score bin and write its tables into it."""
-    written: list[Path] = []
-    for name in PHOTO_POOLS:
-        folder = snapshot / name
-        model, knn_answers = read_answers(folder / LLM_PREDICTIONS, folder / KNN_DIR / PREDICTIONS)
-        say(f"{name}: {model.height:,} photos")
-        legend = legends[published_record(folder).task]
-        tables = landscape(model, knn_answers, scores, legend)
-        written += write_landscape(folder, tables)
-    return written
-
-
-# The (LFM, Gemma) folders of each eval and kind of sentence.
-SENTENCE_PAIRS = tuple(
-    (f"{name}", f"{name.removesuffix('/lfm25')}/gemma4")
-    for name in ROOT_POOLS
-    if "/sentences/" in name and name.endswith("/lfm25")
-)
-
-
-# The published files of a sentence pool that its shared scores are read from.
-SHARED_INPUTS = (SUMMARY, LLM_PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
-
-
-@app.command("shared", help="Score LFM and Gemma pools on their shared sentences, one commit")
-def _shared(snapshot: Snapshot) -> None:  # pragma: no cover
-    # One download of the sentence answers, then one commit.
-    head = snapshot_head(
-        snapshot,
-        [f"*/sentences/*/{path}" for path in SHARED_INPUTS],
-    )
-    legends = load_legends(snapshot)
-    written = [
-        path
-        for pair in SENTENCE_PAIRS
-        for path in _write_shared_pair([snapshot / name for name in pair], legends)
-    ]
-    commit_to_hub(
-        uploads_of(written, snapshot),
-        "Score each LFM and Gemma pool on the sentences both samples hold",
-        parent=head,
-    )
-
-
-def _write_shared_pair(folders: list[Path], legends: dict[str, Legend]) -> list[Path]:
-    """Score both pools of a pair on their shared sentences; write into each."""
-    answers = [read_answers(folder / LLM_PREDICTIONS, folder / KNN_DIR / PREDICTIONS) for folder in folders]
-    ids = shared_ids(answers[0][0]["id"], answers[1][0]["id"])
-    legend = legends[published_record(folders[0]).task]
-    say(f"{folders[0].parent}: {ids.len():,} shared sentences")
-    return [
-        write_shared(folder, shared_scores(model, knn, ids, legend))
-        for folder, (model, knn) in zip(folders, answers, strict=True)
-    ]
-
-
-def _photo_scores(folder: Path, ids: pl.Series) -> pl.DataFrame:
-    """Return the landscape scores of ``ids`` from the downloaded ``scores/``.
-
-    The scores cover about 80 million photos, so each shard is cut down as it is read.
-    """
-    return pl.concat(
-        photo_scores(pl.read_parquet(path, columns=["platform", "photo_id", "score_landscape"])).filter(
-            pl.col("id").is_in(ids.implode())
-        )
-        for path in sorted((folder / "scores").rglob("*.parquet"))
-    )
-
-
 @app.command("harmonise", help="One-off: move the dataset to the GeoReSeT#273 names (tag v2.0), one commit")
 def _harmonise(
     snapshot: Snapshot, out: Annotated[Path, typer.Option(help="Empty folder for the new tree")]
@@ -250,9 +122,7 @@ def _harmonise(
 @app.command("retag", help="Tag every table of a method other than the language model again, one commit")
 def _retag(
     snapshot: Snapshot,
-    pr: Annotated[
-        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
-    ] = None,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
 ) -> None:  # pragma: no cover
     # One download of those tables and the summaries, then one commit of the tables tagged again.
     api = HfApi(token=hub_token())
@@ -274,18 +144,20 @@ def _retag(
     say(info.oid)
 
 
+# The published files of a pool that its held-out scores are read from.
+HELD_OUT_INPUTS = (SUMMARY, LLM_PREDICTIONS, f"{KNN_DIR}/{PREDICTIONS}")
+
+
 @app.command("held-out", help="Score the language model on the nearest neighbours' test texts, one commit")
 def _held_out(
     snapshot: Snapshot,
-    pr: Annotated[
-        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
-    ] = None,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
 ) -> None:  # pragma: no cover
     # One download of both methods' answers, then one commit of a table per pool.
     api = HfApi(token=hub_token())
     target = pr or "main"
     head = api.repo_info(settings.RESULTS_DATASET, repo_type="dataset", revision=target).sha
-    patterns = [f"*/{path}" for path in SHARED_INPUTS]
+    patterns = [f"*/{path}" for path in HELD_OUT_INPUTS]
     hub.snapshot(settings.RESULTS_DATASET, patterns, revision=head, local_dir=snapshot)
     legends = load_legends(snapshot)
     written: list[Path] = []
@@ -318,9 +190,7 @@ LABELLERS = ("lfm25", "gemma4")
 )
 def _balanced(
     snapshot: Snapshot,
-    pr: Annotated[
-        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
-    ] = None,
+    pr: Annotated[str | None, typer.Option(help="Commit to this Hub pull request (refs/pr/N)")] = None,
 ) -> None:  # pragma: no cover
     # One download of the sentence answers, then one commit of a table per pool.
     api = HfApi(token=hub_token())

@@ -18,7 +18,6 @@ from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_corpus_assessment import contracts, settings
-from georeset_corpus_assessment.breakdown import BY_SOURCE, GOLD_LABELS
 from georeset_corpus_assessment.card import render, render_photo_card, render_worldcover_card
 from georeset_corpus_assessment.layout import (
     KNN_DIR,
@@ -362,7 +361,7 @@ def _broken_rules(card: str) -> list[str]:
 
 
 def _made(out: Path, prefix: str) -> list[CommitOperationAdd]:
-    made = (*EXTRAS, KNN_MAP, POLYGON_MAP, BY_SOURCE, GOLD_LABELS)
+    made = (*EXTRAS, KNN_MAP, POLYGON_MAP)
     names = [name for name in made if (out / name).exists()]
     return [CommitOperationAdd(f"{prefix}{name}", str(out / name)) for name in names]
 

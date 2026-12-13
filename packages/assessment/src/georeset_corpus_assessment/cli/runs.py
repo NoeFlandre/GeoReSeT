@@ -17,16 +17,9 @@ from huggingface_hub import (
 from huggingface_hub.errors import HfHubHTTPError
 
 from georeset_corpus_assessment import hub, settings
-from georeset_corpus_assessment.breakdown import (
-    breakdown,
-    photo_sources,
-    read_answers,
-    read_breakdown,
-    write_breakdown,
-)
 from georeset_corpus_assessment.card import KnnResults, PlaceResults
 from georeset_corpus_assessment.cli.files import knn_pool, read_shapes
-from georeset_corpus_assessment.cli.hub_io import commit_to_hub, hub_token, kept_rows, source_files
+from georeset_corpus_assessment.cli.hub_io import commit_to_hub, hub_token
 from georeset_corpus_assessment.cli.options import Root, Snapshot
 from georeset_corpus_assessment.comparison import Variant
 from georeset_corpus_assessment.configs import listing, with_configs
@@ -37,7 +30,6 @@ from georeset_corpus_assessment.layout import (
     LLM_PREDICTIONS,
     METRICS,
     PLACES_DIR,
-    PREDICTIONS,
     SUMMARY,
 )
 from georeset_corpus_assessment.legend import load_legend
@@ -53,10 +45,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 app = typer.Typer()
-
-
-# Each sentence's corpus source, looked up once per run root.
-SOURCES_FILE = "sources.parquet"
 
 
 def finish(root: Path, *, publish: bool) -> None:
@@ -102,31 +90,7 @@ def _finalize(root: Root) -> None:
     )
     final = root / "final"
     metrics = finalize(root / "results", final, inputs)
-    model, knn_answers = read_answers(final / LLM_PREDICTIONS, root / KNN_DIR / PREDICTIONS)
-    sources = _sources(root, record, model["id"])
-    write_breakdown(final, breakdown(model, knn_answers, sources, legend))
     typer.echo(metrics)
-
-
-def _sources(root: Path, record: RunRecord, ids: pl.Series) -> pl.DataFrame:
-    """Return each text's source: a photo's platform, or a sentence's corpus source.
-
-    Sentence sources are read from the corpus once and kept in the run root.
-    """
-    if record.unit == "photo":
-        return photo_sources(ids)
-    path = root / SOURCES_FILE
-    if not path.exists():
-        _corpus_sources(ids, record.read_revision).write_parquet(path)
-    return pl.read_parquet(path)
-
-
-def _corpus_sources(ids: pl.Series, revision: str) -> pl.DataFrame:
-    """Look up the corpus source of each sentence id, one corpus file at a time."""
-    return pl.concat(
-        kept_rows(name, revision, "id", ids).select("id", "source")
-        for name in source_files("data/", revision)
-    )
 
 
 def _knn_and_places(
@@ -158,7 +122,6 @@ def variant_of(root: Path) -> Variant:
         unit=record.get("unit", "sentence"),
         captioner=record.get("captioner", ""),
         sentences=record.get("sentences", "original"),
-        breakdown=read_breakdown(root / "final"),
     )
 
 

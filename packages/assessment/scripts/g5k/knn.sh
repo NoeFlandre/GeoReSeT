@@ -6,9 +6,6 @@
 #     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash <root>/code/scripts/g5k/knn.sh"
 # POOL, when set, is where the neighbour pool lives (see stage.sh). The vectors come from one copy of the corpus folder,
 # the missing ones are embedded here, and only knn/ and knn_places/ go back home.
-# With arguments, the job runs that command on the root instead of the two experiments, and brings
-# back its filters/ folder: the noise-filter search, for example
-#   GR_ROOT=gr-eval oarsub ... "bash gr-eval/code/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm25"
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 W="/tmp/gr-knn-$OAR_JOB_ID"
@@ -26,11 +23,6 @@ run() { georeset-assess "$@" --root "$R"; }
 run knn-vectors
 rm -rf "$HF_HOME"
 run knn-embed --model-dir "$W/harrier"
-if [ $# -gt 0 ]; then
-  run "$@"
-  cp -r "$R/filters" "$ROOT/"
-else
-  run knn
-  run knn-places
-  cp -r "$R/knn" "$R/knn_places" "$R/embedded.json" "$ROOT/"
-fi
+run knn
+run knn-places
+cp -r "$R/knn" "$R/knn_places" "$R/embedded.json" "$ROOT/"

@@ -47,25 +47,15 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    per-place and per-language tables, has its 95% percentile bootstrap interval
    in `<column>_low` and `<column>_high` (1,000 resamples of the texts with
    replacement, fixed seed); the cards print it in brackets after the score.
-   The record in `summary.json` names the model and its revision. The same step
-   slices the answers, with no new run, into `analyses/breakdown/by_source.parquet` (micro
-   and macro F1, each with its 95% percentile bootstrap interval over 1,000
-   resamples of the slice's texts at a fixed seed, and the number of texts per
-   source, at every level, for the model and the nearest neighbours at every k) and
-   `analyses/breakdown/gold_labels.parquet` (how often each class is the truth, at every
-   level, in the model's sample and the neighbours' test set, over all texts and
-   per source). A sentence's source is its corpus source (`wikipedia`,
-   `website`, `wikivoyage`, `osm_description`), looked up once in the corpus and
-   kept in the root's `sources.parquet`; a photo's is its platform. A sentence can
-   hold several gold classes: each one is counted once per sentence that holds it.
+   The record in `summary.json` names the model and its revision.
 5. **Publish** (`georeset-assess publish`): one Hub folder per pool, named after the
    pool and the model that labelled it (`eunis/sentences/yes/lfm25/`, `eunis/sentences/no/lfm25/`,
    `eunis/sentences/yes/gemma4/`; photo and WorldCover runs name their own folder). Each
    folder holds its card and `summary.json`, then one subfolder per method, each with its
    `predictions.parquet` and `metrics.parquet`: `llm/` (the language model), `knn/` and
    `knn_places/` (nearest neighbours by text, per text and per place), `location/` and
-   `location_places/` (by location only); then `analyses/` (`breakdown/`, `filters/`,
-   `landscape/`, `shared/`) and `assets/` (the maps). `layout.py` names every file, and
+   `location_places/` (by location only); then `analyses/balanced/` (the paired scores of
+   the root card's texts chart) and `assets/` (the maps). `layout.py` names every file, and
    each folder card lists its files in a "Files" table.
    `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
    adds the root README, the side-by-side comparison and its dataset configs
@@ -83,41 +73,16 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    card and `results/metrics.parquet` (every pool's language-model, nearest-neighbour
    and per-place scores in one table, the default `results` config) from the pools already
    on the Hub, reading only their small files (summaries, metrics, nearest-neighbour
-   scores, per-source and gold tables). The root card's text is never rewritten: it is
+   scores). The root card's text is never rewritten: it is
    edited by hand on the Hub since its review, and the refresh only checks it. Root figures under `assets/` that the card no longer shows are deleted in
    the same commit. The refresh refuses a root card that links to a file the dataset
    lacks, and the commit is refused if the dataset changed while it was being rebuilt.
    `georeset-assess folder-cards` opens a pull request with only the folder cards and the
    deletion of files outside the layout.
-   `georeset-assess landscape --snapshot <dir> --scores <dir>` slices the four
-   photo pools by each photo's SigLIP2 landscape score (`scores/` of the photo
-   dataset, `google/siglip2-base-patch16-224`, read at
-   `settings.PHOTO_SCORES_REVISION`). Each pool's sample is ranked by score and cut
-   into thirds and tenths of equal size; each part is scored like a source slice
-   (micro and macro F1 with 95% intervals, model and neighbours at every k), beside a
-   `majority` baseline that gives every photo of a part its most frequent true class
-   (level 1), into `analyses/landscape/metrics.parquet`. The class mix of each part, not
-   reweighted, goes to `analyses/landscape/gold_labels.parquet`, and the model's precision,
-   recall and F1 on each true class of each part to `analyses/landscape/classes.parquet`, so a
-   class can be followed across the parts with the mix held out. The command commits
-   it all at once, refused if the dataset moved meanwhile. It runs on any machine
-   with a few GB of memory: one download of the scores (about 1.3 GB) and of the
-   photo answers. Example photos at each score are on the photo dataset's card. Then
-   `refresh-card` adds a "Landscape score" section (each third's scores and class mix) to
-   each photo pool's card; the root card does not chart it, since each part mixes other
-   classes and platforms and a photo's truth is the single map pixel under it (#350).
    `georeset-assess held-out --snapshot <dir> [--pr refs/pr/N]` scores each pool's
    language-model answers again on its nearest neighbours' test texts alone, with their own
    majority-class baseline, into `llm/held_out.parquet`, in one commit. The root card's
    results chart reads it, so all four of its methods score the same texts.
-   `georeset-assess shared --snapshot <dir>` scores each LFM and Gemma sentence
-   pool of an eval and kind (`yes`, `no`, translated, matched) again on the
-   sentences both samples hold: each round's pool gives it its own sample, so
-   only about two thirds to three quarters of the sentences are in both. The
-   published scores stay on the whole samples; each folder gets
-   `analyses/shared/metrics.parquet` (as `by_source.parquet`, for the shared sentences, model
-   and neighbours at every k), in one commit. `refresh-card` then adds a folded
-   table to the root card and a section to each folder card.
 6. **Maps** (`georeset-assess redraw-maps --snapshot <dir> [--shapes <folder>=<root> ...]`):
    every map of every folder is drawn by one function (`worldmap.plot`), in one
    design: a dark plate carrée frame with the 2:1 shape of the world, the title
@@ -126,80 +91,6 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    published predictions, summaries and KNN regions once, redraws every
    `assets/*.png` and uploads them in one commit, leaving the cards untouched.
    The places map of a folder needs the `shapes.parquet` of its run root.
-## Noise-filter audit
-
-Would dropping some corpus sentences make the evaluation say more about the land? Nine
-candidate filters (`filters.FILTERS`) each flag sentences; nothing is removed from the
-corpus and the audit chooses no filter. Flags are computed for every English sentence
-tied to one polygon, from one download of the corpus at the pinned revision and of both
-labelling rounds' decisions (`filters.corpus_flags`, about a minute and 7 GB of memory).
-
-| Filter | Flags |
-|---|---|
-| `repeated` | a text that appears 10 times or more in the English corpus (case and outer spaces ignored) |
-| `short` | fewer than 4 words |
-| `boilerplate` | website interface text (read more, skip to, cookies, sign in, add to cart, …) |
-| `marketing` | first or second person (we, our, us, you, your) |
-| `listing` | phone, e-mail, web address, price, opening hours |
-| `reference` | citations, reference entries, Wikipedia edit marks, coordinates |
-| `coarse_place` | a polygon tagged `boundary=*` or `place=*` |
-| `disagreement` | the LFM and Gemma rounds do not give the same decision |
-| `indoor_terms` | indoor words (room, kitchen, menu, interior, nave, altar, …) |
-
-Every arm of a comparison is a subset of the same scored sample, so the model, prompt,
-seed and answers are the same (`ablation`). A filter is compared with the unfiltered
-sample and with two kinds of control that drop as many sentences: at random, and in the
-same number per stratum, a sentence's source and level-1 gold classes (*matched*), so the
-mix stays the filter's. The **effect** is the filter's F1 minus the mean F1 of its matched
-controls; the **change** is its F1 minus the unfiltered F1. Each gets a 95% paired
-bootstrap interval (1,000 resamples; each resample goes to the arms it compares, and to a
-different control draw), and the effect a two-sided p-value from the same resamples,
-corrected over the filters with Holm's method. See [ADR 0005](adr/0005-filters-flag-and-are-compared-with-matched-controls.md).
-
-1. **Rescoring** (`georeset-assess ablate-filters --snapshot <dir>`, any machine with
-   16 GB): the published answers of the eight sentence pools (EUNIS and WorldCover, `yes`
-   and `no`, LFM and Gemma), the LLM's and the nearest neighbours' at the pool's best k,
-   scored without each filter's sentences, 1,000 control draws of each kind. Writes
-   `<pool>/analyses/filters/rescored.parquet`, `removed.parquet` (flagged per source) and
-   `examples.parquet` (50 flagged sentences per filter and source), in one commit.
-2. **Search again** (`knn.sh ablate-knn --pool <folder>`, one GPU job per run root):
-   rescoring only takes flagged sentences out of the test side. This searches the
-   neighbours again with each filter's sentences out of the pool: per sentence, on the
-   test sentences that no filter flags, and per place, on the test places that keep a
-   sentence in every arm. Each arm is a search, so 10 control draws of each kind. The job
-   rebuilds the root's vectors in node storage as the nearest-neighbour job does, names
-   the pool folder (early roots record folder names of an earlier layout), and commits
-   `<pool>/analyses/filters/rerun.parquet`.
-3. **Card** (`georeset-assess ablation-card --snapshot <dir>`): the "Noise filters"
-   section of the root card (level-1 macro F1 of the LFM `yes` pools, then every significant
-   effect of the eight pools) and one dataset
-   config per eval and table, in one commit. `refresh-card` keeps both.
-
-```bash
-GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca -l gpu=1,walltime=6:00 -n gr-ablate-knn \
-  -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
-  "bash <code>/scripts/g5k/knn.sh ablate-knn --pool eunis/sentences/yes/lfm25"
-```
-
-**Results** (December 2026, all eight pools; numbers on the
-[card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment#noise-filters)).
-On level-1 macro F1, against matched controls, after Holm:
-
-- Most raw changes are explained by the size and mix of the drop: the effect is far
-  smaller than the change, and the LLM label already removes most flagged text (the
-  cheap flags hit far fewer sentences in the `yes` pools).
-- `short` helps in every `no` pool scored by the LLM (+0.3 to +0.6 points) and in the
-  nearest neighbours' answers on two of them; never significant in `yes` pools.
-- `coarse_place` helps the LLM on the EUNIS `yes` pools (+0.3) but hurts the nearest
-  neighbours' answers on the EUNIS `no` pools (−1.3 to −1.4).
-- `disagreement` hurts in three `no` pools (−0.6 to −1.6 for the LLM): sentences the two
-  rounds disagree on are easier than their stratum, not noise.
-- `repeated` helps once (WorldCover `no` Gemma, +0.6). `marketing` hurts slightly in the
-  WorldCover `no` pools. `boilerplate`, `listing`, `reference` and `indoor_terms` show no
-  effect worth a tenth of a point.
-- Searching the neighbours again changes none of this: with 10 control draws per arm, no
-  rerun effect on level-1 macro F1 is significant.
-
 ## Land-use comparison
 
 The same run on the two pools of the default round, and on the yes pool of the

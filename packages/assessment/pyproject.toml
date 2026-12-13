@@ -220,9 +220,8 @@ name = "Scores, cards and figures are computed from files: no Hub call, no job"
 type = "forbidden"
 source_modules = [
     "georeset_corpus_assessment.metrics", "georeset_corpus_assessment.scoring",
-    "georeset_corpus_assessment.breakdown", "georeset_corpus_assessment.shared",
     "georeset_corpus_assessment.knn", "georeset_corpus_assessment.places",
-    "georeset_corpus_assessment.landscape", "georeset_corpus_assessment.card",
+    "georeset_corpus_assessment.card", "georeset_corpus_assessment.balanced",
     "georeset_corpus_assessment.comparison", "georeset_corpus_assessment.translated_card",
     "georeset_corpus_assessment.geometry", "georeset_corpus_assessment.worldmap",
     "georeset_corpus_assessment.held_out", "georeset_corpus_assessment.folder_readme",

@@ -14,7 +14,7 @@ from georeset_corpus_assessment.root_card import (
     hub_variant,
     orphan_figures,
 )
-from test_comparison import landscaped, make_variant
+from test_comparison import make_variant
 from test_root_card import write_folder
 
 
@@ -120,7 +120,17 @@ def test_the_results_say_the_inputs_are_pinned(legend: Legend) -> None:
 
 
 def test_the_card_no_longer_charts_the_landscape_score(legend: Legend) -> None:
-    text = render_comparison([landscaped(legend)])
+    text = render_comparison(
+        [
+            replace(
+                make_variant(legend, "photos", 50),
+                places=None,
+                folder="eunis/photos/gemma4/",
+                unit="photo",
+                captioner="gemma4",
+            )
+        ]
+    )
 
     assert "assets/landscape" not in text
     assert "tenth of the landscape score" not in text

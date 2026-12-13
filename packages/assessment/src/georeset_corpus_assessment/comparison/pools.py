@@ -16,9 +16,7 @@ from georeset_corpus_assessment.publish import (
 )
 
 if TYPE_CHECKING:
-    from georeset_corpus_assessment.breakdown import Breakdown
     from georeset_corpus_assessment.card import KnnResults, PlaceResults
-    from georeset_corpus_assessment.landscape import Landscape
     from georeset_corpus_assessment.scoring import Summary
 
 
@@ -32,12 +30,8 @@ class Variant:
 
     ``knn`` and ``places`` are ``None`` for a run that only has the model experiment.
     ``folder`` is the pool's folder on the Hub; empty means the land-use pool's.
-    ``breakdown`` holds its scores per source and gold class counts, once computed.
     ``source_revision`` is the dataset revision its texts were read at; empty means
     the pinned corpus revision.
-    ``landscape`` holds a photo pool's scores per landscape-score bin, once computed.
-    ``shared`` holds a sentence pool's scores on the sentences its sample shares
-    with the other labeller's, once computed.
     ``location`` holds its nearest neighbours by text against by location alone, per
     test text (``location.gap``), once computed.
     ``held_out`` holds the model's scores on the nearest neighbours' test texts alone
@@ -58,10 +52,7 @@ class Variant:
     unit: str = "sentence"
     captioner: str = ""
     sentences: str = "original"
-    breakdown: Breakdown | None = None
     source_revision: str = ""
-    landscape: Landscape | None = None
-    shared: pl.DataFrame | None = None
     location: pl.DataFrame | None = None
     held_out: pl.DataFrame | None = None
     balanced: pl.DataFrame | None = None

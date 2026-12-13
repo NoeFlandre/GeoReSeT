@@ -1,6 +1,6 @@
 # 0005. Noise filters flag sentences and are compared with size- and mix-matched controls
 
-Status: Accepted (2026-12-08)
+Status: Retired (2026-12-13): the audit, its code and its files were removed ([#377](https://github.com/NoeFlandre/GeoReSeT/issues/377))
 
 ## Context
 

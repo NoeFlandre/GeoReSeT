@@ -102,7 +102,6 @@ def _root(tmp_path: Path, legend_table: pl.DataFrame, record: dict[str, Any]) ->
     rows.write_parquet(root / "results" / result_name(0))
     rows.select("id", "text").write_parquet(root / "pool.parquet")
     make_order(1000).write_parquet(root / "order.parquet")
-    rows.select("id", source=pl.lit("wikipedia")).write_parquet(root / "sources.parquet")
     legend_table.write_parquet(root / "legend.parquet")
     (root / "variant.json").write_text(json.dumps(record), encoding="utf-8")
     return root
@@ -135,12 +134,7 @@ def test_finalize_writes_the_card_the_root_card_reads(
     check_golden(f"finalize_{name}.md", (final / "README.md").read_text())
     check_golden(f"finalize_{name}.json", (final / "summary.json").read_text())
     variant = variant_of(root)
-    described = {
-        key: value for key, value in vars(variant).items() if key not in {"metrics", "summary", "breakdown"}
-    }
-    assert variant.breakdown is not None
-    level_one = variant.breakdown.by_source.filter(pl.col("level") == 1)
-    assert level_one["texts"].sum() == 1000
+    described = {key: value for key, value in vars(variant).items() if key not in {"metrics", "summary"}}
     check_golden(f"variant_{name}.txt", f"{described}\n{variant.prefix}\n")
 
 
@@ -193,40 +187,6 @@ def test_an_experiment_is_read_only_when_it_has_metrics(tmp_path: Path) -> None:
     assert read == (1, {"test_cells": 3})
 
 
-def test_sentence_sources_are_read_from_the_corpus_once_and_kept(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    corpus = {
-        "data/a.parquet": pl.DataFrame({"id": ["s1", "s9"], "source": ["wikipedia", "website"], "x": [1, 2]}),
-        "data/b.parquet": pl.DataFrame({"id": ["s2"], "source": ["website"], "x": [3]}),
-    }
-    reads: list[str] = []
-
-    def kept_rows(name: str, _revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:
-        reads.append(name)
-        return corpus[name].filter(pl.col(key).is_in(wanted.implode()))
-
-    monkeypatch.setattr(runs, "source_files", lambda _prefix, _revision: list(corpus))
-    monkeypatch.setattr(runs, "kept_rows", kept_rows)
-    record = RunRecord(landuse="yes")
-    ids = pl.Series(["s1", "s2"])
-
-    first = runs._sources(tmp_path, record, ids)
-    again = runs._sources(tmp_path, record, ids)
-
-    assert first.to_dicts() == [{"id": "s1", "source": "wikipedia"}, {"id": "s2", "source": "website"}]
-    assert again.equals(first)
-    assert reads == list(corpus)
-
-
-def test_photo_sources_are_their_platforms(tmp_path: Path) -> None:
-    record = RunRecord(landuse="photos", unit="photo")
-
-    sources = runs._sources(tmp_path, record, pl.Series(["flickr/1", "mapillary/2"]))
-
-    assert sources["source"].to_list() == ["flickr", "mapillary"]
-
-
 def test_languages_are_kept_by_hub_folder_for_the_roots_that_scored_them(tmp_path: Path) -> None:
     scored, unscored = tmp_path / "a", tmp_path / "b"
     for root, folder in (
@@ -244,13 +204,13 @@ def test_languages_are_kept_by_hub_folder_for_the_roots_that_scored_them(tmp_pat
 
 
 def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None:
-    path = tmp_path / "eunis" / "photos" / "gemma4" / "analyses" / "landscape" / "metrics.parquet"
+    path = tmp_path / "eunis" / "photos" / "gemma4" / "knn" / "metrics.parquet"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"table")
 
     (upload,) = uploads_of([path], tmp_path)
 
-    assert upload.path_in_repo == "eunis/photos/gemma4/analyses/landscape/metrics.parquet"
+    assert upload.path_in_repo == "eunis/photos/gemma4/knn/metrics.parquet"
 
 
 def test_the_entry_point_runs_the_app(

@@ -15,7 +15,7 @@ import polars as pl
 import pytest
 
 from georeset_corpus_assessment import embedding, engine, settings, siteops, status
-from georeset_corpus_assessment.cli import answering, neighbours, noise_filters, prepare, published
+from georeset_corpus_assessment.cli import answering, neighbours, prepare, published
 
 TIME = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
 
@@ -300,36 +300,6 @@ def test_a_knn_run_prints_its_summary_and_metrics(tmp_path: Path, capsys: pytest
     neighbours._write(tmp_path, {"metrics": metrics}, summary)
 
     assert capsys.readouterr().out == f"{summary}\n{metrics}\n"
-
-
-def test_the_noise_filter_search_prints_its_level_one_f1(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    pl.DataFrame({"code": [0]}).write_parquet(tmp_path / "legend.parquet")
-    table = pl.DataFrame(
-        {"level": [1, 2, 1], "metric": ["macro_f1", "macro_f1", "accuracy"], "value": [1.0] * 3}
-    )
-    monkeypatch.setattr(noise_filters, "hub", SimpleNamespace(download=_returns(tmp_path / "legend.parquet")))
-    _stub(
-        monkeypatch,
-        noise_filters,
-        None,
-        "load_legend",
-        "neighbour_sets",
-        "read_flags",
-        "GpuNearest",
-        "commit_to_hub",
-    )
-    _stub(monkeypatch, noise_filters, 5, "best_k")
-    _stub(monkeypatch, noise_filters, table, "rerun")
-
-    noise_filters._ablate_knn(tmp_path, noise_filters.FILTER_POOLS[0])
-
-    expected = table.filter(pl.col("level") == 1, pl.col("metric") == "macro_f1")
-    assert capsys.readouterr().out == f"{expected}\n"
-
-
-# --- the frontend scripts: plain, byte for byte ----------------------------------------------------
 
 
 def test_siteops_prints_one_json_line_that_sites_sh_parses(

@@ -30,7 +30,6 @@ georeset-assess() {{
     knn-embed) echo '{{}}' > "$root/embedded.json" ;;
     knn) mkdir -p "$root/knn" && touch "$root/knn/metrics.parquet" ;;
     knn-places) mkdir -p "$root/knn_places" && touch "$root/knn_places/metrics.parquet" ;;
-    ablate-knn) mkdir -p "$root/filters" && touch "$root/filters/rerun.parquet" ;;
     knn-geo) ls "$root" > "$LOG.staged" ;;
   esac
 }}
@@ -69,16 +68,6 @@ def knn_sh(home: Path, *commands: str, script: str = "knn.sh") -> list[str]:
 def test_knn_sh_runs_both_searches_by_default(home: Path) -> None:
     assert knn_sh(home) == ["knn-vectors", "knn-embed", "knn", "knn-places"]
     assert (home / "root" / "knn_places" / "metrics.parquet").exists()
-
-
-def test_knn_sh_runs_the_command_it_is_given_on_the_same_vectors(home: Path) -> None:
-    assert knn_sh(home, "ablate-knn", "--pool", "eunis/sentences/yes/lfm25") == [
-        "knn-vectors",
-        "knn-embed",
-        "ablate-knn",
-    ]
-    assert (home / "root" / "filters" / "rerun.parquet").exists()
-    assert not (home / "root" / "knn").exists()
 
 
 def test_knn_sh_downloads_the_embedding_model_at_its_pinned_revision(home: Path) -> None:

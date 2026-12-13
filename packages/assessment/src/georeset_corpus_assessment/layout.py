@@ -3,7 +3,7 @@
 A pool folder (``eunis/sentences/yes/lfm25/``, ``worldcover/photos/gemma4/``, ...) holds its card and
 record at the top, then one subfolder per method that answers its texts, each with the same files
 (``predictions.parquet``, ``metrics.parquet``, a ``summary.json`` where the method records one),
-then ``analyses/`` (the slices computed on the published answers) and ``assets/`` (the folder card's
+then ``analyses/balanced/`` (scores against the paired group) and ``assets/`` (the folder card's
 maps)::
 
     README.md, summary.json
@@ -12,7 +12,7 @@ maps)::
     knn_places/       nearest neighbours per place (sentence pools)
     location/         nearest neighbours per text, by location only
     location_places/  nearest neighbours per place, by location only
-    analyses/         breakdown/, filters/, landscape/, shared/, balanced/
+    analyses/balanced/ each group against its pair (sentence pools)
     assets/           the folder card's maps
 
 ``FILES`` says what every file holds and ``files_section`` lists a folder's files with it, for the
@@ -41,10 +41,6 @@ LLM_METRICS = f"{LLM_DIR}/{METRICS}"
 LLM_LANGUAGES = f"{LLM_DIR}/{LANGUAGES}"
 LLM_HELD_OUT = f"{LLM_DIR}/held_out.parquet"
 ANALYSES_DIR = "analyses"
-BREAKDOWN_DIR = f"{ANALYSES_DIR}/breakdown"
-FILTERS_DIR = f"{ANALYSES_DIR}/filters"
-LANDSCAPE_DIR = f"{ANALYSES_DIR}/landscape"
-SHARED_DIR = f"{ANALYSES_DIR}/shared"
 BALANCED = f"{ANALYSES_DIR}/balanced/metrics.parquet"
 MAP = "assets/worldmap.png"
 KNN_MAP = "assets/knn_split.png"
@@ -73,16 +69,6 @@ FILES = {
     f"{GEO_PLACES_DIR}/{METRICS}": "Their scores, per k and level.",
     f"{GEO_PLACES_DIR}/{SUMMARY}": "The test's record.",
     f"{GEO_PLACES_DIR}/gap.parquet": "Nearest neighbours by text minus by location, per place.",
-    f"{BREAKDOWN_DIR}/by_source.parquet": "Scores per source of the texts, per method.",
-    f"{BREAKDOWN_DIR}/gold_labels.parquet": "How many texts hold each true class.",
-    f"{FILTERS_DIR}/rescored.parquet": "The published answers scored without each noise filter's texts.",
-    f"{FILTERS_DIR}/rerun.parquet": "The nearest neighbours searched again without each filter's texts.",
-    f"{FILTERS_DIR}/removed.parquet": "The texts each filter flags, per source.",
-    f"{FILTERS_DIR}/examples.parquet": "Flagged texts to read.",
-    f"{LANDSCAPE_DIR}/{METRICS}": "Scores per tenth and third of the photos' landscape score.",
-    f"{LANDSCAPE_DIR}/gold_labels.parquet": "The class mix of each tenth and third.",
-    f"{LANDSCAPE_DIR}/classes.parquet": "Each true class's precision, recall and F1 per tenth and third.",
-    f"{SHARED_DIR}/{METRICS}": "Scores on the texts this sample shares with the other labeller's.",
     BALANCED: "Level-1 scores against the paired group, on the cells both hold, at one class mix.",
     MAP: "The sampled texts per H3 cell.",
     POLYGON_MAP: "The places (polygons) of the sample.",
@@ -97,10 +83,6 @@ FOLDERS = {
     f"{PLACES_DIR}/": "The same per place, with all the sentences of a polygon pooled.",
     f"{GEO_DIR}/": "Nearest neighbours by location only, and their gap to the text.",
     f"{GEO_PLACES_DIR}/": "The same per place.",
-    f"{BREAKDOWN_DIR}/": "Scores per text source, and how many texts hold each true class.",
-    f"{FILTERS_DIR}/": "Scores without the texts each noise filter flags.",
-    f"{LANDSCAPE_DIR}/": "Scores per landscape score of the photos.",
-    f"{SHARED_DIR}/": "Scores on the sentences that both labellers kept.",
     f"{ANALYSES_DIR}/balanced/": "Scores against the paired group, on shared cells at one class mix.",
     "assets/": "Maps of the sample and of the test regions.",
 }

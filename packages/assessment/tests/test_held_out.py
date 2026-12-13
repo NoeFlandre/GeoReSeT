@@ -9,6 +9,7 @@ import polars as pl
 from georeset_corpus_assessment.held_out import (
     LLM_HELD_OUT,
     held_out_scores,
+    read_answers,
     read_held_out,
     write_held_out,
 )
@@ -39,3 +40,17 @@ def test_the_scores_are_written_and_read_back(tmp_path: Path, legend: Legend) ->
     assert write_held_out(tmp_path, scores) == tmp_path / LLM_HELD_OUT
     assert read_held_out(tmp_path) is not None
     assert read_held_out(tmp_path / "missing") is None
+
+
+def test_answers_are_read_with_the_neighbours_when_there_are(tmp_path: Path) -> None:
+    answers = pl.DataFrame({"id": ["a", "b"], "gold_identifiers": [["X"], ["Y"]], "predicted": [["X"], []]})
+    answers.with_columns(text=pl.lit("t")).write_parquet(tmp_path / "p.parquet")
+
+    model, knn = read_answers(tmp_path / "p.parquet", tmp_path / "knn.parquet")
+    assert knn is None
+    assert model.columns == ["id", "gold_identifiers", "predicted"]
+
+    pl.concat([answers.with_columns(k=pl.lit(k)) for k in (1, 5)]).write_parquet(tmp_path / "knn.parquet")
+    _, knn = read_answers(tmp_path / "p.parquet", tmp_path / "knn.parquet")
+    assert knn is not None
+    assert knn.height == 4

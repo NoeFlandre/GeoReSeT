@@ -210,3 +210,16 @@ def score_levels(
         )
         for level in range(1, MAX_LEVEL + 1)
     }
+
+
+def label_counts_by_level(
+    gold: Sequence[frozenset[str]], predicted: Sequence[frozenset[str]], legend: Legend
+) -> dict[int, NDArray[np.float32]]:
+    """Return the label counts (see ``label_counts``) at every level of ``legend``."""
+    return {
+        level: label_counts(
+            [legend.roll_up(truth, level) for truth in gold],
+            [legend.roll_up(guess, level) for guess in predicted],
+        )
+        for level in legend.levels
+    }
