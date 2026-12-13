@@ -167,7 +167,7 @@ def caption_flags(captions: pl.LazyFrame) -> pl.LazyFrame:
 
 def sea_km(lat: np.ndarray, lon: np.ndarray, land: MultiPolygon) -> np.ndarray:
     """Distance in km from each point to the nearest land (0 on land), approximated on a local flat plane."""
-    import shapely  # noqa: PLC0415
+    import shapely
 
     shapely.prepare(land)
     distance = np.zeros(len(lat))
@@ -185,8 +185,8 @@ def sea_km(lat: np.ndarray, lon: np.ndarray, land: MultiPolygon) -> np.ndarray:
 
 def load_land(paths: list[Path]) -> MultiPolygon:
     """The polygons of GeoJSON files, as one multipolygon."""
-    import shapely  # noqa: PLC0415
-    from shapely.geometry import shape  # noqa: PLC0415
+    import shapely
+    from shapely.geometry import shape
 
     polygons = [
         part
@@ -248,7 +248,7 @@ def read_caption_flags(folder: Path) -> pl.DataFrame:
 
 def download_land(work: Path) -> list[Path]:  # pragma: no cover
     """The Natural Earth layers, downloaded once into `work`."""
-    from urllib.request import urlretrieve  # noqa: PLC0415
+    from urllib.request import urlretrieve
 
     work.mkdir(parents=True, exist_ok=True)
     paths = []

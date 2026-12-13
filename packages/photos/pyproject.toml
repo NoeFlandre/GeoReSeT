@@ -119,8 +119,9 @@ extend = "../ruff.toml"
 "src/georeset_photos/g5k/{worksite,status,oar,models}.py" = ["T201"]
 "space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
-# The GPU steps import torch, transformers and vllm where they load a model: the rest of the package runs without them.
-"src/georeset_photos/{caption,caption_embed,embed,landscape_score}.py" = ["PLC0415"]
+# The GPU steps import torch, transformers and vllm where they load a model, and the location step imports shapely
+# where it uses it: the rest of the package runs without them.
+"src/georeset_photos/{caption,caption_embed,embed,landscape_score,location}.py" = ["PLC0415"]
 "space/photos_explorer/search.py" = ["PLC0415"]
 # Typer reads the options from the signature; each command imports its step when it runs, so a job installs only
 # the libraries of its own steps.
