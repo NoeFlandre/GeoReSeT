@@ -297,37 +297,35 @@ class Explorer:
         return map_value(self.corpus, sources, languages, resolution=resolution), HINT, {}, None, "", ""
 
 
+def language_count(labels: Sequence[str]) -> int:
+    """How many languages the labels (``srp_Cyrl``, ``srp_Latn``) name: each once, whatever its script."""
+    return len({label.split("_")[0] for label in labels})
+
+
 def _about(corpus: Corpus) -> str:
-    """What the page shows, where it comes from, and how to download and cite it."""
+    """What the page shows, where it comes from, and how to download and cite it, in plain words."""
     m = corpus.manifest
-    return f"""**{corpus.relevant:,} sentences that describe the land**, in {len(corpus.languages)} languages,
-from websites, OpenStreetMap descriptions, Wikipedia and Wikivoyage, each tied to the OpenStreetMap place
-it talks about. The map counts every one of them. Search and reading use a sample of {m["sentences"]:,},
-the same number per place and source, so quiet corners of the world show up too.
+    return f"""**{corpus.relevant:,} sentences that describe the land**, in {language_count(corpus.languages)}
+languages. They come from websites, OpenStreetMap descriptions, Wikipedia and Wikivoyage. Each sentence is
+tied to the OpenStreetMap place it talks about.
 
-{_method(corpus)}
-
-* **Data:** [GeoReSeT Corpus]({DATASET}) at revision `{m["revision"][:7]}`
-  (Parquet, per source and language) · [code]({CODE})
+* **Which sentences:** an AI model, [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B),
+  read each sentence. It kept the ones that describe land use, land cover or the environment, as seen from
+  above. The corpus has a second judge, Gemma. It is not used here.
+* **Map:** it counts every kept sentence. Each hexagon is an [H3](https://h3geo.org) cell. Its size follows
+  the zoom, or the *Detail* menu.
+* **Reading and search:** they use a sample of {m["sentences"]:,} sentences. Each place and source gets the
+  same number, so quiet corners of the world show up too.
+* **Search:** [`{m["model"]}`](https://huggingface.co/{m["model"]}) turns your words into a vector. It is
+  compared with each sentence and its English translation. Each sentence counts once, with its better match.
+* **Data:** [GeoReSeT Corpus]({DATASET}), at revision `{m["revision"][:7]}`. See also the [code]({CODE}).
 * **How good are the labels?** See the [GeoReSeT Corpus Assessment]({ASSESSMENT}).
-* **Licenses:** OpenStreetMap text under ODbL, Wikipedia and Wikivoyage under CC BY-SA 4.0
-  (each card links its source), website text © its owners, shown for research.
+* **Licences:** OpenStreetMap text is under ODbL. Wikipedia and Wikivoyage text is under CC BY-SA 4.0. Each
+  card links its source. Website text belongs to its owners and is shown for research.
+
+**Cite:**
 
 {CITATION}"""
-
-
-def _method(corpus: Corpus) -> str:
-    """Which sentences are shown, and how a search works."""
-    model = corpus.manifest["model"]
-    return f"""The sentences are those judged relevant by
-[`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B), an LLM acting as the judge: does the
-sentence describe land use, land cover or a geographic environment observable by remote sensing? The corpus'
-second judge, Gemma, is not used here.
-
-Queries are embedded with [`{model}`](https://huggingface.co/{model}) and the corpus' own
-instruction, then matched against each sentence's original text and its English translation;
-a sentence counts once, with its better score. Each hexagon is an [H3](https://h3geo.org) cell
-of resolution {corpus.manifest["resolution"]}."""
 
 
 def _filters(corpus: Corpus) -> tuple[gr.CheckboxGroup, gr.Dropdown, gr.Dropdown, gr.Slider]:

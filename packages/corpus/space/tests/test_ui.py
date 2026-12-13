@@ -89,7 +89,21 @@ def test_launch_serves_the_page_dark_with_its_theme_and_style(explorer, monkeypa
     assert seen["theme"] is ui.THEME
     assert "gx-card" in seen["css"]
     assert "dark" in seen["js"]
-    assert "**160 sentences that describe the land**, in 2 languages" in ui._about(explorer.corpus)
+    assert "**160 sentences that describe the land**, in 2 languages" in " ".join(
+        ui._about(explorer.corpus).split()
+    )
+
+
+def test_the_about_text_is_in_short_plain_sentences(explorer):
+    about = " ".join(ui._about(explorer.corpus).split())  # as Markdown reads it: line breaks are spaces
+    assert ";" not in about.split("```")[0]  # the citation's BibTeX aside
+    assert "resolution" not in about  # the hexagons' size follows the zoom or the Detail menu
+    assert "follows the zoom" in about
+    assert f"at revision `{explorer.corpus.manifest['revision'][:7]}`" in about
+
+
+def test_languages_are_counted_once_whatever_their_script():
+    assert ui.language_count(["srp_Cyrl", "srp_Latn", "eng_Latn"]) == 2
 
 
 def test_a_filter_change_redoes_the_search_else_the_selected_cell_else_nothing(explorer):
@@ -273,6 +287,7 @@ def test_the_page_offers_only_the_search_as_an_api(explorer):
 
 
 def test_the_method_names_the_judge_of_relevance(explorer):
-    method = ui._about(explorer.corpus)
-    assert "judged relevant by\n[`LiquidAI/LFM2.5-2.6B`]" in method
+    method = " ".join(ui._about(explorer.corpus).split())
+    assert "[`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B)" in method
     assert "Gemma" in method
+    assert explorer.corpus.manifest["model"] in method
