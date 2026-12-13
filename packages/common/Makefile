@@ -1,3 +1,3 @@
-MUTATION_FLOOR := 0.0
+MUTATION_FLOOR := 0.90
 LIBRARY := 1
 include ../package.mk

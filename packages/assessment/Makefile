@@ -1,4 +1,4 @@
-MUTATION_FLOOR := 0.86
+MUTATION_FLOOR := 0.89
 DATASET := NoeFlandre/GeoReSeT-Corpus-Assessment
 SKELETON := src/georeset_corpus_assessment/assets/card.skeleton
 HERO := assessment
