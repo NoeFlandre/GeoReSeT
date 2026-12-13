@@ -12,8 +12,6 @@ Each sentence is turned into a list of 1,024 numbers, its embedding, so that sen
 
 **Variance** is the share of all the differences between places that an axis captures.
 
-The maps were computed on the vectors of v3.5, before the v4.0 repair: they do not include the sentences v4.0 added or newly labelled relevant.
-
 ### Multilingual: all relevant sentences
 
 Each place's sentences, in their original languages ($hexagons places).

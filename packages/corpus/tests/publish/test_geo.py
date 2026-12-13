@@ -105,8 +105,8 @@ def test_short(n, expected):
 
 
 def test_cell_area_is_the_mean_area_of_the_resolution_to_the_ten_km2():
-    assert geo.cell_area_km2() == "1,770"
-    assert geo.cell_area_km2(5) == "250"
+    assert geo.cell_area_km2() == "250"
+    assert geo.cell_area_km2(4) == "1,770"
 
 
 def test_h3_cells_take_integer_degrees_and_need_as_many_latitudes_as_longitudes():

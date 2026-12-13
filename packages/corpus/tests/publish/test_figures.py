@@ -21,9 +21,9 @@ def test_world_map_names_the_resolution_of_its_cells(tmp_path, monkeypatch):
     labels = []
     colorbar = figures._colorbar
     monkeypatch.setattr(figures, "_colorbar", lambda *a: labels.append(a[-1]) or colorbar(*a))
-    figures.world_map(_cells((48.85, 2.35)), np.array([1.0]), tmp_path / "4.png", "Sentences")
-    figures.world_map(_cells((48.85, 2.35)), np.array([1.0]), tmp_path / "5.png", "Polygons", resolution=5)
-    assert labels == ["Sentences per H3 cell (resolution 4)", "Polygons per H3 cell (resolution 5)"]
+    figures.world_map(_cells((48.85, 2.35)), np.array([1.0]), tmp_path / "5.png", "Sentences")
+    figures.world_map(_cells((48.85, 2.35)), np.array([1.0]), tmp_path / "4.png", "Polygons", resolution=4)
+    assert labels == ["Sentences per H3 cell (resolution 5)", "Polygons per H3 cell (resolution 4)"]
 
 
 def test_world_map_draws_an_empty_subset(tmp_path):
