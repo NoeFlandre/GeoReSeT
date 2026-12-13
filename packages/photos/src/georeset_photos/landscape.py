@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import polars as pl
+from georeset_common.files import replacing
 from georeset_common.log import say
 
 from georeset_photos import countries, hub
@@ -73,9 +74,8 @@ def replace_landscape_rows(manifest: pl.DataFrame, rows: pl.DataFrame) -> pl.Dat
 
 def write_atomic(frame: pl.DataFrame, path: Path) -> None:
     """Write a Parquet file in one step: a reader sees the old file or the new one, never half of it."""
-    temporary = path.with_suffix(".parquet.tmp")
-    frame.write_parquet(temporary, compression="zstd")
-    temporary.replace(path)
+    with replacing(path) as temporary:
+        frame.write_parquet(temporary, compression="zstd")
 
 
 def main() -> None:  # pragma: no cover

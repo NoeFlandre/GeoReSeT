@@ -11,6 +11,7 @@ from pathlib import Path
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from georeset_common.files import replacing
 
 from georeset.build.write import COMPRESSION
 from georeset.translate import route
@@ -75,12 +76,12 @@ def rewrite(path: Path, overrides: pl.DataFrame, translations: pl.DataFrame) -> 
     # pragma: no mutate end
     present = [name for name in route.COLUMNS if name in old.column_names]
     columns = translation_columns(pl.DataFrame(old.select(present)), overrides, translations)
-    tmp = path.with_name(path.name + ".tmp")  # pragma: no mutate (private scratch name)
-    pq.write_table(with_translations(old, columns), tmp, row_group_size=row_group, compression=COMPRESSION)
-    if not same_originals(old, pq.read_table(tmp)):
-        tmp.unlink()
-        raise RuntimeError(f"{path}: original columns changed")
-    tmp.replace(path)
+    with replacing(path) as tmp:
+        pq.write_table(
+            with_translations(old, columns), tmp, row_group_size=row_group, compression=COMPRESSION
+        )
+        if not same_originals(old, pq.read_table(tmp)):
+            raise RuntimeError(f"{path}: original columns changed")
 
 
 def load_translations(paths: list[Path]) -> pl.DataFrame:

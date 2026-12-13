@@ -8,6 +8,7 @@ from typing import Annotated, Any
 
 import polars as pl
 import typer
+from georeset_common.files import replacing
 from georeset_common.log import say
 from huggingface_hub import (
     CommitOperationAdd,
@@ -113,9 +114,8 @@ def _knn_embed(
     stored = root / "vectors.parquet"
     vectors = pl.read_parquet(stored) if stored.exists() else pl.DataFrame(schema={"id": pl.String})
     filled, record = embed_missing(pool, vectors, VllmEncoder(model_dir, max_tokens))
-    temporary = stored.with_suffix(".tmp.parquet")
-    filled.write_parquet(temporary)
-    temporary.replace(stored)
+    with replacing(stored) as temporary:
+        filled.write_parquet(temporary)
     write_atomic(root / "embedded.json", json.dumps(record, indent=1))
     say(record)
 

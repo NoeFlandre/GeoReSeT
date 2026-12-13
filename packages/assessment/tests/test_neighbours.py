@@ -7,7 +7,7 @@ import polars as pl
 import pytest
 
 from georeset_corpus_assessment.cli import neighbours
-from georeset_corpus_assessment.cli.files import SHAPES_FILE
+from georeset_corpus_assessment.cli.files import SHAPES_FILE, write_atomic
 from georeset_corpus_assessment.layout import KNN_DIR, PLACES_DIR
 from georeset_corpus_assessment.legend import load_legend
 from support import cell, nearest_by_dot
@@ -111,3 +111,11 @@ def test_sample_shapes_keeps_the_polygons_of_the_sample(root: Path, monkeypatch:
         "polygon_id": ["p0", "r1"],
         "geometry": [b"a", b"b"],
     }
+
+
+def test_write_atomic_replaces_the_file_whole(tmp_path):
+    path = tmp_path / "status.json"
+    path.write_text("{}")
+    write_atomic(path, '{"finished": true}')
+    assert path.read_text() == '{"finished": true}'
+    assert [p.name for p in tmp_path.iterdir()] == ["status.json"]
