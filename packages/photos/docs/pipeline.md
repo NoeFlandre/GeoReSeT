@@ -8,9 +8,7 @@ fetch                 download per source, shards of about 40 MB of images      
 mapillary-fetch       the mapillary:// rows through the Graph API, capped          -> data/mapillary/shard-NNNNN.parquet
 cap                   the photos above the cap of 1,000 per H3 cell, seeded (no change on the Hub)
 rewrite-cap           remove those photos from the shards, the index and the flags
-move-assets           one-off: the card's figures into assets/ folders by kind of figure (GeoReSeT#311)
-merge-scores          one-off: each platform's score files into one (GeoReSeT#311)
-dedupe                one-off: one row per stored photo in data/, by the index, into a pull request (GeoReSeT#311)
+retitle-mosaics       one-off: the landscape mosaics with a public-facing title, the same photos (GeoReSeT#311)
 index                 status of every photo of the source table                   -> index/part-NNNNN.parquet
 shape                 360° check of the stored images (is_360)                    -> flags/<source>/shards-AAAAA-BBBBB.parquet
 location              location artifacts from the index and captions (bad, coarse, -> the same flags table

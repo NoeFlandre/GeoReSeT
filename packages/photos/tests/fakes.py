@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from huggingface_hub import CommitOperationAdd, CommitOperationCopy, CommitOperationDelete
+from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
 from georeset_photos.hub import REPO
 
@@ -90,12 +90,10 @@ class FakeHub:
             self._apply(op, commit_message)
 
     def _apply(self, op: Any, commit_message: str) -> None:
-        """One operation of a commit: an add, a copy on the Hub, or a delete."""
+        """One operation of a commit: an add or a delete."""
         if isinstance(op, CommitOperationAdd):
             self._store(op.path_in_repo, Path(op.path_or_fileobj).read_bytes())
             self.uploads.append((op.path_in_repo, commit_message))
-        elif isinstance(op, CommitOperationCopy):
-            self._store(op.path_in_repo, (self.root / op.src_path_in_repo).read_bytes())
         else:
             (self.root / op.path_in_repo).unlink()
             self.deletes.append(op.path_in_repo)

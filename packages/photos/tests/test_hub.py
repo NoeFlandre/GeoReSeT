@@ -89,16 +89,6 @@ def test_commit_adds_and_deletes_in_one_call(tmp_path, hub_root):
     assert fake.deletes == ["data/a/old.parquet"]
 
 
-def test_move_copies_deletes_and_drops_in_one_commit_to_a_pull_request(hub_root):
-    fake = _seed(hub_root, ["assets/a.png", "assets/a.json"])
-    hub.move(
-        fake, [("assets/a.png", "assets/maps/a.png")], "move", deletes=["assets/a.json"], revision="refs/pr/6"
-    )
-    assert (hub_root / "assets/maps/a.png").is_file()
-    assert fake.deletes == ["assets/a.png", "assets/a.json"]
-    assert fake.revisions == ["refs/pr/6"]
-
-
 def test_commit_with_nothing_to_do_sends_nothing(hub_root):
     fake = FakeHub(hub_root)
     hub.commit(fake, [], [], "nothing")

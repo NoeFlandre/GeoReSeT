@@ -60,7 +60,34 @@ def test_score_bands_need_two_thresholds():
 
 def test_band_labels_say_below_between_and_above():
     labels = [mosaic.band_label(b) for b in mosaic.score_bands((0.3, 0.4, 0.5))]
-    assert labels == ["0 to 0.1", "0.1 to 0.2", "0.2 to 0.3", "0.3 to 0.4", "0.4 to 0.5", "≥ 0.5"]
+    assert labels == [
+        "0 \N{EN DASH} 0.1",
+        "0.1 \N{EN DASH} 0.2",
+        "0.2 \N{EN DASH} 0.3",
+        "0.3 \N{EN DASH} 0.4",
+        "0.4 \N{EN DASH} 0.5",
+        "≥ 0.5",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [
+        (0.0, "0"),
+        (0.3, "0.3"),
+        (0.045, "0.045"),
+        (0.004538, "4.5 \N{MULTIPLICATION SIGN} 10⁻³"),
+        (6.6e-08, "6.6 \N{MULTIPLICATION SIGN} 10⁻⁸"),
+        (1.0e-05, "1.0 \N{MULTIPLICATION SIGN} 10⁻⁵"),
+    ],
+)
+def test_numbers_are_short_and_small_ones_are_written_as_powers_of_ten(value, text):
+    assert mosaic._number(value) == text
+
+
+def test_the_title_is_the_platform_name():
+    assert mosaic.title("wikimedia") == "Wikimedia Commons"
+    assert mosaic.title("wildlife_insights") == "Wildlife Insights"
 
 
 def test_band_label_of_a_band_open_below_says_below():
@@ -109,15 +136,15 @@ def test_tile_is_a_square_of_the_tile_size_and_none_for_bytes_that_are_no_image(
 def test_draw_puts_one_row_of_tiles_per_band_and_a_grey_gap_for_missing_ones():
     red = (200, 0, 0)
     rows = [("top", [_tile(red)] * mosaic.SAMPLE), ("empty", [])]
-    image = mosaic.draw("title", rows)
+    image = mosaic.draw("Flickr", rows)
     assert image.size == (
-        mosaic.LABEL_WIDTH + mosaic.SAMPLE * (mosaic.TILE + mosaic.GAP),
-        mosaic.TITLE_HEIGHT + 2 * (mosaic.TILE + mosaic.GAP),
+        mosaic.LABEL_WIDTH + mosaic.SAMPLE * (mosaic.TILE + mosaic.GAP) + mosaic.MARGIN,
+        mosaic.HEADER_HEIGHT + 2 * (mosaic.TILE + mosaic.GAP) + mosaic.MARGIN,
     )
     first_tile_x = mosaic.LABEL_WIDTH + 2
-    first_row_y = mosaic.TITLE_HEIGHT + 2
+    first_row_y = mosaic.HEADER_HEIGHT + 2
     assert image.getpixel((first_tile_x + 10, first_row_y + 10)) == red
-    second_row_y = mosaic.TITLE_HEIGHT + mosaic.TILE + mosaic.GAP + 2
+    second_row_y = mosaic.HEADER_HEIGHT + mosaic.TILE + mosaic.GAP + 2
     assert image.getpixel((first_tile_x + 10, second_row_y + 10)) == (225, 225, 225)
 
 
