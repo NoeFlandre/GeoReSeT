@@ -8,7 +8,7 @@ sdk_version: 6.33.0
 python_version: "3.12"
 app_file: app.py
 license: mit
-short_description: Browse and search 6.8 million geotagged photos on a world map
+short_description: Browse and search 6.8M geotagged photos on a world map
 datasets:
   - NoeFlandre/GeoReSeT-geotagged-photos
   - NoeFlandre/GeoReSeT-Corpus-Assessment
