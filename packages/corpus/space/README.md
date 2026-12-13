@@ -26,62 +26,53 @@ tags:
 
 # GeoReSeT Corpus Explorer
 
-A world map of [GeoReSeT Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus): millions of
-sentences, in 88 languages, that describe the land around an OpenStreetMap place. They come from the place's
-website, its OpenStreetMap description, and its Wikipedia and Wikivoyage articles.
+A world map of sentences that describe the land: its use, its cover and its environment. They come from
+websites, OpenStreetMap descriptions, Wikipedia and Wikivoyage, in 88 languages. Each sentence is tied to an
+OpenStreetMap place.
 
-* **Look.** Each glowing hexagon is a place (an [H3](https://h3geo.org) cell of about 1,770 km²). The brighter
-  it is, the more sentences about the land were written there.
-* **Read.** Click a hexagon to read its sentences, each with its English translation and a link to its source.
-* **Search.** Describe a landscape in any language. The closest sentences light up on the map and are listed
-  best first. A sentence matches by its original text or by its English translation.
-* **Filter.** Keep only some sources (websites, OpenStreetMap descriptions, Wikipedia, Wikivoyage) or
-  languages; the map and the list update at once.
-* **Wander.** Press "Surprise me" to land somewhere at random.
+## What you can do
 
-## What is shown
+- **Look.** Each glowing hexagon is a place. The brighter it is, the more sentences about the land come from there.
+- **Read.** Click a hexagon to read its sentences, each with an English translation and a link to its source.
+- **Search.** Describe a landscape in any language. The closest sentences show on the map and in a list.
+- **Filter.** Keep only some sources or languages. The map and the list update at once.
+- **Colour by similarity.** The *PCA* layer gives similar colours to places with similar sentences.
+- **Wander.** Press *Surprise me* to land somewhere at random.
 
-The sentences are those that [`LiquidAI/LFM2.5-2.6B`](https://huggingface.co/LiquidAI/LFM2.5-2.6B), acting as
-the judge, labelled relevant: they describe land use, land cover or a geographic environment observable by remote
-sensing. The corpus' second judge, Gemma, is not used here.
+## About the data
 
-The map counts every one of them in the dataset release named under "About". Reading
-and search use a sample of about 1.5 million of them, with at most the same number per place and source, so
-quiet corners of the world and small sources keep their voice.
+- The sentences come from the [GeoReSeT Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus).
+  Only the sentences that [LFM2.5](https://huggingface.co/LiquidAI/LFM2.5-2.6B) labelled as describing the land
+  are shown.
+- The map counts all of them. Reading and search use a sample of about 1.5 million, spread over places and
+  sources.
+- English translations are by NLLB-200. Search uses [Harrier](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)
+  embeddings of the original sentences and their translations.
+- How good the labels are is measured in
+  [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
 
-Queries are embedded live, on a ZeroGPU (or on the CPU, a little slower, when no GPU is free for you), with [`microsoft/harrier-oss-v1-0.6b`](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)
-and the instruction the corpus was embedded with. Sentences are found in a [FAISS](https://github.com/facebookresearch/faiss)
-index of their vectors, compressed to 128 bytes each.
+## Good to know
 
-The PCA layer colours each place by the first three principal components of its mean sentence vector: similar
-colours, similar sentences. It covers every relevant sentence, with or without filters. With any choice of
-sources and languages, at any zoom, it is computed on the spot from each place's mean vector per source and
-language (places with at least 5 sentences the filters keep), precomputed over the whole corpus on 64
-principal axes.
-
-How good are the relevance labels? See [GeoReSeT Corpus Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
+- Machines labelled and translated the sentences. Some labels and translations are wrong.
+- Website text belongs to its owners and is shown for research.
 
 ## Licenses
 
-The app is MIT. The sentences keep their sources' licenses: OpenStreetMap text under ODbL 1.0 (© OpenStreetMap
-contributors), Wikipedia and Wikivoyage text under CC BY-SA 4.0 (each card links the revision), website text ©
-its owners, shown for research. English translations are by NLLB-200. Basemap © CARTO, © OpenStreetMap contributors.
+OpenStreetMap text: ODbL 1.0, © OpenStreetMap contributors. Wikipedia and Wikivoyage text: CC BY-SA 4.0 (each
+sentence links its article revision). Basemap © CARTO, © OpenStreetMap contributors. The app is MIT.
 
-## How it is built
+## Code
 
-The code lives in [`packages/corpus/space/`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus/space)
-of the GeoReSeT repository. `georeset explorer-build` (run on [Grid'5000](https://www.grid5000.fr)) reads one
-release and writes its data: the map cells, the sample, its index and a manifest with the release's revision and
-the query model. The data is published to the `explorer/` folder of the dataset `NoeFlandre/GeoReSeT-Corpus`, and the app
-downloads that folder at startup. `georeset explorer-publish --data <out>` sends the data and the app;
-without `--data` it sends only the app, so a change to the code reaches the Space without a rebuild. With `--pr`,
-the data goes as a pull request on the dataset, for review, and the app follows once it is merged.
+The code and how the data is built are in
+[`packages/corpus/space`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus/space) of the GeoReSeT
+repository. To run the app on your machine:
 
 ```bash
-cd space
-make check          # ruff, ty, pytest at 100% coverage; requirements.txt in step with pyproject.toml
-EXPLORER_DATA=/path/to/data uv run python app.py   # needs a GPU for the query encoder
+EXPLORER_DATA=/path/to/explorer uv run python app.py
 ```
+
+`EXPLORER_DATA` is a copy of the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/explorer)
+folder of the corpus dataset. Without a GPU, search runs on the CPU.
 
 ## Citation
 
