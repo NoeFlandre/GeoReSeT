@@ -157,8 +157,8 @@ def plan(pr: int, scratch: Path) -> None:  # pragma: no cover
 
 
 def _sat() -> Split:  # pragma: no cover (loads SaT, on the GPU when there is one)
-    import torch  # ty: ignore[import-not-found]
-    from wtpsplit import SaT  # ty: ignore[import-not-found]
+    import torch
+    from wtpsplit import SaT
 
     model = SaT(SAT, hub_prefix=None, from_pretrained_kwargs={"revision": SAT_REVISION})
     if torch.cuda.is_available():

@@ -158,6 +158,13 @@ allow-star-arg-any = true  # **kwargs passed through to matplotlib
 
 # --- Types (ty): every rule is an error ------------------------------------------
 
+[tool.ty.analysis]
+# Imported only inside the GPU and CPU job steps, from their extras (`label`, `tokenize`, `translate`, `embed`,
+# `split`): ty passes with or without them installed.
+allowed-unresolved-imports = [
+    "ctranslate2", "fasttext", "sentence_transformers", "sglang", "torch", "transformers", "wtpsplit",
+]
+
 [tool.ty.rules]
 all = "error"
 # A falsy string or list (an unset image, no regions) means "absent", as None does: kept on purpose.

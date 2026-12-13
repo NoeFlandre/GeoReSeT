@@ -51,7 +51,7 @@ def _work(
     memory_mib: Workers,
     gpu: Annotated[str, typer.Option()],
 ) -> None:  # pragma: no cover
-    from georeset_corpus_assessment.engine import VllmEngine  # noqa: PLC0415
+    from georeset_corpus_assessment.engine import VllmEngine
 
     started = time.monotonic()
     record = RunRecord.read(root)

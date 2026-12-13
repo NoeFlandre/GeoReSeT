@@ -68,7 +68,7 @@ def test_legacy_cleanup_removes_every_folder_outside_the_layout() -> None:
 
 
 def test_card_of_a_photo_run_is_the_photo_card(legend: Legend) -> None:
-    from georeset_corpus_assessment.publish import CardInputs, _card  # noqa: PLC0415
+    from georeset_corpus_assessment.publish import CardInputs, _card
 
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))
@@ -86,7 +86,7 @@ def test_card_of_a_photo_run_is_the_photo_card(legend: Legend) -> None:
 
 
 def test_card_of_a_worldcover_run_is_the_worldcover_card(legend: Legend) -> None:
-    from georeset_corpus_assessment.publish import CardInputs, _card  # noqa: PLC0415
+    from georeset_corpus_assessment.publish import CardInputs, _card
 
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))
@@ -105,7 +105,7 @@ def test_card_of_a_worldcover_run_is_the_worldcover_card(legend: Legend) -> None
 
 
 def test_worldcover_card_of_a_no_pool_says_not_land_use(legend: Legend) -> None:
-    from georeset_corpus_assessment.publish import CardInputs, _card  # noqa: PLC0415
+    from georeset_corpus_assessment.publish import CardInputs, _card
 
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))
@@ -117,8 +117,8 @@ def test_worldcover_card_of_a_no_pool_says_not_land_use(legend: Legend) -> None:
 def test_worldcover_card_of_a_translated_run_has_its_languages(
     legend: Legend,
 ) -> None:
-    from georeset_corpus_assessment.publish import CardInputs, _card  # noqa: PLC0415
-    from georeset_corpus_assessment.scoring import language_scores  # noqa: PLC0415
+    from georeset_corpus_assessment.publish import CardInputs, _card
+    from georeset_corpus_assessment.scoring import language_scores
 
     rows = make_results(legend).with_columns(pl.Series("language", ["fra_Latn", "deu_Latn", "deu_Latn"]))
     metrics = score_prefixes(rows, legend, prefixes=(3,))
@@ -138,7 +138,7 @@ def test_legacy_cleanup_keeps_worldcover_folders() -> None:
 def test_card_of_a_worldcover_photo_run_is_a_worldcover_photo_card(
     legend: Legend,
 ) -> None:
-    from georeset_corpus_assessment.publish import CardInputs, _card  # noqa: PLC0415
+    from georeset_corpus_assessment.publish import CardInputs, _card
 
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))

@@ -30,7 +30,7 @@ class VllmEngine:  # pragma: no cover
 
     def __init__(self, model_dir: Path, memory_mib: int) -> None:
         """Load the model once; the prompts share their legend prefix in the cache."""
-        from vllm import (  # noqa: PLC0415  # ty: ignore[import-not-found]
+        from vllm import (
             LLM,
             SamplingParams,
         )

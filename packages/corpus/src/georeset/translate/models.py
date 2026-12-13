@@ -28,11 +28,11 @@ class Nllb:
         self, model: Path, translator: Any = None, tokenizer: Any = None, batch_tokens: int = BATCH_TOKENS
     ) -> None:
         if translator is None:  # pragma: no cover (needs a GPU)
-            import ctranslate2  # ty: ignore[import-not-found]
+            import ctranslate2
 
             translator = ctranslate2.Translator(str(model), device="cuda", compute_type="float16")
         if tokenizer is None:  # pragma: no cover (needs the model files)
-            from transformers import AutoTokenizer  # ty: ignore[import-not-found]
+            from transformers import AutoTokenizer
 
             tokenizer = AutoTokenizer.from_pretrained(model)
         self.translator, self.tokenizer, self.batch_tokens = translator, tokenizer, batch_tokens
@@ -73,7 +73,7 @@ class GlotLid:
 
     def __init__(self, model: Any = None) -> None:
         if model is None:  # pragma: no cover (downloads the model)
-            import fasttext  # ty: ignore[import-not-found]
+            import fasttext
 
             model = fasttext.load_model(
                 str(hub.download(GLOTLID_REPO, GLOTLID_FILE, GLOTLID_REVISION, repo_type="model"))

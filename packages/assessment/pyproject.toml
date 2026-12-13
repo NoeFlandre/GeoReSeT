@@ -106,12 +106,18 @@ extend-exclude = ["tests/golden"]
 "huggingface_hub.HfFileSystem".msg = "Download with georeset_corpus_assessment.hub, then read the local files."
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
+# The tests import the `labelling` extra (rasterio, shapely, pyproj) and the modules under test where they use them.
+"tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251", "PLC0415"]
+# Optional extras (`labelling`, the GPU libraries) and heavy plotting are imported where they are used, so the base
+# install runs.
+"src/georeset_corpus_assessment/{embedding,engine,eunis,labelling,quality_hub,search,worldcover,worldmap}.py" = ["PLC0415"]
 "src/georeset_corpus_assessment/hub.py" = ["TID251"]
 # Frontend scripts on the system Python (no Typer): their stdout is the result, and scripts/g5k/sites.sh parses siteops'.
 "src/georeset_corpus_assessment/{siteops,status}.py" = ["T201"]
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
-"src/georeset_corpus_assessment/cli/*.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC002", "TC003"]  # Typer reads the options, and their types, from the signature at run time
+# Typer reads the options, and their types, from the signature at run time; each command imports its step when it
+# runs.
+"src/georeset_corpus_assessment/cli/*.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC002", "TC003", "PLC0415"]
 # Card templates: a Markdown paragraph is one line.
 "src/georeset_corpus_assessment/{card,translated_card}.py" = ["E501"]
 "src/georeset_corpus_assessment/comparison/*.py" = ["E501"]
@@ -121,6 +127,10 @@ extend-exclude = ["tests/golden"]
 [tool.ty.environment]
 python-version = "3.13"
 extra-paths = ["tests"]
+
+[tool.ty.analysis]
+# Imported only inside the GPU and quality steps (the container image has them): ty passes with or without them.
+allowed-unresolved-imports = ["fasttext", "torch", "vllm"]
 
 [tool.ty.rules]
 all = "error"

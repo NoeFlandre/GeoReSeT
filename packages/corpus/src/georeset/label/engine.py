@@ -67,7 +67,7 @@ class SGLangEngine:
     """An SGLang engine on the local GPUs, generating with fixed sampling parameters."""
 
     def __init__(self, engine_kwargs: Mapping[str, Any], sampling: Mapping[str, Any]) -> None:
-        import sglang  # ty: ignore[import-not-found]  # the `label` extra, GPU jobs only
+        import sglang  # the `label` extra, GPU jobs only
 
         self._engine: Any = sglang.Engine(**engine_kwargs)
         self._sampling = dict(sampling)

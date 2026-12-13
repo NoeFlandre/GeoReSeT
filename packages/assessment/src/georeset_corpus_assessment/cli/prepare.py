@@ -307,7 +307,7 @@ def _label_corpus_worldcover(
 
 def _eunis_map(folder: Path) -> Path:  # pragma: no cover (Zenodo download)
     """The EUNIS wall-to-wall map in ``folder``, downloaded from Zenodo once."""
-    import zipfile  # noqa: PLC0415
+    import zipfile
 
     raster = folder / eunis.MAP_MEMBER
     if not raster.is_file():
@@ -371,7 +371,7 @@ def _publish_corpus_labels(
     ] = None,
 ) -> None:  # pragma: no cover
     # The commit goes on the head, once its polygons are checked to be those the labels were read from.
-    from huggingface_hub import HfApi  # noqa: PLC0415
+    from huggingface_hub import HfApi
 
     folder = LABEL_FOLDERS[labels]
     api = HfApi(token=hub_token())

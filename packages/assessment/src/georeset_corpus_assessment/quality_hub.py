@@ -102,7 +102,7 @@ class _FastTextPairs:  # pragma: no cover
 def _language_identifier() -> LanguageIdentifier:  # pragma: no cover
     """Load the GlotLID model at its pinned revision."""
     # Only the quality extra installs fasttext; CI type-checks without it.
-    import fasttext  # noqa: PLC0415  # ty: ignore[import-not-found]
+    import fasttext
 
     path = hub.download(
         settings.GLOTLID_MODEL, settings.GLOTLID_FILE, revision=settings.GLOTLID_REVISION, repo_type="model"

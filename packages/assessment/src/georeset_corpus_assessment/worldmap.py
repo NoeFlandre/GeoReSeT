@@ -69,10 +69,10 @@ class Layer:
 
 def plot(layers: Sequence[Layer], land: list[Ring], title: str, target: Path) -> Path:
     """Draw layers over the land, framed around them, as PNG: every map's drawer."""
-    import matplotlib as mpl  # noqa: PLC0415
+    import matplotlib as mpl
 
     mpl.use("Agg")
-    import matplotlib.pyplot as plt  # noqa: PLC0415
+    import matplotlib.pyplot as plt
 
     figure = plt.figure(figsize=(WIDTH, HEIGHT), dpi=150, facecolor=BACKGROUND)
     map_height = WIDTH / 2 / HEIGHT
@@ -106,7 +106,7 @@ def plot(layers: Sequence[Layer], land: list[Ring], title: str, target: Path) ->
 
 def _collection(rings: list[Ring], colour: str, alpha: float = 1.0, label: str = "") -> PolyCollection:
     """Return filled rings; edges take the fill so small shapes stay visible."""
-    from matplotlib.collections import PolyCollection  # noqa: PLC0415
+    from matplotlib.collections import PolyCollection
 
     return PolyCollection(
         rings,
@@ -120,7 +120,7 @@ def _collection(rings: list[Ring], colour: str, alpha: float = 1.0, label: str =
 
 def _layer(layer: Layer) -> PolyCollection:
     """Return a layer's shapes, each ring drawn on both sides of the antimeridian."""
-    from matplotlib.colors import LinearSegmentedColormap  # noqa: PLC0415
+    from matplotlib.colors import LinearSegmentedColormap
 
     values = [0.0] * len(layer.rings) if layer.values is None else layer.values
     pairs = copies(layer.rings, values)
@@ -140,7 +140,7 @@ def _area(layers: Sequence[Layer]) -> tuple[float, float, float, float]:
 
 def _key(figure: Figure, layers: Sequence[Layer], collections: list[PolyCollection]) -> None:
     """Draw the key below the map: a colour bar for a ramp, else a legend."""
-    from matplotlib.ticker import MaxNLocator  # noqa: PLC0415
+    from matplotlib.ticker import MaxNLocator
 
     ramp = next((layer for layer in layers if layer.values is not None), None)
     if ramp is not None:
