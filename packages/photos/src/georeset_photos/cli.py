@@ -77,6 +77,7 @@ def _part(text: str | Part) -> Part:
 
 SourceOption = Annotated[str, _choice(ALL_SOURCES, "the platform")]
 OneSource = Annotated[str | None, _choice(ALL_SOURCES, "the platform")]
+PrOption = Annotated[str | None, typer.Option(help="commit to this pull request (refs/pr/N) instead of main")]
 PartOption = Annotated[
     Part, typer.Option(parser=_part, metavar="K/N", help="only the shards whose number is K mod N")
 ]
@@ -142,6 +143,16 @@ def rewrite_cap(
     from georeset_photos import rewrite as step
 
     step.main(part=part, only_index=only_index)
+
+
+@app.command("inat-source-maps")
+def inat_source_maps(
+    pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
+) -> None:
+    """One-off: the maps of sources/inaturalist/ from the upstream card, at resolution 5 (GeoReSeT#311)."""
+    from georeset_photos import inat_source_maps as step
+
+    step.main(pr=pr)
 
 
 @app.command("retitle-mosaics")
@@ -347,11 +358,11 @@ def caption_agreement() -> None:
 
 
 @app.command("caption-pca")
-def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA) -> None:
+def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA, pr: PrOption = None) -> None:
     """PCA maps of the caption embeddings, per platform."""
     from georeset_photos import caption_pca as step
 
-    step.main(source=source, model=model)
+    step.main(source=source, model=model, pr=pr)
 
 
 # --- Index, card, checks and the explorer ---------------------------------------------------------------
@@ -366,11 +377,11 @@ def index() -> None:
 
 
 @app.command()
-def maps(source: OneSource = None) -> None:
+def maps(source: OneSource = None, pr: PrOption = None) -> None:
     """The maps of each subset (or of one with --source)."""
     from georeset_photos import maps as step
 
-    step.main(source=source)
+    step.main(source=source, pr=pr)
 
 
 @app.command()

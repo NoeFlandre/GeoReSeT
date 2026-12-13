@@ -1,15 +1,15 @@
 """Maps of each subset (the landscape subset and each platform), drawn as the maps of the inat card are drawn.
 
 Two maps per subset, uploaded to layout.PHOTO_COUNTS and layout.PHOTO_PCA (assets/maps/):
-  counts  photos per H3 cell (resolution 4)
-  pca     the mean SigLIP2 embedding of each H3 cell (resolution 4), projected on the 3 first principal
+  counts  photos per H3 cell (resolution 5, as every map of the GeoReSeT datasets)
+  pca     the mean SigLIP2 embedding of each H3 cell (resolution 5), projected on the 3 first principal
           components of all cells, weighted by their photos (up to FULL_COUNT), as red, green, blue; cells
           with fewer photos are drawn fainter
 
 The landscape subset comes from georeset_photos.landscape and georeset_photos.landscape_embeddings; a
 platform's photos come from its data shards (lat, lon) and its embeddings.
 
-Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos maps   (then uploads the PNG files)
+Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos maps  (options: --source S, --pr refs/pr/N)
 """
 
 from __future__ import annotations
@@ -40,8 +40,8 @@ if TYPE_CHECKING:
 
     from georeset_photos.hub import HubApi, HubFs
 
-CELL_RESOLUTION = 4
-FULL_COUNT = 100  # photos (or captions) a cell needs to be drawn at full colour; fewer are faded
+CELL_RESOLUTION = 5  # about 250 km², the resolution of every map of the GeoReSeT datasets
+FULL_COUNT = 15  # photos (or captions) a cell needs to be drawn at full colour; fewer are faded
 FADE_FLOOR = 0.2  # the opacity of a cell with one photo: every cell stays visible
 PLATFORMS: tuple[str, ...] = tuple(source for source in ALL_SOURCES if source != LANDSCAPE)
 LANDSCAPE_LABEL = "the landscape subset of the source"
@@ -51,7 +51,7 @@ RAMP = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281", "#0d2b
 SURFACE = "#fcfcfb"
 EMPTY = "#e3e2de"
 TEXT_SECONDARY = "#52514e"
-DPI = 200
+DPI = 400  # a cell of resolution 5 stays a few pixels wide
 
 
 def normalised(weights: np.ndarray | None, n: int) -> np.ndarray:
@@ -136,7 +136,7 @@ def save_figure(fig: Figure, path: Path) -> Path:
 
 
 def counts_map(cells: np.ndarray, counts: np.ndarray, path: Path, label: str) -> Path:
-    """Photos per H3 cell (resolution 4), on a log scale."""
+    """Photos per H3 cell (CELL_RESOLUTION), on a log scale."""
     low = max(float(counts.min()), 1e-9)
     norm = LogNorm(vmin=low, vmax=max(float(counts.max()), 2 * low))
     cmap = LinearSegmentedColormap.from_list("ramp", RAMP)
@@ -228,7 +228,7 @@ def with_h3_cells(photos: pl.DataFrame) -> pl.DataFrame:
 
 
 def platform_photos(api: HubApi, fs: HubFs, source: str) -> pl.DataFrame:
-    """One row per stored photo of a platform: photo_id, its H3 cell (resolution 4), its rank in that cell."""
+    """One row per stored photo of a platform: photo_id, its H3 cell (CELL_RESOLUTION), its rank in it."""
     tables = hub.read_each(fs, hub.list_shards(api, source), ["photo_id", "lat", "lon"])
     frames = [_EMPTY_PHOTOS, *(pl.DataFrame(table) for table in tables)]
     return with_h3_cells(pl.concat(frames)).select(
@@ -285,8 +285,8 @@ def subset_uploads(
     return uploads
 
 
-def main(*, source: str | None = None) -> None:  # pragma: no cover
-    """Draw the maps of one source, or of each subset."""
+def main(*, source: str | None = None, pr: str | None = None) -> None:  # pragma: no cover
+    """Draw the maps of one source, or of each subset, and commit them to main or to the pull request `pr`."""
     api, fs = hub.connect()
     path = hub.download_file(SUBSET_REPO, SUBSET_FILE, work_root() / "landscape")
     subset = pl.read_parquet(path, columns=SUBSET_COLUMNS)
@@ -296,4 +296,4 @@ def main(*, source: str | None = None) -> None:  # pragma: no cover
         uploads = platform_uploads(api, fs, source)
     else:
         uploads = subset_uploads(api, fs, subset)
-    hub.commit(api, uploads, [], f"Add the maps of {source or 'each subset'}")
+    hub.commit(api, uploads, [], f"Add the maps of {source or 'each subset'}", revision=pr)

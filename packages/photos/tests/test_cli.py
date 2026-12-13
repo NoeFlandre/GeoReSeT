@@ -105,8 +105,15 @@ WITH_OPTIONS = [
         ["caption-pca", "--source", "flickr"],
         "caption_pca",
         "main",
-        {"source": "flickr", "model": "gemma4"},
+        {"source": "flickr", "model": "gemma4", "pr": None},
     ),
+    (
+        ["caption-pca", "--source", "flickr", "--pr", "refs/pr/9"],
+        "caption_pca",
+        "main",
+        {"source": "flickr", "model": "gemma4", "pr": "refs/pr/9"},
+    ),
+    (["inat-source-maps", "--pr", "refs/pr/9"], "inat_source_maps", "main", {"pr": "refs/pr/9"}),
     (
         [
             "caption-embed",
@@ -226,8 +233,9 @@ WITH_OPTIONS = [
         "publish_main",
         {"source": "flickr"},
     ),
-    (["maps"], "maps", "main", {"source": None}),
-    (["maps", "--source", "inaturalist"], "maps", "main", {"source": "inaturalist"}),
+    (["maps"], "maps", "main", {"source": None, "pr": None}),
+    (["maps", "--source", "inaturalist"], "maps", "main", {"source": "inaturalist", "pr": None}),
+    (["maps", "--pr", "refs/pr/9"], "maps", "main", {"source": None, "pr": "refs/pr/9"}),
     (["card", "--no-upload"], "card", "main", {"no_upload": True, "pr": None}),
     (["card"], "card", "main", {"no_upload": False, "pr": None}),
     (["card", "--pr", "refs/pr/3"], "card", "main", {"no_upload": False, "pr": "refs/pr/3"}),
