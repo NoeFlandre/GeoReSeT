@@ -6,7 +6,7 @@ from pathlib import Path
 import polars as pl
 
 from georeset_corpus_assessment.comparison import Variant, render_comparison
-from georeset_corpus_assessment.comparison.figures import signal_points
+from georeset_corpus_assessment.comparison.chart_rows import signal_points
 from georeset_corpus_assessment.legend import Legend
 from georeset_corpus_assessment.root_card import (
     SMALL_FILES,

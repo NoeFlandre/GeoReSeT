@@ -1,0 +1,96 @@
+"""What the root card's result charts show, as rows of points: the scores and their intervals, per pool.
+
+``comparison.figures`` draws them; this module holds everything it computes, so the tests and the mutation
+run check the numbers while the drawing stays out of both.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from georeset_corpus_assessment import settings
+from georeset_corpus_assessment.card import EVALS
+from georeset_corpus_assessment.comparison.headline import knn_level_one, location_row
+from georeset_corpus_assessment.comparison.pools import by_landuse, compared_row, originals, paired_row
+from georeset_corpus_assessment.photos import CAPTIONERS
+
+if TYPE_CHECKING:
+    from georeset_corpus_assessment.comparison.pools import Variant
+
+# A point: its value and the ends of its interval (equal to the value when it has none).
+Point = tuple[float, float, float]
+# A chart's rows, top first: each row's name and its points, one per series (None where it has none).
+Rows = list[tuple[str, list[Point | None]]]
+
+
+def signal_points(pool: Variant, metric: str) -> list[Point | None]:
+    """Return the pool's majority class, location only, text neighbours and language model on ``metric``.
+
+    All four score the same texts, those of the held-out regions, once the model's scores on them
+    (``held_out``) are computed.
+    """
+    model, knn, location = compared_row(pool), knn_level_one(pool), location_row(pool, metric)
+    return [
+        _point(model, f"baseline_{metric}"),
+        (location["location"],) * 3 if location else None,
+        _point(knn, metric) if knn else None,
+        _point(model, metric),
+    ]
+
+
+def landuse_rows(pools: list[Variant]) -> Rows:
+    """Return the language model's micro F1 on the other and the land-use sentences, per eval and labeller."""
+    rows: Rows = []
+    for task, unit, _ in EVALS:
+        for labelling_round in settings.LABELLER_NAMES:
+            pair = by_landuse(originals(pools, task, unit), labelling_round)
+            if {"yes", "no"} <= pair.keys():
+                rows.append((_row_name(pair["yes"]), _pair(pair["no"], pair["yes"])))
+    return rows
+
+
+def translated_rows(pools: list[Variant]) -> Rows:
+    """Return the language model's micro F1 on English and on translated sentences of the same cells."""
+    english = {_cells(pool): pool for pool in _of_kind(pools, "matched")}
+    return [
+        (_row_name(run), _pair(english[_cells(run)], run))
+        for run in _of_kind(pools, "translated")
+        if _cells(run) in english
+    ]
+
+
+def _of_kind(pools: list[Variant], sentences: str) -> list[Variant]:
+    return [pool for pool in pools if pool.sentences == sentences]
+
+
+def _cells(pool: Variant) -> tuple[str, str]:
+    """Return what a translated run and its English control share: the eval and the labeller."""
+    return pool.task, pool.labelling_round
+
+
+def _pair(first: Variant, second: Variant) -> list[Point | None]:
+    """Return each pool's majority class and language model, level-1 micro F1, ``first`` first.
+
+    Both are scored on the cells the two pools share, at one class mix, once computed.
+    """
+    rows = [paired_row(pool) for pool in (first, second)]
+    return [_point(row, column) for row in rows for column in ("baseline_micro_f1", "micro_f1")]
+
+
+def _row_name(pool: Variant) -> str:
+    """Return a sentence pool's eval heading and labeller, on two lines."""
+    heading = next(heading for task, unit, heading in EVALS if (task, unit) == (pool.task, pool.unit))
+    return f"{heading}\n{settings.LABELLER_NAMES[pool.labelling_round]} labels"
+
+
+def _point(row: dict[str, Any], column: str) -> Point:
+    """Return a score and the ends of its interval, or the score three times when it has none."""
+    value = float(row[column])
+    return value, float(row.get(f"{column}_low", value)), float(row.get(f"{column}_high", value))
+
+
+def short_name(pool: Variant) -> str:
+    """Return the labeller of a sentence pool, or the captioner of a photo pool."""
+    if pool.unit == "photo":
+        return f"{CAPTIONERS[pool.captioner][0]} captions"
+    return f"{settings.LABELLER_NAMES[pool.labelling_round]} labels"

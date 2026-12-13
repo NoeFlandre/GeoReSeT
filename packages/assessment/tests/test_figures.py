@@ -7,13 +7,17 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
+from georeset_corpus_assessment.comparison.chart_rows import (
+    landuse_rows,
+    short_name,
+    signal_points,
+    translated_rows,
+)
 from georeset_corpus_assessment.comparison.figures import (
+    LANDUSE_SERIES,
     SIGNAL_FIGURE,
     TEXTS_FIGURE,
     card_figures,
-    landuse_rows,
-    signal_points,
-    translated_rows,
 )
 from georeset_corpus_assessment.comparison.readme import render_comparison
 from test_comparison import make_variant
@@ -39,7 +43,7 @@ def scored(pool: Variant, micro: float) -> Variant:
 def test_the_land_use_chart_pairs_the_no_and_yes_pools_of_each_labeller(legend: Legend) -> None:
     yes, no = scored(make_variant(legend, "yes", 10), 0.6), scored(make_variant(legend, "no", 20), 0.4)
 
-    rows, series = landuse_rows([yes, no])
+    rows = landuse_rows([yes, no])
 
     assert rows == [
         (
@@ -47,7 +51,7 @@ def test_the_land_use_chart_pairs_the_no_and_yes_pools_of_each_labeller(legend: 
             [(1.0, 1.0, 1.0), (0.4, 0.4, 0.4), (1.0, 1.0, 1.0), (0.6, 0.6, 0.6)],
         )
     ]
-    assert [name for name, *_ in series][1::2] == ["Does not describe land use", "Describes land use"]
+    assert [name for name, *_ in LANDUSE_SERIES][1::2] == ["Does not describe land use", "Describes land use"]
 
 
 def test_the_translation_chart_pairs_each_run_with_its_english_cells(legend: Legend) -> None:
@@ -55,7 +59,7 @@ def test_the_translation_chart_pairs_each_run_with_its_english_cells(legend: Leg
     translated = replace(scored(yes, 0.3), sentences="translated", folder="t/")
     matched = replace(scored(yes, 0.5), sentences="matched", folder="m/")
 
-    rows, _ = translated_rows([yes, translated, matched])
+    rows = translated_rows([yes, translated, matched])
 
     assert rows == [
         (
@@ -63,7 +67,7 @@ def test_the_translation_chart_pairs_each_run_with_its_english_cells(legend: Leg
             [(1.0, 1.0, 1.0), (0.5, 0.5, 0.5), (1.0, 1.0, 1.0), (0.3, 0.3, 0.3)],
         )
     ]
-    assert translated_rows([yes, translated]) == ([], translated_rows([])[1])
+    assert translated_rows([yes, translated]) == []
 
 
 def test_both_charts_come_out_as_png_images(legend: Legend) -> None:
@@ -102,7 +106,21 @@ def test_the_texts_chart_reads_each_pair_on_shared_cells_at_one_mix(legend: Lege
     ]
     pools = [replace(yes, balanced=balanced[0]), replace(no, balanced=balanced[1])]
 
-    rows, _ = landuse_rows(pools)
+    rows = landuse_rows(pools)
 
     assert rows[0][1] == [(0.3, 0.3, 0.3), (0.7, 0.7, 0.7), (0.3, 0.3, 0.3), (0.7, 0.7, 0.7)]
     assert "; 40 to 50 texts per group.*" in render_comparison(pools)
+
+
+def test_a_pool_without_nearest_neighbours_has_no_neighbours_point(legend: Legend) -> None:
+    pool = replace(make_variant(legend, "yes", 10), knn=None)
+
+    assert signal_points(pool, "micro_f1")[2] is None
+
+
+def test_each_row_names_the_labeller_of_its_sentences_or_the_captioner_of_its_photos(legend: Legend) -> None:
+    sentences = make_variant(legend, "yes", 10)
+    photos = replace(sentences, unit="photo", captioner="gemma4")
+
+    assert short_name(sentences) == "LFM2.5-2.6B labels"
+    assert short_name(photos) == "Gemma 4 E4B-it captions"

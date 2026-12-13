@@ -7,6 +7,8 @@
   labelled as describing land use against the others, and non-English machine-translated sentences against
   English sentences of the same cells (language model, level-1 micro F1, 95% intervals).
 
+The points come from ``comparison.chart_rows``; this module only draws them.
+
 Series tell apart by colour, fill and marker shape at once, so no reading rests on colour
 alone: the language model is solid blue, the readings that never use a model are white with a
 blue or grey edge, and the majority class, a baseline, is a tick.
@@ -15,15 +17,19 @@ blue or grey edge, and the majority class, a baseline, is a tick.
 from __future__ import annotations
 
 import io
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from matplotlib.figure import Figure
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.card import EVALS
-from georeset_corpus_assessment.comparison.headline import best_pools, knn_level_one, location_row
-from georeset_corpus_assessment.comparison.pools import by_landuse, compared_row, originals, paired_row
-from georeset_corpus_assessment.photos import CAPTIONERS
+from georeset_corpus_assessment.comparison.chart_rows import (
+    Point,
+    Rows,
+    landuse_rows,
+    short_name,
+    signal_points,
+    translated_rows,
+)
+from georeset_corpus_assessment.comparison.headline import best_pools
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -38,13 +44,10 @@ FONT = 11
 BLUE, GREY, WHITE = "#2A78D6", "#8b93a5", "#ffffff"
 TEXT, RULE = "#1f2933", "#e3e6eb"  # labels and the grid, on white
 MEASURES = (("micro_f1", "Micro F1, level 1"), ("macro_f1", "Macro F1, level 1"))
-# A point: its value and the ends of its interval (equal to the value when it has none).
-Point = tuple[float, float, float]
 # A series: its name, line colour, marker and marker fill.
 Style = tuple[str, str, str, str]
 # The series of a chart, in drawing order.
 Series = tuple[Style, ...]
-Rows = list[tuple[str, list[Point | None]]]
 
 
 def card_figures(pools: list[Variant]) -> dict[str, bytes]:
@@ -58,7 +61,7 @@ def signal_figure(pools: list[Variant]) -> bytes:
     figure = Figure(figsize=(11.0, 1.0 + 0.9 * len(best)), dpi=DPI, facecolor=WHITE)
     panels = figure.subplots(1, len(MEASURES), sharey=True)
     for axes, (metric, label) in zip(panels, MEASURES, strict=True):
-        rows = [(f"{heading}\n{_short_name(pool)}", signal_points(pool, metric)) for heading, pool in best]
+        rows = [(f"{heading}\n{short_name(pool)}", signal_points(pool, metric)) for heading, pool in best]
         _dots(axes, rows, label)
     _legend(panels[0], SIGNAL_SERIES, len(SIGNAL_SERIES), figure)
     return _png(figure)
@@ -73,24 +76,9 @@ SIGNAL_SERIES = (
 )
 
 
-def signal_points(pool: Variant, metric: str) -> list[Point | None]:
-    """Return the pool's majority class, location only, text neighbours and language model on ``metric``.
-
-    All four score the same texts, those of the held-out regions, once the model's scores on them
-    (``held_out``) are computed.
-    """
-    model, knn, location = compared_row(pool), knn_level_one(pool), location_row(pool, metric)
-    return [
-        _point(model, f"baseline_{metric}"),
-        (location["location"],) * 3 if location else None,
-        _point(knn, metric) if knn else None,
-        _point(model, metric),
-    ]
-
-
 def texts_figure(pools: list[Variant]) -> bytes:
     """Draw the language model's micro F1 on the land-use split and on translated sentences."""
-    panels = [landuse_rows(pools), translated_rows(pools)]
+    panels = [(landuse_rows(pools), LANDUSE_SERIES), (translated_rows(pools), TRANSLATED_SERIES)]
     figure = Figure(figsize=(12.0, 1.0 + 0.7 * max(len(rows) for rows, _ in panels)), dpi=DPI)
     figure.set_facecolor(WHITE)
     grid = figure.subplots(1, 2, sharey=True, gridspec_kw={"wspace": 0.3})
@@ -121,64 +109,6 @@ TRANSLATED_SERIES = (
     ("Majority class, non-English", BLUE, "|", BLUE),
     ("Non-English, machine-translated", BLUE, "o", BLUE),
 )
-
-
-def landuse_rows(pools: list[Variant]) -> tuple[Rows, Series]:
-    """Return the language model's micro F1 on the other and the land-use sentences, per eval and labeller."""
-    rows: Rows = []
-    for task, unit, _ in EVALS:
-        for labelling_round in settings.LABELLER_NAMES:
-            pair = by_landuse(originals(pools, task, unit), labelling_round)
-            if {"yes", "no"} <= pair.keys():
-                rows.append((_row_name(pair["yes"]), _pair(pair["no"], pair["yes"])))
-    return rows, LANDUSE_SERIES
-
-
-def translated_rows(pools: list[Variant]) -> tuple[Rows, Series]:
-    """Return the language model's micro F1 on English and on translated sentences of the same cells."""
-    english = {_cells(pool): pool for pool in _of_kind(pools, "matched")}
-    rows: Rows = [
-        (_row_name(run), _pair(english[_cells(run)], run))
-        for run in _of_kind(pools, "translated")
-        if _cells(run) in english
-    ]
-    return rows, TRANSLATED_SERIES
-
-
-def _of_kind(pools: list[Variant], sentences: str) -> list[Variant]:
-    return [pool for pool in pools if pool.sentences == sentences]
-
-
-def _cells(pool: Variant) -> tuple[str, str]:
-    """Return what a translated run and its English control share: the eval and the labeller."""
-    return pool.task, pool.labelling_round
-
-
-def _pair(first: Variant, second: Variant) -> list[Point | None]:
-    """Return each pool's majority class and language model, level-1 micro F1, ``first`` first.
-
-    Both are scored on the cells the two pools share, at one class mix, once computed.
-    """
-    rows = [paired_row(pool) for pool in (first, second)]
-    return [_point(row, column) for row in rows for column in ("baseline_micro_f1", "micro_f1")]
-
-
-def _row_name(pool: Variant) -> str:
-    """Return a sentence pool's eval heading and labeller, on two lines."""
-    heading = next(heading for task, unit, heading in EVALS if (task, unit) == (pool.task, pool.unit))
-    return f"{heading}\n{settings.LABELLER_NAMES[pool.labelling_round]} labels"
-
-
-def _point(row: dict[str, Any], column: str) -> Point:
-    """Return a score and the ends of its interval, or the score three times when it has none."""
-    value = float(row[column])
-    return value, float(row.get(f"{column}_low", value)), float(row.get(f"{column}_high", value))
-
-
-def _short_name(pool: Variant) -> str:
-    if pool.unit == "photo":
-        return f"{CAPTIONERS[pool.captioner][0]} captions"
-    return f"{settings.LABELLER_NAMES[pool.labelling_round]} labels"
 
 
 def _dots(
