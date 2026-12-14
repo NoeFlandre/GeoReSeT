@@ -20,6 +20,7 @@ from georeset import (
     next_release,
     pca,
     rebuild,
+    regroup,
     reshard,
     texts,
     translation_drop,
@@ -449,6 +450,17 @@ def reshard_cmd(
 ) -> None:
     """Rewrite one folder as train-NNNNN-of-MMMMM files of about --target-mb, in one commit (CPU job)."""
     for name in reshard.run(REPO, folder, work, target_mb * 10**6):
+        typer.echo(name)
+
+
+@app.command("regroup")
+def regroup_cmd(
+    folder: Annotated[str, typer.Option(help="The vector folder to rewrite, e.g. embeddings.")],
+    pr: Annotated[int, typer.Option(help="The open Hub pull request to commit to.")],
+    work: Work = Path("/tmp/georeset-regroup"),
+) -> None:
+    """Rewrite one vector folder in row groups the Hub viewer can read, into a Hub pull request (CPU job)."""
+    for name in regroup.run(REPO, folder, work, pr=pr):
         typer.echo(name)
 
 

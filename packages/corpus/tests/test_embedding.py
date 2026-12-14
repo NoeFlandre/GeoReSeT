@@ -374,7 +374,20 @@ def test_new_files_cut_the_vectors_evenly_into_compressed_files_in_new_folders(t
     tables = [pq.read_table(files[name]) for name in names]
     assert [t.column("text_sha256").to_pylist() for t in tables] == [["a", "b"], ["c"]]
     meta = pq.ParquetFile(files[names[0]]).metadata.row_group(0).column(0)
-    assert meta.compression == embedding.COMPRESSION.upper()
+    assert meta.compression == "ZSTD"
+
+
+def test_vector_files_are_cut_into_row_groups_the_hub_viewer_can_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(embedding, "VECTOR_ROW_GROUP", 1)
+    table = pa.table(
+        {"text_sha256": ["a", "b"], "vector": embedding.vector_column(np.ones((2, 2), np.float32))}
+    )
+    [new] = embedding._new_files(table, ["e/n.parquet"], table.schema, tmp_path / "n").values()
+    kept = embedding._without(new, "text_sha256", pl.Series(["z"]), tmp_path / "k.parquet")
+    for path in (new, kept):
+        meta = pq.ParquetFile(path).metadata
+        assert meta.num_row_groups == 2
+        assert meta.row_group(0).column(0).has_offset_index
 
 
 def test_orphans_of_no_file_are_an_empty_typed_frame():

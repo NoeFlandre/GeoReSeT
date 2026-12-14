@@ -50,11 +50,6 @@ def reshard(paths: list[Path], out: Path, target_bytes: int = TARGET_BYTES) -> l
     return written
 
 
-def parquet_files(files: Iterable[str], folder: str) -> list[str]:
-    """The Parquet files directly in ``folder``, sorted by name."""
-    return sorted(f for f in files if f.rpartition("/")[0] == folder and f.endswith(".parquet"))
-
-
 def operations(
     folder: str, old: list[str], new: list[Path]
 ) -> list[CommitOperationAdd | CommitOperationDelete]:
@@ -68,11 +63,7 @@ def run(
     repo: str, folder: str, work: Path, target_bytes: int = TARGET_BYTES, api: HfApi | None = None
 ) -> list[str]:
     """Reshard ``folder`` of ``repo`` in one commit; returns the new file names."""
-    rev = hub.revision(repo)
-    old = parquet_files(hub.list_files(repo, rev), folder)
-    if not old:
-        raise ValueError(f"{repo} has no Parquet file in {folder}")
-    local = hub.snapshot(repo, rev, work / "in", old)
+    rev, old, local = hub.download_folder(repo, folder, work / "in")
     new = reshard([local / path for path in old], work / "out" / folder, target_bytes)
     contracts.enforce(work / "out")
     (api or HfApi()).create_commit(

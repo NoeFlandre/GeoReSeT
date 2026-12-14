@@ -73,11 +73,13 @@ def test_parquet_files_of_one_folder_only():
         "embeddings_en/train-00000.parquet",
         "labels/r/raw/generations-00000-of-00004.parquet",
     ]
-    assert reshard.parquet_files(files, "embeddings") == [
+    assert reshard.hub.parquet_files(files, "embeddings") == [
         "embeddings/train-00000.parquet",
         "embeddings/train-00001.parquet",
     ]
-    assert reshard.parquet_files(files, "labels/r/raw") == ["labels/r/raw/generations-00000-of-00004.parquet"]
+    assert reshard.hub.parquet_files(files, "labels/r/raw") == [
+        "labels/r/raw/generations-00000-of-00004.parquet"
+    ]
 
 
 class FakeApi:

@@ -292,6 +292,19 @@ oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoRe
   "FOLDER=embeddings bash <repo>/scripts/g5k/reshard_job.sh"
 ```
 
+## Regroup the vector files for the Hub viewer
+
+The Hub viewer reads a whole row group and gives up past 300 MB. `embedding.py` writes vector files in row
+groups of at most 20,000 rows (about 32 MB) with a page index. `georeset regroup --folder <folder> --pr <n>`
+rewrites a folder written before that rule: each file keeps its name, rows, order, schema and footer, is read
+back and compared with its source, and the folder goes in one commit to the open Hub pull request `<n>`
+(`hub.open_pull_request`). The node needs about twice the folder's size free in `/tmp`.
+
+```bash
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-regroup \
+  "FOLDER=embeddings PR=<n> bash <repo>/scripts/g5k/regroup_job.sh"
+```
+
 ## Map the raw OpenStreetMap input
 
 The polygons come from the 386 Geofabrik extracts kept as
