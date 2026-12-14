@@ -215,7 +215,7 @@ release v1.0 ──translate-plan──▶ bucket work/<unit>/<n>.parquet   dist
    (GPU jobs)                                                       work shards deleted once translated
              ──translate-assemble──▶ out/ (release + 4 columns, original columns checked equal), card
    (CPU job)
-             ──translate-assemble─▶ a pull request on the dataset (not polygons); translate-finalize: merge, tag v1.1, delete the bucket
+             ──translate-assemble─▶ a pull request on the dataset (not polygons); once reviewed, merged and tagged on the Hub
 ```
 
 A unit is one language folder (all sources) or `unlabelled`. Routing (`translate.route`): English rows keep
