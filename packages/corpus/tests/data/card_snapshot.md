@@ -195,7 +195,7 @@ labels/<model>/raw/train-*.parquet         the full model outputs
 polygons/shapes/train-*.parquet            the polygon shapes
 texts/<source>/<table>/train-*.parquet     the fetched pages and articles
 benchmarks/                                the benchmarks that chose the models
-provenance/                                the upstream cards, manifests and code
+provenance/v5/rebuild.json                 what the v5.0 rebuild changed
 explorer/                                  the files of the Corpus Explorer
 stac/collection.json                       the area and dates, as a STAC Collection
 CITATION.cff                               how to cite this version

@@ -735,7 +735,7 @@ def test_card_points_at_the_texts_the_provenance_and_the_benchmarks():
     assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
     assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
     assert "\ntexts/<source>/<table>/train-*.parquet     the fetched pages and articles" in text
-    assert "\nprovenance/                                the upstream cards, manifests and code" in text
+    assert "\nprovenance/v5/rebuild.json                 what the v5.0 rebuild changed" in text
     assert "Each folder has a README." in text
     assert "/sources/" not in text.replace("provenance/sources/", "")
 

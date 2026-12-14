@@ -22,7 +22,7 @@ def area_polygon_id(area_id: pl.Expr) -> pl.Expr:
     """The ``polygon_id`` of a libosmium area id, which the mirrored tables hold in ``osm_id`` (#226).
 
     An area id is 2 x the way id, or 2 x the relation id + 1: upstream switched to ``Area.orig_id()`` only
-    after these runs (commit 29f0cdd, in ``provenance/code/osm-polygon-wikidata-only.bundle``). The parity,
+    after these runs (commit ``29f0cdd`` of ``osm-polygon-wikidata-only``, see ``PROVENANCE.md``). The parity,
     not ``osm_type``, gives the type: upstream typed a way that assembles into several rings as a relation.
     """
     osm_type = pl.when(area_id % 2 == 0).then(pl.lit("way")).otherwise(pl.lit("relation"))

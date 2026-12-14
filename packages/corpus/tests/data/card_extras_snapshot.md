@@ -250,7 +250,7 @@ polygons/shapes/train-*.parquet            the polygon shapes
 polygons/eunis/train-*.parquet             the EUNIS habitat label of each polygon
 texts/<source>/<table>/train-*.parquet     the fetched pages and articles
 benchmarks/                                the benchmarks that chose the models
-provenance/                                the upstream cards, manifests and code
+provenance/v5/rebuild.json                 what the v5.0 rebuild changed
 explorer/                                  the files of the Corpus Explorer
 stac/collection.json                       the area and dates, as a STAC Collection
 CITATION.cff                               how to cite this version
