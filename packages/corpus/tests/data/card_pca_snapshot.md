@@ -192,9 +192,9 @@ Each labelling model has its folder in `labels/` (`lfm25` is [`LiquidAI/LFM2.5-2
 
 ## Maps of the text
 
-An embedding model turns each relevant sentence into a list of numbers. Sentences about similar things get similar numbers. These maps colour each place by its kind of text. Places with similar colours have similar text.
+An embedding model turns each relevant sentence into a list of numbers. Sentences about similar things get similar numbers. These maps colour each area of the world by its kind of text. Areas with similar colours have similar text.
 
-The relevant sentences in their original languages (56 places):
+The relevant sentences in their original languages (1,234 distinct texts, 56 H3 cells):
 
 ![Colour map of the relevant sentences: red, green, blue = axes 1, 2, 3](assets/map_pca.png)
 
@@ -213,7 +213,7 @@ The score of each cell on one axis:
 
 </details>
 
-The relevant sentences in English, original and translated (1,234 sentences, 56 places):
+The relevant sentences in English, original and translated (1,234 distinct texts, 56 H3 cells):
 
 ![Colour map of the pool: red, green, blue = axes 1, 2, 3](assets/map_pca_english_pool.png)
 
@@ -235,7 +235,7 @@ The score of each cell on one axis:
 <details>
 <summary>How the maps are made</summary>
 
-1. **Embed.** [`org/model`](https://huggingface.co/org/model) embeds the 1,234 distinct sentences.
+1. **Embed.** [`org/model`](https://huggingface.co/org/model) embeds the 1,234 distinct sentences. The English map uses the English ones among them, and the distinct English translations of the others. It leaves out the translations flagged `length_ratio_outlier` or `wrong_language`.
 2. **Average.** Each H3 cell of about 250 km² takes the average of its sentences. A cell with fewer than 50 sentences stays grey.
 3. **Find the main directions.** [PCA](https://en.wikipedia.org/wiki/Principal_component_analysis) finds the three directions in which the cells differ most. The variance of an axis is the share of the differences that it explains.
 4. **Colour.** The scores on axes 1, 2 and 3 become red, green and blue.

@@ -229,7 +229,7 @@ Each labelling model has its folder in `labels/` (`lfm25` is [`LiquidAI/LFM2.5-2
 <details>
 <summary>More details</summary>
 
-* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of 0.9 or more. Then the translation uses that language. So NLLB translates from more languages than the `language` column has. 1 of the 2 source languages come only from these 3 sentences.
+* **Source language.** NLLB translates from the language in `translation_language`. Most of the time, it is the `language` of the row. But a web page gives one `language` to all its sentences, and some of them are in another language. So GlotLID v3 also reads each web sentence. If it finds another language with a probability of 0.9 or more, NLLB translates from that language. This is why NLLB translates from more languages than the `language` column has. 1 of the 2 source languages come only from 3 web sentences.
 * **Chinese.** Text with more Traditional than Simplified characters is read as Traditional.
 * **Not supported.** Latin, Western Frisian, Uzbek in Cyrillic, and romanized Indic and Arabic text.
 * **Length.** The output can have 3 times the tokens of the source, up to 1,020. An output that reaches the limit gets the flag `truncated`.
