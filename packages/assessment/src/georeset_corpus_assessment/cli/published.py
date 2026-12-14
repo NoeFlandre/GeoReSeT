@@ -14,11 +14,12 @@ from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import harmonise, hub, root_files, settings
 from georeset_corpus_assessment.balanced import PAIRS, balanced_scores, write_balanced
-from georeset_corpus_assessment.cli.files import published_record, read_shapes
+from georeset_corpus_assessment.cli.files import published_record
 from georeset_corpus_assessment.cli.hub_io import (
     commit_to_hub,
     hub_token,
     load_legends,
+    polygon_shapes,
     snapshot_head,
     uploads_of,
 )
@@ -32,7 +33,7 @@ from georeset_corpus_assessment.layout import (
     SUMMARY,
 )
 from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.publish import redraw_operations
+from georeset_corpus_assessment.publish import redraw_operations, sample_places
 from georeset_corpus_assessment.root_card import (
     ROOT_POOLS,
     SMALL_FILES,
@@ -46,23 +47,19 @@ app = typer.Typer()
 
 
 @app.command("redraw-maps", help="Redraw every published map, in one pull request")
-def _redraw_maps(
-    snapshot: Snapshot,
-    shapes: Annotated[
-        list[str] | None,
-        typer.Option(
-            metavar="FOLDER=ROOT", help="The run root whose shapes.parquet holds a folder's polygons"
-        ),
-    ] = None,
-) -> None:  # pragma: no cover
+def _redraw_maps(snapshot: Snapshot) -> None:  # pragma: no cover
     # One download of the files the maps need, then one pull request of every map, for the owner to merge.
     hub.snapshot(
         settings.RESULTS_DATASET,
         [f"*/{LLM_PREDICTIONS}", f"*/{SUMMARY}", f"*/{KNN_DIR}/regions.parquet"],
         local_dir=snapshot,
     )
-    roots = dict(pair.split("=", 1) for pair in shapes or [])
-    polygons = {folder: read_shapes(Path(root)) for folder, root in roots.items()}
+    import shapely
+
+    polygons = {
+        folder: list(shapely.from_wkb(polygon_shapes(wanted, revision)["geometry"].to_list()))
+        for folder, (wanted, revision) in sample_places(snapshot).items()
+    }
     uploads = redraw_operations(snapshot, polygons)
     say(f"maps {len(uploads)}")
     say(commit_to_hub(uploads, "Redraw every map in the shared style of the GeoReSeT maps", pr=True))

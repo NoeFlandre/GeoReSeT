@@ -20,6 +20,7 @@ from georeset_corpus_assessment.publish import (
     operations,
     photo_folder,
     redraw_operations,
+    sample_places,
 )
 
 
@@ -169,3 +170,21 @@ def test_a_root_card_with_a_table_without_a_legend_is_refused() -> None:
 def test_only_the_root_card_is_held_to_the_skeleton() -> None:
     commit = [CommitOperationAdd("eunis/photos/gemma4/README.md", b"# Any folder card\n")]
     assert locked(commit) == commit
+
+
+def test_sample_places_are_the_polygons_of_each_worldcover_sentence_sample(tmp_path: Path) -> None:
+    for folder, ids in (
+        ("worldcover/sentences/yes/lfm25", ["b", "a", "b"]),
+        ("worldcover/sentences/matched/gemma4", ["c"]),
+        ("eunis/sentences/yes/lfm25", ["d"]),  # no places map
+    ):
+        (tmp_path / folder / "llm").mkdir(parents=True)
+        rows = {"polygon_id": ids, "source_revision": ["abc"] * len(ids)}
+        pl.DataFrame(rows).write_parquet(tmp_path / folder / "llm" / "predictions.parquet")
+
+    places = sample_places(tmp_path)
+
+    assert {folder: (ids.to_list(), revision) for folder, (ids, revision) in places.items()} == {
+        "worldcover/sentences/matched/gemma4": (["c"], "abc"),
+        "worldcover/sentences/yes/lfm25": (["a", "b"], "abc"),
+    }
