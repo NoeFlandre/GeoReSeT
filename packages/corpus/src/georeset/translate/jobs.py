@@ -158,7 +158,6 @@ def upload_model(folder: Path, bucket: Bucket) -> None:
     bucket.put([(path, f"{MODEL_DIR}/{path.name}") for path in sorted(folder.iterdir()) if path.is_file()])
 
 
-NEXT_RELEASE = "v1.1"
 PR_TITLE = (
     "Add English translations (NLLB-200 3.3B): text_en, translation, translation_language, translation_flags"
 )

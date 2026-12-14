@@ -22,9 +22,12 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-uv run georeset run --publish   # download, build, card, upload; resumable
-uv run georeset --help          # every step is also its own command
+uv run georeset --help   # one command per step of the pipeline
 ```
+
+To use the data, you need none of this: load it from the Hub (see the [repository README](../../README.md#use-the-data)).
+The release is built from the Geofabrik extracts and the fetched text by `georeset rebuild`, then labelled,
+translated and embedded by Grid'5000 jobs ([pipeline](docs/pipeline.md)).
 
 The [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space, a world
 map of the corpus with semantic search, lives in [`space/`](space/README.md); `georeset explorer-build` writes its data.
@@ -32,7 +35,7 @@ map of the corpus with semantic search, lives in [`space/`](space/README.md); `g
 Labelling, translation and embedding run as Grid'5000 jobs (`scripts/g5k/`), from the container images that CI pushes
 to [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) on every
 merge to main, tagged with the commit (`docker pull cr.hf.co/noeflandre/georeset-corpus:<commit>`; see
-[the abaca helper](docs/abaca.md#container-images)). See [`docs/`](docs/index.md) for the pipeline, the commands and
+[Grid'5000 jobs](docs/abaca.md#container-images)). See [`docs/`](docs/index.md) for the pipeline, the commands and
 the dataset layout.
 
 ## Development

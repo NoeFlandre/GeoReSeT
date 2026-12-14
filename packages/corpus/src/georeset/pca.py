@@ -3,7 +3,7 @@
 compute   (CPU job) a release's pull request: the relevant sentences placed by the SHA-256 of their text (one
           place per distinct text, the smallest ``id`` keeps it), lined up with the vectors of ``embeddings``
           (``text_sha256``) and ``embeddings_en`` (``text_en_sha256``); translations failing a check of
-          ``translation_drop.DROPPED_FLAGS`` are left out; ``themes.compute`` for both maps, into the bucket
+          ``DROPPED_FLAGS`` are left out; ``themes.compute`` for both maps, into the bucket
 propose   (CPU job) the release's card with the two maps, its figures, and a pull request on the dataset
           with only the figures and the card
 render    (CPU job) the card of a release's pull request, with the two maps, committed to it
@@ -20,7 +20,6 @@ from georeset.build.release import REPO
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import report, stats, themes
-from georeset.translation_drop import flagged
 
 BUCKET = "NoeFlandre/georeset-pca"
 RELEASE = "v2.4"
@@ -28,6 +27,7 @@ ENGLISH_LANGUAGE = "eng_Latn"
 PR_TITLE = "Principal components maps rebuilt on the text-keyed vectors"
 CORPORA = (themes.LANDUSE, themes.ENGLISH_POOL)  # the two maps, in the order of the card
 KEPT_ON_PR = ("assets", "README.md")  # the others are the release's, unchanged
+DROPPED_FLAGS = ("length_ratio_outlier", "wrong_language")  # translation checks that keep a text off the map
 CARD_MESSAGE = "Card, figures and STAC Collection of this release"
 # What the card counts besides data/ and polygons/: the vectors, both rounds' decisions (not their raw/).
 CARD_READ = [
@@ -36,6 +36,12 @@ CARD_READ = [
     *(f"{attach.folder(name)}/decisions.parquet" for name in (attach.CURRENT, attach.GEMMA)),
 ]
 PLACE = ("language", "lat", "lon")
+
+
+def flagged() -> pl.Expr:
+    """A translation that failed one of ``DROPPED_FLAGS``."""
+    hit = pl.col("translation_flags").list.eval(pl.element().is_in(DROPPED_FLAGS)).list.any()
+    return hit.fill_null(False)
 
 
 def _hashed(texts: pl.Series) -> pl.Series:

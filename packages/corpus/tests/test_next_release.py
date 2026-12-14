@@ -1,9 +1,7 @@
 import json
-from typing import override
 
 import pytest
 
-from georeset import bucket as store
 from georeset import next_release
 
 SHA_A = "a" * 40
@@ -59,18 +57,3 @@ def test_fetch_release_takes_the_release_and_the_given_folders(tmp_path, monkeyp
     calls.clear()
     next_release.fetch_release(out, work, "v9")
     assert calls == [("corpus", next_release.REPO, rev, out, work), ("context", work)]
-
-
-def test_finalize_merges_tags_then_deletes_the_bucket(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        next_release.hub, "release", lambda repo, n, tag: calls.append(("release", repo, n, tag))
-    )
-
-    class Bucket(store.Bucket):
-        @override
-        def remove(self):
-            calls.append(("remove",))
-
-    next_release.finalize(9, "v2.5", Bucket())
-    assert calls == [("release", next_release.REPO, 9, "v2.5"), ("remove",)]

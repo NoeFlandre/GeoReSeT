@@ -1,16 +1,11 @@
 import polars as pl
-import pytest
 
 from georeset.build.assemble import (
-    CLEAN_COLUMNS,
     POLYGON_COLUMNS,
-    UNLABELLED_COLUMNS,
-    canonical_docs,
     doc_meta,
     pick_polygons,
     region_priority,
     row_id,
-    to_rows,
 )
 
 
@@ -93,18 +88,6 @@ def test_doc_meta_uses_first_sorted_polygon():
     ]
 
 
-def test_canonical_docs_keeps_highest_priority_copy():
-    presence = pl.LazyFrame(
-        {
-            "doc_key": ["d", "d", "e"],
-            "stem": ["italy-latest", "centro-latest", "italy-latest"],
-        }
-    )
-    priority = pl.LazyFrame({"stem": ["centro-latest", "italy-latest"], "priority": [0, 1]})
-    out = canonical_docs(presence, priority).collect().sort("doc_key")
-    assert out.rows() == [("d", "centro-latest"), ("e", "italy-latest")]
-
-
 def test_row_id_is_stable_and_distinct():
     df = pl.DataFrame({"source": ["a", "a", "b"], "doc_key": ["d", "d", "d"], "position": [0, 1, 0]})
     ids = df.select(row_id()).to_series().to_list()
@@ -121,67 +104,3 @@ def test_row_id_is_blake2b_of_unit_separated_key():
 def test_row_id_depends_on_document():
     df = pl.DataFrame({"source": ["a", "a"], "doc_key": ["d1", "d2"], "position": [0, 0]})
     assert df.select(row_id()).n_unique() == 2
-
-
-def _sentences():
-    return pl.DataFrame(
-        {
-            "source": ["wikipedia", "wikipedia", "website", "website"],
-            "doc_key": ["d", "d", "u", "u"],
-            "position": [0, 1, 0, 1],
-            "text": ["yes text", "no text", "failed text", "whole page"],
-            "label": ["yes", "no", "failed", "skipped_unsplit"],
-            "failure_reason": [None, None, "truncated", "unsplit_upstream"],
-            "language": ["fra_Latn"] * 4,
-            "url": ["w", "w", "x", "x"],
-        },
-        schema_overrides={"position": pl.Int32},
-    )
-
-
-def _meta():
-    return pl.DataFrame(
-        {
-            "doc_key": ["d", "u"],
-            "polygon_ids": [["way/1"], ["way/2", "way/3"]],
-            "region": ["italy", "andorra"],
-            "continent": ["europe", "europe"],
-            "lat": [1.0, 2.0],
-            "lon": [3.0, 4.0],
-            "name": ["a", "b"],
-            "osm_tag": ["x=y", None],
-            "area_m2": [1.0, 2.0],
-        }
-    )
-
-
-def test_to_rows_splits_clean_and_unlabelled():
-    clean, unlabelled = to_rows(_sentences(), _meta())
-    assert clean.columns == [*CLEAN_COLUMNS, "doc_key", "position"]
-    assert unlabelled.columns == [*UNLABELLED_COLUMNS, "doc_key", "position"]
-    assert clean["landuse"].to_list() == [True, False]
-    assert clean["license"].to_list() == ["CC-BY-SA-4.0"] * 2
-    assert unlabelled["status"].to_list() == ["failed", "unsplit"]
-    assert unlabelled["failure_reason"].to_list() == ["truncated", None]
-    assert unlabelled["license"].to_list() == ["other"] * 2
-    assert unlabelled["polygon_ids"].to_list() == [["way/2", "way/3"]] * 2
-
-
-def test_to_rows_drops_sentences_without_meta():
-    clean, unlabelled = to_rows(_sentences(), _meta().filter(pl.col("doc_key") == "u"))
-    assert clean.height == 0
-    assert unlabelled.height == 2
-
-
-@pytest.mark.parametrize(
-    ("source", "expected"),
-    [
-        ("osm_description", "ODbL-1.0"),
-        ("wikivoyage", "CC-BY-SA-4.0"),
-        ("website", "other"),
-    ],
-)
-def test_licenses(source, expected):
-    sentences = _sentences().with_columns(source=pl.lit(source))
-    clean, _ = to_rows(sentences, _meta())
-    assert set(clean["license"]) == {expected}

@@ -16,7 +16,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from georeset import contracts, explorer
-from georeset.build import assemble, pipeline, write
+from georeset.build import assemble, write
 from georeset.label.text import has_no_letters, sha256_text
 from georeset.publish import geo
 
@@ -205,11 +205,3 @@ def test_rebatch_keeps_every_row_in_order_in_groups_of_the_exact_size(sizes, row
     assert [x for t in tables for x in t.column("x").to_pylist()] == list(range(sum(sizes)))
     assert all(t.num_rows == rows for t in tables[:-1])
     assert not tables or 0 < tables[-1].num_rows <= rows
-
-
-@given(st.dictionaries(st.text(min_size=1), st.integers(1, 100), min_size=1), st.integers(1, 300))
-def test_region_chunks_keep_every_region_once_in_order_within_the_budget(counts, budget):
-    frame = pl.DataFrame({"region": list(counts), "n": list(counts.values())})
-    chunks = pipeline.region_chunks(frame, budget)
-    assert [r for chunk in chunks for r in chunk] == sorted(counts)
-    assert all(len(chunk) == 1 or sum(counts[r] for r in chunk) <= budget for chunk in chunks)

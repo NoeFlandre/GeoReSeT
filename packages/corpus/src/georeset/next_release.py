@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from georeset import hub
-from georeset.bucket import Bucket
 from georeset.build import release as published
 from georeset.build.release import REPO
 from georeset.translate import models, route
@@ -48,9 +47,3 @@ def fetch_release(out: Path, work: Path, release: str, folders: tuple[str, ...] 
     if folders:
         hub.snapshot(REPO, rev, out, [f"{folder}/*" for folder in folders])
     restore_context(work)
-
-
-def finalize(number: int, tag: str, bucket: Bucket) -> None:
-    """Merge the reviewed pull request ``number``, tag the merged commit ``tag``, delete the job's bucket."""
-    hub.release(REPO, number, tag)
-    bucket.remove()

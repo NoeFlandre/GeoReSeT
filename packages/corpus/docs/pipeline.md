@@ -6,44 +6,32 @@ Code layout:
 georeset/
   cli.py        command line
   hub.py        Hugging Face Hub I/O
+  extract.py    the polygons of a Geofabrik extract (osmium export)
+  rebuild.py    the release from the extracts and texts/
   normalize/    languages, regions, OSM helpers (pure)
-  sources/      one adapter per source dataset (mirrored in the corpus's sources/) + shared base
-  build/        stage, assemble, pipeline, write; release (fetch a published release)
+  build/        assemble (one row per polygon, row ids), write (shards), release (fetch a published release)
+  label/, translate/, embedding.py, pca.py    the models' passes, each a Grid'5000 job
   publish/      stats, geo (map maths), figures (matplotlib), card rendering, stac, report
 ```
 
 ```
-sources/ ──stage──▶ work/stage/<source>/<region>/{polygons,links,sentences}.parquet
-         ──meta───▶ work/meta/polygons.parquet, work/meta/docs/<region>.parquet
-         ──rows───▶ work/rows/data/<source>/<language>/*.parquet, work/rows/unlabelled/
-         ──shards─▶ out/data/<source>/<language>/train-*.parquet, out/unlabelled/, out/polygons/
-         ──card───▶ out/README.md, out/assets/, out/stac/collection.json
+Geofabrik extracts ──extract──▶ polygons, with their attributes and centroids
+texts/ ─────────────────────────▶ links from each text to its polygons
+the release's rows ──rebuild──▶ out/data/<source>/<language>/train-*.parquet, out/polygons/shapes/
+labels, translations, vectors ─▶ labels/, embeddings/, embeddings_en/ (each a job of its own, below)
+card-render ───────────────────▶ README.md, assets/, stac/collection.json
 ```
 
-## Stage
+`georeset rebuild` makes the release from the
+[Geofabrik extracts](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts) and `texts/`
+(see [The fetched text](#the-fetched-text-texts)). Extracts overlap (`italy` and `centro`, borders): each polygon
+keeps the smallest extract that holds it. A text's `polygon_ids` are sorted; the first gives the row's region,
+place, name, tag and area. Shards are sorted by region, so a region filter reads few row groups. The labels are
+not in `data/`: they live in the labelling round's folder (see Labelling rounds).
 
-Each source adapter (`georeset.sources.website`, `.description`, `.wiki`) turns one region of one source dataset,
-read from the corpus's `sources/<source>/` at one pinned revision, into three common tables:
-
-* **polygons**: `polygon_id` (`way/123`), name, primary OSM tag, centroid, area, WKB MultiPolygon (GeoParquet).
-* **links**: document → polygon. A document is a website URL, an OSM description, or a Wikipedia / Wikivoyage article.
-* **sentences**: document, position, text, label, failure reason, language (normalized to `fra_Latn` style), URL.
-
-Downloads run in parallel; conversions are capped to bound memory. Each region is written atomically and the download deleted.
-
-## Meta
-
-* Extracts overlap (`italy` and `centro`, `ukraine` and `russia-crimean-fed-district`, borders).
-  Each polygon keeps the smallest extract containing it, and the best attributes (Wikipedia > website > description).
-* A document staged in several regions is taken once, from its highest-priority region.
-* Each document gets its sorted `polygon_ids`; the first one gives the row's region, location, name, tag and area.
-
-## Rows and shards
-
-Labelled sentences are rows of `data/`; `failed` and `skipped_unsplit` go to `unlabelled` with `status` and
-`failure_reason`. The labels are not in `data/`: they live in the labelling round's sidecar (see Labelling rounds).
-Partitions are sorted by region, then document and position, so region filters read few row groups.
-Staged and intermediate files are deleted as soon as they are consumed.
+Up to v4.0.2 the corpus was built from `sources/`, copies of three upstream datasets, with `georeset run`
+(stage, meta, rows, shards, card). That code is at commit
+[`dd5e30d`](https://github.com/NoeFlandre/GeoReSeT/tree/dd5e30d/packages/corpus).
 
 ## Labelling rounds
 
@@ -227,7 +215,7 @@ release v1.0 ──translate-plan──▶ bucket work/<unit>/<n>.parquet   dist
    (GPU jobs)                                                       work shards deleted once translated
              ──translate-assemble──▶ out/ (release + 4 columns, original columns checked equal), card
    (CPU job)
-             ──translate-assemble─▶ a pull request on the dataset (not polygons); translate-finalize: merge, tag v1.1, delete the bucket
+             ──translate-assemble─▶ a pull request on the dataset (not polygons); once reviewed, merged and tagged on the Hub
 ```
 
 A unit is one language folder (all sources) or `unlabelled`. Routing (`translate.route`): English rows keep
@@ -249,7 +237,7 @@ oarsub -q abaca -n dispatch -p "gpu_count=0" -l nodes=1,walltime=1:00 \
   "bash ~/georeset-repo/packages/common/scripts/dispatch_job.sh <repo>/configs/translate.toml"
 # then
 oarsub -n georeset-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/assemble_job.sh"
-georeset translate-finalize --pr <number>   # after reviewing the pull request the assembly opened
+# then review the pull request the assembly opened, merge it on the Hub and tag the release
 ```
 
 `<repo>` is the path of this package on the Grid'5000 site (`~/georeset-src`, a link into the clone
@@ -353,13 +341,3 @@ dropped (see the module's notes).
 georeset geofabrik-fetch --out pbf/ --region albania-latest
 georeset extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
 ```
-
-Each upstream dataset recorded its runs in its own shape, kept unchanged in its folder: description one
-`manifests/<extract>.manifest.json` per extract, website one `manifests/sources.json`, wiki one
-`manifests/processed_pbfs.json`. `georeset sources-extracts --out extracts.csv` reads the three into
-`sources/extracts.csv` of the Corpus (`src/georeset/sources/extracts.py`): one row per source and extract, with
-the same columns for every source. Each row names its input by the snapshot's file, SHA-256 and size, and
-`input_matched_by` says what ties the source's own record to that file: its SHA-256 (description), its size and
-modification time, the same as description's (website), or its name alone (wiki). Then come the polygon file the
-source wrote, its SHA-256 and rows, and when the run started and finished (wiki recorded neither). A record that
-disagrees with the snapshot, or a source without every extract, stops the command.
