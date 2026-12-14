@@ -54,7 +54,6 @@ Its name is the model slug and the prompt's sha256, e.g. `lfm25-dspark-p2fb4856`
 labels/rounds.json                         the registry: each round's configuration and code commits
 labels/<round>/decisions.parquet           id, text_sha256, decision (yes / no / failed), failure, answer
 labels/<round>/raw/train-*.parquet         text_sha256, raw_output, finish_reason, truncated, generated_tokens
-labels/<round>/agreement.json              the parser's agreement with the round's decisions
 labels/agreement.json                      the two rounds' agreement, where both decide
 labels/<round>/embeddings/                 the relevant sentences' vectors
 labels/<round>/embeddings_en/              the English translations' vectors, one per distinct text_en
@@ -111,7 +110,7 @@ built v4.0) then moved LFM2.5's failed rows and the new rows into `data/`, appli
 deleted `unlabelled/`, gave each round's `decisions.parquet` a row per sentence and an `answer` column
 (`reasoned` or `direct`), rewrote each round's `raw/` with one output per text in the same columns
 (LFM2.5's `generated_tokens` and the last output of each text it failed on, from the per-source generations it was
-first run in), parsed every output again for `agreement.json`, recorded each round's GPU-hours in `rounds.json` (first
+first run in), parsed every output again to check the decisions (a one-off count, dropped in v5.0), recorded each round's GPU-hours in `rounds.json` (first
 to last output of each job, summed; null where unknown), and opened the release's pull request on the Hub. Since
 v4.0, `labels/<round>/raw/` holds every output, so nothing reads those per-source generations any more.
 
@@ -281,29 +280,20 @@ Without `--data`, only the app goes. `make check` in `space/` runs ruff, ty, pyt
 
 ## Reshard a folder
 
-`georeset reshard --folder <folder>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet` files
-of about `--target-mb` (300 by default), in one commit whose parent is the revision it read, so a folder that
-changed meanwhile is left alone. Rows keep their order, so folders read side by side (sentences and vectors)
-still line up, and the row count is checked before anything is sent. It streams the files in batches, so a file
-larger than memory is fine; the node needs about twice the folder's size free in `/tmp`.
+`georeset reshard --folder <folder> --pr <n>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet`
+files of about `--target-mb` (500 by default), in row groups of about `--group-mb` uncompressed (64 by default)
+with a page index, so a reader holds one small group at a time. Rows keep their order, schema and footer, so
+folders read side by side (sentences and vectors) still line up. The new files are compared with the old ones
+row by row and the data contracts are checked before one commit adds the new files and deletes the old ones in
+the open Hub pull request `<n>` (`hub.open_pull_request`). It streams the files, so a file larger than memory is
+fine; the node needs about twice the folder's size free in `/tmp`.
 
 ```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-reshard \
-  "FOLDER=embeddings bash <repo>/scripts/g5k/reshard_job.sh"
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=8:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-reshard \
+  "FOLDER=labels/gemma4/raw PR=<n> bash <repo>/scripts/g5k/reshard_job.sh"
 ```
 
-## Regroup the vector files for the Hub viewer
-
-The Hub viewer reads a whole row group and gives up past 300 MB. `embedding.py` writes vector files in row
-groups of at most 20,000 rows (about 32 MB) with a page index. `georeset regroup --folder <folder> --pr <n>`
-rewrites a folder written before that rule: each file keeps its name, rows, order, schema and footer, is read
-back and compared with its source, and the folder goes in one commit to the open Hub pull request `<n>`
-(`hub.open_pull_request`). The node needs about twice the folder's size free in `/tmp`.
-
-```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-regroup \
-  "FOLDER=embeddings PR=<n> bash <repo>/scripts/g5k/regroup_job.sh"
-```
+Vector files are written in row groups of 20,000 rows (about 32 MB) by `embedding.py` itself.
 
 ## Map the raw OpenStreetMap input
 
