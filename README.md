@@ -1,12 +1,65 @@
-# GeoReSeT
+<div align="center">
+
+# 🌍 GeoReSeT
+
+**Geolocated text and photos that describe the Earth's surface, tied to the places they describe**
 
 [![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
-[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT/)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
+[![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![uv](https://img.shields.io/badge/built%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-GeoReSeT collects, filters and evaluates geolocated text and photos that describe the Earth's surface. This
-repository holds all of its code, as four Python packages, each with its dataset on the Hugging Face Hub:
+[![Project page](https://img.shields.io/badge/Project%20page-docs-8A2BE2)](https://noeflandre.github.io/GeoReSeT/)
+[![Corpus](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Corpus-FFD21E)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus)
+[![Photos](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Photos-FFD21E)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
+[![Assessment](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Assessment-FFD21E)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)
+[![Corpus Explorer](https://img.shields.io/badge/%F0%9F%A4%97%20Explorer-Corpus-FF9D00)](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer)
+[![Photos Explorer](https://img.shields.io/badge/%F0%9F%A4%97%20Explorer-Photos-FF9D00)](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer)
+
+[Noé Y. Flandre](https://scholar.google.com/citations?user=NOvshPMAAAAJ)<sup>1</sup> ·
+[Ananthu Aniraj](https://scholar.google.com/citations?user=fQvQIsUAAAAJ)<sup>1</sup> ·
+[Roberto Interdonato](https://scholar.google.com/citations?user=GWACYGoAAAAJ)<sup>2</sup> ·
+[Hugo Riffaud de Turckheim](https://scholar.google.com/citations?user=LySAkWIAAAAJ)<sup>1</sup> ·
+[Sara Beery](https://scholar.google.com/citations?user=Hbr4c10AAAAJ)<sup>3</sup> ·
+[Sylvain Lobry](https://scholar.google.com/citations?user=lNk1tooAAAAJ)<sup>4</sup> ·
+[Diego Marcos](https://scholar.google.com/citations?user=IUqydU0AAAAJ)<sup>1</sup>
+
+<sub><sup>1</sup>EVERGREEN, Inria, Univ. Montpellier, France · <sup>2</sup>CIRAD, UMR TETIS, Montpellier, France ·
+<sup>3</sup>MIT CSAIL, Cambridge, MA, USA · <sup>4</sup>Université Paris Cité, LIPADE, Paris, France</sub>
+
+</div>
+
+## 📌 Description
+
+GeoReSeT collects, filters and evaluates geolocated text and photos that describe the Earth's surface: sentences
+from websites, OpenStreetMap descriptions and Wikipedia / Wikivoyage, each tied to its OpenStreetMap polygon, and
+photos from eight public platforms, each with two captions. Every place keeps its location, so text, photos and
+satellite or land-cover maps can be matched.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/assets/corpus-map.webp" alt="World map of the corpus sentences per H3 cell: densest in Europe, North America and Japan, present on every continent."><br>🗺️ <b>Corpus</b>: sentences per H3 cell</td>
+    <td width="50%" align="center"><img src="docs/assets/corpus-map-pca.webp" alt="World map coloured by the mean sentence embedding of each H3 cell: regions with similar text share a colour."><br>🧭 <b>Corpus</b>: what the sentences say, as colour (embedding PCA)</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/assets/photos-map-pca-flickr.webp" alt="World map coloured by the mean SigLIP2 embedding of the Flickr photos of each H3 cell."><br>📷 <b>Photos</b>: what the Flickr photos show, as colour (embedding PCA)</td>
+    <td width="50%" align="center"><img src="docs/assets/photos-map-caption-agreement.webp" alt="World map of how much the two captions of each photo agree, per H3 cell."><br>💬 <b>Photos</b>: agreement of the two captions per cell</td>
+  </tr>
+</table>
+
+## 🧩 Packages
+
+This repository holds all of the code, as four Python packages, each with its dataset on the Hugging Face Hub:
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/assets/corpus-pipeline.webp" alt="How the corpus is made: OpenStreetMap polygons link to websites, description tags and Wikipedia articles; their sentences are labelled for land use, translated and embedded."><br><b>Corpus</b>: polygons ➜ sentences ➜ labels, translation, embeddings</td>
+    <td width="50%" align="center"><img src="docs/assets/photos-pipeline.webp" alt="How the photos are made: photo links from eight platforms are stored, capped per H3 cell, scored, captioned twice and embedded."><br><b>Photos</b>: photo links ➜ stored photos ➜ scores, captions, embeddings</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/assets/assessment-pipeline.webp" width="60%" alt="The evaluation: sentences and captions go to nearest neighbours and a language model, whose classes are checked against EUNIS and WorldCover maps."><br><b>Assessment</b>: how much a sentence or a caption tells about its place, checked against EUNIS and WorldCover</td>
+  </tr>
+</table>
 
 | Package | Dataset | What it does |
 |---|---|---|
@@ -16,7 +69,7 @@ repository holds all of its code, as four Python packages, each with its dataset
 | [`packages/common`](packages/common) | | The code and tooling the three others share: Hub retries, Grid'5000 helpers, card checks, quality gates and the shared job files. |
 
 The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
-The preprint's version 0 uses Corpus **v5.0** (rebuilt from the Geofabrik extracts, in progress), photos **v4.0**,
+The current release uses Corpus **v5.0** (rebuilt from the Geofabrik extracts, in progress), photos **v4.0**,
 Assessment **v2.0** and the Geofabrik extracts **v1.3**, each tagged on the Hub once reviewed; the Assessment scores
 were computed on Corpus v2.2 and photos v2.0, as its card says.
 All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
