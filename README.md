@@ -75,7 +75,7 @@ were computed on Corpus v2.2 and photos v2.0, as its card says.
 All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
 done and what is next; open items are GitHub issues labelled `pending`.
 
-## Layout
+## 🗂️ Layout
 
 ```
 packages/<name>/       a package: pyproject.toml, uv.lock, src, tests, docs, scripts, Makefile
@@ -88,7 +88,7 @@ Each package keeps its own `uv.lock`: their dependencies can't share one environ
 labelling uses, needs an older `huggingface-hub` than the assessment). The three dataset packages depend on
 `packages/common` by path, so a change to common lands with the changes it needs, in one pull request.
 
-## Development
+## 🛠️ Development
 
 Requires [uv](https://docs.astral.sh/uv/).
 
@@ -103,7 +103,7 @@ Every package is held to the same bar: ruff, ty, deptry, tests first, 100% line 
 score below 6, nightly mutation testing, strict docs builds and, for the datasets, frozen card skeletons. How to
 report a problem and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## History
+## 📜 History
 
 The four packages were separate repositories until December 2026: `GeoReSeT-Corpus` (this repository, renamed),
 `GeoReSeT-Corpus-Assessment`, `GeoReSeT-geotagged-photos` and `GeoReSeT-common`. Their full histories were
@@ -113,10 +113,10 @@ fetchers, the polygon extraction, benchmarks, the gold set, the first labelling 
 iNaturalist filter) were merged the same way: [PROVENANCE.md](PROVENANCE.md) says what each one produced and where
 to read it as it ran.
 
-## Citation
+## 📝 Citation
 
 Each package has a `CITATION.cff`; cite the package whose code or dataset you use.
 
-## License
+## ⚖️ License
 
 MIT, see [LICENSE](LICENSE). The datasets have their own licences, given on their cards.
