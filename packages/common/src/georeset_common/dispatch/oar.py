@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import subprocess
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from georeset_common import abaca
 from georeset_common.dispatch.oarnodes import count_free
 
 if TYPE_CHECKING:
@@ -36,7 +36,13 @@ class Job:
 
 def ssh(site: str, command: str) -> str:
     """Run a command on a site's frontend; return its output without the login banner's lines."""
-    result = abaca.ssh(site, command)
+    result = subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", site, command],
+        capture_output=True,
+        text=True,
+        timeout=300,  # at most five minutes, without a prompt
+        check=False,
+    )
     return "\n".join(line for line in result.stdout.splitlines() if "bashrc" not in line)
 
 

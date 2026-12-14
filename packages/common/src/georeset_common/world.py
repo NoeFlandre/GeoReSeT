@@ -37,18 +37,6 @@ def land() -> dict[str, Any]:
     return json.loads(LAND.read_text(encoding="utf-8"))
 
 
-def land_rings(geojson: dict[str, Any] | None = None) -> list[Ring]:
-    """The outer ring, as (lon, lat), of every polygon of a GeoJSON collection (by default the land)."""
-    features = (geojson or land())["features"]
-    return [ring for feature in features for ring in _outer_rings(feature["geometry"])]
-
-
-def _outer_rings(geometry: dict[str, Any]) -> list[Ring]:
-    """The outer ring of a Polygon, or of each polygon of a MultiPolygon."""
-    polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-    return [[tuple(point) for point in polygon[0]] for polygon in polygons]
-
-
 @cache
 def land_cells(resolution: int = MAP_RESOLUTION) -> np.ndarray:
     """The cells whose centre is on land, south of the maps' range left out, sorted; computed once."""

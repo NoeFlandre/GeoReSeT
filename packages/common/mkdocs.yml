@@ -6,7 +6,7 @@ repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common
 nav:
   - Overview: index.md
   - Development: development.md
-  - Abaca helper: abaca.md
+  - Grid'5000 jobs: abaca.md
   - GPU dispatcher: dispatch.md
   - Column vocabulary: vocabulary.md
   - Reference: reference.md

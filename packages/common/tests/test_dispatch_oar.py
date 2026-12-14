@@ -14,13 +14,18 @@ def _calls(monkeypatch, reply=""):
 def test_ssh_returns_stdout_without_bashrc_noise(monkeypatch):
     seen = []
 
-    def fake_ssh(site, command):
-        seen.append((site, command))
+    def fake_run(command, **options):
+        seen.append((command, options))
         return subprocess.CompletedProcess([], 0, stdout="bashrc: noise\nkeep\nlast\n", stderr="")
 
-    monkeypatch.setattr(oar.abaca, "ssh", fake_ssh)
+    monkeypatch.setattr(oar.subprocess, "run", fake_run)
     assert oar.ssh("nancy", "true") == "keep\nlast"
-    assert seen == [("nancy", "true")]
+    assert seen == [
+        (
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", "nancy", "true"],
+            {"capture_output": True, "text": True, "timeout": 300, "check": False},
+        )
+    ]
 
 
 def test_free_gpus_counts_the_oarnodes_output(monkeypatch):
