@@ -39,11 +39,11 @@ satellite or land-cover maps can be matched.
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/assets/corpus-map.webp" alt="World map of the corpus sentences per H3 cell: densest in Europe, North America and Japan, present on every continent."><br>🗺️ <b>Corpus</b>: sentences per H3 cell</td>
-    <td width="50%" align="center"><img src="docs/assets/corpus-map-pca.webp" alt="World map coloured by the mean sentence embedding of each H3 cell: regions with similar text share a colour."><br>🧭 <b>Corpus</b>: what the sentences say, as colour (embedding PCA)</td>
+    <td width="50%" align="center"><img src="docs/assets/corpus-map-pca.webp" alt="World map coloured by the mean sentence embedding of each H3 cell: regions with similar text share a colour."><br>🧭 <b>Corpus</b>: sentence embeddings (PCA)</td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/assets/photos-map-pca-flickr.webp" alt="World map coloured by the mean SigLIP2 embedding of the Flickr photos of each H3 cell."><br>📷 <b>Photos</b>: what the Flickr photos show, as colour (embedding PCA)</td>
-    <td width="50%" align="center"><img src="docs/assets/photos-map-caption-agreement.webp" alt="World map of how much the two captions of each photo agree, per H3 cell."><br>💬 <b>Photos</b>: agreement of the two captions per cell</td>
+    <td width="50%" align="center"><img src="docs/assets/photos-map-pca-flickr.webp" alt="World map coloured by the mean SigLIP2 embedding of the Flickr photos of each H3 cell."><br>📷 <b>Photos</b>: Flickr photo embeddings (PCA)</td>
+    <td width="50%" align="center"><img src="docs/assets/photos-map-caption-agreement.webp" alt="World map of how much the two captions of each photo agree, per H3 cell."><br>💬 <b>Photos</b>: agreement of the two captions</td>
   </tr>
 </table>
 
