@@ -83,6 +83,9 @@
     .hero { padding: 1.5rem 1rem 1rem; }
     h1 { margin: 0.5rem 0; font-size: 1.5rem; line-height: 2rem; font-weight: 700; }
     h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: 0.025em; }
+    .authors { margin-top: 0.75rem; font-size: 0.875rem; font-style: italic; opacity: 0.9; }
+    .authors a { white-space: nowrap; text-decoration: underline dashed; text-underline-offset: 4px; }
+    .authors a:hover { color: var(--accent); }
     .lead a { color: var(--accent); text-decoration: underline dashed; text-underline-offset: 4px; }
     .socials { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; }
     .socials a { display: inline-block; padding: 0.5rem; transition: transform 0.15s; }
@@ -94,6 +97,7 @@
     .card h3 { display: inline-block; margin-bottom: 0.75rem; color: var(--accent); font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; }
     .card a:hover h3 { text-decoration: underline dashed; text-underline-offset: 4px; }
     .card p { opacity: 0.8; }
+    .card img.hero { display: block; width: 100%; height: auto; margin-bottom: 0.75rem; border-radius: 0.25rem; }
     .card p.meta { margin-top: 0.5rem; font-size: 0.875rem; font-style: italic; }
     .card p.meta a { color: var(--accent); }
     .card p.meta a:hover { text-decoration: underline dashed; text-underline-offset: 4px; }
@@ -148,6 +152,15 @@
     <section class="wrap hero">
       <h1>GeoReSeT documentation</h1>
       <p class="lead">GeoReSeT builds and assesses datasets of text and photos tied to the places they describe.</p>
+      <p class="authors" aria-label="Authors">
+        <a href="https://scholar.google.com/citations?user=NOvshPMAAAAJ">Noé Y. Flandre</a>,
+        <a href="https://scholar.google.com/citations?user=fQvQIsUAAAAJ">Ananthu Aniraj</a>,
+        <a href="https://scholar.google.com/citations?user=IUqydU0AAAAJ">Diego Marcos</a>,
+        <a href="https://scholar.google.com/citations?user=GWACYGoAAAAJ">Roberto Interdonato</a>,
+        <a href="https://scholar.google.com/citations?user=LySAkWIAAAAJ">Hugo Riffaud de Turckheim</a>,
+        <a href="https://scholar.google.com/citations?user=Hbr4c10AAAAJ">Sara Beery</a>,
+        <a href="https://scholar.google.com/citations?user=lNk1tooAAAAJ">Sylvain Lobry</a>
+      </p>
       <div class="socials">
         <a href="https://github.com/NoeFlandre/GeoReSeT" title="GeoReSeT on GitHub" aria-label="GeoReSeT on GitHub">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>
@@ -156,7 +169,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0, 0.888)"><path d="M12.000 19.464C16.904 19.464 20.880 15.515 20.880 10.644C20.880 5.773 16.904 1.824 12.000 1.824C7.096 1.824 3.120 5.773 3.120 10.644C3.120 15.515 7.096 19.464 12.000 19.464Z"/><path d="M15.325 10.987C15.325 9.851 13.852 11.583 12.031 11.590C10.209 11.583 8.736 9.851 8.736 10.987C8.736 11.740 9.096 12.965 10.064 13.708C10.257 13.046 11.315 12.515 11.466 12.591C11.681 12.700 11.669 13.001 12.031 13.266C12.392 13.001 12.380 12.700 12.595 12.591C12.746 12.515 13.805 13.046 13.997 13.708C14.965 12.965 15.325 11.740 15.325 10.987L15.325 10.987Z"/><path d="M17.904 9.408C18.355 9.408 18.720 9.043 18.720 8.592C18.720 8.141 18.355 7.776 17.904 7.776C17.453 7.776 17.088 8.141 17.088 8.592C17.088 9.043 17.453 9.408 17.904 9.408Z"/><path d="M6.144 9.408C6.595 9.408 6.960 9.043 6.960 8.592C6.960 8.141 6.595 7.776 6.144 7.776C5.693 7.776 5.328 8.141 5.328 8.592C5.328 9.043 5.693 9.408 6.144 9.408Z"/></g></svg>
         </a>
       </div>
-      <!-- assets/corpus-map.webp: assets/map.png of the Corpus dataset at revision f5cb8ac, resized to 1600 px wide (WebP, quality 82). -->
+      <!-- assets/: images copied from the Hub dataset cards, transparent margin cropped, resized to 1600 px wide (WebP). corpus-map.webp and corpus-pipeline.webp: GeoReSeT-Corpus assets/map.png and assets/pipeline.png at revision f5cb8ac. photos-pipeline.webp: GeoReSeT-geotagged-photos assets/pipeline.png at c6898ad. assessment-pipeline.webp: GeoReSeT-Corpus-Assessment assets/pipeline.png at f2f54b1. -->
       <figure class="map">
         <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"><img src="assets/corpus-map.webp" width="1600" height="835" alt="World map of the corpus sentences per H3 cell: densest in Europe, North America and Japan, present on every continent."></a>
         <figcaption>Where the corpus sentences are: sentences per H3 cell (resolution 5).</figcaption>
@@ -170,16 +183,19 @@
       <ul>
         <li class="card">
           <a href="corpus/"><h3>Corpus</h3></a>
+          <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"><img class="hero" src="assets/corpus-pipeline.webp" width="1600" height="460" loading="lazy" alt="How the corpus is made. OpenStreetMap polygons link to websites, description tags and Wikipedia or Wikivoyage articles. Their text is split into sentences in 88 languages. LFM2.5 and Gemma label each sentence for land use. NLLB translates it to English and Harrier embeds it. The corpus is on the Hub, each sentence with its polygon."></a>
           <p>Multilingual sentences from websites, OpenStreetMap descriptions and Wikipedia / Wikivoyage, each tied to its OpenStreetMap polygon and labelled for land-use / land-cover relevance.</p>
           <p class="meta"><a href="corpus/">Docs</a> · <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus">Dataset</a> · <a href="https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer">Explorer</a></p>
         </li>
         <li class="card">
           <a href="assessment/"><h3>Assessment</h3></a>
+          <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"><img class="hero" src="assets/assessment-pipeline.webp" width="1600" height="625" loading="lazy" alt="The evaluation: corpus sentences and photo captions go to two predictors, nearest neighbours and a language model; their classes are checked against the EUNIS or WorldCover map at the text&#x27;s place, and F1 with 95% intervals scores the match."></a>
           <p>How much the corpus sentences and the photo captions tell about the place they describe.</p>
           <p class="meta"><a href="assessment/">Docs</a> · <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment">Dataset</a></p>
         </li>
         <li class="card">
           <a href="photos/"><h3>Photos</h3></a>
+          <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"><img class="hero" src="assets/photos-pipeline.webp" width="1600" height="460" loading="lazy" alt="Photo links from eight platforms are stored, deduplicated and capped per H3 cell; SigLIP2 embeds and scores each photo, Gemma 4 E4B and LFM3-VL-2B caption it, Harrier embeds the captions; every table is published here, joined on the photo."></a>
           <p>The photos behind the corpus's geotagged photo links, stored on the Hub with embeddings and captions.</p>
           <p class="meta"><a href="photos/">Docs</a> · <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos">Dataset</a> · <a href="https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer">Explorer</a></p>
         </li>
