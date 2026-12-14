@@ -19,6 +19,7 @@ CAPTION_MODELS = (GEMMA, LFM)
 HERO = "assets/pipeline.png"  # drawn by common/tools/hero
 PHOTO_COUNTS = "assets/maps/photo_counts/{source}.png"  # `maps`: photos per H3 cell
 PHOTO_PCA = "assets/maps/photo_pca/{source}.png"  # `maps`: PCA of the photo embeddings per H3 cell
+CAPTION_COUNTS = "assets/maps/caption_counts.png"  # `caption-counts`: captioned photos per H3 cell, pooled
 CAPTION_PCA = "assets/maps/caption_pca/{model}/{source}.png"  # `caption-pca`: the same for the captions
 LANDSCAPE_MOSAIC = "assets/mosaics/{source}.jpg"  # `landscape-mosaic`: photos by landscape score
 # What `caption_agreement` writes into dataset/ for the card: its numbers, then its two figures.

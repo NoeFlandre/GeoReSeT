@@ -78,6 +78,13 @@ how well the captions recover the habitat and land cover under each photo.
 
 {coverage} Statistics updated {generated}.
 
+Here is a world map of where the captioned photos are, all platforms pooled:
+
+![Captioned photos per H3 cell, all platforms pooled](assets/maps/caption_counts.png)
+
+*Figure: photos with at least one caption (Gemma, LFM or both, counted once) per [H3](https://h3geo.org) cell
+(resolution 5, about 250 km²), all platforms pooled, on a log colour scale. Light grey: land with no captioned photo.*
+
 ## Quick start
 
 ```python

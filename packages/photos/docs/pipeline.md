@@ -27,6 +27,7 @@ caption-embed         Harrier embedding of each caption                         
 caption-embed-queue   the same, for the shards of a site queue (GPU)
 caption-similarity    cosine of each photo's two caption embeddings               -> caption_similarity in the flags table
 caption-agreement     the same cosine against random pairs: card numbers, figures -> dataset/caption_agreement.json, dataset/assets/
+caption-counts        captioned photos per H3 cell, all platforms pooled          -> dataset/assets/maps/caption_counts.png
 caption-pca           PCA maps of the caption embeddings, per platform            -> assets/maps/caption_pca/
 
 # Publication

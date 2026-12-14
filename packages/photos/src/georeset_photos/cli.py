@@ -346,6 +346,14 @@ def caption_agreement() -> None:
     step.main()
 
 
+@app.command("caption-counts")
+def caption_counts() -> None:
+    """The captioned photos per H3 cell, all platforms pooled: the card's density map, into dataset/."""
+    from georeset_photos import caption_counts as step
+
+    step.main()
+
+
 @app.command("caption-pca")
 def caption_pca(source: SourceOption, model: CaptionModel = layout.GEMMA, pr: PrOption = None) -> None:
     """PCA maps of the caption embeddings, per platform."""
