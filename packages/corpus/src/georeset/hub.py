@@ -76,6 +76,20 @@ def snapshot(repo: str, rev: Revision, dest: Path, patterns: list[str]) -> Path:
     )
 
 
+def parquet_files(files: Iterable[str], folder: str) -> list[str]:
+    """The Parquet files directly in ``folder``, sorted by name."""
+    return sorted(f for f in files if f.rpartition("/")[0] == folder and f.endswith(".parquet"))
+
+
+def download_folder(repo: str, folder: str, dest: Path) -> tuple[Revision, list[str], Path]:
+    """The current revision of ``repo``, the Parquet files of ``folder`` there, and ``dest`` holding them."""
+    rev = revision(repo)
+    old = parquet_files(list_files(repo, rev), folder)
+    if not old:
+        raise ValueError(f"{repo} has no Parquet file in {folder}")
+    return rev, old, snapshot(repo, rev, dest, old)
+
+
 EXTRA_UNITS = (
     "labels", "polygons", "embeddings", "embeddings_en", "assets", "stac",
 )  # fmt: skip

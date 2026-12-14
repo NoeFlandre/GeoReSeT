@@ -40,7 +40,7 @@ from georeset_common.tracking import tracked
 from georeset import hub, workqueue
 from georeset.bucket import Bucket
 from georeset.build.release import REPO, TRACKIO_PROJECT
-from georeset.build.write import COMPRESSION
+from georeset.build.write import VECTOR_ROW_GROUP, write_table
 from georeset.label import attach
 from georeset.label.text import KEY_COLUMN, sha256_text
 from georeset.publish import themes
@@ -248,9 +248,7 @@ def _without(path: Path, key: str, dropped: pl.Series, out: Path) -> Path:
     """The vectors file at ``path`` written to ``out`` without the vectors keyed ``dropped``."""
     table = pq.read_table(path)
     kept = table.filter(_column(table, key).is_in(dropped.implode()).not_().to_arrow())
-    out.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(stamped(kept), out, compression=COMPRESSION)
-    return out
+    return write_table(stamped(kept), out, row_group_size=VECTOR_ROW_GROUP)
 
 
 def _new_files(new: pa.Table, names: list[str], schema: pa.Schema, out: Path) -> dict[str, Path]:
@@ -258,9 +256,8 @@ def _new_files(new: pa.Table, names: list[str], schema: pa.Schema, out: Path) ->
     size = math.ceil(new.num_rows / len(names)) if names else 0
     files = {}
     for i, name in enumerate(names):
-        files[name] = out / name
-        files[name].parent.mkdir(parents=True, exist_ok=True)
-        pq.write_table(stamped(new.slice(i * size, size).cast(schema)), files[name], compression=COMPRESSION)
+        part = stamped(new.slice(i * size, size).cast(schema))
+        files[name] = write_table(part, out / name, row_group_size=VECTOR_ROW_GROUP)
     return files
 
 

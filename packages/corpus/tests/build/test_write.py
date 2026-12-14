@@ -1,10 +1,11 @@
 import json
 
 import polars as pl
+import pyarrow as pa
 import pyarrow.parquet as pq
 from georeset_common.layout import provenance, read_provenance
 
-from georeset.build.write import write_stream
+from georeset.build.write import write_stream, write_table
 
 
 def write_shards(df: pl.DataFrame, out, **options):
@@ -25,6 +26,7 @@ def test_shards_names_counts_and_order(tmp_path):
     assert meta.num_row_groups == 2
     assert meta.row_group(0).column(0).compression == "ZSTD"
     assert meta.row_group(0).column(0).statistics.has_min_max
+    assert meta.row_group(0).column(0).has_offset_index  # the Hub viewer reads one page, not a whole group
 
 
 def test_rewrite_replaces_previous_shards(tmp_path):
@@ -93,3 +95,13 @@ def test_stream_puts_the_provenance_in_every_shard_footer_beside_geo(tmp_path):
             "model_revision": "abc1234",
             "code_commit": "def5678",
         }
+
+
+def test_write_table_caps_row_groups_and_keeps_the_footer(tmp_path):
+    table = pa.table({"x": list(range(5))}).replace_schema_metadata({b"model": b"m"})
+    path = write_table(table, tmp_path / "deep" / "t.parquet", row_group_size=2)
+    meta = pq.ParquetFile(path).metadata
+    assert [meta.row_group(i).num_rows for i in range(meta.num_row_groups)] == [2, 2, 1]
+    assert meta.row_group(0).column(0).compression == "ZSTD"
+    assert meta.row_group(0).column(0).has_offset_index
+    assert pq.read_table(path).equals(table, check_metadata=True)

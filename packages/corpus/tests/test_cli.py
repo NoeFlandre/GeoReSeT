@@ -171,6 +171,16 @@ def test_reshard_command_calls_its_job(monkeypatch):
     assert calls == [(cli.REPO, "embeddings", Path("w"), 250_000_000)]
 
 
+def test_regroup_command_calls_its_job(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        cli.regroup, "run", lambda *a, **k: calls.append((a, k)) or ["train-00000-of-00002.parquet"]
+    )
+    result = runner.invoke(cli.app, ["regroup", "--folder", "embeddings", "--pr", "34", "--work", "w"])
+    assert result.output == "train-00000-of-00002.parquet\n"
+    assert calls == [((cli.REPO, "embeddings", Path("w")), {"pr": 34})]
+
+
 def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)

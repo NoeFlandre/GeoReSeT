@@ -238,7 +238,7 @@ layers = [
     "georeset.cli",
     "georeset.rebuild",
     "georeset.extract",
-    "georeset.embedding | georeset.explorer | georeset.geofabrik | georeset.pca | georeset.reshard | georeset.texts",
+    "georeset.embedding | georeset.explorer | georeset.geofabrik | georeset.pca | georeset.regroup | georeset.reshard | georeset.texts",
     "georeset.next_release | georeset.translation_drop | georeset.leftovers",
     "georeset.publish",
     "georeset.label | georeset.translate",
@@ -268,7 +268,7 @@ type = "forbidden"
 source_modules = [
     "georeset.cli", "georeset.embedding", "georeset.explorer", "georeset.pca", "georeset.next_release",
     "georeset.translate", "georeset.workqueue", "georeset.build", "georeset.sources", "georeset.normalize",
-    "georeset.geofabrik", "georeset.extract", "georeset.texts", "georeset.rebuild",
+    "georeset.geofabrik", "georeset.extract", "georeset.texts", "georeset.rebuild", "georeset.regroup",
 ]
 forbidden_modules = ["huggingface_hub"]
 allow_indirect_imports = true

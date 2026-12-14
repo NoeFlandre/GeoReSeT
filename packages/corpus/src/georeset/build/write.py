@@ -12,6 +12,9 @@ import pyarrow.parquet as pq
 from georeset_common.layout import shard_file
 
 ROW_GROUP_SIZE = 100_000
+# Vectors take about 1.6 kB a row once compressed: 20,000 rows make groups of about 32 MB, well within the
+# 300 MB the Hub viewer reads at once.
+VECTOR_ROW_GROUP = 20_000
 COMPRESSION = "zstd"
 
 
@@ -41,7 +44,10 @@ class _Shards:
 
     def _open(self, table: pa.Table) -> pq.ParquetWriter:
         return pq.ParquetWriter(
-            self.folder / shard_file(self.index, self.count), table.schema, compression=COMPRESSION
+            self.folder / shard_file(self.index, self.count),
+            table.schema,
+            compression=COMPRESSION,
+            write_page_index=True,
         )
 
     def write(self, df: pl.DataFrame) -> None:
@@ -59,6 +65,16 @@ class _Shards:
         if self.writer:
             self.writer.close()
             self.index, self.filled, self.writer = self.index + 1, 0, None
+
+
+def write_table(table: pa.Table, path: Path, *, row_group_size: int = ROW_GROUP_SIZE) -> Path:
+    """Write ``table`` and its footer to ``path`` in groups of at most ``row_group_size`` rows, page-indexed.
+
+    The page index lets the Hub viewer read one page of a group instead of the whole group.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, path, row_group_size=row_group_size, compression=COMPRESSION, write_page_index=True)
+    return path
 
 
 def write_stream(
