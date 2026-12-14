@@ -3,9 +3,15 @@ import json
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
+import shapely
 from georeset_common.layout import provenance, read_provenance
 
 from georeset.build.write import write_stream, write_table
+
+SQUARE = shapely.box(0, 0, 1, 1)
+POLYGON = shapely.to_wkb(SQUARE)
+MULTIPOLYGON = shapely.to_wkb(shapely.MultiPolygon([SQUARE, shapely.box(2, 0, 3, 1)]))
 
 
 def write_shards(df: pl.DataFrame, out, **options):
@@ -42,12 +48,27 @@ def test_empty_frame_writes_nothing(tmp_path):
 
 
 def test_geoparquet_metadata(tmp_path):
-    df = pl.DataFrame({"geometry": [b"\x01"]})
+    df = pl.DataFrame({"geometry": [MULTIPOLYGON]})
     [path] = write_shards(df, tmp_path / "p", rows_per_shard=4, geometry="geometry")
     geo = json.loads(pq.read_schema(path).metadata[b"geo"])
     assert geo["primary_column"] == "geometry"
     assert geo["columns"]["geometry"]["encoding"] == "WKB"
     assert geo["version"] == "1.1.0"
+
+
+def test_geometry_polygons_are_written_as_one_part_multipolygons(tmp_path):
+    df = pl.DataFrame({"geometry": [POLYGON, MULTIPOLYGON, None]}, schema={"geometry": pl.Binary})
+    [path] = write_shards(df, tmp_path / "p", rows_per_shard=4, geometry="geometry")
+    polygon, multipolygon, missing = pl.read_parquet(path)["geometry"].to_list()
+    assert shapely.from_wkb(polygon).equals_exact(shapely.MultiPolygon([SQUARE]), 0)
+    assert multipolygon == MULTIPOLYGON  # already a MultiPolygon: the very same bytes
+    assert missing is None
+
+
+def test_geometry_refuses_a_shape_that_is_not_polygonal(tmp_path):
+    df = pl.DataFrame({"geometry": [MULTIPOLYGON, shapely.to_wkb(shapely.Point(0, 0))]})
+    with pytest.raises(ValueError, match=r"^geometry: 1 shape\(s\) neither Polygon nor MultiPolygon$"):
+        write_shards(df, tmp_path / "p", rows_per_shard=4, geometry="geometry")
 
 
 def test_no_geo_metadata_by_default(tmp_path):
@@ -63,7 +84,7 @@ def test_stream_fills_shards_across_frame_boundaries(tmp_path):
 
 
 def test_stream_keeps_geo_metadata_on_every_shard(tmp_path):
-    frames = [pl.DataFrame({"geometry": [b"\x01", b"\x02", b"\x03"]})]
+    frames = [pl.DataFrame({"geometry": [MULTIPOLYGON, MULTIPOLYGON, MULTIPOLYGON]})]
     paths = write_stream(frames, 3, tmp_path / "p", rows_per_shard=2, geometry="geometry")
     assert all(b"geo" in pq.read_schema(p).metadata for p in paths)
 
@@ -75,17 +96,17 @@ def test_stream_tops_up_a_partly_filled_shard_from_a_larger_frame(tmp_path):
 
 
 def test_geo_metadata_is_exactly_geoparquet_1_1(tmp_path):
-    [path] = write_shards(pl.DataFrame({"g": [b"\x01"]}), tmp_path / "p", rows_per_shard=4, geometry="g")
+    [path] = write_shards(pl.DataFrame({"g": [MULTIPOLYGON]}), tmp_path / "p", rows_per_shard=4, geometry="g")
     assert json.loads(pq.read_schema(path).metadata[b"geo"]) == {
         "version": "1.1.0",
         "primary_column": "g",
-        "columns": {"g": {"encoding": "WKB", "geometry_types": []}},
+        "columns": {"g": {"encoding": "WKB", "geometry_types": ["MultiPolygon"]}},
     }
 
 
 def test_stream_puts_the_provenance_in_every_shard_footer_beside_geo(tmp_path):
     footer = provenance(model="org/model", model_revision="abc1234", code_commit="def5678")
-    frames = [pl.DataFrame({"geometry": [b"\x01", b"\x02", b"\x03"]})]
+    frames = [pl.DataFrame({"geometry": [MULTIPOLYGON, MULTIPOLYGON, MULTIPOLYGON]})]
     paths = write_stream(frames, 3, tmp_path / "p", rows_per_shard=2, geometry="geometry", metadata=footer)
     for path in paths:
         metadata = pq.read_schema(path).metadata

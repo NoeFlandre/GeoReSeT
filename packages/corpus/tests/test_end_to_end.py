@@ -10,6 +10,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
+import shapely
 from huggingface_hub import DatasetCard
 from typer.testing import CliRunner, Result
 
@@ -21,6 +22,8 @@ from georeset.sources.base import Source, Staged
 REGIONS = {"italy-latest": (42.0, 12.5), "centro-latest": (43.0, 12.0), "kenya-latest": (0.0, 37.9)}
 DOCS = 30  # per source and region
 SENTENCES = 4  # per document: 2 sources x 3 regions x 30 documents x 4 sentences = 720 sentences
+
+SHAPE = shapely.to_wkb(shapely.box(0, 0, 1, 1))  # a Polygon: the shapes writer makes it a MultiPolygon
 
 
 def _staged(source: str, stem: str) -> Staged:
@@ -37,7 +40,7 @@ def _staged(source: str, stem: str) -> Staged:
             "lat": [lat + rng.uniform(-0.5, 0.5) for _ in ids],
             "lon": [lon + rng.uniform(-0.5, 0.5) for _ in ids],
             "area_m2": [rng.uniform(1e3, 1e6) for _ in ids],
-            "geometry": b"\x01",
+            "geometry": SHAPE,
         }
     )
     n = DOCS * SENTENCES

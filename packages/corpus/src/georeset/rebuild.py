@@ -35,7 +35,7 @@ from georeset.build.assemble import META_COLUMNS, doc_meta, pick_polygons, regio
 from georeset.build.assemble import row_id as build_row_id
 from georeset.build.pipeline import POLYGONS_PER_SHARD, ROWS_PER_SHARD
 from georeset.build.release import REPO
-from georeset.build.write import write_stream
+from georeset.build.write import SHAPE_ROW_GROUP, write_stream
 from georeset.normalize.osm import polygon_id, primary_tag
 
 RADIUS = 6_371_007.181  # metres: the authalic sphere, whose areas equal the WGS84 ellipsoid's
@@ -442,7 +442,14 @@ def run(pr: int, work: Path, workers: int) -> dict[str, Any]:  # pragma: no cove
     shapes = pl.read_parquet(release / "polygons" / "shapes" / "*.parquet")
     extra = carried_polygons(carried, kept, shapes)
     kept = pl.concat([kept, extra], how="vertical_relaxed").sort("region", "polygon_id")
-    write_stream([kept], kept.height, out / "polygons" / "shapes", POLYGONS_PER_SHARD, geometry="geometry")
+    write_stream(
+        [kept],
+        kept.height,
+        out / "polygons" / "shapes",
+        POLYGONS_PER_SHARD,
+        row_group_size=SHAPE_ROW_GROUP,
+        geometry="geometry",
+    )
     report = rebuild_report(pr, done, shapes["polygon_id"], kept["polygon_id"], carried)
     (out / "provenance" / "v5").mkdir(parents=True, exist_ok=True)
     (out / "provenance" / "v5" / "rebuild.json").write_text(json.dumps(report, indent=2, default=str) + "\n")

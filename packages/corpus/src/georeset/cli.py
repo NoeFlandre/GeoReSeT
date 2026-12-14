@@ -16,6 +16,7 @@ from georeset import (
     hub,
     leftovers,
     lengths,
+    multipolygons,
     next_release,
     pca,
     rebuild,
@@ -461,6 +462,12 @@ def regroup_cmd(
     """Rewrite one vector folder in row groups the Hub viewer can read, into a Hub pull request (CPU job)."""
     for name in regroup.run(REPO, folder, work, pr=pr):
         typer.echo(name)
+
+
+@app.command("multipolygons")
+def multipolygons_cmd(work: Work = Path("/tmp/georeset-multipolygons")) -> None:
+    """Rewrite polygons/shapes as MultiPolygons in small row groups, into a new Hub pull request (CPU job)."""
+    typer.echo(multipolygons.run(REPO, work))
 
 
 @app.command("geofabrik-fetch")
