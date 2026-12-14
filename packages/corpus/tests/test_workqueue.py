@@ -176,11 +176,3 @@ def test_worker_writes_arrow_tables_as_they_are(bucket, tmp_path):
     )
     assert run.run() == 1
     assert pl.read_parquet(io.BytesIO(bucket.data["results/a/00000.parquet"])).rows() == [(1,)]
-
-
-def test_worker_logs_each_shard(bucket, tmp_path):
-    _bucket_with(bucket, {"fra/00000": [(b"k", "fra_Latn", "salut"), (b"j", "fra_Latn", "oui")]})
-    logged = []
-    workqueue.Worker(bucket, _upper, tmp_path, 0, budget_s=1e6, clock=Clock(1.0), log=logged.append).run()
-    assert [step["texts"] for step in logged] == [2]
-    assert logged[0]["shard_seconds"] >= 0

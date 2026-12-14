@@ -5,7 +5,7 @@ description = "Environment of the LFM3-VL-2B caption GPU jobs (vLLM). The code i
 requires-python = ">=3.13,<3.14"  # the nodes' system Python (prepare.sh), as georeset-common needs
 # vLLM 0.34.0 serves lfm3_vl; its transformers pin is 5.16.1 to 5.23.0, and the model card asks for 5.21.
 dependencies = [
-    "georeset-common[tracking]",  # the Hub retry policy and Trackio logging (georeset_photos.caption)
+    "georeset-common",  # the Hub retry policy (georeset_photos.caption)
     "huggingface-hub>=0.34",
     "numpy>=1.26",
     "pillow>=11.0.0",

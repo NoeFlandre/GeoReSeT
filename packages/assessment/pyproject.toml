@@ -38,8 +38,6 @@ Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment
 [project.optional-dependencies]
 # GPU workers only; installed on Grid'5000 with `uv sync --extra gpu`.
 gpu = ["vllm==0.34.0 ; sys_platform == 'linux'"]
-# Trackio logging of the controller's progress (georeset_common.tracking), in the jobs' image.
-tracking = ["georeset-common[tracking]"]
 # Ground truth from the EUNIS and WorldCover rasters (labelling.py); `--extra labelling`.
 labelling = [
     "affine>=2.4",

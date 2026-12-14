@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from georeset_corpus_assessment.control import Setup, collected, cycle, progress
+from georeset_corpus_assessment.control import Setup, collected, cycle
 from georeset_corpus_assessment.controller import Memory
 from georeset_corpus_assessment.g5k import CommandError, Grid
 from georeset_corpus_assessment.status import bar, eta_text, render
@@ -176,36 +176,3 @@ def test_accepted_submissions_are_not_failures(tmp_path: Path) -> None:
     cycle(Grid(runner), setup(tmp_path), memory, NOW)
     assert any("oarsub" in command[-1] for command in runner.commands)
     assert memory.strikes == {}
-
-
-def test_progress_is_the_numbers_of_a_report() -> None:
-    report = {
-        "done": 1200,
-        "total": 3000,
-        "rate_per_hour": 600,
-        "eta_hours": 3.0,
-        "finished": False,
-        "sites": {
-            "nancy": {"running": 2, "waiting": 1, "queue": 5, "claimed": 4},
-            "lyon": {"running": 1, "waiting": 0, "queue": 0, "claimed": 2},
-        },
-    }
-
-    assert progress(report) == {
-        "sentences_done": 1200.0,
-        "sentences_per_hour": 600.0,
-        "eta_hours": 3.0,
-        "running_workers": 3.0,
-        "waiting_workers": 1.0,
-    }
-
-
-def test_progress_has_no_eta_before_a_rate() -> None:
-    report = {"done": 0, "rate_per_hour": 0, "eta_hours": None, "sites": {}}
-
-    assert progress(report) == {
-        "sentences_done": 0.0,
-        "sentences_per_hour": 0.0,
-        "running_workers": 0.0,
-        "waiting_workers": 0.0,
-    }
