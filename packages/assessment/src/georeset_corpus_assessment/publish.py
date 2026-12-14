@@ -238,11 +238,14 @@ def redraw_operations(
 
     Each folder's maps come from its published files: ``llm/predictions.parquet``,
     ``summary.json`` and ``knn/regions.parquet``. The places map needs the
-    folder's polygons, given in ``shapes`` by folder path.
+    folder's polygons, given in ``shapes`` by folder path. A baseline folder
+    (``location/``, ``location_places/``) has no ``llm/predictions.parquet`` and no maps.
     """
     uploads: list[CommitOperationAdd] = []
     for summary in sorted(snapshot.glob(f"**/{SUMMARY}")):
         folder = summary.parent
+        if not (folder / LLM_PREDICTIONS).exists():  # a baseline (location/, location_places/): no maps
+            continue
         regions = folder / KNN_DIR / "regions.parquet"
         maps = Maps(
             json.loads(summary.read_text(encoding="utf-8")).get("unit", "sentence"),

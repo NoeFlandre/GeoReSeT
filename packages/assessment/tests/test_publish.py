@@ -117,6 +117,9 @@ def test_redraw_operations_redraw_every_published_map(tmp_path: Path) -> None:
     paris = h3.latlng_to_cell(48.85, 2.35, 2)
     pl.DataFrame({"parent": [paris], "test": [True]}).write_parquet(knn / "regions.parquet")
     (snapshot / "README.md").write_text("root card", encoding="utf-8")
+    location = snapshot / "eunis/photos/lfm3_vl/location"  # a baseline: a summary but no map of its own
+    location.mkdir()
+    (location / "summary.json").write_text("{}", encoding="utf-8")
 
     shapes = {"worldcover/sentences/yes/lfm25": [box(2.3, 48.8, 2.4, 48.9)]}
     ops = redraw_operations(snapshot, shapes)
