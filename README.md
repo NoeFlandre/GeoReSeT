@@ -42,8 +42,8 @@ satellite or land-cover maps can be matched.
     <td width="50%" align="center"><img src="docs/assets/corpus-map-pca-grid.webp" alt="World map coloured by the mean sentence embedding of each H3 cell: regions with similar text share a colour."><br>🧭 <b>Corpus</b>: sentence embeddings (PCA)</td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/assets/photos-map-pca-flickr-grid.webp" alt="World map coloured by the mean SigLIP2 embedding of the Flickr photos of each H3 cell."><br>📷 <b>Photos</b>: Flickr photo embeddings (PCA)</td>
-    <td width="50%" align="center"><img src="docs/assets/photos-map-caption-agreement-grid.webp" alt="World map of how much the two captions of each photo agree, per H3 cell."><br>💬 <b>Photos</b>: agreement of the two captions</td>
+    <td width="50%" align="center"><img src="docs/assets/photos-map-captioned-grid.webp" alt="World map of the captioned photos per H3 cell, all platforms pooled: densest in Europe and North America, along roads on every continent."><br>📷 <b>Photos</b>: captioned photos per H3 cell</td>
+    <td width="50%" align="center"><img src="docs/assets/photos-map-pca-flickr-grid.webp" alt="World map coloured by the mean SigLIP2 embedding of the Flickr photos of each H3 cell."><br>🧭 <b>Photos</b>: Flickr photo embeddings (PCA)</td>
   </tr>
 </table>
 
