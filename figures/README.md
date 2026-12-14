@@ -13,6 +13,9 @@ embedded), SVG and PNG. All are 454 pt wide.
 
 *Table: one row per figure, what it shows, and the design in its `design.js` that `figure.*` is drawn from.*
 
+`corpus-globe/` is apart: a 3D globe of the Corpus' sentences per H3 cell, rendered with Blender from the
+Hub data (see its [README](corpus-globe/README.md)).
+
 Each folder holds `design.js` (every design tried, as functions of `DESIGNS`; `FINAL` names the one used) and
 the rendered `figure.pdf`, `figure.svg` and `figure.png`. `lib.js` holds the shared palette, text and icon
 helpers. The numbers on the figures are written in `design.js`: change them there when the data changes.
