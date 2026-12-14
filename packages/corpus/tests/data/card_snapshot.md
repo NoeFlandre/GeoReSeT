@@ -294,7 +294,7 @@ The changes per version, newest first:
 
 ```bibtex
 @misc{flandre2026georesetcorpus,
-  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
+  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   title        = {GeoReSeT Corpus},
   year         = {2026},
   publisher    = {Hugging Face},

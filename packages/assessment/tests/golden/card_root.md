@@ -165,7 +165,7 @@ One row per Hub tag:
 
 ```bibtex
 @misc{flandre2026georesetassessment,
-  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
+  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   title        = {GeoReSeT Corpus Assessment},
   year         = {2026},
   publisher    = {Hugging Face},

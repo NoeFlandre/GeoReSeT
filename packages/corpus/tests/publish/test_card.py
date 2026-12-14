@@ -822,10 +822,8 @@ def test_pca_section_maps_the_current_vectors():
 
 def test_card_cites_the_seven_authors_in_order():
     text = card.render(_context())
-    assert (
-        "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, " in text
-    )
-    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}," in text
+    assert "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, " in text
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego}," in text
 
 
 def test_the_labels_step_counts_come_from_the_two_rounds():

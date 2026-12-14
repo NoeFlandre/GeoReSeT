@@ -52,8 +52,8 @@ LIBRARIES = (
 CITATION = """```bibtex
 @misc{flandre2026georeset,
   title  = {GeoReSeT Geotagged Photos},
-  author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto
-            and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
+  author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo
+            and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year   = {2026},
   url    = {https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos}
 }

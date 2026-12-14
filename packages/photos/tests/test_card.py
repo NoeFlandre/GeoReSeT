@@ -523,11 +523,8 @@ def test_the_caption_settings_table_names_the_revisions_and_budgets_the_captione
 
 def test_the_citation_names_the_seven_authors_in_order():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    assert (
-        "Flandre, No{{\\'e}} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and "
-        in template
-    )
-    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}}," in template
+    assert "Flandre, No{{\\'e}} Y. and Aniraj, Ananthu and Interdonato, Roberto and " in template
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego}}," in template
 
 
 def test_summary_table_gives_each_platform_its_links_stored_360s_and_caption_words():
