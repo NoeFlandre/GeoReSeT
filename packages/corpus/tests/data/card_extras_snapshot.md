@@ -106,7 +106,7 @@ The 20 most common language labels:
 
 ![Sentences per language label (language + script), top 20](assets/languages.png)
 
-*Figure: sentences per language label, the top 20 of 1. A label is a language and its script, for example `srp_Cyrl`.*
+*Figure: sentences per language label, the top 20 of the 1 labels. A label is a language and its script, for example `srp_Cyrl`.*
 
 The size of the places with text: the median polygon covers 500 m². Half of them cover between 25 m² and 2.0 ha.
 
@@ -207,7 +207,7 @@ Each labelling model has its folder in `labels/` (`lfm25` is [`LiquidAI/LFM2.5-2
 
 ## English translations
 
-[`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) translated 7 sentences (6 distinct texts from 2 languages):
+[`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) translated 7 sentences (6 distinct texts from 2 source languages):
 
 | `translation` | Sentences |
 |---:|---:|
@@ -229,7 +229,7 @@ Each labelling model has its folder in `labels/` (`lfm25` is [`LiquidAI/LFM2.5-2
 <details>
 <summary>More details</summary>
 
-* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of 0.9 or more. Then the translation uses that language. 1 source languages come only from these 3 sentences.
+* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of 0.9 or more. Then the translation uses that language. So NLLB translates from more languages than the `language` column has. 1 of the 2 source languages come only from these 3 sentences.
 * **Chinese.** Text with more Traditional than Simplified characters is read as Traditional.
 * **Not supported.** Latin, Western Frisian, Uzbek in Cyrillic, and romanized Indic and Arabic text.
 * **Length.** The output can have 3 times the tokens of the source, up to 1,020. An output that reaches the limit gets the flag `truncated`.
@@ -283,7 +283,7 @@ The two models agree on 84.3% of the 96,267,323 sentences that both labelled. Wh
 <details>
 <summary>More details</summary>
 
-* **Language labels.** A label is an ISO 639-3 code and a script. The corpus has 1 languages and 1 labels. A web sentence has the label of its page.
+* **Language labels.** A label is an ISO 639-3 code and a script. The corpus has 1 languages. Some have more than one script, so there are 1 labels. A web sentence has the label of its page.
 * **Polygons since v5.0.** [`georeset rebuild`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus) takes the polygons and their links to text from the extracts. 79 web pages (2,399 sentences) keep their v4.0.2 polygons. [`provenance/v5/rebuild.json`](https://huggingface.co/datasets/me/data/blob/main/provenance/v5/rebuild.json) lists them, and [#307](https://github.com/NoeFlandre/GeoReSeT/issues/307) tracks the fix.
 * **Polygons with text.** 3 of the 7 polygons in `shapes` have text. The other polygons stay in `shapes`.
 * **Repair (v4.0).** Gemma labelled its failed sentences again, with thinking. LFM2.5 did not, because the retries scored below the bar of the benchmark. [ADR 0004](https://github.com/NoeFlandre/GeoReSeT/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md) gives the rules. `labels/rounds.json` gives the settings of each round.

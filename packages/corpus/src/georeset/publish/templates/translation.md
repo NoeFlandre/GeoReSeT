@@ -18,7 +18,7 @@ english = load_dataset("$repo_id", split="train").select_columns(["id", "text_en
 
 ## English translations
 
-[`facebook/nllb-200-3.3B`]($model_url) translated $translated sentences ($distinct distinct texts from $languages languages):
+[`facebook/nllb-200-3.3B`]($model_url) translated $translated sentences ($distinct distinct texts from $languages source languages):
 
 $kinds
 
@@ -35,7 +35,7 @@ $flags
 <details>
 <summary>More details</summary>
 
-* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of $threshold or more. Then the translation uses that language. $redetected source languages come only from these $redetected_sentences sentences.
+* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of $threshold or more. Then the translation uses that language. So NLLB translates from more languages than the `language` column has. $redetected of the $languages source languages come only from these $redetected_sentences sentences.
 * **Chinese.** Text with more Traditional than Simplified characters is read as Traditional.
 * **Not supported.** Latin, Western Frisian, Uzbek in Cyrillic, and romanized Indic and Arabic text.
 * **Length.** The output can have 3 times the tokens of the source, up to 1,020. An output that reaches the limit gets the flag `truncated`.
