@@ -69,11 +69,41 @@ This repository holds all of the code, as four Python packages, each with its da
 | [`packages/common`](packages/common) | | The code and tooling the three others share: Hub retries, Grid'5000 helpers, card checks, quality gates and the shared job files. |
 
 The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
-The current release uses Corpus **v5.0** (rebuilt from the Geofabrik extracts, in progress), photos **v4.0**,
-Assessment **v2.0** and the Geofabrik extracts **v1.3**, each tagged on the Hub once reviewed; the Assessment scores
-were computed on Corpus v2.2 and photos v2.0, as its card says.
 All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
 done and what is next; open items are GitHub issues labelled `pending`.
+
+## 🚀 Use the data
+
+You need none of this code to use the data: each dataset loads from the Hub with
+[`datasets`](https://huggingface.co/docs/datasets) or reads as Parquet with [Polars](https://pola.rs).
+
+```python
+from datasets import load_dataset
+
+# Sentences tied to OpenStreetMap polygons (one config per table; streaming reads the first rows in seconds)
+sentences = load_dataset("NoeFlandre/GeoReSeT-Corpus", "sentences", split="train", streaming=True)
+# Geotagged photos with their place and licence; the image is stored when its licence is open (else None)
+photos = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "photos", split="train", streaming=True)
+# The evaluation's scores, one row per task, pool, model and method (600 rows)
+results = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "results", split="train")
+```
+
+```python
+import polars as pl
+
+# French Wikipedia sentences and where they are, read straight from the Hub
+french = pl.scan_parquet("hf://datasets/NoeFlandre/GeoReSeT-Corpus/data/wikipedia/fra_Latn/*.parquet")
+french.select("text", "lat", "lon").head().collect()
+```
+
+| Dataset | Configs | What a row is |
+|---|---|---|
+| [Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) | `sentences`, `labels_lfm25`, `labels_gemma4`, `shapes`, `embeddings`, `embeddings_en`, `eunis`, `worldcover` | a sentence and the polygons it describes; a model's relevance label; a polygon's shape; a vector |
+| [Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) | `photos` (or one per platform), `index`, `captions_*`, `caption_embeddings_*`, `embeddings`, `scores`, `flags` | a photo, its place and licence (and the image, when the licence is open); its captions, vectors and landscape score |
+| [Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) | `results`, `llm_predictions`, `knn_predictions` | a score; one prediction of the language model or of the nearest neighbours |
+
+Each card explains every column. To pin a version, pass a Hub tag as `revision=` (for example
+`revision="v5.0"` for the Corpus); the cards list them.
 
 ## 🗂️ Layout
 

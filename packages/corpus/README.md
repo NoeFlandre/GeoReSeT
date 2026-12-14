@@ -1,7 +1,6 @@
 # GeoReSeT Corpus
 
 [![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
-[![Release](https://img.shields.io/github/v/tag/NoeFlandre/GeoReSeT?filter=corpus-v*&label=release)](https://github.com/NoeFlandre/GeoReSeT/releases)
 [![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT?color=blue)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
 [![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-GeoReSeT--Corpus-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus)
@@ -25,7 +24,7 @@ uv sync
 uv run georeset --help   # one command per step of the pipeline
 ```
 
-To use the data, you need none of this: load it from the Hub (see the [repository README](../../README.md#use-the-data)).
+To use the data, you need none of this: load it from the Hub (see the [repository README](../../README.md#-use-the-data)).
 The release is built from the Geofabrik extracts and the fetched text by `georeset rebuild`, then labelled,
 translated and embedded by Grid'5000 jobs ([pipeline](docs/pipeline.md)).
 
