@@ -374,7 +374,7 @@ TRANSLATED_SNAPSHOT = Path(__file__).parents[1] / "data" / "card_translated_snap
 
 def test_translation_says_where_its_extra_source_languages_come_from():
     text = card.render(replace(_context(), translation=_translation()))
-    assert "1 source languages come only from these 3 sentences." in text
+    assert "1 of the 2 source languages come only from these 3 sentences." in text
     assert "with a probability of 0.9 or more" in text
 
 
@@ -391,7 +391,7 @@ def test_translated_card_matches_snapshot():
 def test_translated_card_states_what_was_translated():
     text = card.render(replace(_context(), translation=_translation()))
     assert "7 sentences have an English translation, and 3 are in English already." in text
-    assert "translated 7 sentences (6 distinct texts from 2 languages)" in text
+    assert "translated 7 sentences (6 distinct texts from 2 source languages)" in text
     assert "| `nllb` | 7 |" in text
     assert "| truncated | 1 | 14.3% |" in text
     assert "[revision `1a07f7d`](https://huggingface.co/facebook/nllb-200-3.3B/tree/1a07f7d" in text
@@ -591,7 +591,7 @@ def test_headline_counts_languages_not_their_scripts():
     assert "**10 sentences in 2 languages about" in text
     assert "![How the corpus is made. " in text
     assert "split into sentences in 2 languages." in text
-    assert "The corpus has 2 languages and 3 labels." in text
+    assert "The corpus has 2 languages. Some have more than one script, so there are 3 labels." in text
 
 
 def test_card_gives_one_language_count_not_the_splitters():
