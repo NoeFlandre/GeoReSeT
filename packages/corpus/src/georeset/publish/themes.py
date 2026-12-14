@@ -17,8 +17,9 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import pyarrow.parquet as pq
+from georeset_common import worldmap
 
-from georeset.publish import card, figures, geo, stats
+from georeset.publish import card, geo, stats
 
 COMPONENTS = 3
 MODEL = "microsoft/harrier-oss-v1-0.6b"
@@ -228,15 +229,14 @@ def render(work: Path, assets: Path, corpus: card.Corpus = LANDUSE) -> card.Them
         explained=summary["explained"],
     )
     rgb = stats.unit_scale(scores)
-    land = geo.land_cells(geo.CELL_RESOLUTION)
     grey = _grey(corpus.min_texts, corpus)
     caption = (
         f"{_layers(corpus)}. Red, green, blue: principal components 1, 2, 3 (2nd to 98th percentile)\n{grey}"
     )
-    figures.rgb_map(index, rgb, assets / f"map_pca{corpus.suffix}.png", land, caption)
+    worldmap.rgb_map(index, rgb, assets / f"map_pca{corpus.suffix}.png", caption)
     for i in range(COMPONENTS):
         label = f"PC{i + 1} ({card.pct(axes.explained[i])} of variance) ({grey})"
         values = scores[:, i]
         path = assets / f"map_pc{i + 1}{corpus.suffix}.png"
-        figures.diverging_map(index, values, stats.symmetric_limit(values), label, path, land=land)
+        worldmap.diverging_map(index, values, stats.symmetric_limit(values), label, path)
     return axes

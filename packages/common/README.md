@@ -22,7 +22,8 @@ It supports Python 3.11 and later.
 | `georeset_common.mutation` | Fail when the mutation score falls below a floor that only goes up | `[tools]` extra |
 | `georeset_common.card_check` | Check that a dataset card on the Hub, its code snippets included, matches the dataset's files and, with `--skeleton`, its frozen structure | `[tools]` extra |
 | `georeset_common.skeleton` | Lock a dataset card's structure (headings, table columns) in a snapshot, and check that every table and figure has an intro and a `*Table:*`/`*Figure:*` caption | stdlib |
-| `georeset_common.world` | The world maps of the cards: Natural Earth land (shipped), the Equal Earth projection, H3 cell outlines split at ±180° | `[maps]` extra |
+| `georeset_common.world` | The geometry of the world maps: Natural Earth land (shipped) and its H3 cells, the Equal Earth projection, H3 cell outlines split at ±180° | `[maps]` extra |
+| `georeset_common.worldmap` | The one look of every static map of the datasets: paper, grey land, one blue ramp (counts in log bins), a quiet key and caption | `[maps]` extra |
 
 ## Use
 

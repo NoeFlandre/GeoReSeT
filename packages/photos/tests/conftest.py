@@ -9,6 +9,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from georeset_common import worldmap
 from huggingface_hub import constants
 
 from georeset_photos import countries, explorer, hub, links
@@ -91,3 +92,9 @@ def _offline_links(monkeypatch: pytest.MonkeyPatch) -> None:
     """`links.wikimedia_links` gives one Commons link instead of downloading the Google Landmarks v2 table."""
     commons = pl.DataFrame({"photo_id": ["5"], "url": ["https://upload.wikimedia.org/5.jpg"]})
     monkeypatch.setattr(links, "wikimedia_links", lambda: commons)
+
+
+@pytest.fixture(autouse=True)
+def _little_land(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Maps draw no land: the world's land cells take seconds a map to draw."""
+    monkeypatch.setattr(worldmap, "_land_rings", lambda _resolution: [])

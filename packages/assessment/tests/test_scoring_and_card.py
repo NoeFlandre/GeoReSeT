@@ -28,7 +28,7 @@ from georeset_corpus_assessment.scoring import (
     summarize,
     top_languages,
 )
-from support import RINGS, full_card, knn_results, make_results, place_results
+from support import full_card, knn_results, make_results, place_results
 
 # Each F1 column has its 95% bootstrap interval in ``<column>_low`` and ``_high``.
 INTERVALS = tuple(f"{column}_{end}" for column in F1_COLUMNS for end in ("low", "high"))
@@ -116,7 +116,7 @@ def test_finalize_and_operations_publish_data_metrics_card_and_map(tmp_path: Pat
     make_results(legend).write_parquet(out_dir / "item-00000.parquet")
     (out_dir / ".item-00001.7.tmp").write_text("")
     final = tmp_path / "final"
-    metrics = finalize(out_dir, final, CardInputs(legend, RINGS, 10, landuse="yes"), prefixes=(3,))
+    metrics = finalize(out_dir, final, CardInputs(legend, 10, landuse="yes"), prefixes=(3,))
     assert metrics.height == 3
     assert (final / "README.md").exists()
     assert (final / "assets" / "worldmap.png").stat().st_size > 0
@@ -143,7 +143,7 @@ def test_finalize_records_the_revision_the_answers_were_read_at(tmp_path: Path, 
     rows.write_parquet(out_dir / "item-00000.parquet")
     final = tmp_path / "final"
 
-    finalize(out_dir, final, CardInputs(legend, RINGS, 10, landuse="yes"), (3,))
+    finalize(out_dir, final, CardInputs(legend, 10, landuse="yes"), (3,))
 
     record = json.loads((final / "summary.json").read_text(encoding="utf-8"))
     assert record["source_revision"] == "a631910c06"
@@ -173,7 +173,7 @@ def test_finalize_and_operations_publish_the_knn_files(tmp_path: Path, legend: L
     places_dir = tmp_path / "knn_places"
     places_dir.mkdir()
     pl.DataFrame({"k": [5], "micro_f1": [0.5]}).write_parquet(places_dir / "metrics.parquet")
-    inputs = CardInputs(legend, RINGS, 10, landuse="yes", knn=knn_results(), places=place_results())
+    inputs = CardInputs(legend, 10, landuse="yes", knn=knn_results(), places=place_results())
     finalize(out_dir, final, inputs, prefixes=(3,))
     assert (final / "assets" / "knn_split.png").stat().st_size > 0
     assert "Experiment 3" in (final / "README.md").read_text()
@@ -191,7 +191,7 @@ def test_finalize_draws_and_publishes_the_places_map(tmp_path: Path, legend: Leg
     out_dir.mkdir()
     make_results(legend).write_parquet(out_dir / "item-00000.parquet")
     final = tmp_path / "final"
-    inputs = CardInputs(legend, RINGS, 10, landuse="yes", shapes=[box(2.3, 48.8, 2.4, 48.9)])
+    inputs = CardInputs(legend, 10, landuse="yes", shapes=[box(2.3, 48.8, 2.4, 48.9)])
     finalize(out_dir, final, inputs, prefixes=(3,))
     assert (final / "assets" / "polygons.png").stat().st_size > 0
     assert "assets/polygons.png" in [op.path_in_repo for op in operations(final)]
@@ -224,7 +224,7 @@ def test_finalize_scores_a_translated_run_per_source_language(tmp_path: Path, le
         pl.Series("language", ["fra_Latn", "fra_Latn", "deu_Latn"]),
     )
     final = tmp_path / "final"
-    inputs = CardInputs(legend, RINGS, 10, landuse="yes", sentences="translated", sources=sources)
+    inputs = CardInputs(legend, 10, landuse="yes", sentences="translated", sources=sources)
     finalize(results, final, inputs, prefixes=(3,))
     languages = pl.read_parquet(final / "llm" / "languages.parquet")
     assert languages["language"].unique(maintain_order=True).to_list() == [

@@ -74,7 +74,6 @@ def test_card_of_a_photo_run_is_the_photo_card(legend: Legend) -> None:
     metrics = score_prefixes(rows, legend, prefixes=(3,))
     inputs = CardInputs(
         legend,
-        [],
         10,
         landuse="photos",
         unit="photo",
@@ -92,7 +91,6 @@ def test_card_of_a_worldcover_run_is_the_worldcover_card(legend: Legend) -> None
     metrics = score_prefixes(rows, legend, prefixes=(3,))
     inputs = CardInputs(
         legend,
-        [],
         10,
         landuse="yes",
         task="worldcover",
@@ -109,7 +107,7 @@ def test_worldcover_card_of_a_no_pool_says_not_land_use(legend: Legend) -> None:
 
     rows = make_results(legend)
     metrics = score_prefixes(rows, legend, prefixes=(3,))
-    inputs = CardInputs(legend, [], 10, landuse="no", task="worldcover")
+    inputs = CardInputs(legend, 10, landuse="no", task="worldcover")
     text = _card(metrics, summarize(rows), inputs)
     assert "marked as not describing land use by LFM2.5-2.6B" in text
 
@@ -123,7 +121,7 @@ def test_worldcover_card_of_a_translated_run_has_its_languages(
     rows = make_results(legend).with_columns(pl.Series("language", ["fra_Latn", "deu_Latn", "deu_Latn"]))
     metrics = score_prefixes(rows, legend, prefixes=(3,))
     languages = language_scores(rows, legend, ["deu_Latn", "fra_Latn"], "URBAN")
-    inputs = CardInputs(legend, [], 10, landuse="yes", task="worldcover", sentences="translated")
+    inputs = CardInputs(legend, 10, landuse="yes", task="worldcover", sentences="translated")
     text = _card(metrics, summarize(rows), inputs, languages)
     assert "corpus sentences: LFM2.5-2.6B, describes land use, translated" in text
     assert "| `deu_Latn` | 2 |" in text
@@ -144,7 +142,6 @@ def test_card_of_a_worldcover_photo_run_is_a_worldcover_photo_card(
     metrics = score_prefixes(rows, legend, prefixes=(3,))
     inputs = CardInputs(
         legend,
-        [],
         10,
         landuse="photos",
         task="worldcover",

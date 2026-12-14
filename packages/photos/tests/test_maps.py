@@ -78,40 +78,6 @@ def test_pca_map_writes_a_png(tmp_path):
     assert path.read_bytes()[:8] == PNG
 
 
-def test_polygons_projects_the_outer_ring_of_each_polygon_and_multipolygon():
-    geojson = {
-        "features": [
-            {
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 0]], [[1, 1], [2, 1], [2, 2], [1, 1]]],
-                }
-            },
-            {
-                "geometry": {
-                    "type": "MultiPolygon",
-                    "coordinates": [
-                        [[[20, 0], [30, 0], [30, 10], [20, 0]]],
-                        [[[40, 0], [50, 0], [50, 10], [40, 0]]],
-                    ],
-                }
-            },
-        ]
-    }
-    polygons = maps._polygons(geojson)
-    assert len(polygons) == 3
-    assert all(polygon.shape[1] == 2 for polygon in polygons)
-
-
-def test_land_and_extent_draw_the_land_over_the_world():
-    _, ax = maps.new_figure()
-    maps.draw_land(ax)
-    maps.set_extent(ax)
-    assert len(ax.collections) == 1
-    left, right = ax.get_xlim()
-    assert left < 0 < right
-
-
 def test_principal_axes_weight_the_mean_by_the_weights():
     matrix = np.array([[0.0, 0.0], [2.0, 0.0]])
     mean, _ = maps.principal_axes(matrix, 1, np.array([1.0, 3.0]))
@@ -225,7 +191,12 @@ def test_platform_photos_gives_the_cell_an_unsigned_integer_type(hub_root, write
 def test_subset_maps_names_its_subset_in_both_captions(hub_root, tmp_path, monkeypatch):
     monkeypatch.setattr(maps, "ASSETS", tmp_path / "assets")
     captions: list[str] = []
-    monkeypatch.setattr(maps, "add_caption", lambda fig, text: captions.append(text))
+    monkeypatch.setattr(
+        maps.worldmap, "counts_map", lambda cells, values, path, text: captions.append(text) or path
+    )
+    monkeypatch.setattr(
+        maps.worldmap, "rgb_map", lambda cells, colours, path, text: captions.append(text) or path
+    )
     files = {
         "embeddings/flickr/shard-00001.parquet": _embedding_file(
             tmp_path / "e.parquet", "flickr", ["1", "2", "3"], [1.0, 3.0, 5.0]

@@ -22,8 +22,6 @@ from georeset_corpus_assessment.publish import (
     redraw_operations,
 )
 
-LAND = [[(0.0, 40.0), (15.0, 40.0), (15.0, 50.0), (0.0, 40.0)]]
-
 
 def _results(tmp_path: Path) -> tuple[Path, Path]:
     """A run's ``final`` folder and its ``knn`` folder, each file a small valid table."""
@@ -121,7 +119,7 @@ def test_redraw_operations_redraw_every_published_map(tmp_path: Path) -> None:
     (snapshot / "README.md").write_text("root card", encoding="utf-8")
 
     shapes = {"worldcover/sentences/yes/lfm25": [box(2.3, 48.8, 2.4, 48.9)]}
-    ops = redraw_operations(snapshot, LAND, shapes)
+    ops = redraw_operations(snapshot, shapes)
 
     assert [op.path_in_repo for op in ops] == [
         "eunis/photos/lfm3_vl/assets/worldmap.png",

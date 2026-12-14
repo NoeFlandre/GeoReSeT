@@ -146,6 +146,8 @@ ignore_decorators = ["@app.command"]  # the commands, reached through the comman
 ignore_names = [
     # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
     "pytest_configure", "HF_TOKEN_PATH",
+    # the autouse fixture that keeps the maps' land small
+    "_little_land",
 ]
 
 # --- Duplicate code (DRY) ---------------------------------------------------

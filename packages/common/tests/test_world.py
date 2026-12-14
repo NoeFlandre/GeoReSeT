@@ -54,3 +54,42 @@ def test_the_maps_and_the_explorers_each_have_one_h3_resolution() -> None:
     assert world.EXPLORER_RESOLUTION == 4  # cells of about 1,770 km², where the explorers open
     assert world.EXPLORER_RESOLUTION in world.EXPLORER_RESOLUTIONS
     assert list(world.EXPLORER_RESOLUTIONS) == sorted(set(world.EXPLORER_RESOLUTIONS))
+
+
+def test_outline_is_the_closed_edge_of_the_world() -> None:
+    ring = world.outline(146)  # one point per degree, the equator included
+    assert ring.shape == (292, 2)
+    np.testing.assert_allclose(ring[:, 0].max(), 2.70663, atol=1e-4)
+    np.testing.assert_allclose(ring[:146, 0], -ring[146:, 0][::-1])
+
+
+def test_outline_stops_at_the_maps_latitudes() -> None:
+    """Cells beyond the map's range (Antarctica) are clipped, not drawn over the colour bar."""
+    _, (south, north) = world.equal_earth(np.zeros(2), np.array(world.LATITUDES))
+    ring = world.outline(5)
+    np.testing.assert_allclose([ring[:, 1].min(), ring[:, 1].max()], [south, north])
+
+
+def test_land_cells_are_the_cells_on_land_within_the_maps_latitudes() -> None:
+    land = world.land_cells(3)
+    assert h3_int.latlng_to_cell(48.85, 2.35, 3) in land
+    assert h3_int.latlng_to_cell(-10.0, -140.0, 3) not in land  # the Pacific
+    assert h3_int.latlng_to_cell(-80.0, 0.0, 3) not in land  # Antarctica is south of the maps
+    assert land.dtype == np.uint64
+    assert np.all(np.diff(land.astype(np.int64)) > 0)
+    assert world.land_cells(3) is land  # computed once
+
+
+def test_a_ring_across_the_antimeridian_is_projected_on_both_sides() -> None:
+    lon, lat = np.array([179.5, -179.5, -179.5, 179.5]), np.array([10.0, 10.0, 11.0, 11.0])
+    sides = world.projected(lon, lat)
+    assert len(sides) == 2
+    assert all(np.ptp(side[:, 0]) < 0.1 for side in sides)
+    assert sides[0][:, 0].max() < 0 < sides[1][:, 0].min()
+
+
+def test_a_ring_elsewhere_is_projected_once() -> None:
+    (ring,) = world.projected(np.array([10.0, 11.0, 11.0]), np.array([10.0, 10.0, 11.0]))
+    np.testing.assert_allclose(
+        ring, np.column_stack(world.equal_earth(np.array([10.0, 11.0, 11.0]), np.array([10.0, 10.0, 11.0])))
+    )

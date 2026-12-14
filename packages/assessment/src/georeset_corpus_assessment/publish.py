@@ -50,7 +50,6 @@ if TYPE_CHECKING:
     from shapely.geometry.base import BaseGeometry
 
     from georeset_corpus_assessment.card import KnnResults, PlaceResults
-    from georeset_corpus_assessment.geometry import Ring
     from georeset_corpus_assessment.legend import Legend
 
 EXTRAS = (LLM_PREDICTIONS, LLM_METRICS, LLM_LANGUAGES, "README.md", SUMMARY, MAP)
@@ -87,10 +86,9 @@ def result_files(results: Path) -> list[Path]:
 
 @dataclass(frozen=True)
 class CardInputs:
-    """What the card needs besides the results: legend, land, pool size, KNN."""
+    """What the card needs besides the results: legend, pool size, KNN."""
 
     legend: Legend
-    rings: list[Ring]
     pool: int
     landuse: str
     knn: KnnResults | None = None
@@ -186,7 +184,7 @@ def finalize(
     if languages is not None:
         languages.write_parquet(out / LLM_LANGUAGES)
     regions = inputs.knn.regions if inputs.knn else None
-    draw_maps(rows, out, Maps(inputs.rings, inputs.unit, regions, inputs.shapes))
+    draw_maps(rows, out, Maps(inputs.unit, regions, inputs.shapes))
     card = _card(metrics, summary, inputs, languages)
     (out / "README.md").write_text(card, encoding="utf-8")
     record = {
@@ -208,9 +206,8 @@ def finalize(
 
 @dataclass(frozen=True)
 class Maps:
-    """What a folder's maps need besides its rows: land, unit, regions, places."""
+    """What a folder's maps need besides its rows: unit, regions, places."""
 
-    land: list[Ring]
     unit: str = "sentence"
     regions: pl.DataFrame | None = None
     shapes: Sequence[BaseGeometry] = ()
@@ -218,16 +215,15 @@ class Maps:
 
 def draw_maps(rows: pl.DataFrame, out: Path, maps: Maps) -> list[Path]:
     """Draw a folder's maps into ``out``: units, then places and KNN split if any."""
-    drawn = [draw(rows, maps.land, out / MAP, maps.unit)]
+    drawn = [draw(rows, out / MAP, maps.unit)]
     if maps.shapes:
-        drawn.append(draw_polygons(maps.shapes, maps.land, out / POLYGON_MAP))
+        drawn.append(draw_polygons(maps.shapes, out / POLYGON_MAP))
     if maps.regions is not None:
         test = pl.col("test")
         drawn.append(
             draw_split(
                 maps.regions.filter(~test)["parent"].to_list(),
                 maps.regions.filter(test)["parent"].to_list(),
-                maps.land,
                 out / KNN_MAP,
             )
         )
@@ -236,7 +232,6 @@ def draw_maps(rows: pl.DataFrame, out: Path, maps: Maps) -> list[Path]:
 
 def redraw_operations(
     snapshot: Path,
-    land: list[Ring],
     shapes: Mapping[str, Sequence[BaseGeometry]],
 ) -> list[CommitOperationAdd]:
     """Redraw the maps of every folder of a dataset snapshot; return their commit.
@@ -250,7 +245,6 @@ def redraw_operations(
         folder = summary.parent
         regions = folder / KNN_DIR / "regions.parquet"
         maps = Maps(
-            land,
             json.loads(summary.read_text(encoding="utf-8")).get("unit", "sentence"),
             pl.read_parquet(regions) if regions.exists() else None,
             shapes.get(folder.relative_to(snapshot).as_posix(), ()),

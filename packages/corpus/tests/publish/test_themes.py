@@ -9,6 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from georeset_common.layout import shard_file
+from georeset_common.world import cell_rings
 
 from georeset.publish import card, geo, stats, themes
 
@@ -115,7 +116,7 @@ def _little_land(monkeypatch):
     land = np.array(
         sorted(h3_int.latlng_to_cell(lat, lon, geo.CELL_RESOLUTION) for lat, lon in PLACES), np.uint64
     )
-    monkeypatch.setattr(themes.geo, "land_cells", lambda resolution: land)
+    monkeypatch.setattr(themes.worldmap, "_land_rings", lambda resolution: cell_rings(land)[0])
 
 
 def test_render(computed, monkeypatch):

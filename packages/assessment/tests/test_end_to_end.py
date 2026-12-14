@@ -21,7 +21,7 @@ from georeset_corpus_assessment.publish import CardInputs, finalize, operations
 from georeset_corpus_assessment.sampling import round_robin
 from georeset_corpus_assessment.worker import Limits, WorkerJob, work
 from georeset_corpus_assessment.workqueue import enqueue
-from support import CONFIG, RINGS
+from support import CONFIG
 
 SENTENCES = 300
 ITEM_SIZE = 25
@@ -67,9 +67,7 @@ def _run(tmp_path: Path, legend: Legend) -> Path:
     limits = Limits(deadline=float("inf"), idle_seconds=0, claim_count=3)
     assert len(work(job, limits, lambda: 0.0, lambda _: None, lambda: "t")) == SENTENCES // ITEM_SIZE
     final = tmp_path / "final"
-    finalize(
-        queue / "outbox", final, CardInputs(legend, RINGS, SENTENCES, landuse="yes"), prefixes=(100, 300)
-    )
+    finalize(queue / "outbox", final, CardInputs(legend, SENTENCES, landuse="yes"), prefixes=(100, 300))
     return final
 
 

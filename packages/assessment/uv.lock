@@ -1143,12 +1143,13 @@ wheels = [
 
 [[package]]
 name = "georeset-common"
-version = "0.12.0"
+version = "0.13.0"
 source = { editable = "../common" }
 
 [package.optional-dependencies]
 maps = [
     { name = "h3" },
+    { name = "matplotlib" },
     { name = "numpy" },
 ]
 tools = [
@@ -1164,6 +1165,7 @@ tracking = [
 requires-dist = [
     { name = "h3", marker = "extra == 'maps'", specifier = ">=4.1.0" },
     { name = "huggingface-hub", marker = "extra == 'tools'", specifier = ">=1.5.0" },
+    { name = "matplotlib", marker = "extra == 'maps'", specifier = ">=3.10.0" },
     { name = "numpy", marker = "extra == 'maps'", specifier = ">=2.0.0" },
     { name = "polars", marker = "extra == 'tools'", specifier = ">=2.0.0" },
     { name = "radon", marker = "extra == 'tools'", specifier = ">=6.0.1" },
