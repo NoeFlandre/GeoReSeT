@@ -66,7 +66,7 @@ Two LLMs read each sentence and answer one question: does it describe land use, 
 * [**Corpus Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer): see the sentences on a map, read them and search them.
 * [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment): find out how well models get the habitat and land cover of a place from its sentences.
 
-The text covers 2 regions of the world:
+Here is a worldmap of the geographic locations covered by the text, regardless of the labels:
 
 ![Sentences per H3 cell](assets/map.png)
 
