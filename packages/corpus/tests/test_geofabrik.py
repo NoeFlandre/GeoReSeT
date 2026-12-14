@@ -13,7 +13,7 @@ import shapely
 from typer.testing import CliRunner
 
 from georeset import cli, geofabrik, hub
-from georeset.publish import figures, geo
+from georeset.publish import geo
 
 PARIS, CAPE_TOWN = (2.35, 48.85), (18.42, -33.92)
 
@@ -163,13 +163,16 @@ def test_draw_and_the_commands(tmp_path, monkeypatch):
     assert counted == [(["3/40"], cells)]
     png = tmp_path / "map.png"
     labels = []
-    colorbar = figures._colorbar
-    monkeypatch.setattr(figures, "_colorbar", lambda *a: labels.append(a[-1]) or colorbar(*a))
+    counts_map = geofabrik.worldmap.counts_map
+    monkeypatch.setattr(geofabrik.worldmap, "_land_rings", lambda resolution: [])
+    monkeypatch.setattr(
+        geofabrik.worldmap, "counts_map", lambda *a, **k: labels.append(a[3]) or counts_map(*a, **k)
+    )
     result = runner.invoke(cli.app, ["geofabrik-map", "--cells", str(cells), "--out", str(png)])
     assert result.exit_code == 0, result.output
     assert result.output == "2 polygons\n"
     assert png.read_bytes()[:4] == b"\x89PNG"
-    assert labels == ["Polygons per H3 cell (resolution 5)"]
+    assert labels == ["Polygons per H3 cell (resolution 5). Light grey: land with no polygon."]
     assert np.isfinite(geofabrik.cell_counts(cells.glob("*.parquet"))[1]).all()
 
 

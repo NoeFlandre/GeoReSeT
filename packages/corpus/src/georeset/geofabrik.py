@@ -28,10 +28,11 @@ from typing import IO
 import numpy as np
 import polars as pl
 import shapely
+from georeset_common import worldmap
 from georeset_common.log import say
 
 from georeset import hub
-from georeset.publish import figures, geo
+from georeset.publish import geo
 
 EXTRACTS = "NoeFlandre/osm-geofabrik-raw-pbf-extracts"
 EXTRACTS_REVISION = "v1.0"  # the snapshot the Corpus was built from (data identical to 9424ac4)
@@ -213,5 +214,6 @@ def cell_counts(paths: Iterable[Path]) -> tuple[np.ndarray, np.ndarray]:
 def draw(cells_dir: Path, path: Path) -> int:
     """The map of every polygon counted in ``cells_dir``; return the number of distinct polygons."""
     cells, values = cell_counts(sorted(cells_dir.glob("*.parquet")))
-    figures.world_map(cells, values, path, "Polygons", resolution=geo.CELL_RESOLUTION)
+    label = f"Polygons per H3 cell (resolution {geo.CELL_RESOLUTION}). Light grey: land with no polygon."
+    worldmap.counts_map(cells, values, path, label)
     return int(values.sum())

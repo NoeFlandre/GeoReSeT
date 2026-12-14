@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+from georeset_common import worldmap
 
 from georeset.build.pipeline import Layout
 from georeset.build.release import code_reference
@@ -35,13 +36,15 @@ def cell_counts(points: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     return counts["cell"].to_numpy(), counts["n"].to_numpy()
 
 
+MAP_LABEL = f"Sentences per H3 cell (resolution {geo.CELL_RESOLUTION}). Light grey: land with no sentence."
+
+
 def draw_maps(data: pl.LazyFrame, out: Path) -> None:
-    """The full dataset map, then the sentence subsets over it in grey."""
+    """The map of every sentence (map.png), then one map per subset of SENTENCE_MAPS."""
     maps = out / "assets"
-    full, values = cell_counts(stats.points(data))
-    figures.world_map(full, values, maps / "map.png", "Sentences")
+    worldmap.counts_map(*cell_counts(stats.points(data)), maps / "map.png", MAP_LABEL)
     for name, rows in SENTENCE_MAPS.items():
-        figures.world_map(*cell_counts(stats.points(data.filter(rows))), maps / name, "Sentences", full)
+        worldmap.counts_map(*cell_counts(stats.points(data.filter(rows))), maps / name, MAP_LABEL)
 
 
 def theme_context(work: Path, out: Path) -> tuple[card.Themes, ...]:

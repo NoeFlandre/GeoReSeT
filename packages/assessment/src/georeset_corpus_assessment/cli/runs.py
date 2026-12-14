@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Annotated, Any
 import polars as pl
 import typer
 from georeset_common.log import say
-from georeset_common.world import land_rings
 from huggingface_hub import (
     CommitOperationAdd,
     HfApi,
@@ -74,7 +73,6 @@ def _finalize(root: Root) -> None:
     sources = order.select("id", "source_text", "language") if "language" in order.columns else None
     inputs = CardInputs(
         legend,
-        land_rings(),
         pool,
         landuse=record.landuse,
         knn=knn,

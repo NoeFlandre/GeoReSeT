@@ -2,6 +2,7 @@ import os
 
 import polars as pl
 import pytest
+from georeset_common import worldmap
 from huggingface_hub import constants
 
 from georeset_corpus_assessment.legend import Legend, load_legend
@@ -84,3 +85,9 @@ def pytest_configure() -> None:
     os.environ["CODE_COMMIT"] = "0123abc"  # the commit a job exports (shared/image.sh), named in the footers
     constants.HF_HUB_OFFLINE = True
     constants.HF_TOKEN_PATH = os.devnull
+
+
+@pytest.fixture(autouse=True)
+def _little_land(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Maps draw no land: the world's land cells take seconds and much memory a map to draw."""
+    monkeypatch.setattr(worldmap, "_land_rings", lambda _resolution: [])

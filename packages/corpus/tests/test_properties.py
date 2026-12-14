@@ -5,7 +5,6 @@ one-row-per-polygon dedup, the row ids and text hashes, the shard writer and the
 """
 
 import hashlib
-import itertools
 import tempfile
 from pathlib import Path
 
@@ -43,15 +42,6 @@ def test_hex_counts_keep_every_count_once(points):
     counts = geo.hex_counts(frame)
     assert counts["n"].sum() == frame["n"].sum()
     assert counts["cell"].is_unique().all()
-
-
-@given(st.floats(0, 1e9, allow_nan=False), st.integers(1, 12))
-def test_log_edges_rise_from_one_past_the_top_in_at_most_the_levels_asked(top, levels):
-    edges = geo.log_edges(top, levels)
-    assert edges[0] == 1
-    assert edges[-1] > top
-    assert all(a < b for a, b in itertools.pairwise(edges))
-    assert len(edges) - 1 <= levels
 
 
 # --- The explorer's capped sample ---------------------------------------------

@@ -14,18 +14,14 @@ Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos maps  (options: --s
 
 from __future__ import annotations
 
-import textwrap
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
-from georeset_common.world import LATITUDES, MAP_RESOLUTION, cell_rings, equal_earth, land_rings
-from matplotlib.cm import ScalarMappable
-from matplotlib.collections import PolyCollection
-from matplotlib.colors import LinearSegmentedColormap, LogNorm
-from matplotlib.figure import Figure
+from georeset_common import worldmap
+from georeset_common.world import MAP_RESOLUTION
 
 from georeset_photos import hub, layout
 from georeset_photos.config import work_root
@@ -36,7 +32,6 @@ from georeset_photos.schema import ALL_SOURCES, LANDSCAPE, VECTOR
 
 if TYPE_CHECKING:
     import pyarrow as pa
-    from matplotlib.axes import Axes
 
     from georeset_photos.hub import HubApi, HubFs
 
@@ -47,11 +42,6 @@ PLATFORMS: tuple[str, ...] = tuple(source for source in ALL_SOURCES if source !=
 LANDSCAPE_LABEL = "the landscape subset of the source"
 ASSETS = Path("dataset") / "assets"
 _EMPTY_PHOTOS = pl.DataFrame(schema={"photo_id": pl.String, "lat": pl.Float64, "lon": pl.Float64})
-RAMP = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281", "#0d2b5e"]
-SURFACE = "#fcfcfb"
-EMPTY = "#e3e2de"
-TEXT_SECONDARY = "#52514e"
-DPI = 400  # a cell of resolution 5 stays a few pixels wide
 
 
 def normalised(weights: np.ndarray | None, n: int) -> np.ndarray:
@@ -89,73 +79,14 @@ def rgb_from_scores(scores: np.ndarray, low_pct: float = 1, high_pct: float = 99
     return np.clip((scores - low) / np.where(high > low, high - low, 1.0), 0.0, 1.0)
 
 
-def new_figure() -> tuple[Figure, Any]:
-    """An empty map: the figure and its axes, on the maps' background."""
-    fig = Figure(figsize=(12, 6.4), dpi=DPI, facecolor=SURFACE)
-    ax = fig.add_subplot()
-    ax.set_facecolor(SURFACE)
-    return fig, ax
-
-
-def _polygons(geojson: dict[str, Any] | None = None) -> list[np.ndarray]:
-    """The outer ring of every land polygon, projected."""
-    return [np.column_stack(equal_earth(*np.array(ring).T)) for ring in land_rings(geojson)]
-
-
-def draw_land(ax: Axes) -> None:
-    """The land, as the background of the cells."""
-    ax.add_collection(PolyCollection(_polygons(), facecolors=EMPTY, edgecolors="none"))
-
-
-def set_extent(ax: Axes) -> None:
-    """Equal Earth over the maps' latitudes, no axes."""
-    x = equal_earth(np.array([-180.0, 180.0]), np.zeros(2))[0]
-    _, y = equal_earth(np.zeros(2), np.array(LATITUDES, dtype=float))
-    ax.set_xlim(x.min(), x.max())
-    ax.set_ylim(*y)
-    ax.set_aspect("equal")
-    ax.axis("off")
-
-
-def draw_cells(ax: Axes, cells: np.ndarray, colours: np.ndarray) -> None:
-    """The H3 `cells`, each filled with its row of `colours`."""
-    rings, owners = cell_rings(cells)
-    ax.add_collection(PolyCollection(rings, facecolors=colours[owners], edgecolors="none"))
-
-
-def add_caption(fig: Figure, text: str) -> None:
-    """The caption under the map, wrapped."""
-    fig.text(0.5, 0.04, textwrap.fill(text, 150), ha="center", va="top", color=TEXT_SECONDARY, fontsize=9)
-
-
-def save_figure(fig: Figure, path: Path) -> Path:
-    """Write the map to `path` (its folder made if needed); return the path."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, bbox_inches="tight", facecolor=SURFACE)
-    return path
-
-
 def counts_map(cells: np.ndarray, counts: np.ndarray, path: Path, label: str) -> Path:
-    """Photos per H3 cell (CELL_RESOLUTION), on a log scale."""
-    low = max(float(counts.min()), 1e-9)
-    norm = LogNorm(vmin=low, vmax=max(float(counts.max()), 2 * low))
-    cmap = LinearSegmentedColormap.from_list("ramp", RAMP)
-    fig, ax = new_figure()
-    draw_land(ax)
-    draw_cells(ax, cells, cmap(norm(np.maximum(counts, low))))
-    set_extent(ax)
-    colourbar = fig.colorbar(ScalarMappable(norm, cmap), ax=ax, orientation="horizontal", fraction=0.04)
-    colourbar.set_label("photos per cell, log scale")
-    add_caption(fig, counts_caption(label))
-    return save_figure(fig, path)
+    """Photos per H3 cell (CELL_RESOLUTION), in log-spaced bins."""
+    return worldmap.counts_map(cells, counts, path, counts_caption(label))
 
 
 def counts_caption(label: str) -> str:
     """The caption under a counts map."""
-    return (
-        f"Photos of {label} per H3 cell (resolution {CELL_RESOLUTION}). "
-        "Light grey: land with no value; white: sea."
-    )
+    return f"Photos of {label} per H3 cell (resolution {CELL_RESOLUTION}). Light grey: land with no photo."
 
 
 def pca_map(
@@ -168,12 +99,7 @@ def pca_map(
     counts = np.full(len(cells), float(FULL_COUNT)) if counts is None else counts
     mean, axes = principal_axes(means, weights=cell_weights(counts))
     rgb = rgb_from_scores((means - mean) @ axes)
-    fig, ax = new_figure()
-    draw_land(ax)
-    draw_cells(ax, cells, np.column_stack([rgb, cell_alpha(counts)]))
-    set_extent(ax)
-    add_caption(fig, photo_pca_caption(label))
-    return save_figure(fig, path)
+    return worldmap.rgb_map(cells, np.column_stack([rgb, cell_alpha(counts)]), path, photo_pca_caption(label))
 
 
 def photo_pca_caption(label: str) -> str:

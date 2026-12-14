@@ -5,36 +5,12 @@ import numpy as np
 import pytest
 
 
-def test_count_bins_run_from_one_to_the_cap():
-    bounds = maps.count_bounds(1000)
-    assert bounds[0] == 1
-    assert bounds[-1] == 1001
-    assert bounds == sorted(set(bounds))
-
-
-def test_count_labels_are_ranges_with_no_overlap():
-    labels = maps.count_labels([1, 2, 4, 1001])
-    assert labels == ["1", "2-3", "4-1,000"]
-
-
 def test_quantile_labels_are_distinct_ranges():
     values = np.concatenate([np.full(50, 0.3201), np.full(50, 0.3249), np.linspace(0.1, 0.4, 900)])
     bounds = maps.quantile_bounds(values, 10)
     labels = maps.range_labels(bounds)
     assert len(labels) == len(bounds) - 1
     assert len(set(labels)) == len(labels)
-
-
-def test_a_ring_over_the_antimeridian_is_drawn_on_both_sides():
-    ring = np.array([[179.5, 10.0], [-179.5, 10.0], [-179.5, 11.0], [179.5, 11.0]])
-    sides = maps.sides(ring)
-    assert len(sides) == 2
-    assert all(np.ptp(s[:, 0]) < 2 for s in sides)
-
-
-def test_a_ring_elsewhere_is_drawn_once():
-    ring = np.array([[10.0, 10.0], [11.0, 10.0], [11.0, 11.0]])
-    assert len(maps.sides(ring)) == 1
 
 
 def test_unit_range_clips_each_column():
@@ -51,3 +27,13 @@ def test_every_map_says_resolution_5_only(name):
     assert "resolution 5" in text
     assert "resolution 4" not in text
     assert "all " in text  # says it covers all photos, not a threshold subset
+
+
+def test_draw_writes_the_three_maps(tmp_path, monkeypatch):
+    monkeypatch.setattr(maps.worldmap, "_land_rings", lambda resolution: [])
+    cells = np.array([599686042433355775, 599686042433355775, 599718752904282111], np.uint64)
+    rng = np.random.default_rng(0)
+    diversity = {"h3_cell": np.unique(cells), "diversity": np.array([0.2, 0.4])}
+    diversity |= {f"pc{i}": rng.normal(size=2) for i in (1, 2, 3)}
+    maps.draw(tmp_path, cells, diversity)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["diversity.png", "look.png", "map.png"]

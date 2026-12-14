@@ -215,7 +215,7 @@ def test_worldcover_context_counts_the_worldcover_labels(tmp_path):
     assert report.worldcover_context(out) == report.card.WorldCover(labelled=1)
 
 
-def test_draw_maps_titles_every_map_and_draws_the_subsets_over_the_full_dataset(tmp_path, monkeypatch):
+def test_draw_maps_draws_every_sentence_then_each_subset(tmp_path, monkeypatch):
     data = pl.LazyFrame(
         {
             "lat": [48.85, 45.76],
@@ -226,17 +226,18 @@ def test_draw_maps_titles_every_map_and_draws_the_subsets_over_the_full_dataset(
     )
     drawn = []
     monkeypatch.setattr(
-        report.figures,
-        "world_map",
-        lambda cells, values, path, unit, grey=None: drawn.append(
-            (path.name, unit, None if grey is None else sorted(grey))
-        ),
+        report.worldmap,
+        "counts_map",
+        lambda cells, values, path, label: drawn.append((path.name, int(values.sum()), label)),
     )
     report.draw_maps(data, tmp_path)
-    full = sorted(report.cell_counts(report.stats.points(data))[0])  # cells come in any order
+    label = "Sentences per H3 cell (resolution 5). Light grey: land with no sentence."
     assert drawn == [
-        ("map.png", "Sentences", None),
-        *((name, "Sentences", full) for name in report.SENTENCE_MAPS),
+        ("map.png", 2, label),
+        ("map_landuse.png", 1, label),
+        ("map_website.png", 1, label),
+        ("map_description.png", 0, label),
+        ("map_wikimedia.png", 1, label),
     ]
 
 

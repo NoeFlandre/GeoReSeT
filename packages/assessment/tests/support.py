@@ -72,9 +72,6 @@ def make_order(count: int) -> pl.DataFrame:
     )
 
 
-RINGS = [[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 0.0)]]
-
-
 def make_results(legend: Legend) -> pl.DataFrame:
     """Return three scored sentences: a hit, a truncated answer and a miss."""
     answers = [

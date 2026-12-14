@@ -72,13 +72,13 @@ The sentences of each source:
 ![OSM description sentences per H3 cell](assets/map_description.png)
 ![Wikipedia and Wikivoyage sentences per H3 cell](assets/map_wikimedia.png)
 
-*Figure: from top to bottom, `website`, `osm_description`, then `wikipedia` and `wikivoyage`. Grey shows all sentences.*
+*Figure: from top to bottom, `website`, `osm_description`, then `wikipedia` and `wikivoyage`. Grey shows land with no sentence.*
 
 The sentences that LFM2.5 labelled relevant:
 
 ![Sentences labelled relevant per H3 cell](assets/map_landuse.png)
 
-*Figure: sentences with the decision `yes`. Grey shows all sentences.*
+*Figure: sentences with the decision `yes`. Grey shows land with no sentence.*
 
 </details>
 

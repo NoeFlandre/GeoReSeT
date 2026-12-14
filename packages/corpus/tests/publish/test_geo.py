@@ -3,7 +3,6 @@ import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
 import pytest
-from georeset_common import world
 
 from georeset.publish import geo
 
@@ -41,67 +40,6 @@ def test_h3_cells_and_parents():
     assert cells.tolist() == [
         h3.str_to_int(h3.latlng_to_cell(a, o, geo.CELL_RESOLUTION)) for a, o in zip(lat, lon, strict=True)
     ]
-
-
-def test_outline_is_the_closed_edge_of_the_world():
-    ring = geo.outline(146)  # one point per degree, the equator included
-    assert ring.shape == (292, 2)
-    np.testing.assert_allclose(ring[:, 0].max(), 2.70663, atol=1e-4)
-    np.testing.assert_allclose(ring[:146, 0], -ring[146:, 0][::-1])
-
-
-def test_outline_stops_at_the_maps_latitudes():
-    """Cells beyond the map's range (Antarctica) are clipped, not drawn over the colour bar."""
-    _, (south, north) = world.equal_earth(np.zeros(2), np.array(world.LATITUDES))
-    ring = geo.outline(5)
-    np.testing.assert_allclose([ring[:, 1].min(), ring[:, 1].max()], [south, north])
-
-
-def test_land_cells():
-    land = geo.land_cells()
-    res = geo.CELL_RESOLUTION
-    assert _cell(48.85, 2.35, res) in land
-    assert _cell(-10.0, -140.0, res) not in land
-    assert _cell(-80.0, 0.0, res) not in land  # Antarctica is south of the maps
-    assert land.dtype == np.uint64
-    assert np.all(np.diff(land.astype(np.int64)) != 0)
-
-
-@pytest.mark.parametrize(
-    ("top", "levels", "expected"),
-    [
-        (1000, 3, [1, 10, 100, 1001]),
-        (999.5, 3, [1, 10, 100, 1000]),
-        (5, 11, [1, 2, 3, 4, 6]),
-        (1.6, 3, [1, 2]),
-        (0.5, 3, [1, 2]),
-        (1000, 11, [1, 2, 4, 7, 12, 23, 43, 81, 152, 285, 534, 1001]),
-    ],
-)
-def test_log_edges(top, levels, expected):
-    assert geo.log_edges(top, levels) == expected
-
-
-def test_edge_labels():
-    assert geo.edge_labels([1, 2, 4, 1000, 2001]) == ["1", "2-3", "4-999", "1K-2K"]
-
-
-@pytest.mark.parametrize(
-    ("n", "expected"),
-    [
-        (0, "0"),
-        (999, "999"),
-        (1000, "1K"),
-        (1907, "1.91K"),
-        (12_612, "12.6K"),
-        (10**6, "1M"),
-        (999_999, "1M"),  # rounds up to the next unit, never "1e+03K"
-        (999_499, "999K"),
-        (2_500_000_000, "2.5B"),
-    ],
-)
-def test_short(n, expected):
-    assert geo.short(n) == expected
 
 
 def test_cell_area_is_the_mean_area_of_the_resolution_to_the_ten_km2():

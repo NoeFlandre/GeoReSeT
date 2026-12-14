@@ -22,9 +22,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import polars as pl
+from georeset_common import worldmap
 from georeset_common.log import say
-from matplotlib.cm import ScalarMappable
-from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.figure import Figure
 from matplotlib.ticker import StrMethodFormatter
 
@@ -37,7 +36,7 @@ if TYPE_CHECKING:
 
 SEED = 0
 MIN_PHOTOS = 5  # photos an H3 cell (resolution 5) needs to be drawn on the map
-SAME_COLOUR = maps.RAMP[3]
+SAME_COLOUR = worldmap.BLUE
 RANDOM_COLOUR = "#b4b2ac"
 MEAN_COLOUR = "#d62728"
 SCHEMA = pl.Schema(
@@ -108,9 +107,9 @@ def histogram(scores: pl.DataFrame, path: Path) -> Path:
     """Both cosines of every photo, all platforms pooled, as two overlaid histograms, each mean a red line."""
     low = _value(scores, pl.min_horizontal(pl.col("caption_similarity", "random_pair").min()))
     bins = np.linspace(np.floor(low * 20) / 20, 1.0, 121).tolist()
-    fig = Figure(figsize=(8, 4.5), dpi=maps.DPI, facecolor=maps.SURFACE)
+    fig = Figure(figsize=(8, 4.5), dpi=worldmap.DPI, facecolor=worldmap.SURFACE)
     ax = fig.add_subplot()
-    ax.set_facecolor(maps.SURFACE)
+    ax.set_facecolor(worldmap.SURFACE)
     for column, colour, label, line in (
         ("random_pair", RANDOM_COLOUR, "random pair, same platform", "--"),
         ("caption_similarity", SAME_COLOUR, "same photo", "-"),
@@ -123,7 +122,7 @@ def histogram(scores: pl.DataFrame, path: Path) -> Path:
     ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
     ax.legend(frameon=False)
     ax.spines[["top", "right"]].set_visible(False)
-    return maps.save_figure(fig, path)
+    return worldmap.save(fig, path)
 
 
 def cell_means(scores: pl.DataFrame, points: pl.DataFrame, min_photos: int = MIN_PHOTOS) -> pl.DataFrame:
@@ -145,19 +144,14 @@ def similarity_map(scores: pl.DataFrame, points: pl.DataFrame, path: Path) -> Pa
     cells = cell_means(scores, points)
     means = cells["mean"].to_numpy()
     low, high = np.percentile(means, [2, 98]) if len(means) else (0.0, 1.0)
-    norm = Normalize(vmin=float(low), vmax=float(max(high, low + 1e-6)))
-    cmap = LinearSegmentedColormap.from_list("ramp", maps.RAMP)
-    fig, ax = maps.new_figure()
-    maps.draw_land(ax)
-    maps.draw_cells(ax, cells["h3_cell"].to_numpy(), cmap(norm(means)))
-    maps.set_extent(ax)
-    fig.colorbar(ScalarMappable(norm, cmap), ax=ax, orientation="horizontal", fraction=0.04)
-    maps.add_caption(
-        fig,
+    return worldmap.range_map(
+        cells["h3_cell"].to_numpy(),
+        means,
+        (float(low), float(max(high, low + 1e-6))),
         f"Mean cosine of the two caption embeddings per H3 cell (resolution {maps.CELL_RESOLUTION}), cells "
         f"with at least {MIN_PHOTOS} photos. Light grey: land with no value.",
+        path,
     )
-    return maps.save_figure(fig, path)
 
 
 def main() -> None:  # pragma: no cover

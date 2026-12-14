@@ -910,7 +910,7 @@
   },
   "redraw-maps": {
    "handler": "_redraw_maps",
-   "help": "Redraw every published map, in one commit",
+   "help": "Redraw every published map, in one pull request",
    "shapes": {
     "default": "None",
     "flags": [

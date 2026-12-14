@@ -1,8 +1,8 @@
-"""The world maps of the dataset cards: land outlines, the Equal Earth projection and H3 cell outlines.
+"""The geometry of the world maps: land outlines and cells, the Equal Earth projection, H3 cell outlines.
 
 The land is Natural Earth's 1:110m land (version 5.1.2, public domain), shipped with the package. The
 projection is Equal Earth (Šavrič, Patterson and Jenny, 2018), on a unit sphere. Needs the ``maps`` extra
-(numpy, h3).
+(numpy, h3). The maps' look is in ``worldmap``.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from functools import cache
 from importlib.resources import files
 from typing import Any
 
+import h3
 import h3.api.basic_int as h3_int
 import numpy as np
 
@@ -48,6 +49,25 @@ def _outer_rings(geometry: dict[str, Any]) -> list[Ring]:
     return [[tuple(point) for point in polygon[0]] for polygon in polygons]
 
 
+@cache
+def land_cells(resolution: int = MAP_RESOLUTION) -> np.ndarray:
+    """The cells whose centre is on land, south of the maps' range left out, sorted; computed once."""
+    cells: set[int] = set()
+    for feature in land()["features"]:
+        if feature["bbox"][3] >= LATITUDES[0]:
+            cells.update(h3.str_to_int(c) for c in h3.geo_to_cells(feature["geometry"], resolution))
+    return np.array(sorted(cells), dtype=np.uint64)
+
+
+def outline(steps: int = 181) -> np.ndarray:
+    """The projected edge of the map: the ±180° meridians over ``LATITUDES``, as one closed ring.
+
+    Parallels are straight lines in Equal Earth, so the ring's two closing edges follow them exactly.
+    """
+    x, y = equal_earth(np.full(steps, 180.0), np.linspace(*LATITUDES, steps))
+    return np.concatenate([np.column_stack([x, y]), np.column_stack([-x, y])[::-1]])
+
+
 def equal_earth(lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Equal Earth coordinates of each (lon, lat) in degrees, on a unit sphere."""
     theta = np.arcsin(_M * np.sin(np.radians(lat)))
@@ -60,16 +80,25 @@ def equal_earth(lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarra
 def cell_rings(cells: np.ndarray) -> tuple[list[np.ndarray], np.ndarray]:
     """Each H3 cell's projected outline, and the index of the cell each ring draws.
 
-    A cell across ±180° gets a second ring on the other side of the map; the map's frame crops what lies
-    outside.
+    A cell across ±180° gets a second ring on the other side of the map (``projected``).
     """
     rings, owners = [], []
     for i, cell in enumerate(cells):
         lat, lon = np.array(h3_int.cell_to_boundary(int(cell))).T
-        if lon.max() - lon.min() > HALF_TURN:
-            lon = np.where(lon < 0, lon + 360, lon)
-            rings.append(np.column_stack(equal_earth(lon - 360, lat)))
-            owners.append(i)
-        rings.append(np.column_stack(equal_earth(lon, lat)))
-        owners.append(i)
+        sides = projected(lon, lat)
+        rings += sides
+        owners += [i] * len(sides)
     return rings, np.array(owners, dtype=np.int64)
+
+
+def projected(lon: np.ndarray, lat: np.ndarray) -> list[np.ndarray]:
+    """A (lon, lat) ring in Equal Earth, twice if it crosses ±180°: once on each side of the map.
+
+    Such a ring's longitudes jump by a full turn; it is made continuous past 180°, then copied a turn west.
+    The map's frame crops what lies outside.
+    """
+    lon, lat = np.asarray(lon, float), np.asarray(lat, float)
+    if np.ptp(lon) <= HALF_TURN:
+        return [np.column_stack(equal_earth(lon, lat))]
+    lon = np.where(lon < 0, lon + 2 * HALF_TURN, lon)
+    return [np.column_stack(equal_earth(lon - 2 * HALF_TURN, lat)), np.column_stack(equal_earth(lon, lat))]

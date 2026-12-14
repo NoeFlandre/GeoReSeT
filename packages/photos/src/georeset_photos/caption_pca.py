@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+from georeset_common import worldmap
 from georeset_common.log import say
 
 from georeset_photos import hub, layout, maps
@@ -38,19 +39,16 @@ def caption_map(
     cells: np.ndarray, colours: np.ndarray, path: Path, label: str, model: str = layout.GEMMA
 ) -> Path:
     """The places coloured by their RGB, on the Equal Earth map."""
-    fig, ax = maps.new_figure()
-    maps.draw_land(ax)
-    maps.draw_cells(ax, cells, colours)
-    maps.set_extent(ax)
-    maps.add_caption(
-        fig,
+    return worldmap.rgb_map(
+        cells,
+        colours,
+        path,
         f"Mean embedding of the {MODEL_NAMES[model]} captions of each H3 cell (resolution "
         f"{maps.CELL_RESOLUTION}) of {label}, projected on the 3 first principal components of the cells, "
         f"weighted by their captions (up to {maps.FULL_COUNT}), as red, green and blue. Cells with "
         f"fewer than {maps.FULL_COUNT} captions are drawn fainter. Places with similar colours have similar "
         "captions; a colour has no fixed meaning.",
     )
-    return maps.save_figure(fig, path)
 
 
 def run(

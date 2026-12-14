@@ -10,7 +10,6 @@ from typing import Annotated
 import polars as pl
 import typer
 from georeset_common.log import say
-from georeset_common.world import land_rings
 from huggingface_hub import CommitOperationAdd, HfApi
 
 from georeset_corpus_assessment import harmonise, hub, root_files, settings
@@ -46,7 +45,7 @@ from georeset_corpus_assessment.root_card import (
 app = typer.Typer()
 
 
-@app.command("redraw-maps", help="Redraw every published map, in one commit")
+@app.command("redraw-maps", help="Redraw every published map, in one pull request")
 def _redraw_maps(
     snapshot: Snapshot,
     shapes: Annotated[
@@ -56,7 +55,7 @@ def _redraw_maps(
         ),
     ] = None,
 ) -> None:  # pragma: no cover
-    # One download of the files the maps need, then one commit of every map.
+    # One download of the files the maps need, then one pull request of every map, for the owner to merge.
     hub.snapshot(
         settings.RESULTS_DATASET,
         [f"*/{LLM_PREDICTIONS}", f"*/{SUMMARY}", f"*/{KNN_DIR}/regions.parquet"],
@@ -64,9 +63,9 @@ def _redraw_maps(
     )
     roots = dict(pair.split("=", 1) for pair in shapes or [])
     polygons = {folder: read_shapes(Path(root)) for folder, root in roots.items()}
-    uploads = redraw_operations(snapshot, land_rings(), polygons)
+    uploads = redraw_operations(snapshot, polygons)
     say(f"maps {len(uploads)}")
-    commit_to_hub(uploads, "Redraw every map in one design, unwrapping the antimeridian")
+    say(commit_to_hub(uploads, "Redraw every map in the shared style of the GeoReSeT maps", pr=True))
 
 
 @app.command(

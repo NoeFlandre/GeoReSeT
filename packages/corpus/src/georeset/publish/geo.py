@@ -1,18 +1,16 @@
-"""Numbers behind the maps: H3 cells, the Equal Earth projection, log-spaced colour bins.
+"""Numbers behind the maps: points counted in their H3 cells.
 
 Every map and every count of the Corpus is at one resolution, ``CELL_RESOLUTION``: points are counted in
-their H3 cell, and the maps draw those cells on the Equal Earth projection, which keeps areas true. The PCA
+their H3 cell, and the maps (``georeset_common.worldmap``) draw those cells on the Equal Earth projection,
+which keeps areas true. The PCA
 maps use the same cells: each text counts once, in its cell, and each cell shows the mean of its texts.
 """
-
-import itertools
-from functools import cache
 
 import h3
 import h3.api.basic_int as h3_int
 import numpy as np
 import polars as pl
-from georeset_common.world import LATITUDES, MAP_RESOLUTION, equal_earth, land
+from georeset_common.world import MAP_RESOLUTION
 
 CELL_RESOLUTION = MAP_RESOLUTION  # the one resolution of every count and map: cells of about 250 km²
 
@@ -33,44 +31,3 @@ def hex_counts(points: pl.DataFrame) -> pl.DataFrame:
     cells = h3_cells(points["lon"].to_numpy(), points["lat"].to_numpy(), CELL_RESOLUTION)
     counts = pl.DataFrame({"cell": cells, "n": points["n"]}, schema={"cell": pl.UInt64, "n": pl.Int64})
     return counts.group_by("cell").agg(pl.col("n").sum())
-
-
-def outline(steps: int = 181) -> np.ndarray:
-    """The projected edge of the map: the ±180° meridians over ``LATITUDES``, as one closed ring.
-
-    Parallels are straight lines in Equal Earth, so the ring's two closing edges follow them exactly.
-    """
-    x, y = equal_earth(np.full(steps, 180.0), np.linspace(*LATITUDES, steps))
-    return np.concatenate([np.column_stack([x, y]), np.column_stack([-x, y])[::-1]])
-
-
-@cache
-def land_cells(resolution: int = CELL_RESOLUTION) -> np.ndarray:
-    """Cells whose centre is on land (south of the maps' range left out), sorted."""
-    cells: set[int] = set()
-    for feature in land()["features"]:
-        if feature["bbox"][3] >= LATITUDES[0]:
-            cells.update(h3.str_to_int(c) for c in h3.geo_to_cells(feature["geometry"], resolution))
-    return np.array(sorted(cells), dtype=np.uint64)
-
-
-def log_edges(top: float, levels: int) -> list[int]:
-    """Integer bin edges from 1 to past ``top``, spaced evenly in log, at most ``levels`` bins."""
-    ratio = max(top, 1) ** (1 / levels)
-    last = int(max(top, 1)) + 1
-    return [*sorted({e for i in range(levels) if (e := round(ratio**i)) < last}), last]
-
-
-_UNITS = ((10**9, "B"), (10**6, "M"), (10**3, "K"))
-
-
-def short(n: int) -> str:
-    """3 significant digits past a thousand: ``999``, ``1.91K``, ``12.6K``, ``2M``."""
-    return next((f"{n / size:.3g}{unit}" for size, unit in _UNITS if float(f"{n:.3g}") >= size), str(n))
-
-
-def edge_labels(edges: list[int]) -> list[str]:
-    """``1``, ``2-3``, ...: the integers each bin [lo, hi) holds."""
-    return [
-        short(lo) if hi - lo == 1 else f"{short(lo)}-{short(hi - 1)}" for lo, hi in itertools.pairwise(edges)
-    ]

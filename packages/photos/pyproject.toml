@@ -154,7 +154,7 @@ ignore_names = [
     # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
     "pytest_configure", "HF_TOKEN_PATH",
     # autouse fixtures that every test uses
-    "_no_pacing", "_offline", "_offline_borders", "_offline_links", "_every_cell_shown",
+    "_no_pacing", "_offline", "_offline_borders", "_offline_links", "_every_cell_shown", "_little_land",
     # parameters of the Protocols that describe huggingface_hub and vLLM (hub.HubApi, caption.Engine)
     "repo_id", "repo_type", "path_in_repo", "recursive", "commit_message", "use_tqdm", "mode",
     # job caps per OAR queue, read by the queue's name (policy.Limits)
