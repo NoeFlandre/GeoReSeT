@@ -6,9 +6,9 @@ each with its own polygon table, id scheme and centroid. From v5.0 they come fro
 * **polygons**: ``georeset extract`` on each Geofabrik extract, the three selections in one ``osmium export``.
   Every polygon gets its attributes by one rule (``places``), whichever source kept it.
 * **links** from a text to its polygons: a website's URL is the polygon's own ``website`` or
-  ``contact:website`` tag; an article's polygons are those its fetch resolved (``texts/wiki/links``, OSM ids
-  taken back from libosmium's area ids, #226); a description's polygon is the one whose tag it is
-  (``texts/osm_description/tags``).
+  ``contact:website`` tag; an article's polygons are those its fetch resolved (``texts/osm/wiki_links``,
+  OSM ids taken back from libosmium's area ids, #226); a description's polygon is the one whose tag it is
+  (``texts/osm/descriptions``).
 * **sentences** and everything the models gave them (labels, translations, vectors) are the release's own,
   keyed by row ``id``: they are not made again. ``doc_keys`` finds each row's text again, so that the row
   takes its places from the links above (``reattach``).
@@ -114,7 +114,7 @@ def area_polygon_id(area_id: pl.Expr) -> pl.Expr:
 
 
 def wiki_links(links: pl.DataFrame) -> pl.DataFrame:
-    """(document, polygon) of ``texts/wiki/links``, whose ``osm_id`` holds libosmium area ids."""
+    """(document, polygon) of ``texts/osm/wiki_links``, whose ``osm_id`` holds libosmium area ids."""
     return (
         links.select(doc_key="document_id", polygon_id=area_polygon_id(pl.col("osm_id")))
         .unique()
@@ -123,7 +123,7 @@ def wiki_links(links: pl.DataFrame) -> pl.DataFrame:
 
 
 def description_links(tags: pl.DataFrame) -> pl.DataFrame:
-    """(description, polygon) of ``texts/osm_description/tags``."""
+    """(description, polygon) of ``texts/osm/descriptions``."""
     ids = polygon_id(pl.col("osm_type"), pl.col("osm_id"))
     return tags.select(doc_key="description_identity", polygon_id=ids).unique().sort(LINK_COLUMNS)
 
@@ -137,12 +137,20 @@ def permalinks(documents: pl.DataFrame) -> pl.DataFrame:
     return documents.select(url=url, doc_key="document_id").unique()
 
 
-def description_ids(labels: pl.DataFrame) -> pl.DataFrame:
-    """(``id``, ``doc_key``) of every sentence the description upstream labelled."""
-    keys = labels.select(doc_key="description_identity", position="sentence_index").unique()
-    return keys.with_columns(
-        source=pl.lit("osm_description"), position=pl.col("position").cast(pl.Int64)
-    ).select(build_row_id(), "doc_key")
+def description_ids(descriptions: pl.DataFrame) -> pl.DataFrame:
+    """(``id``, ``doc_key``) of every sentence of the descriptions: one per SaT sentence, or the whole value.
+
+    A description SaT did not split (its language unsupported or not detected) is one sentence, at 0.
+    """
+    count = pl.max_horizontal(pl.col("sentences").list.len().fill_null(0), pl.lit(1))
+    keys = descriptions.select(doc_key="description_identity", position=pl.int_ranges(0, count)).explode(
+        "position"
+    )
+    return (
+        keys.unique()
+        .with_columns(source=pl.lit("osm_description"), position=pl.col("position").cast(pl.Int64))
+        .select(build_row_id(), "doc_key")
+    )
 
 
 SLACK = 1_000  # positions tried past a shared permalink's row count: rows the release dropped leave gaps
@@ -290,9 +298,8 @@ def polygon_changes(before: pl.Series, after: pl.Series) -> dict[str, int]:
 
 RELEASE = "v4.0.2"  # the release whose sentences v5.0 keeps
 TEXTS = (  # what the build reads of texts/: the links and the keys of the documents
-    "texts/wiki/links/*",
-    "texts/osm_description/tags/*",
-    "texts/osm_description/labels/*",
+    "texts/osm/wiki_links/*",
+    "texts/osm/descriptions/*",
     "texts/wikipedia/documents/*",
     "texts/wikivoyage/documents/*",
 )
@@ -319,11 +326,13 @@ def _stage_extract(stem: str, work: Path, index: Path) -> None:  # pragma: no co
 def _texts_links(texts: Path) -> tuple[pl.LazyFrame, pl.DataFrame, pl.DataFrame]:  # pragma: no cover
     """(wiki and description links, permalink keys, description ids) from ``texts/``."""
     read = lambda table, columns: pl.read_parquet(texts / "texts" / table / "*.parquet", columns=columns)  # noqa: E731
-    tags = read("osm_description/tags", ["description_identity", "osm_type", "osm_id"])
-    links = pl.concat([wiki_links(read("wiki/links", ["document_id", "osm_id"])), description_links(tags)])
+    tags = read("osm/descriptions", ["description_identity", "osm_type", "osm_id", "sentences"])
+    links = pl.concat(
+        [wiki_links(read("osm/wiki_links", ["document_id", "osm_id"])), description_links(tags)]
+    )
     columns = ["document_id", "language", "project", "revision_id"]
     documents = pl.concat([read(f"{p}/documents", columns) for p in ("wikipedia", "wikivoyage")])
-    ids = description_ids(read("osm_description/labels", ["description_identity", "sentence_index"]))
+    ids = description_ids(tags)
     return links.lazy(), permalinks(documents), ids
 
 

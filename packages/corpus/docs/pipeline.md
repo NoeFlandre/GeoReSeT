@@ -160,35 +160,35 @@ again in its place, and commits the rewritten files to a new pull request; no ot
 bash scripts/g5k/translate_recheck_job.sh       # CPU job, 2 GB of RAM per worker; then card_render_job.sh on its PR
 ```
 
-## The fetched text: `texts/` (v5.0)
+## The fetched text: `texts/`
 
 From v5.0 the Corpus is built from the Geofabrik extracts and `texts/`, the one input the extracts cannot give
-back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata facts, and what the upstream models
-said about them (languages, sentences, the first LFM2.5 labels). Up to v4.0.2 they sat in `sources/`, one file
-per extract, so text held by two overlapping extracts was stored twice.
+back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata facts, the OSM descriptions with
+what the language and sentence models said about them, and the links from an article to its polygons. Up to
+v4.0.2 they sat in `sources/`, one file per extract, so text held by two overlapping extracts was stored twice.
+v5.0 repacked each upstream table into `texts/` without losing a row (the code is at
+[`3c9eaf7`](https://github.com/NoeFlandre/GeoReSeT/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/georeset/texts.py); its
+checks are in `provenance/texts/<table>.json` at the v5.0 tag).
 
-`texts-repack` (`georeset.texts`) moves one upstream table to `texts/<table>/` without losing a row: one row per
-distinct upstream row, with `extracts`, the extracts that held it. A key fetched apart in two extracts (a page
-that failed in one and loaded in the other) keeps both rows. Before anything is uploaded it checks, for every
-extract, that the rows naming it are exactly the rows of its upstream file (two 64-bit row hashes, counted), and
-that the website pages dropped no fetched field. Its manifest (`provenance/texts/<table>.json`) records the
-revision read, the row counts, the columns a file lacked and the types it widened. `texts-inventory` says where
-every file of `sources/` goes: `texts/`, `provenance/sources/` as is, back from the extracts, or derived.
-`text-lengths` (`georeset.lengths`) measures each source's text at the language-identification
-stage from `texts/`: an OSM description value, a website page, a Wikipedia or Wikivoyage article and section
-(characters, words, percentiles and short-text shares, written to a JSON file).
+`texts-tidy` (`georeset.texts`, v5.1) gives `texts/` one folder per source (`website`, `wikipedia`,
+`wikivoyage`, `wikidata`, `osm`) and one row per key. It leaves out the sentence tables (slices of the sections,
+and `data/` holds the sentences), the first LFM2.5 labels (`labels/lfm25` replaces them), the `extracts` column,
+columns that copy another or are always empty, and a second fetch of a key (it keeps the page that loaded, the
+newest article or fact, the longest section). It checks that every key keeps one row, unchanged on the columns
+it keeps, then opens one pull request with `texts/README.md` (the job's log gives the counts). What
+it leaves out stays at the v5.0 tag. `text-lengths` (`georeset.lengths`) measures each source's text at the
+language-identification stage from `texts/`: an OSM description value, a website page, a Wikipedia or
+Wikivoyage article and section (characters, words, percentiles and short-text shares, written to a JSON file).
 
 ```bash
-georeset texts-open                                                     # the staging pull request
-PR=<n> TABLES="wikipedia/documents wikidata/facts" bash scripts/g5k/texts_repack_job.sh  # CPU job, per tables
-PR=<n> bash scripts/g5k/texts_partitions_job.sh  # CPU job: language_splits holds nothing texts/ lacks
+REF=v5.0 bash scripts/g5k/texts_tidy_job.sh        # CPU job: the pull request that tidies texts/
 PR=<n> WORKERS=16 bash scripts/g5k/rebuild_job.sh  # CPU job: data/ and polygons/shapes/ from the extracts
 ```
 
 `rebuild` (`georeset.rebuild`) then builds v5.0 without `sources/`. The polygons come from `extract_all` on each
 of the 386 extracts (one `osmium export`, the three selections), each with its centroid and area on an
 equal-area plane centred on it, whichever source kept it. A website's polygons are those tagged with its URL;
-an article's, those its fetch resolved (`texts/wiki/links`, with OSM ids instead of libosmium's area ids,
+an article's, those its fetch resolved (`texts/osm/wiki_links`, with OSM ids instead of libosmium's area ids,
 #226); a description's, the polygon whose tag it is. The sentences, their labels, translations and vectors are
 the release's, keyed by row `id`: each row finds its text again (its URL, its permalink's document, or its
 description's id) and only its places change. Nothing is uploaded unless every row keeps its text and finds
