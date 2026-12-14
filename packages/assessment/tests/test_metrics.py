@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from georeset_corpus_assessment.legend import Legend
@@ -5,8 +6,11 @@ from georeset_corpus_assessment.metrics import (
     bootstrap_f1,
     bootstrap_levels,
     f1,
+    label_counts,
     score,
     score_levels,
+    weighted_f1,
+    weighted_intervals,
 )
 
 
@@ -108,3 +112,26 @@ def test_bootstrap_levels_rolls_the_labels_up(legend: Legend) -> None:
     # At level 1 both answers are right; at level 3 MA22 misses MA211.
     assert intervals[1][0].low == 1.0
     assert intervals[3][0].high < 1.0
+
+
+def test_label_counts_mark_each_true_positive_false_positive_and_false_negative_once() -> None:
+    counts = label_counts([frozenset({"a", "b"})], [frozenset({"a", "c"})])
+
+    # Labels a, b, c: a found, c guessed wrongly, b missed.
+    np.testing.assert_array_equal(counts, [[[1, 0, 0], [0, 0, 1], [0, 1, 0]]])
+
+
+def test_a_text_weighing_less_than_one_still_scores() -> None:
+    counts = label_counts([frozenset({"a"})], [frozenset({"a"})])
+
+    np.testing.assert_array_equal(weighted_f1(counts, np.array([[0.25]], dtype=np.float32)), [[1.0, 1.0]])
+
+
+def test_the_micro_and_macro_intervals_are_kept_apart() -> None:
+    # One text, drawn in every resample: micro F1 2/3, macro F1 (1 + 0) / 2.
+    counts = label_counts([frozenset({"a", "b"})], [frozenset({"a"})])
+
+    micro, macro = weighted_intervals(counts, np.ones(1, dtype=np.float32), resamples=10)
+
+    assert (micro.low, micro.high) == pytest.approx((2 / 3, 2 / 3))
+    assert (macro.low, macro.high) == pytest.approx((0.5, 0.5))

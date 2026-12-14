@@ -59,3 +59,35 @@ def test_the_scores_are_written_and_read_back(tmp_path: Path) -> None:
     assert write_balanced(tmp_path, scores) == tmp_path / BALANCED
     assert read_balanced(tmp_path) is not None
     assert read_balanced(tmp_path / "missing") is None
+
+
+def test_a_class_set_one_group_lacks_weighs_nothing_and_counts_no_text(legend: Legend) -> None:
+    first = group(["c1", "c2"], ["URBAN", "MA2"], ["URBAN", "URBAN"])
+    second = group(["c1", "c2"], ["URBAN", "URBAN"], ["URBAN", "URBAN"])
+
+    one, two = (table.to_dicts()[0] for table in balanced_scores(first, second, legend))
+
+    assert one["level"] == two["level"] == 1
+    assert (one["sentences"], one["sentences_weighted"]) == (2, 1)
+    assert one["baseline"] == "URBAN"
+    assert one["micro_f1"] == 1.0
+
+
+def test_the_majority_is_the_class_with_the_most_weight_not_the_most_texts(legend: Legend) -> None:
+    first = group(["c1", "c1", "c1", "c2"], ["MA2", "MA2", "MA2", "URBAN"], ["MA2"] * 4)
+    second = group(["c1"] + ["c2"] * 5, ["MA2"] + ["URBAN"] * 5, ["MA2"] * 6)
+
+    one, two = (table.to_dicts()[0] for table in balanced_scores(first, second, legend))
+
+    # MA2 has the most texts in the first group, but URBAN holds 6 of the 10 texts in all.
+    assert one["baseline"] == two["baseline"] == "URBAN"
+
+
+def test_writing_again_replaces_the_scores(tmp_path: Path) -> None:
+    write_balanced(tmp_path, pl.DataFrame({"level": [1], "micro_f1": [0.5]}))
+    write_balanced(tmp_path, pl.DataFrame({"level": [1], "micro_f1": [0.25]}))
+
+    scores = read_balanced(tmp_path)
+
+    assert scores is not None
+    assert scores["micro_f1"].to_list() == [0.25]

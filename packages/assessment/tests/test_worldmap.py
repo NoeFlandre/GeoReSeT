@@ -114,3 +114,25 @@ def test_copies_keep_each_rings_value_on_both_sides_of_the_antimeridian() -> Non
     pairs = copies([fiji, inland], [3.0, 5.0])
     assert [value for _, value in pairs] == [3.0, 3.0, 5.0]
     assert pairs[2][0] == inland
+
+
+def test_bounds_stay_on_the_globe_on_every_side() -> None:
+    assert bounds([-10.0, 179.0], [-89.0, 10.0]) == (-13.0, 180.0, -90.0, 13.0)
+
+
+def test_rings_that_reach_the_antimeridian_without_crossing_it_are_kept() -> None:
+    for ring in (
+        [(-180.0, 0.0), (-170.0, 0.0), (-170.0, 10.0)],
+        [(170.0, 0.0), (180.0, 0.0), (180.0, 10.0)],
+        [(10.0, 0.0), (10.0, 5.0), (10.0, 10.0)],
+    ):
+        assert antimeridian_copies(ring) == [ring]
+
+
+def test_a_ring_across_the_antimeridian_is_unwrapped_from_its_first_point() -> None:
+    ring = [(179.0, 0.0), (-179.0, 0.0), (-179.0, 1.0)]
+
+    assert antimeridian_copies(ring) == [
+        [(179.0, 0.0), (181.0, 0.0), (181.0, 1.0)],
+        [(-181.0, 0.0), (-179.0, 0.0), (-179.0, 1.0)],
+    ]
