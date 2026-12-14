@@ -6,20 +6,17 @@ each photo is also scored against a random other photo: its Gemma embedding agai
 photo drawn from the same pair of files (one platform), by one generator seeded with SEED, platforms and files
 in name order. The gap between the two is the agreement.
 
-`summary` gathers what the card shows: the photos and both means (all platforms pooled), a table per platform,
-the EXTREMES most and least similar pairs with the opening of both captions, and how low similarity meets the
-captions that do not call the image a photograph (`calls_photo`). `main` writes it to
-dataset/caption_agreement.json, with two figures: a histogram of both cosines, each mean a red line, and a
-world map of the mean per H3 cell. The card reads them.
+`summary` gathers what the card shows: the photos, both means (all platforms pooled) and a table per
+platform. `main` writes it to dataset/caption_agreement.json, with two figures: a histogram of both cosines,
+each mean a red line, and a world map of the mean per H3 cell. The card reads them.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m georeset_photos caption-agreement
-      (downloads both caption embedding folders, the captions and the index, about 41 GB, at one revision)
+      (downloads both caption embedding folders and the index at one revision)
 """
 
 from __future__ import annotations
 
 import json
-import textwrap
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -39,10 +36,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SEED = 0
-EXTREMES = 10  # pairs shown at each end
-OPENING_WIDTH = 111  # characters of a caption's opening in the extremes table, " …" included
-PHOTO_WINDOW = 160  # a caption "calls it a photo" when its first PHOTO_WINDOW characters say "photo"
-LOW = 0.6  # "low similarity", for the comparison with the captions that do not call it a photo
 MIN_PHOTOS = 5  # photos an H3 cell (resolution 5) needs to be drawn on the map
 SAME_COLOUR = maps.RAMP[3]
 RANDOM_COLOUR = "#b4b2ac"
@@ -94,66 +87,13 @@ def by_platform(scores: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def extremes(scores: pl.DataFrame, n: int = EXTREMES) -> pl.DataFrame:
-    """The `n` most similar photos (most first), then the `n` least similar (least first), with `end`."""
-    ranked = scores.sort("caption_similarity", *KEYS)
-    return pl.concat(
-        [
-            ranked.tail(n).reverse().with_columns(end=pl.lit("most")),
-            ranked.head(n).with_columns(end=pl.lit("least")),
-        ]
-    )
-
-
-def opening(text: str) -> str:
-    """The opening of a caption, cut at a word to OPENING_WIDTH characters, without a dangling comma."""
-    short = textwrap.shorten(text, OPENING_WIDTH, placeholder=" …")
-    if short != " ".join(text.split()):
-        short = short.removesuffix(" …").rstrip(",;:.") + " …"
-    return short
-
-
-def calls_photo() -> pl.Expr:
-    """Whether `caption` says "photo" in its first PHOTO_WINDOW characters (its opening names the medium)."""
-    return pl.col("caption").str.slice(0, PHOTO_WINDOW).str.to_lowercase().str.contains("photo")
-
-
-def medium(scores: pl.DataFrame, flags: pl.DataFrame) -> dict[str, Any]:
-    """How low similarity meets the captions Gemma does not open by calling a photograph.
-
-    `flags` has KEYS, `gemma_photo` and `lfm_photo` (`calls_photo` of each caption). The counts are of photos
-    with both caption embeddings.
-    """
-    both = scores.join(flags, on=KEYS, how="inner")
-    not_photo = both.filter(~pl.col("gemma_photo"))
-    low = both.filter(pl.col("caption_similarity") < LOW)
-    low_not_photo = int((~low["gemma_photo"]).sum())
-    return {
-        "gemma_not_photo": not_photo.height,
-        "lfm_photo_share": _value(not_photo, pl.col("lfm_photo").mean()),
-        "low": low.height,
-        "low_not_photo_share": low_not_photo / low.height if low.height else 0.0,
-        "not_photo_low_share": low_not_photo / not_photo.height if not_photo.height else 0.0,
-    }
-
-
-def summary(scores: pl.DataFrame, captions: pl.DataFrame, n: int = EXTREMES) -> dict[str, Any]:
-    """What the card shows, as plain JSON values.
-
-    `captions` has KEYS, `gemma_photo` and `lfm_photo` for every photo, and the caption texts `gemma` and
-    `lfm` at least for the `extremes`.
-    """
-    picks = extremes(scores, n).join(captions.select(*KEYS, "gemma", "lfm"), on=KEYS, how="left")
+def summary(scores: pl.DataFrame) -> dict[str, Any]:
+    """What the card shows, as plain JSON values."""
     return {
         "photos": scores.height,
         "mean": _value(scores, pl.col("caption_similarity").mean()),
         "random_mean": _value(scores, pl.col("random_pair").mean()),
         "platforms": by_platform(scores).to_dicts(),
-        "extremes": [
-            {**row, "gemma": opening(row["gemma"] or ""), "lfm": opening(row["lfm"] or "")}
-            for row in picks.select("end", *KEYS, "caption_similarity", "gemma", "lfm").to_dicts()
-        ],
-        "medium": medium(scores, captions.select(*KEYS, "gemma_photo", "lfm_photo")),
     }
 
 
@@ -220,36 +160,17 @@ def similarity_map(scores: pl.DataFrame, points: pl.DataFrame, path: Path) -> Pa
     return maps.save_figure(fig, path)
 
 
-def read_captions(folder: Path, picks: pl.DataFrame) -> pl.DataFrame:
-    """KEYS, `gemma_photo` and `lfm_photo` of every caption of a local copy of `captions/`, file by file.
-
-    The texts (`gemma`, `lfm`) are kept for the photos of `picks` only: never all captions in memory.
-    """
-    frames = {}
-    for key, model in (("gemma", layout.GEMMA), ("lfm", layout.LFM)):
-        parts = [
-            pl.read_parquet(path, columns=[*KEYS, "caption"])
-            .with_columns(**{f"{key}_photo": calls_photo()})
-            .join(picks.select(*KEYS, keep=pl.lit(True)), on=KEYS, how="left")
-            .select(*KEYS, f"{key}_photo", **{key: pl.when(pl.col("keep")).then(pl.col("caption"))})
-            for path in sorted((folder / model).glob("*/*.parquet"))
-        ]
-        frames[key] = pl.concat(parts).unique(KEYS, keep="first")
-    return frames["gemma"].join(frames["lfm"], on=KEYS, how="inner")
-
-
 def main() -> None:  # pragma: no cover
     """Measure every photo, then write the card's summary and figures into dataset/."""
     work = work_root()
     revision = hub.Revision(hub.connect()[0].dataset_info(hub.REPO, revision=hub.MAIN).sha or hub.MAIN)
     scores = measure(caption_similarity.download(work, revision))
-    local = hub.download_folders(["captions", "index"], work / "caption-agreement-hub", revision)
-    captions = read_captions(local / "captions", extremes(scores))
+    local = hub.download_folders(["index"], work / "caption-agreement-hub", revision)
     points = pl.scan_parquet(local / "index" / "*.parquet").select(*KEYS, "lat", "lon").collect()
     data = {
         "revision": revision,
         "measured": datetime.now(UTC).date().isoformat(),
-        **summary(scores, captions),
+        **summary(scores),
     }
     card_dir = maps.ASSETS.parent
     write_summary(data, card_dir / layout.CAPTION_AGREEMENT)

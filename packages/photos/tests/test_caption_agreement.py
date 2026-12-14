@@ -93,74 +93,15 @@ def test_by_platform_sorts_platforms_by_their_mean_similarity():
     assert row["random_pair_mean"] == pytest.approx(0.2)
 
 
-def test_extremes_are_the_most_then_the_least_similar_photos():
-    scores = _scores(["p"] * 5, [0.5, 0.9, 0.1, 0.7, 0.3])
-    picks = caption_agreement.extremes(scores, 2)
-    assert picks.select("end", "caption_similarity").rows() == [
-        ("most", pytest.approx(0.9)),
-        ("most", pytest.approx(0.7)),
-        ("least", pytest.approx(0.1)),
-        ("least", pytest.approx(0.3)),
-    ]
-
-
-def test_opening_cuts_a_long_caption_at_a_word_and_drops_the_trailing_comma():
-    start = "This is a real-world photograph depicting a scene dominated by broadleaved trees"
-    text = f"{start} in the foreground center, with vegetation"
-    assert caption_agreement.opening(text) == f"{start} in the foreground center …"
-    assert caption_agreement.opening("A short one.") == "A short one."
-
-
-def test_calls_photo_reads_only_the_opening_of_the_caption():
-    captions = pl.DataFrame({"caption": ["A Photograph of a lake", "A chart. " + "x" * 200 + " photo"]})
-    assert captions.select(caption_agreement.calls_photo()).to_series().to_list() == [True, False]
-
-
-def test_medium_counts_the_captions_gemma_does_not_call_a_photograph():
-    scores = _scores(["p"] * 4, [0.3, 0.5, 0.9, 0.95])
-    medium = pl.DataFrame(
-        {
-            "platform": ["p"] * 4,
-            "photo_id": ["0", "1", "2", "3"],
-            "gemma_photo": [False, True, False, True],
-            "lfm_photo": [True, True, False, True],
-        }
-    )
-    assert caption_agreement.medium(scores, medium) == {
-        "gemma_not_photo": 2,
-        "lfm_photo_share": pytest.approx(0.5),
-        "low": 2,
-        "low_not_photo_share": pytest.approx(0.5),
-        "not_photo_low_share": pytest.approx(0.5),
-    }
-
-
 def test_summary_round_trips_through_json_into_the_card_placeholders(tmp_path):
     scores = _scores(["flickr", "flickr", "mapillary"], [0.8, 0.9, 0.7], [0.6, 0.7, 0.65])
-    captions = pl.DataFrame(
-        {
-            "platform": ["flickr", "flickr", "mapillary"],
-            "photo_id": ["0", "1", "2"],
-            "gemma": ["Gemma says one", "Gemma says two", "Gemma says three"],
-            "lfm": ["LFM says one", "LFM says two", "LFM says three"],
-            "gemma_photo": [True, True, False],
-            "lfm_photo": [True, True, True],
-        }
-    )
     path = tmp_path / "caption_agreement.json"
-    caption_agreement.write_summary(caption_agreement.summary(scores, captions, n=1), path)
+    caption_agreement.write_summary(caption_agreement.summary(scores), path)
     placeholders = card.agreement_placeholders(json.loads(path.read_text()))
     assert placeholders["agreement_photos"] == "3"
     assert placeholders["agreement_mean"] == "0.800"
     assert placeholders["agreement_random_mean"] == "0.650"
     assert "| flickr | 2 | 0.850 | 0.850 |" in placeholders["agreement_table"]
-    assert (
-        "| most | flickr | `1` | 0.900 | Gemma says two | LFM says two |"
-        in placeholders["agreement_extremes"]
-    )
-    assert "| least | mapillary | `2` | 0.700 |" in placeholders["agreement_extremes"]
-    assert placeholders["agreement_gemma_not_photo"] == "1"
-    assert placeholders["agreement_lfm_photo_share"] == "100%"
 
 
 def test_histogram_and_map_are_written(tmp_path):
@@ -192,26 +133,3 @@ def test_cell_means_keep_only_cells_with_enough_photos():
     cells = caption_agreement.cell_means(scores, points, min_photos=2)
     assert cells.height == 1
     assert cells["mean"].to_list() == pytest.approx([0.3])
-
-
-def _captions(root, model: str, rows: list[tuple[str, str]]) -> None:
-    folder = root / model / "flickr"
-    folder.mkdir(parents=True, exist_ok=True)
-    pl.DataFrame(
-        {
-            "platform": ["flickr"] * len(rows),
-            "photo_id": [p for p, _ in rows],
-            "caption": [c for _, c in rows],
-        }
-    ).write_parquet(folder / "shards-00000-00000.parquet")
-
-
-def test_read_captions_flags_every_caption_and_keeps_the_text_of_the_picks_only(tmp_path):
-    _captions(tmp_path, layout.GEMMA, [("a", "A photo of a lake"), ("b", "A chart of rain")])
-    _captions(tmp_path, layout.LFM, [("a", "A photograph"), ("b", "A real-world photo")])
-    picks = pl.DataFrame({"platform": ["flickr"], "photo_id": ["b"]})
-    found = caption_agreement.read_captions(tmp_path, picks).sort("photo_id")
-    assert found.rows() == [
-        ("flickr", "a", True, None, True, None),
-        ("flickr", "b", False, "A chart of rain", True, "A real-world photo"),
-    ]
