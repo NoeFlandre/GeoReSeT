@@ -654,7 +654,6 @@ def _render(ctx: Context) -> str:
         polygons=fmt(ctx.polygons),
         polygons_with_text=fmt(total["polygons"]),
         **_language_counts(languages),
-        regions=fmt(total["regions"]),
         cell_area=geo.cell_area_km2(),
         top_languages=TOP_LANGUAGES,
         example_language="fra_Latn" if "fra_Latn" in languages else languages[0],
