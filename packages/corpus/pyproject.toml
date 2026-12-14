@@ -187,6 +187,8 @@ ignore_names = [
     "max_seq_length", "src_lang", "YES", "NO",
     # tests/conftest.py: the pytest hook that keeps the tests off the Hub, and the constant it sets
     "pytest_configure", "HF_TOKEN_PATH",
+    # tests/conftest.py: the autouse fixture that keeps the maps' land small
+    "_little_land",
     # tests/test_hub.py: a fake Hub error's answer, which georeset_common.retry reads
     "response",
 ]

@@ -5,6 +5,7 @@ from typing import Any, override
 import polars as pl
 import pytest
 import shapely
+from georeset_common import worldmap
 from huggingface_hub import constants
 
 from georeset.bucket import Bucket
@@ -39,6 +40,12 @@ def pytest_configure() -> None:
     os.environ["CODE_COMMIT"] = "0123abc"  # the commit a job exports (shared/image.sh), named in footers
     constants.HF_HUB_OFFLINE = True
     constants.HF_TOKEN_PATH = os.devnull
+
+
+@pytest.fixture(autouse=True)
+def _little_land(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Maps draw no land: the world's 526,663 land cells take 20 s a test to draw."""
+    monkeypatch.setattr(worldmap, "_land_rings", lambda _resolution: [])
 
 
 SQUARE = '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}'
