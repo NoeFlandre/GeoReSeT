@@ -32,10 +32,8 @@ columns, where present, must be non-null, unique (ids), on the globe (coordinate
 broken release raises `ContractError` and nothing is sent.
 
 * **Tests** are written first and run on small synthetic tables shaped like the upstream files; no network.
-* **End to end** (`tests/test_end_to_end.py`): `georeset run --publish` on a tiny corpus of 720 sentences in
-  three regions, from the downloads to a dry-run push (the Hub API records what it is sent), and the same run
-  with a staging bug, which the data contracts stop before any push. The Space's smoke test
-  (`space/tests/test_smoke.py`) serves the page on a local port and sends it a click on a map cell.
+* **Smoke test** (`space/tests/test_smoke.py`): the Space serves the page on a local port and answers a click on
+  a map cell.
 * **Differential tests** (`space/tests/test_differential.py`): code rewritten for speed is checked against the
   code it replaced, kept in the test as the reference, on the same random inputs (the explorer's pooling and
   PCA colours, #61).
@@ -68,13 +66,12 @@ broken release raises `ContractError` and nothing is sent.
 ## Grid'5000 settings
 
 Job scripts (`scripts/g5k/`) name no machine path. The Hub token comes from `HF_TOKEN`, else the file
-`HF_TOKEN_PATH` (see [the abaca helper](abaca.md#container-images)). The rest:
+`HF_TOKEN_PATH` (see [Grid'5000 jobs](abaca.md#container-images)). The rest:
 
 | Variable | Default | Used by |
 | --- | --- | --- |
 | `GEORESET_REPO` | `~/georeset-repo` | `site_setup.sh`: the clone of the GeoReSeT repository a site runs |
 | `GEORESET_SRC` | `~/georeset-src` | `site_setup.sh`: a link to the clone's `packages/corpus` |
-| `DROP_OUT` | `~/georeset-drop/dropped.parquet` | `translation_drop_job.sh`: the flagged English keys |
 | `ORIGIN`, `BRANCH`, `REPO_URL` | `nancy.grid5000.fr`, `main`, this repository | `site_setup.sh` |
 
 Every job writes its scratch files to node-local `/tmp/georeset-<job id>`, deleted when the job ends.

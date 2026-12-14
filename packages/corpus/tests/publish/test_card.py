@@ -8,7 +8,7 @@ from conftest import LABELS
 from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
 
-from georeset import translation_drop
+from georeset import pca
 from georeset.build.release import EXPLORER_SPACE
 from georeset.publish import card, themes
 
@@ -552,7 +552,7 @@ def test_pca_embed_step_says_why_the_english_map_has_other_texts():
         "and the distinct English translations of the others. "
         "It leaves out the translations flagged `length_ratio_outlier` or `wrong_language`." in text
     )
-    assert translation_drop.DROPPED_FLAGS == ("length_ratio_outlier", "wrong_language")
+    assert pca.DROPPED_FLAGS == ("length_ratio_outlier", "wrong_language")
 
 
 def test_pca_section_has_both_maps_and_a_method():

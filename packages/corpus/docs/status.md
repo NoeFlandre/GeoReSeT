@@ -1,10 +1,10 @@
 # Status
 
-What is done and what is next. Last update: 2026-12-11. Open items are GitHub issues labelled `pending`.
+What is done and what is next. Last update: 2026-12-14. Open items are GitHub issues labelled `pending`.
 
 ## Done
 
-Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), tag **v4.0.2**:
+Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), tag **v5.0**:
 
 - **v2.2:** relevance labels from two rounds, LFM2.5 (31.9M sentences labelled yes) and Gemma (34.7M yes; 4.65M rows failed and stay out of the yes pool).
 - **v2.3:** vectors in top-level folders keyed by text: `embeddings/` by `text_sha256`, `embeddings_en/` by `text_en_sha256`.
@@ -19,14 +19,15 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/da
 - **v4.0:** every sentence has a decision from both rounds: Gemma's failed sentences labelled again, LFM2.5's kept
   as `failed` ([ADR 0004](adr/0004-repair-failed-labels.md)); the texts v3.0 left unsplit labelled and moved into
   `data/` ([ADR 0005](adr/0005-unsplit-texts.md)); new and edited sentences translated and embedded.
+- **v5.0:** built straight from the 386 Geofabrik extracts and the fetched text (`texts/`), with
+  `georeset rebuild`; `sources/` removed ([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)).
 - **Card:** both labelling rounds side by side, the explorer Space linked, the pipeline drawing, languages counted by ISO code.
 - **Explorer:** the [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space and its data repository.
 
 ## Next
 
-Version 0 of the preprint uses **v5.0**: the Corpus rebuilt straight from the Geofabrik extracts, with the source
-texts under `texts/` instead of the copies under `sources/`
-([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)). Other new work waits until after the preprint; issues
+Version 0 of the preprint uses **v5.0**. v5.1, in review as Hub pull requests, tidies `texts/` (one folder per
+source), slims `provenance/` and rewrites the shapes as MultiPolygons in row groups the Hub viewer reads. Other new work waits until after the preprint; issues
 labelled `post-v0` list it, each with its plan.
 
 Not planned: retrying Gemma's 4,652,060 failed rows. Nearly all are unclosed thinking that stopped on its own, so a larger token budget would not recover them ([#8](https://github.com/NoeFlandre/GeoReSeT/issues/8)).

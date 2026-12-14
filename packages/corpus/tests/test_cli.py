@@ -1,64 +1,12 @@
 import json
 from pathlib import Path
 
-import polars as pl
 from typer.testing import CliRunner
 
 from georeset import cli, hub
-from georeset.build import stage
 from georeset.publish import report
 
 runner = CliRunner()
-
-
-def test_stems_default_lists_polygon_files(monkeypatch):
-    files = frozenset(
-        {
-            "sources/wiki/polygons/b-latest.parquet",
-            "sources/wiki/polygons/a-latest.parquet",
-            "polygons/x.parquet",
-        }
-    )
-    monkeypatch.setattr(stage.hub, "revision", {cli.REPO: "r"}.__getitem__)
-    monkeypatch.setattr(stage.hub, "list_files", lambda repo, rev: {(cli.REPO, "r"): files}[(repo, rev)])
-    assert cli._stems(None) == ["a-latest", "b-latest"]
-    assert cli._stems(["z-latest"]) == ["z-latest"]
-
-
-def test_run_chains_every_step(tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(stage, "tasks", lambda sources, stems: calls.append(("tasks", stems)) or [])
-    monkeypatch.setattr(stage, "stage", lambda todo, work, d, t: calls.append(("stage", d, t)))
-    for name in ("build_meta", "build_shards"):
-        monkeypatch.setattr(cli.pipeline, name, lambda *a, name=name: calls.append((name,)))
-    monkeypatch.setattr(report, "build_card", lambda *a: calls.append(("card",)) or "README.md")
-    monkeypatch.setattr(
-        hub, "publish", lambda out, repo, private: calls.append(("publish", repo, private)) or "url"
-    )
-    args = ["run", "--work", str(tmp_path / "w"), "--out", str(tmp_path / "o"), "--region", "x-latest"]
-    result = runner.invoke(cli.app, [*args, "--publish", "--downloads", "5", "--workers", "2"])
-    assert result.exit_code == 0, result.output
-    assert calls == [
-        ("tasks", ["x-latest"]),
-        ("stage", 5, 2),
-        ("build_meta",),
-        ("build_shards",),
-        ("card",),
-        ("publish", cli.REPO, False),
-    ]
-
-
-def test_run_without_publish(tmp_path, monkeypatch):
-    published = []
-    monkeypatch.setattr(stage, "tasks", lambda *a: [])
-    monkeypatch.setattr(stage, "stage", lambda *a: None)
-    monkeypatch.setattr(cli.pipeline, "build_meta", lambda *a: None)
-    monkeypatch.setattr(cli.pipeline, "build_shards", lambda *a: None)
-    monkeypatch.setattr(report, "build_card", lambda *a: "README.md")
-    monkeypatch.setattr(hub, "publish", lambda *a: published.append(a))
-    result = runner.invoke(cli.app, ["run", "--work", str(tmp_path), "--region", "x"])
-    assert result.exit_code == 0, result.output
-    assert published == []
 
 
 def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
@@ -81,7 +29,6 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
     )
     monkeypatch.setattr(cli.translation, "upload_model", lambda f, b: calls.append(("model", f, b)))
     monkeypatch.setattr(cli.translation, "propose", lambda o: f"pr {o}")
-    monkeypatch.setattr(cli.next_release, "finalize", lambda n, tag, b: calls.append(("finalize", n, tag, b)))
     runner = CliRunner()
     assert (
         runner.invoke(
@@ -100,7 +47,6 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
         == "README.md\npr o\n"
     )
     assert runner.invoke(cli.app, ["translate-upload-model", "m"]).exit_code == 0
-    assert runner.invoke(cli.app, ["translate-finalize", "--pr", "3"]).exit_code == 0
     assert calls == [
         ("plan", Path("s"), 2, ["a"], None),
         ("plan", Path("/tmp/georeset-plan"), 8, None, f"{cli.REPO}#8"),
@@ -110,7 +56,6 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
         ("assemble", Path("o"), Path("w"), Path("s")),
         ("card", cli.REPO),
         ("model", Path("m"), "bucket"),
-        ("finalize", 3, "v1.1", "bucket"),
     ]
 
 
@@ -280,36 +225,6 @@ def test_leftovers_commands_call_their_jobs(tmp_path, monkeypatch):
     assert calls == [("plan", 9, tmp_path), ("shard", "gemma4", 1, 4, 9, tmp_path)]
 
 
-def test_sources_extracts_reads_the_pinned_corpus_and_snapshot(tmp_path, monkeypatch):
-    calls = []
-    monkeypatch.setattr(hub, "revision_of", lambda repo, ref: f"{repo}@{ref}")
-    monkeypatch.setattr(
-        hub, "snapshot", lambda repo, rev, dest, patterns: calls.append((rev, dest, patterns))
-    )
-    written = []
-    monkeypatch.setattr(
-        cli.extracts,
-        "write",
-        lambda sources, index, out: written.append((sources, index, out)) or pl.DataFrame({"x": range(1158)}),
-    )
-    result = runner.invoke(cli.app, ["sources-extracts", "--out", "e.csv", "--ref", "v4.0", "--work", "w"])
-    assert result.exit_code == 0, result.output
-    assert calls == [
-        (
-            f"{cli.REPO}@v4.0",
-            Path("w/corpus"),
-            [
-                "sources/description/manifests/*",
-                "sources/website/manifests/sources.json",
-                "sources/wiki/manifests/processed_pbfs.json",
-            ],
-        ),
-        (f"{cli.geofabrik.EXTRACTS}@{cli.geofabrik.EXTRACTS_REVISION}", Path("w"), ["extracts.csv"]),
-    ]
-    assert result.output == "1,158 records to e.csv\n"
-    assert written == [(Path("w/corpus"), Path("w/extracts.csv"), Path("e.csv"))]
-
-
 def test_text_lengths_reads_texts_at_the_revision_and_writes_the_json(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(cli.lengths, "main", lambda *a: calls.append(a) or a[1])
@@ -326,10 +241,3 @@ def test_texts_tidy_tidies_texts_at_v5_and_prints_the_pull_request(monkeypatch):
     assert result.exit_code == 0, result.output
     assert calls == [("v5.0", Path("/tmp/georeset-texts"))]
     assert result.output == "https://pr\n"
-
-
-def test_harmonise_prints_the_job_report(tmp_path, monkeypatch):
-    monkeypatch.setattr(cli.harmonise, "run", lambda pr, work: {"pr": pr, "work": work.name})
-    result = runner.invoke(cli.app, ["harmonise", "--pr", "31", "--work", str(tmp_path / "w")])
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.output) == {"pr": 31, "work": "w"}

@@ -11,10 +11,8 @@ import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from http import HTTPStatus
 from pathlib import Path
-from typing import NewType, Protocol
+from typing import NewType
 
-import pyarrow as pa
-import pyarrow.parquet as pq
 from georeset_common import retry
 from georeset_common.log import say
 from huggingface_hub import (
@@ -36,7 +34,6 @@ from georeset import contracts
 DOWNLOADS_PER_SECOND = 2.5
 # A commit of a Hub repo (40 hex digits), pinned for a whole run: never a branch or a tag, which move.
 Revision = NewType("Revision", str)
-CACHE = Path("/tmp/georeset-hub")  # noqa: S108  node-local: each file of a revision is downloaded once per node
 
 
 def revision(repo: str) -> Revision:
@@ -270,58 +267,6 @@ class Pacer:
 
 
 PACER = Pacer(DOWNLOADS_PER_SECOND)
-
-
-class Remote(Protocol):
-    """A revision of a dataset whose Parquet files can be listed and read."""
-
-    ref: str  # a tag, a commit, or refs/pr/<n>
-
-    def files(self, folder: str) -> list[str]:
-        """Parquet files under ``folder`` at this revision, sorted."""
-        ...
-
-    def read(self, path: str, columns: list[str]) -> pa.Table:
-        """``columns`` of ``path``."""
-        ...
-
-
-class HubRemote:
-    """A revision of a dataset: its Parquet files, each downloaded once to a local cache, then read there.
-
-    Reading a Parquet file over the Hub's file system costs one request per byte range; a download costs one
-    request per file, so every later read of the file is local.
-    """
-
-    def __init__(self, repo: str, ref: str, cache: Path = CACHE) -> None:
-        self.repo, self.ref, self.cache = repo, ref, cache
-        self._listing: list[str] | None = None  # one listing for the whole run
-        self._local_paths: dict[str, Path] = {}  # each file once
-
-    def files(self, folder: str) -> list[str]:
-        """Parquet files under ``folder`` at this revision, sorted."""
-        if self._listing is None:
-            self._listing = HfApi().list_repo_files(self.repo, repo_type="dataset", revision=self.ref)
-        return sorted(p for p in self._listing if p.startswith(f"{folder}/") and p.endswith(".parquet"))
-
-    def _local(self, path: str) -> Path:
-        """``path`` of the revision, downloaded on first use (retried on the Hub's 429 answers)."""
-        if path not in self._local_paths:
-
-            def load() -> Path:
-                PACER.wait()
-                return Path(
-                    hf_hub_download(
-                        self.repo, path, repo_type="dataset", revision=self.ref, cache_dir=str(self.cache)
-                    )
-                )
-
-            self._local_paths[path] = retry.retry(load)
-        return self._local_paths[path]
-
-    def read(self, path: str, columns: list[str]) -> pa.Table:
-        """``columns`` of ``path``."""
-        return pq.read_table(self._local(path), columns=columns)
 
 
 def commit_to_pr(repo: str, pr: int, operations: Sequence[CommitOperation], message: str) -> None:

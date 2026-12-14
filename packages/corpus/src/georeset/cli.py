@@ -1,4 +1,4 @@
-"""``georeset`` command line: each step is resumable, ``run`` chains them all."""
+"""``georeset`` command line: one step of the corpus pipeline per command, each resumable."""
 
 import enum
 import json
@@ -12,112 +12,35 @@ from georeset import (
     explorer,
     extract,
     geofabrik,
-    harmonise,
     hub,
     leftovers,
     lengths,
     multipolygons,
-    next_release,
     pca,
     rebuild,
     reshard,
     texts,
-    translation_drop,
 )
 from georeset.bucket import Bucket
-from georeset.build import pipeline, stage
+from georeset.build import pipeline
 from georeset.build.release import REPO
 from georeset.label import attach, repair
 from georeset.label import config as label_config
 from georeset.label import jobs as labelling
 from georeset.publish import report
-from georeset.sources import description, extracts, website, wiki
 from georeset.translate import fill, recheck
 from georeset.translate import jobs as translation
-
-SOURCES = (website.SOURCE, description.SOURCE, wiki.SOURCE)
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 Work = Annotated[Path, typer.Option(help="Scratch directory for staged data.")]
 Out = Annotated[Path, typer.Option(help="Directory holding the publishable dataset.")]
 Workers = Annotated[int, typer.Option(help="Parallel memory-heavy jobs.")]
-Downloads = Annotated[int, typer.Option(help="Parallel downloads.")]
 Regions = Annotated[list[str] | None, typer.Option("--region", help="Geofabrik stems; default: all.")]
 
 
 def _echo_card(work: Path, out: Path, repo: str = REPO) -> None:
     """Write the dataset card of ``out`` for ``repo``, and print its path."""
     typer.echo(report.build_card(pipeline.Layout(work, out), repo))
-
-
-def _stems(regions: list[str] | None) -> list[str]:
-    if regions:
-        return regions
-    available = stage.hub.list_files(REPO, stage.hub.revision(REPO))
-    return sorted(Path(p).stem for p in available if p.startswith(wiki.SOURCE.path("polygons/")))
-
-
-@app.command("stage")
-def stage_cmd(
-    work: Work = Path("work"), workers: Workers = 3, downloads: Downloads = 12, region: Regions = None
-) -> None:
-    """Download and convert every (source, region) to staged tables."""
-    stage.stage(stage.tasks(SOURCES, _stems(region)), work, downloads, workers)
-
-
-@app.command()
-def meta(work: Work = Path("work"), out: Out = Path("out")) -> None:
-    """Pick one row per polygon and one copy per document."""
-    pipeline.build_meta(pipeline.Layout(work, out))
-
-
-@app.command()
-def rows(work: Work = Path("work"), out: Out = Path("out"), workers: Workers = 3) -> None:
-    """Build final rows for every staged region."""
-    layout = pipeline.Layout(work, out)
-    jobs = [lambda s=s: pipeline.build_rows(layout, s) for s in sorted(layout.stage.glob("*/*"))]
-    pipeline.run_parallel(jobs, workers)
-
-
-@app.command()
-def shards(work: Work = Path("work"), out: Out = Path("out"), workers: Workers = 3) -> None:
-    """Sort and write the final parquet shards."""
-    pipeline.build_shards(pipeline.Layout(work, out), workers)
-
-
-@app.command("card")
-def card_cmd(work: Work = Path("work"), out: Out = Path("out"), repo: str = REPO) -> None:
-    """Compute stats and figures, write README.md."""
-    _echo_card(work, out, repo)
-
-
-@app.command()
-def publish(
-    out: Out = Path("out"),
-    repo: str = REPO,
-    private: Annotated[bool, typer.Option(help="Create the repo private.")] = False,
-) -> None:
-    """Upload the dataset to the Hugging Face Hub."""
-    typer.echo(hub.publish(out, repo, private=private))
-
-
-@app.command()
-def run(
-    work: Work = Path("work"),
-    out: Out = Path("out"),
-    workers: Workers = 3,
-    downloads: Downloads = 12,
-    region: Regions = None,
-    publish_: Annotated[bool, typer.Option("--publish", help="Upload when done.")] = False,
-) -> None:
-    """Every step, from download to the dataset card, then optionally publish."""
-    stage_cmd(work, workers, downloads, region)
-    meta(work, out)
-    rows(work, out, workers)
-    shards(work, out, workers)
-    card_cmd(work, out)
-    if publish_:
-        publish(out)
 
 
 Scratch = Annotated[Path, typer.Option(help="Node-local scratch directory.")]
@@ -189,12 +112,6 @@ def translate_upload_model(folder: Path) -> None:
     translation.upload_model(folder, Bucket())
 
 
-@app.command("translate-finalize")
-def translate_finalize(pr: Annotated[int, typer.Option(help="Number of the reviewed pull request.")]) -> None:
-    """Merge the translations' pull request, tag v1.1, delete the bucket."""
-    next_release.finalize(pr, translation.NEXT_RELEASE, Bucket())
-
-
 VectorFolder = enum.StrEnum("VectorFolder", {folder: folder for folder in embedding.FOLDERS})
 VectorFolders = Annotated[
     list[VectorFolder] | None,
@@ -238,30 +155,6 @@ def embed_fill(
 ) -> None:
     """Commit each vector folder of the pull request with its new vectors in, its orphans out (CPU job)."""
     embedding.fill(pr, scratch, Bucket(embedding.BUCKET), _folders(folders))
-
-
-@app.command("translation-drop-keys")
-def translation_drop_keys(
-    revision: Annotated[str, typer.Option(help="The release whose data files are read, e.g. v2.5.")],
-    out: Annotated[Path, typer.Option(help="Where the keys to drop are written.")] = Path("dropped.parquet"),
-) -> None:
-    """Find the English keys whose every translation is flagged (CPU job)."""
-    found = translation_drop.keys(hub.HubRemote(REPO, revision), out)
-    typer.echo(f"{found} keys to drop")
-
-
-@app.command("translation-drop-rewrite")
-def translation_drop_rewrite(
-    pr: Annotated[int, typer.Option(help="The dataset pull request the rewritten files go to.")],
-    keys: Annotated[Path, typer.Option(help="The keys to drop, from translation-drop-keys.")] = Path(
-        "dropped.parquet"
-    ),
-    scratch: Scratch = Path("/tmp/georeset-drop"),
-) -> None:
-    """Commit the pull request's embeddings_en files without the dropped keys (CPU job)."""
-    remote = hub.HubRemote(REPO, f"refs/pr/{pr}")
-    changed = translation_drop.rewrite(pr, remote, translation_drop.read_dropped(keys), scratch)
-    typer.echo(f"{changed} files rewritten")
 
 
 @app.command("pca-compute")
@@ -520,23 +413,6 @@ def extract_polygons(
     typer.echo(f"{extract.extract(pbf, source, out):,} {source} polygons")
 
 
-@app.command("sources-extracts")
-def sources_extracts(
-    out: Annotated[Path, typer.Option(help="The CSV to write (sources/extracts.csv in the Corpus).")],
-    ref: Annotated[str, typer.Option(help="Branch, tag or commit of the Corpus to read.")] = "main",
-    work: Work = Path("/tmp/georeset-sources-extracts"),
-) -> None:
-    """Write one record per source and Geofabrik extract, from the three sources' own manifests."""
-    patterns = [f"{extracts.DESCRIPTION}/*", extracts.WEBSITE, extracts.WIKI]
-    hub.snapshot(REPO, hub.revision_of(REPO, ref), work / "corpus", patterns)
-    index = geofabrik.INDEX
-    hub.snapshot(
-        geofabrik.EXTRACTS, hub.revision_of(geofabrik.EXTRACTS, geofabrik.EXTRACTS_REVISION), work, [index]
-    )
-    table = extracts.write(work / "corpus", work / index, out)
-    typer.echo(f"{table.height:,} records to {out}")
-
-
 @app.command("texts-tidy")
 def texts_tidy(
     ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose texts/ to tidy.")] = "v5.0",
@@ -556,15 +432,6 @@ def text_lengths(
 ) -> None:
     """Length of each source's text at the language-identification stage, from texts/."""
     typer.echo(f"wrote {lengths.main(revision, out, work)}")
-
-
-@app.command("harmonise")
-def harmonise_cmd(
-    pr: Annotated[int, typer.Option(help="The v5.0 pull request (31).")],
-    work: Work = Path("/tmp/georeset-harmonise"),
-) -> None:
-    """One-off: label rounds to their alias folders, provenance footers on vectors and labels (v5.0, #273)."""
-    typer.echo(json.dumps(harmonise.run(pr, work)))
 
 
 @app.command("rebuild")

@@ -1,10 +1,9 @@
-"""Merge staged regions: one row per polygon, one copy per document, final row schema."""
+"""The build's pure transforms: one row per polygon, one copy per document, row ids."""
 
 import hashlib
 
 import polars as pl
 
-from georeset.contracts import LICENSES
 from georeset.normalize.regions import CONTINENT_OF, SUFFIX
 
 SOURCE_RANK = {"wiki": 0, "website": 1, "description": 2}
@@ -18,10 +17,6 @@ META_COLUMNS = [
     "osm_tag",
     "area_m2",
 ]
-COMMON = ["id", "text", "language", "source", *META_COLUMNS, "url", "license"]
-CLEAN_COLUMNS = [*COMMON[:2], "landuse", *COMMON[2:]]
-UNLABELLED_COLUMNS = [*COMMON[:2], "status", "failure_reason", *COMMON[2:]]
-CLEAN_LABELS = ("yes", "no")
 POLYGON_COLUMNS = [
     "polygon_id",
     "osm_type",
@@ -71,12 +66,6 @@ def doc_meta(links: pl.LazyFrame, polygons: pl.LazyFrame) -> pl.LazyFrame:
     return primary.join(polygons, on="polygon_id").select("doc_key", *META_COLUMNS)
 
 
-def canonical_docs(presence: pl.LazyFrame, priority: pl.LazyFrame) -> pl.LazyFrame:
-    """The one staged region each document's sentences are taken from."""
-    joined = presence.join(priority, on="stem")
-    return joined.group_by("doc_key").agg(pl.col("stem").sort_by("priority").first())
-
-
 def hashed(keys: pl.Series) -> pl.Series:
     """The 128-bit hex BLAKE2b of each key: the ids of the rows."""
     return pl.Series([hashlib.blake2b(k.encode(), digest_size=16).hexdigest() for k in keys])
@@ -87,19 +76,3 @@ def row_id() -> pl.Expr:
     parts = pl.col("source"), pl.col("doc_key"), pl.col("position")
     key = pl.concat_str(*parts, separator="\x1f")  # pragma: no mutate (\x1F is the same character)
     return key.map_batches(hashed, return_dtype=pl.String).alias("id")  # pragma: no mutate (lazy schema)
-
-
-def to_rows(sentences: pl.DataFrame, meta: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """Final (clean, unlabelled) rows; ``doc_key`` and ``position`` are kept for sorting."""
-    rows = sentences.join(meta, on="doc_key").with_columns(
-        row_id(),
-        license=pl.col("source").replace_strict(LICENSES),
-    )
-    is_clean = pl.col("label").is_in(CLEAN_LABELS)
-    clean = rows.filter(is_clean).with_columns(landuse=pl.col("label") == "yes")
-    unlabelled = rows.filter(~is_clean).with_columns(
-        status=pl.when(pl.col("label") == "failed").then(pl.lit("failed")).otherwise(pl.lit("unsplit")),
-        failure_reason=pl.when(pl.col("label") == "failed").then("failure_reason"),
-    )
-    keys = ["doc_key", "position"]
-    return clean.select(*CLEAN_COLUMNS, *keys), unlabelled.select(*UNLABELLED_COLUMNS, *keys)

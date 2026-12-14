@@ -1,11 +1,8 @@
 # API reference
 
 ::: georeset.cli
-::: georeset.build.stage
-::: georeset.sources.base
-::: georeset.sources.website
-::: georeset.sources.description
-::: georeset.sources.wiki
+::: georeset.rebuild
+::: georeset.extract
 ::: georeset.normalize.languages
 ::: georeset.normalize.regions
 ::: georeset.normalize.osm

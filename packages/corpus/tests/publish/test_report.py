@@ -3,7 +3,6 @@ import struct
 from dataclasses import replace
 
 import polars as pl
-from conftest import build_all
 from huggingface_hub import DatasetCard
 
 from georeset.build import release
@@ -12,7 +11,6 @@ from georeset.publish import card, report, stac
 
 
 def test_build_card(layout):
-    build_all(layout)
     readme = report.build_card(layout, "me/data")
     assert readme == layout.out / "README.md"
     text = readme.read_text()
@@ -32,7 +30,6 @@ def test_build_card(layout):
 
 
 def test_plain_card_uses_plain_hero(layout):
-    build_all(layout)
     report.build_card(layout, "me/data")
     assert (layout.out / "assets" / "pipeline.png").read_bytes() == report.HERO.read_bytes()
 
@@ -162,7 +159,6 @@ def test_extras_context_counts_the_eunis_labels(tmp_path, monkeypatch):
 
 def test_build_card_adds_the_eunis_labels(layout):
 
-    build_all(layout)
     for folder in ("embeddings", "polygons/eunis"):
         (layout.out / folder).mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings" / "train-0.parquet")
@@ -190,7 +186,6 @@ def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
 
 def test_build_card_adds_the_english_vectors(layout):
 
-    build_all(layout)
     (layout.out / "embeddings_en").mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings_en" / "train-0.parquet")
     text = report.build_card(layout, "me/data").read_text()
@@ -200,7 +195,6 @@ def test_build_card_adds_the_english_vectors(layout):
 def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
     image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "b" * 64
     monkeypatch.setenv("GEORESET_IMAGE", image)
-    build_all(layout)
     text = report.build_card(layout, "me/data").read_text()
     assert f"* **Code.** {release.CODE_URL}, run from the container image `{image}`" in text
 
