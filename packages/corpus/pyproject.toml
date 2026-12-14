@@ -179,6 +179,8 @@ ignore_decorators = ["@app.command"]  # the CLI's commands, reached by name
 # `make dead-code` runs vulture twice: on src and tests, then on src alone, so that code only the tests use is
 # reported too. Names reached from outside the code:
 ignore_names = [
+    # counts of a texts/ table, written to provenance/texts/tidy.json from the dataclass
+    "rows_in", "duplicates", "differing",
     # columns of the labelling run's rows, written to Parquet from the dataclass and never read in code
     "generated_tokens", "accepted_drafts", "proposed_drafts", "finish_reason", "verify_steps", "latency_s",
     # settings of library objects (sentence-transformers, the NLLB tokenizer) and enum values parsed from text

@@ -137,20 +137,25 @@ def test_permalinks_map_a_revision_url_to_its_document():
     ]
 
 
-def test_description_ids_are_the_rows_the_build_made():
-    labels = pl.DataFrame({"description_identity": ["a", "a", "a"], "sentence_index": [0, 1, 1]})
-    ids = rebuild.description_ids(labels).sort("id")
-    assert ids.height == 2
+def test_description_ids_are_one_per_sentence_or_one_for_an_unsplit_value():
+    descriptions = pl.DataFrame(
+        {"description_identity": ["a", "b", "c"], "sentences": [["One.", "Two."], [], None]},
+        schema={"description_identity": pl.String, "sentences": pl.List(pl.String)},
+    )
+    ids = rebuild.description_ids(descriptions).sort("doc_key", "id")
+    assert ids.height == 4
     assert set(ids["id"]) == {
         _row_id("osm_description", "a", 0),
         _row_id("osm_description", "a", 1),
+        _row_id("osm_description", "b", 0),
+        _row_id("osm_description", "c", 0),
     }
-    assert ids["doc_key"].to_list() == ["a", "a"]
+    assert ids["doc_key"].to_list() == ["a", "a", "b", "c"]
 
 
-def test_no_description_label_gives_typed_empty_ids():
-    labels = pl.DataFrame(schema={"description_identity": pl.String, "sentence_index": pl.Int64})
-    assert rebuild.description_ids(labels).schema == pl.Schema({"id": pl.String, "doc_key": pl.String})
+def test_no_description_gives_typed_empty_ids():
+    descriptions = pl.DataFrame(schema={"description_identity": pl.String, "sentences": pl.List(pl.String)})
+    assert rebuild.description_ids(descriptions).schema == pl.Schema({"id": pl.String, "doc_key": pl.String})
 
 
 ROWS = pl.DataFrame(

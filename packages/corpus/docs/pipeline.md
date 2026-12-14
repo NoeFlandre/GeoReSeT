@@ -25,7 +25,7 @@ sources/ ──stage──▶ work/stage/<source>/<region>/{polygons,links,sente
 Each source adapter (`georeset.sources.website`, `.description`, `.wiki`) turns one region of one source dataset,
 read from the corpus's `sources/<source>/` at one pinned revision, into three common tables:
 
-* **polygons**: `polygon_id` (`way/123`), name, primary OSM tag, centroid, area, WKB geometry.
+* **polygons**: `polygon_id` (`way/123`), name, primary OSM tag, centroid, area, WKB MultiPolygon (GeoParquet).
 * **links**: document → polygon. A document is a website URL, an OSM description, or a Wikipedia / Wikivoyage article.
 * **sentences**: document, position, text, label, failure reason, language (normalized to `fra_Latn` style), URL.
 
@@ -159,35 +159,35 @@ again in its place, and commits the rewritten files to a new pull request; no ot
 bash scripts/g5k/translate_recheck_job.sh       # CPU job, 2 GB of RAM per worker; then card_render_job.sh on its PR
 ```
 
-## The fetched text: `texts/` (v5.0)
+## The fetched text: `texts/`
 
 From v5.0 the Corpus is built from the Geofabrik extracts and `texts/`, the one input the extracts cannot give
-back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata facts, and what the upstream models
-said about them (languages, sentences, the first LFM2.5 labels). Up to v4.0.2 they sat in `sources/`, one file
-per extract, so text held by two overlapping extracts was stored twice.
+back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata facts, the OSM descriptions with
+what the language and sentence models said about them, and the links from an article to its polygons. Up to
+v4.0.2 they sat in `sources/`, one file per extract, so text held by two overlapping extracts was stored twice.
+v5.0 repacked each upstream table into `texts/` without losing a row (the code is at
+[`3c9eaf7`](https://github.com/NoeFlandre/GeoReSeT/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/georeset/texts.py); its
+checks are in `provenance/texts/<table>.json` at the v5.0 tag).
 
-`texts-repack` (`georeset.texts`) moves one upstream table to `texts/<table>/` without losing a row: one row per
-distinct upstream row, with `extracts`, the extracts that held it. A key fetched apart in two extracts (a page
-that failed in one and loaded in the other) keeps both rows. Before anything is uploaded it checks, for every
-extract, that the rows naming it are exactly the rows of its upstream file (two 64-bit row hashes, counted), and
-that the website pages dropped no fetched field. Its manifest (`provenance/texts/<table>.json`) records the
-revision read, the row counts, the columns a file lacked and the types it widened. `texts-inventory` says where
-every file of `sources/` goes: `texts/`, `provenance/sources/` as is, back from the extracts, or derived.
-`text-lengths` (`georeset.lengths`) measures each source's text at the language-identification
-stage from `texts/`: an OSM description value, a website page, a Wikipedia or Wikivoyage article and section
-(characters, words, percentiles and short-text shares, written to a JSON file).
+`texts-tidy` (`georeset.texts`, v5.1) gives `texts/` one folder per source (`website`, `wikipedia`,
+`wikivoyage`, `wikidata`, `osm`) and one row per key. It leaves out the sentence tables (slices of the sections,
+and `data/` holds the sentences), the first LFM2.5 labels (`labels/lfm25` replaces them), the `extracts` column,
+columns that copy another or are always empty, and a second fetch of a key (it keeps the page that loaded, the
+newest article or fact, the longest section). It checks that every key keeps one row, unchanged on the columns
+it keeps, then opens one pull request with `texts/README.md` (the job's log gives the counts). What
+it leaves out stays at the v5.0 tag. `text-lengths` (`georeset.lengths`) measures each source's text at the
+language-identification stage from `texts/`: an OSM description value, a website page, a Wikipedia or
+Wikivoyage article and section (characters, words, percentiles and short-text shares, written to a JSON file).
 
 ```bash
-georeset texts-open                                                     # the staging pull request
-PR=<n> TABLES="wikipedia/documents wikidata/facts" bash scripts/g5k/texts_repack_job.sh  # CPU job, per tables
-PR=<n> bash scripts/g5k/texts_partitions_job.sh  # CPU job: language_splits holds nothing texts/ lacks
+REF=v5.0 bash scripts/g5k/texts_tidy_job.sh        # CPU job: the pull request that tidies texts/
 PR=<n> WORKERS=16 bash scripts/g5k/rebuild_job.sh  # CPU job: data/ and polygons/shapes/ from the extracts
 ```
 
 `rebuild` (`georeset.rebuild`) then builds v5.0 without `sources/`. The polygons come from `extract_all` on each
 of the 386 extracts (one `osmium export`, the three selections), each with its centroid and area on an
 equal-area plane centred on it, whichever source kept it. A website's polygons are those tagged with its URL;
-an article's, those its fetch resolved (`texts/wiki/links`, with OSM ids instead of libosmium's area ids,
+an article's, those its fetch resolved (`texts/osm/wiki_links`, with OSM ids instead of libosmium's area ids,
 #226); a description's, the polygon whose tag it is. The sentences, their labels, translations and vectors are
 the release's, keyed by row `id`: each row finds its text again (its URL, its permalink's document, or its
 description's id) and only its places change. Nothing is uploaded unless every row keeps its text and finds
@@ -294,6 +294,22 @@ oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=8:00 -O georeset-logs/GeoRe
 ```
 
 Vector files are written in row groups of 20,000 rows (about 32 MB) by `embedding.py` itself.
+
+## Rewrite the shapes as MultiPolygons
+
+`polygons/shapes` declares one geometry type in its GeoParquet footer, `"geometry_types": ["MultiPolygon"]`, so
+readers that dispatch on the type (GeoPandas, DuckDB spatial, QGIS) get a single layer type. The writer
+(`build.write.write_stream` with `geometry=`) turns each Polygon into a one-part MultiPolygon, refuses any other
+type and writes row groups of 10,000 rows with a page index, which keeps every group far below the Hub
+viewer's 300 MB. The CRS is left implicit: in GeoParquet that means `OGC:CRS84`, longitude then latitude on
+WGS 84. `georeset multipolygons` rewrites a shapes table published before that rule: each file keeps its name,
+rows, order and other columns, is read back and checked against its source, and the folder goes in one commit
+to a new Hub pull request, whose number it prints (issue #397). The node needs about 6 GB free in `/tmp`.
+
+```bash
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=2:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-multipolygons \
+  "bash <repo>/scripts/g5k/multipolygons_job.sh"
+```
 
 ## Map the raw OpenStreetMap input
 

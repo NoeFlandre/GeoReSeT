@@ -191,6 +191,14 @@ def test_reshard_command_calls_its_job(monkeypatch):
     ]
 
 
+def test_multipolygons_command_prints_its_pull_request(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.multipolygons, "run", lambda *a: calls.append(a) or 37)
+    result = runner.invoke(cli.app, ["multipolygons", "--work", "w"])
+    assert result.output == "37\n"
+    assert calls == [(cli.REPO, Path("w"))]
+
+
 def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
@@ -309,6 +317,15 @@ def test_text_lengths_reads_texts_at_the_revision_and_writes_the_json(tmp_path, 
     result = runner.invoke(cli.app, ["text-lengths", "--revision", "refs/pr/31", "--out", str(out)])
     assert result.exit_code == 0, result.output
     assert calls == [("refs/pr/31", out, Path("/tmp/georeset-text-lengths"))]
+
+
+def test_texts_tidy_tidies_texts_at_v5_and_prints_the_pull_request(monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli.texts, "publish", lambda *a: calls.append(a) or "https://pr")
+    result = runner.invoke(cli.app, ["texts-tidy"])
+    assert result.exit_code == 0, result.output
+    assert calls == [("v5.0", Path("/tmp/georeset-texts"))]
+    assert result.output == "https://pr\n"
 
 
 def test_harmonise_prints_the_job_report(tmp_path, monkeypatch):

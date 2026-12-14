@@ -32,7 +32,7 @@ def test_summary_gives_the_percentiles_of_characters_and_words():
 def test_units_keep_one_row_per_key_and_only_usable_texts(tmp_path):
     _write(
         tmp_path,
-        "osm_description/tags",
+        "osm/descriptions",
         pl.DataFrame({"description_identity": ["a", "a", "b"], "original_text": ["Short", "Short", "Park"]}),
     )
     _write(

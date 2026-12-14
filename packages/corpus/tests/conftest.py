@@ -4,6 +4,7 @@ from typing import Any, override
 
 import polars as pl
 import pytest
+import shapely
 from huggingface_hub import constants
 
 from georeset.bucket import Bucket
@@ -23,6 +24,8 @@ LABELS = Agreement(
     both_decided=96_267_323,
     agree=81_173_363,
 )
+
+SHAPE = shapely.to_wkb(shapely.box(0, 0, 1, 1))  # a Polygon: the shapes writer makes it a MultiPolygon
 
 
 def pytest_configure() -> None:
@@ -63,7 +66,7 @@ def _polygons(ids, name):
             "lat": [1.0] * n,
             "lon": [2.0] * n,
             "area_m2": [3.0] * n,
-            "geometry": [b"\x01"] * n,
+            "geometry": [SHAPE] * n,
         }
     )
 

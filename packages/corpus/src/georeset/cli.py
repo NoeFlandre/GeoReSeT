@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 from typing import Annotated
 
-import polars as pl
 import typer
 
 from georeset import (
@@ -17,6 +16,7 @@ from georeset import (
     hub,
     leftovers,
     lengths,
+    multipolygons,
     next_release,
     pca,
     rebuild,
@@ -460,6 +460,12 @@ def reshard_cmd(
         typer.echo(name)
 
 
+@app.command("multipolygons")
+def multipolygons_cmd(work: Work = Path("/tmp/georeset-multipolygons")) -> None:
+    """Rewrite polygons/shapes as MultiPolygons in small row groups, into a new Hub pull request (CPU job)."""
+    typer.echo(multipolygons.run(REPO, work))
+
+
 @app.command("geofabrik-fetch")
 def geofabrik_fetch(
     out: Annotated[Path, typer.Option(help="Directory to download into.")],
@@ -531,22 +537,13 @@ def sources_extracts(
     typer.echo(f"{table.height:,} records to {out}")
 
 
-@app.command("texts-open")
-def texts_open() -> None:
-    """Open the pull request that stages texts/ (v5.0), and print its number."""
-    typer.echo(hub.open_pull_request(REPO, "v5.0: texts/, repacked from sources/ (staging)"))
-
-
-@app.command("texts-repack")
-def texts_repack(
-    table: Annotated[str, typer.Option(help=f"One of: {', '.join(texts.TABLES)}.")],
-    pr: Annotated[int, typer.Option(help="The staging pull request (texts-open).")],
-    ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose sources/ to read.")] = "v4.0.2",
+@app.command("texts-tidy")
+def texts_tidy(
+    ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose texts/ to tidy.")] = "v5.0",
     work: Work = Path("/tmp/georeset-texts"),
 ) -> None:
-    """Repack one table of sources/ into texts/, check nothing was lost, and add it to the pull request."""
-    manifest = texts.publish(texts.TABLES[table], ref, pr, work)
-    typer.echo(f"{table}: {manifest.rows_in:,} rows in, {manifest.rows_out:,} out, nothing lost")
+    """Tidy texts/ (one folder per source, no sentences, first labels or build columns) in a pull request."""
+    typer.echo(texts.publish(ref, work))
 
 
 @app.command("text-lengths")
@@ -561,42 +558,9 @@ def text_lengths(
     typer.echo(f"wrote {lengths.main(revision, out, work)}")
 
 
-@app.command("texts-inventory")
-def texts_inventory(
-    files: Annotated[Path, typer.Argument(help="A CSV listing of sources/ with path and size columns.")],
-) -> None:
-    """Where every file of sources/ goes in v5.0: files and bytes per fate."""
-    typer.echo(texts.inventory(pl.read_csv(files)))
-
-
-@app.command("texts-provenance")
-def texts_provenance(
-    pr: Annotated[int, typer.Option(help="The staging pull request holding texts/.")],
-    files: Annotated[Path, typer.Argument(help="The CSV listing of sources/ (path, size, sha256, ...).")],
-) -> None:
-    """Keep the provenance files of sources/ under provenance/sources/, with the listing as files.csv."""
-    typer.echo(f"{texts.keep_provenance(pr, files)} files copied to provenance/sources/")
-
-
-@app.command("texts-partitions")
-def texts_partitions(
-    pr: Annotated[int, typer.Option(help="The staging pull request holding texts/.")],
-    ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose sources/ to read.")] = "v4.0.2",
-    work: Work = Path("/tmp/georeset-texts-partitions"),
-) -> None:
-    """Check that sources/wiki/language_splits holds nothing texts/ lacks; exit 1 if it does."""
-    results = texts.check_partitions(pr, ref, work)
-    for result in results:
-        typer.echo(
-            f"{result.configuration}: {result.rows:,} rows, {result.missing:,} missing, extra {result.extra}"
-        )
-    if not all(result.derived for result in results):
-        raise typer.Exit(1)
-
-
 @app.command("harmonise")
 def harmonise_cmd(
-    pr: Annotated[int, typer.Option(help="The v5.0 pull request (texts-open).")],
+    pr: Annotated[int, typer.Option(help="The v5.0 pull request (31).")],
     work: Work = Path("/tmp/georeset-harmonise"),
 ) -> None:
     """One-off: label rounds to their alias folders, provenance footers on vectors and labels (v5.0, #273)."""
@@ -605,7 +569,7 @@ def harmonise_cmd(
 
 @app.command("rebuild")
 def rebuild_cmd(
-    pr: Annotated[int, typer.Option(help="The v5.0 pull request holding texts/ (texts-open).")],
+    pr: Annotated[int, typer.Option(help="The v5.0 pull request holding texts/ (31).")],
     work: Work = Path("/tmp/georeset-rebuild"),
     workers: Workers = 8,
 ) -> None:
