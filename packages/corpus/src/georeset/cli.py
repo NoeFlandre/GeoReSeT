@@ -20,7 +20,6 @@ from georeset import (
     next_release,
     pca,
     rebuild,
-    regroup,
     reshard,
     texts,
     translation_drop,
@@ -444,23 +443,20 @@ def explorer_publish(
 
 @app.command("reshard")
 def reshard_cmd(
-    folder: Annotated[str, typer.Option(help="The dataset folder to reshard, e.g. embeddings.")],
-    target_mb: Annotated[int, typer.Option(help="Target size of each file, in MB.")] = 300,
+    folder: Annotated[str, typer.Option(help="The dataset folder to reshard, e.g. labels/gemma4/raw.")],
+    pr: Annotated[int, typer.Option(help="The open Hub pull request to commit to.")],
+    target_mb: Annotated[
+        int, typer.Option(help="Size of each file, in MB (the Hub advises 100 to 500).")
+    ] = 500,
+    group_mb: Annotated[
+        int, typer.Option(help="Uncompressed size of each row group, in MB (the Hub viewer reads up to 300).")
+    ] = 64,
     work: Work = Path("/tmp/georeset-reshard"),
 ) -> None:
-    """Rewrite one folder as train-NNNNN-of-MMMMM files of about --target-mb, in one commit (CPU job)."""
-    for name in reshard.run(REPO, folder, work, target_mb * 10**6):
-        typer.echo(name)
-
-
-@app.command("regroup")
-def regroup_cmd(
-    folder: Annotated[str, typer.Option(help="The vector folder to rewrite, e.g. embeddings.")],
-    pr: Annotated[int, typer.Option(help="The open Hub pull request to commit to.")],
-    work: Work = Path("/tmp/georeset-regroup"),
-) -> None:
-    """Rewrite one vector folder in row groups the Hub viewer can read, into a Hub pull request (CPU job)."""
-    for name in regroup.run(REPO, folder, work, pr=pr):
+    """Rewrite one folder as train-NNNNN-of-MMMMM files into a Hub pull request (CPU job)."""
+    for name in reshard.run(
+        REPO, folder, work, pr=pr, target_bytes=target_mb * 10**6, group_bytes=group_mb * 10**6
+    ):
         typer.echo(name)
 
 

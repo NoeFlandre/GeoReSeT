@@ -7,7 +7,7 @@ import pytest
 import shapely
 from georeset_common.layout import provenance, read_provenance
 
-from georeset.build.write import write_stream, write_table
+from georeset.build.write import rebatch, same_rows, write_stream, write_table
 
 SQUARE = shapely.box(0, 0, 1, 1)
 POLYGON = shapely.to_wkb(SQUARE)
@@ -126,3 +126,34 @@ def test_write_table_caps_row_groups_and_keeps_the_footer(tmp_path):
     assert meta.row_group(0).column(0).compression == "ZSTD"
     assert meta.row_group(0).column(0).has_offset_index
     assert pq.read_table(path).equals(table, check_metadata=True)
+
+
+def test_rebatch_cuts_tables_of_exact_size_across_batches():
+    batches = [pa.record_batch({"x": list(range(i, i + 3))}) for i in (0, 3, 6)]
+    assert [t.column("x").to_pylist() for t in rebatch(batches, 4)] == [[0, 1, 2, 3], [4, 5, 6, 7], [8]]
+
+
+@pytest.mark.parametrize(
+    ("b", "same"),
+    [
+        ([[0, 1], [2, 3, 4]], True),  # cut elsewhere
+        ([[0, 1, 2, 3]], False),  # a row fewer
+        ([[0, 1, 2, 4, 3]], False),  # another order
+    ],
+)
+def test_same_rows_compares_files_row_by_row_wherever_they_are_cut(tmp_path, b, same):
+    def files(name, parts):
+        paths = []
+        for i, xs in enumerate(parts):
+            paths.append(tmp_path / f"{name}{i}.parquet")
+            pq.write_table(pa.table({"x": xs}), paths[-1])
+        return paths
+
+    assert same_rows(files("a", [[0, 1, 2], [3, 4]]), files("b", b)) is same
+
+
+def test_same_rows_compares_the_footer(tmp_path):
+    a, b = tmp_path / "a.parquet", tmp_path / "b.parquet"
+    pq.write_table(pa.table({"x": [1]}).replace_schema_metadata({b"model": b"m"}), a)
+    pq.write_table(pa.table({"x": [1]}), b)
+    assert not same_rows([a], [b])

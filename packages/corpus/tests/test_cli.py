@@ -163,22 +163,32 @@ def test_pca_commands_call_their_jobs(monkeypatch):
 
 def test_reshard_command_calls_its_job(monkeypatch):
     calls = []
-    monkeypatch.setattr(cli.reshard, "run", lambda *a: calls.append(a) or ["train-00000-of-00002.parquet"])
-    result = runner.invoke(
-        cli.app, ["reshard", "--folder", "embeddings", "--target-mb", "250", "--work", "w"]
-    )
-    assert result.output == "train-00000-of-00002.parquet\n"
-    assert calls == [(cli.REPO, "embeddings", Path("w"), 250_000_000)]
-
-
-def test_regroup_command_calls_its_job(monkeypatch):
-    calls = []
     monkeypatch.setattr(
-        cli.regroup, "run", lambda *a, **k: calls.append((a, k)) or ["train-00000-of-00002.parquet"]
+        cli.reshard, "run", lambda *a, **k: calls.append((a, k)) or ["train-00000-of-00002.parquet"]
     )
-    result = runner.invoke(cli.app, ["regroup", "--folder", "embeddings", "--pr", "34", "--work", "w"])
+    result = runner.invoke(
+        cli.app,
+        [
+            "reshard",
+            "--folder",
+            "labels/x/raw",
+            "--pr",
+            "37",
+            "--target-mb",
+            "250",
+            "--group-mb",
+            "8",
+            "--work",
+            "w",
+        ],
+    )
     assert result.output == "train-00000-of-00002.parquet\n"
-    assert calls == [((cli.REPO, "embeddings", Path("w")), {"pr": 34})]
+    assert calls == [
+        (
+            (cli.REPO, "labels/x/raw", Path("w")),
+            {"pr": 37, "target_bytes": 250_000_000, "group_bytes": 8_000_000},
+        )
+    ]
 
 
 def test_multipolygons_command_prints_its_pull_request(monkeypatch):

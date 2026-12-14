@@ -3,7 +3,7 @@
 import json
 import math
 import shutil
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -109,6 +109,45 @@ def write_table(table: pa.Table, path: Path, *, row_group_size: int = ROW_GROUP_
     path.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(table, path, row_group_size=row_group_size, compression=COMPRESSION, write_page_index=True)
     return path
+
+
+def read_batches(paths: Iterable[Path], rows: int = ROW_GROUP_SIZE) -> Iterator[pa.RecordBatch]:
+    """The rows of the Parquet files ``paths``, in order, in batches of at most ``rows``."""
+    for path in paths:
+        yield from pq.ParquetFile(path).iter_batches(batch_size=rows)
+
+
+def rebatch(batches: Iterable[pa.RecordBatch], rows: int) -> Iterator[pa.Table]:
+    """The rows of ``batches``, in order, as tables of exactly ``rows`` rows (the last one may hold fewer)."""
+    held: list[pa.RecordBatch] = []
+    count = 0
+    for batch in batches:
+        held.append(batch)
+        count += batch.num_rows
+        while count >= rows:
+            table = pa.Table.from_batches(held)
+            yield table.slice(0, rows)
+            rest = table.slice(rows)
+            held, count = rest.to_batches(), rest.num_rows
+    if count:
+        yield pa.Table.from_batches(held)
+
+
+def rows(paths: Iterable[Path]) -> int:
+    """The row count of the Parquet files ``paths``."""
+    return sum(pq.ParquetFile(path).metadata.num_rows for path in paths)
+
+
+def same_rows(a: Sequence[Path], b: Sequence[Path], batch: int = ROW_GROUP_SIZE) -> bool:
+    """Whether the files ``a`` and ``b`` hold the same rows in the same order, under one schema and footer.
+
+    The files may be cut differently: the rows are compared as one stream, ``batch`` rows at a time.
+    """
+    footers = {pq.read_schema(path).serialize().to_pybytes() for path in (*a, *b)}
+    if len(footers) > 1 or rows(a) != rows(b):
+        return False
+    pairs = zip(rebatch(read_batches(a, batch), batch), rebatch(read_batches(b, batch), batch), strict=True)
+    return all(x.equals(y) for x, y in pairs)
 
 
 def write_stream(
