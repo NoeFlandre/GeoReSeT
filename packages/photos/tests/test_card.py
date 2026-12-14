@@ -217,20 +217,6 @@ def test_every_figure_the_card_shows_from_the_repo_is_uploaded_with_it():
     }
 
 
-def test_the_card_shows_the_extreme_caption_pairs_and_the_not_photo_check():
-    text = card.render(
-        INDEX,
-        (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8"),
-        DAY,
-        agreement=AGREEMENT,
-    )
-    rows = [line for line in text.splitlines() if line.startswith(("| most |", "| least |"))]
-    assert [row.split(" | ")[0] for row in rows] == ["| most"] * 10 + ["| least"] * 10
-    assert all(row.count(" | ") == 5 for row in rows)  # a pipe inside a caption would add a column
-    gemma_not_photo = f"{AGREEMENT['medium']['gemma_not_photo']:,}"
-    assert f"opening of {gemma_not_photo} captions" in text
-
-
 def test_the_citation_is_at_the_version_of_the_real_cards_newest_row():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     newest = next(line for line in template.splitlines() if line.startswith("| v"))

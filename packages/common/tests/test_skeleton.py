@@ -132,6 +132,15 @@ def test_missing_legends_names_each_table_and_figure_without_an_intro_and_a_capt
     assert missing_legends(LEGENDS) == ["![No intro](a.png)", "| b |"]
 
 
+def test_a_figure_right_under_the_title_needs_only_its_caption():
+    card = (
+        "# Title\n\n![Hero](h.png)\n\n*Figure: the pipeline.*\n\n## Part\n\n![Bare](b.png)\n\n*Figure: b.*\n"
+    )
+    assert missing_legends(card) == ["![Bare](b.png)"]
+    assert missing_legends("# Title\n\n![Hero](h.png)\n") == ["![Hero](h.png)"]
+    assert missing_legends("# Title\n\n| a |\n|---|\n\n*Table: a.*\n") == ["| a |"]
+
+
 def test_a_table_first_in_the_card_has_no_intro():
     assert missing_legends("| a |\n|---|\n\n*Table: a caption.*\n") == ["| a |"]
 

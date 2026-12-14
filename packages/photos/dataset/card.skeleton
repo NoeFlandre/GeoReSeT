@@ -22,7 +22,6 @@
 ## Results
 ### How alike are the two captions?
 | platform | photos | mean | median | Nth percentile | random pairs, mean |
-| pair | platform | photo | similarity | Gemma | LFM |
 ## Maps
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 ## Columns

@@ -54,24 +54,27 @@ configs:
 ---
 # GeoReSeT geotagged photos
 
-How the dataset is made, from photo links to the tables published here:
 
-![How the dataset is made: photo links from eight platforms are stored, deduplicated and capped per H3 cell; SigLIP2 embeds and scores each photo, Gemma 4 E4B and LFM3-VL-2B caption it, Harrier embeds the captions; every table is published here, joined on the photo.](assets/pipeline.png)
+![Photo links from eight platforms are stored, deduplicated and capped per H3 cell; SigLIP2 embeds and scores each photo, Gemma 4 E4B and LFM3-VL-2B caption it, Harrier embeds the captions; every table is published here, joined on the photo.](assets/pipeline.png)
 
-*Figure: the pipeline, step by step; [How it was built](#how-it-was-built) gives the details of each step.*
+*Figure: the pipeline, step by step. [How it was built](#how-it-was-built) gives the details of each step.*
 
 [**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): browse the photos on a map
-and compare their captions. [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
-how well the captions recover the habitat and land cover under each photo. [**Code**](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
+and their captions.
+
+[**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
+how well the captions recover the habitat and land cover under each photo.
+
+[**Code**](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
 
 > **TL;DR.** {stored} geotagged outdoor photos from eight platforms (Flickr, Mapillary, Wikimedia, an iNaturalist
 > landscape subset and four camera-trap collections), each with its coordinates and license, a SigLIP2 image
 > embedding, a landscape score, two independent captions (Gemma 4 E4B and LFM3-VL-2B) with their text embeddings,
-> and per-photo quality flags. Every table joins on `platform` and `photo_id`.
+> and per-photo quality flags.
 
 {summary_table}
 
-*Table: one row per platform, then all; the links and the photos stored, as counts, with the share stored; the 360° panoramas flagged, as a count; the median words per caption of each model.*
+*Table: one row per platform, then all. The links and the photos stored, as counts, with the share stored, the 360° panoramas flagged, as a count, the median words per caption of each model.*
 
 {coverage} Statistics updated {generated}.
 
@@ -107,23 +110,8 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 `sources/inaturalist/` the upstream iNaturalist selection, and
 `explorer/` the sample the
 [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside). The [STAC Collection](stac/collection.json) gives the area and dates of the stored
-photos, so that Earth-observation catalogues and tools such as pystac-client can find them; it is metadata only.
+photos, so that Earth-observation catalogues and tools such as pystac-client can find them.
 
-<details>
-<summary>File layout</summary>
-
-`data/<platform>/shard-NNNNN.parquet` holds about 40 MB of photos. The tables made from them are packed:
-`shards-AAAAA-BBBBB.parquet` holds the rows of photo shards AAAAA to BBBBB, and its `shard` column names the photo
-shard of each row as the index does (`<platform>/shard-NNNNN.parquet`). New rows may sit in single
-`shard-NNNNN.parquet` files until the next pack. No file is larger than 50 MB. Shards are numbered in the order
-they were added, so new photos never rename the files already published. `data/` holds one row per stored photo;
-the links that gave no photo are rows of `index` only. `scores/<platform>/train-00000-of-00001.parquet` is one file per platform.
-
-Caption folders are named by model: {models}. The files of `embeddings`, `scores` and
-`caption_embeddings` name the model, its revision and the commit of the code that wrote them in their Parquet
-footer (`model`, `model_revision`, `code_commit`); captions carry them on each row.
-
-</details>
 
 ## Photos
 
@@ -134,15 +122,12 @@ The links and stored photos of each platform:
 *Table: one row per platform; links ('photos') and photos stored, as counts; the share of links stored; the median size of a stored image, in KB.*
 
 Images are kept as downloaded (iNaturalist: the medium size, about 500 px). Coordinates, dates and licenses are
-copied from the source table, not corrected: see the location flags below. `country` and `continent` are computed
-from the coordinates for every platform, with one pinned border set: the `ADMIN` and `CONTINENT` fields of
-[Natural Earth](https://www.naturalearthdata.com) 1:10m admin 0 countries
-[v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2) (SHA-256 `{ne_sha256}`); a photo outside
-every country takes the nearest one within 0.1°, and stays empty farther out at sea. `url` is the photo's public
-page or file: for Mapillary, its page on mapillary.com (the signed image links that were downloaded, in `fetch_url`,
-have expired); for Wikimedia, its file on Wikimedia Commons from the
-[Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) `train.csv`; the camera-trap
-platforms (iWildCam, Snapshot USA, Wildlife Insights, WildObs) publish no link per photo, so their `url` is empty.
+copied from the source table. `country` and `continent` are computed from the coordinates for every platform, with one pinned border set, namely the `ADMIN` and `CONTINENT` fields of
+[Natural Earth](https://www.naturalearthdata.com) 1:10m admin 0 countries [v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2) (SHA-256 `{ne_sha256}`). A photo outside
+every country takes the nearest one within 0.1°, and stays empty farther out at sea.
+
+`url` is the photo's public page or file. For Mapillary, its page on mapillary.com (the signed image links that were downloaded, in `fetch_url`, have expired). For Wikimedia, its file on Wikimedia Commons from the [Google Landmarks Dataset v2](https://github.com/cvdfoundation/google-landmark) `train.csv`. The camera-trap platforms (iWildCam, Snapshot USA, Wildlife Insights, WildObs) publish no link per photo, so their `url` is empty.
+
 
 <details>
 <summary>Why some links have no photo</summary>
@@ -151,7 +136,7 @@ Every link of the index, by the outcome of its download:
 
 {status_table}
 
-*Table: one row per download status, with its number of links; `ok` is a stored photo.*
+*Table: one row per download status, with its number of links. `ok` is a stored photo.*
 
 </details>
 
@@ -161,8 +146,7 @@ Every link of the index, by the outcome of its download:
 [NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), copied
 unchanged into [`sources/inaturalist/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/sources/inaturalist)
 (README inside): {landscape_photos} photos, of which {landscape_stored} are stored, {landscape_refused} were refused by the host
-(HTTP 404) and {landscape_not_attempted} were not downloaded. The source lists some photos twice, once per observation;
-the dataset keeps one row per photo.
+(HTTP 404) and {landscape_not_attempted} were not downloaded. The source lists some photos twice, once per observation. The dataset keeps one row per photo.
 
 iNaturalist is the only platform filtered by a landscape score before download. The source embedded up to 1,000 random
 photos per H3 cell (resolution 5) from their 240 px image with SigLIP2, scored them with its own `score_contrast`
@@ -188,7 +172,7 @@ the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.c
 6. **Flags.** Checks on the image shape, the coordinates, the date and the two captions add the `flags` table.
    No photo is removed.
 
-All model steps ran on [Grid'5000](https://www.grid5000.fr) GPUs; every caption row keeps the prompt, model,
+All model steps ran on [Grid'5000](https://www.grid5000.fr) GPUs. Every caption row keeps the prompt, model,
 revision, sampling settings and token counts that produced it, and the code commit where it was recorded (3,491,216
 Gemma rows from the first runs say `unknown`, and 6,301 `smoke`).
 
@@ -210,8 +194,6 @@ The two caption models and how they ran:
 
 *Table: one column per caption model; counts and means are over all of its captions.*
 
-The 280 visual tokens per photo (one of Gemma's budgets, from 70 to 1,120; its model card suggests a low one for
-captioning) and the 1,024-token budget were set once and not tuned: no other value was tried.
 
 Gemma, per platform:
 
@@ -299,12 +281,10 @@ phrases: expect some misses and some false hits.
 
 ### Caption agreement: `caption_similarity`
 
-The cosine of the photo's Gemma and LFM caption embeddings: how alike its two captions are. It is a number, not a
-flag; null without both captions.
+We assess how alike the two captions are with the cosine of the photo's Gemma and LFM caption embeddings.
 
 ## Results
 
-These are measurements, reported without a recommendation.
 
 ### How alike are the two captions?
 
@@ -322,26 +302,6 @@ platform. Per platform:
 
 *Table: one row per platform; the photos with both captions, as a count; the cosine of a photo's two caption embeddings (mean, median, 5th percentile) and of random pairs of photos of the same platform (mean).*
 
-The ten most similar pairs describe plain scenes (snow, a cemetery, a station); the ten least similar are all charts
-or text graphics, which Gemma calls non-photographs while LFM describes a landscape. Opening of each caption:
-
-<details>
-<summary>The ten most and ten least similar pairs</summary>
-
-The ten pairs with the highest similarity, then the ten with the lowest:
-
-{agreement_extremes}
-
-*Table: one row per photo; the cosine of its two caption embeddings, then the opening of each caption.*
-
-</details>
-
-Gemma does not call the image a photograph in the opening of {agreement_gemma_not_photo} captions; LFM calls
-{agreement_lfm_photo_share} of those images a photograph. Low similarity finds them precisely but rarely: below 0.6
-({agreement_low} photos) {agreement_low_not_photo_share} are such images, yet they hold only
-{agreement_not_photo_low_share} of the {agreement_gemma_not_photo}. `not_photo` (above) marks {not_photo_flagged}
-photos, since its phrase list misses openings such as "a text graphic" or "a close-up indoor sign". The opening counts as calling it a photograph when its
-first 160 characters contain "photo"; a check of 15 captions, not a labelled sample.
 
 Where on the map the two captions agree most:
 
@@ -351,16 +311,8 @@ Where on the map the two captions agree most:
 
 ## Maps
 
-Four maps per platform, from its stored photos: photos per H3 cell (resolution 5, about 250 km², as every map of the GeoReSeT datasets), and the first three principal
-components of each cell's mean SigLIP2 image embedding, mean Gemma caption embedding and mean LFM caption embedding,
-drawn as red, green and blue. Cells with similar colours hold similar photos or captions; a colour has no fixed
-meaning. Cells with fewer than 15 photos are drawn fainter and count less in the components.
+For each platform we provide four maps from their stored photos:
 
-![Photos, PCA of their SigLIP2 embeddings, Mapillary](assets/maps/photo_pca/mapillary.png)
-
-*Figure: Mapillary photos, the first three principal components of the mean SigLIP2 image embedding per H3 cell (resolution 5), drawn as red, green and blue.*
-
-Every map, per platform:
 
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 |---|---|---|---|---|
@@ -406,19 +358,15 @@ The columns of the configs:
 
 ## Considerations for using the data
 
-- **Personal information.** Some photos show people, faces or licence plates, as the platforms published them;
-  nothing is blurred. Do not use the photos to identify or profile individuals.
-- **Uneven coverage.** Photos follow where people take and share them: roads for Mapillary, sights for Flickr and
-  Wikimedia, wildlife sites for the camera traps, and a landscape subset for iNaturalist. The cap per H3 cell thins
-  the densest places but cannot fill the empty ones.
+- **Personal information.** Some photos show people, faces or licence plates, as the platforms published them. Do not use the photos to identify or profile individuals.
+- **Uneven coverage.** Photos follow where people take and share them. For instance roads for Mapillary, sights for Flickr and
+  Wikimedia, wildlife sites for the camera traps. The cap per H3 cell thins the densest places but cannot fill the empty ones.
 - **Flagged, not removed.** Wrong coordinates and dates, 360° panoramas and non-photographs are flagged in `flags`
-  and kept everywhere else (see [Flags](#flags)). The flags miss some: `not_photo` marks {not_photo_flagged} photos, while
-  {agreement_gemma_not_photo} Gemma captions do not call the image a photograph.
+  and kept everywhere else (see [Flags](#flags)).
 - **iNaturalist is selected differently.** Its photos were preselected by a separate pipeline, on a landscape score
   from a 240 px image (see [iNaturalist landscape subset](#inaturalist-landscape-subset)), while every other platform
-  keeps its photos whatever their score. One selection for all platforms is future work
-  ([#216](https://github.com/NoeFlandre/GeoReSeT/issues/216)).
-- **Machine captions.** Both captions are written by models and nobody checked them; they can be wrong or invent
+  keeps its photos whatever their score. One selection for all platforms is future work ([#216](https://github.com/NoeFlandre/GeoReSeT/issues/216)).
+- **Machine captions.** Both captions are written by models and nobody checked them. They can be wrong or invent
   details.
 
 ## License
@@ -427,12 +375,10 @@ Every photo keeps its own license, in `license`. Reuse a photo under its license
 
 - **Images kept private.** The {private_images} stored photos whose license does not allow sharing them ("All Rights
   Reserved", "Do not reuse" or none, nearly all from Flickr) keep their row, embedding, captions, scores and flags
-  here, but their `image` is empty: the images stay in a private dataset, for research only, and `url` links to the
-  source.
+  here, but their `image` is empty.
 - **NonCommercial and NoDerivatives.** {nc_photos} photos are under a NonCommercial (NC) Creative Commons license and
   {nd_photos} under a NoDerivatives (ND) one. They may not be used for commercial purposes (NC), or shared once
   changed (ND). Check that your use, model training included, fits these terms.
-- Links rot: a stored photo stays here, a missing one may be gone at the source. Mapillary's signed links in `fetch_url` have expired.
 - **Takedown.** To have a photo or its data removed, open a discussion on this repository.
 
 <details>

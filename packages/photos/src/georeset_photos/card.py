@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, Any
 
 import polars as pl
 from georeset_common.citation import dataset_cff
-from georeset_common.layout import glossary
 from georeset_common.skeleton import changes, missing_legends
 
 from georeset_photos import (
@@ -428,18 +427,6 @@ def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
         ]
         for row in data["platforms"]
     ]
-    pairs = [
-        [
-            row["end"],
-            row["platform"],
-            f"`{row['photo_id']}`",
-            f"{row['caption_similarity']:.3f}",
-            row["gemma"],
-            row["lfm"],
-        ]
-        for row in data["extremes"]
-    ]
-    medium = data["medium"]
     return {
         "agreement_photos": f"{data['photos']:,}",
         "agreement_mean": f"{data['mean']:.3f}",
@@ -448,14 +435,6 @@ def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
         "agreement_table": markdown.table(
             ["platform", "photos", "mean", "median", "5th percentile", "random pairs, mean"], platforms
         ),
-        "agreement_extremes": markdown.table(
-            ["pair", "platform", "photo", "similarity", "Gemma", "LFM"], pairs, {3}
-        ),
-        "agreement_gemma_not_photo": f"{medium['gemma_not_photo']:,}",
-        "agreement_lfm_photo_share": f"{medium['lfm_photo_share']:.0%}",
-        "agreement_low": f"{medium['low']:,}",
-        "agreement_low_not_photo_share": f"{medium['low_not_photo_share']:.0%}",
-        "agreement_not_photo_low_share": f"{medium['not_photo_low_share']:.1%}",
     }
 
 
@@ -489,7 +468,6 @@ def render(
     embedded = int((index["embedded"] & (index["status"] == "ok")).sum())
     return template.format(
         generated=generated.isoformat(),
-        models=glossary(layout.CAPTION_MODELS),
         index_rows=f"{index.height:,}",
         stored=f"{counts['stored']:,}",
         photos=f"{counts['photos']:,}",
@@ -509,7 +487,6 @@ def render(
         **caption_stats(index, set(captioned)),
         **caption_text_stats(lengths),
         **{f"lfm_{key}": value for key, value in caption_text_stats(lfm_lengths).items()},
-        not_photo_flagged=f"{int(shape.get_column('not_photo', default=pl.Series([0])).sum()):,}",
         **agreement_placeholders(agreement),
         ne_sha256=countries.SHA256,
         summary_table=summary_table(index, shape, lengths, lfm_lengths),

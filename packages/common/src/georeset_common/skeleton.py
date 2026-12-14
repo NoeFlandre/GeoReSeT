@@ -70,9 +70,13 @@ def changes(card: str, snapshot: str) -> list[str]:
 
 
 def _lacks_legend(before: str, block: str, after: str) -> bool:
-    """Whether ``block`` is a table or figure without an intro ``before`` it or a caption ``after`` it."""
+    """Whether ``block`` is a table or figure without an intro ``before`` it or a caption ``after`` it.
+
+    A figure right under the card's title is its opening picture: its caption is enough.
+    """
     exhibit = block.startswith(("|", "!["))
-    return exhibit and (before.startswith(_NOT_INTRO) or not after.startswith(_CAPTION))
+    opening = block.startswith("![") and before.startswith("# ")
+    return exhibit and ((before.startswith(_NOT_INTRO) and not opening) or not after.startswith(_CAPTION))
 
 
 def missing_legends(card: str) -> list[str]:
