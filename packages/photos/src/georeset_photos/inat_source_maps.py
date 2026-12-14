@@ -14,7 +14,7 @@ from georeset_photos import hub
 from georeset_photos.config import work_root
 from georeset_photos.landscape import UPSTREAM
 
-UPSTREAM_TAG = "v2.0.0"
+UPSTREAM_TAG = "v2.0.1"  # the maps in the shared style (GeoReSeT#389)
 FOLDER = "sources/inaturalist"
 README = f"{FOLDER}/README.md"
 MAPS = tuple((f"assets/{name}.png", f"{FOLDER}/assets/{name}.png") for name in ("map", "diversity", "look"))
