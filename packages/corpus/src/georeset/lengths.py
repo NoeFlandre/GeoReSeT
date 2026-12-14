@@ -12,7 +12,7 @@ A blank text is no text. Characters are Unicode code points; words are runs of n
 card counts them (``stats.WORD``). Each unit gets its count, the median, mean, 10th, 90th and 99th
 percentiles of both, and the share of texts of at most SHORT_CHARS characters and SHORT_WORDS words.
 
-    georeset text-lengths --revision refs/pr/31 --out lengths.json
+    georeset text-lengths --revision main --out lengths.json
 """
 
 import json
@@ -45,7 +45,7 @@ class Unit:
 
 
 UNITS = (
-    Unit("OSM descriptions", "tag value", "osm_description/tags", ("description_identity",), "original_text"),
+    Unit("OSM descriptions", "tag value", "osm/descriptions", ("description_identity",), "original_text"),
     Unit("Websites", "page", "website/pages", ("url", "field"), "text", pl.col("text_status") == "success"),
     *(
         unit
