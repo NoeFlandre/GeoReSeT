@@ -20,10 +20,9 @@ from georeset_corpus_assessment.cli.files import SHAPES_FILE, knn_pool, write_at
 from georeset_corpus_assessment.cli.hub_io import (
     commit_to_hub,
     hub_token,
-    kept_rows,
     load_legends,
+    polygon_shapes,
     snapshot_head,
-    source_files,
     uploads_of,
 )
 from georeset_corpus_assessment.cli.options import Folder, Root, Snapshot, Workers, choice
@@ -89,11 +88,7 @@ def _knn_vectors(root: Root) -> None:  # pragma: no cover
 @app.command("sample-shapes", help="Keep the polygons of the sample, for its map (CPU)")
 def _sample_shapes(root: Root) -> None:
     wanted = pl.read_parquet(root / "order.parquet")["polygon_id"].unique()
-    kept = [
-        kept_rows(name, settings.SOURCE_DATASET_REVISION, "polygon_id", wanted)
-        for name in source_files("polygons/shapes/")
-    ]
-    shapes = pl.concat(kept).select("polygon_id", "geometry")
+    shapes = polygon_shapes(wanted, settings.SOURCE_DATASET_REVISION)
     shapes.write_parquet(root / SHAPES_FILE)
     say(f"shapes {shapes.height:,} of {wanted.len():,} polygons")
 

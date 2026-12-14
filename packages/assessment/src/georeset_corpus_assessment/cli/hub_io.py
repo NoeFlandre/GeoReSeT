@@ -70,6 +70,14 @@ def kept_rows(name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataF
     return rows
 
 
+def polygon_shapes(wanted: pl.Series, revision: str) -> pl.DataFrame:
+    """Return ``polygon_id`` and ``geometry`` (WKB) of the wanted polygons of the source at ``revision``."""
+    kept = [
+        kept_rows(name, revision, "polygon_id", wanted) for name in source_files("polygons/shapes/", revision)
+    ]
+    return pl.concat(kept).select("polygon_id", "geometry")
+
+
 def eunis_legend(folder: Path) -> pl.DataFrame:  # pragma: no cover
     """Download the detailed EUNIS legend and return its hierarchy table."""
     folder.mkdir(parents=True, exist_ok=True)

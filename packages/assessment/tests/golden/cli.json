@@ -911,17 +911,6 @@
   "redraw-maps": {
    "handler": "_redraw_maps",
    "help": "Redraw every published map, in one pull request",
-   "shapes": {
-    "default": "None",
-    "flags": [
-     "--shapes"
-    ],
-    "help": "The run root whose shapes.parquet holds a folder's polygons",
-    "metavar": "FOLDER=ROOT",
-    "repeated": true,
-    "required": false,
-    "type": "<list[str]>"
-   },
    "snapshot": {
     "default": "None",
     "flags": [

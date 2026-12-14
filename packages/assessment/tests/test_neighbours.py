@@ -6,7 +6,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment.cli import neighbours
+from georeset_corpus_assessment.cli import hub_io, neighbours
 from georeset_corpus_assessment.cli.files import SHAPES_FILE, write_atomic
 from georeset_corpus_assessment.layout import KNN_DIR, PLACES_DIR
 from georeset_corpus_assessment.legend import load_legend
@@ -98,9 +98,9 @@ def test_knn_places_writes_its_tables_and_summary(root: Path) -> None:
 
 def test_sample_shapes_keeps_the_polygons_of_the_sample(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     shapes = pl.DataFrame({"polygon_id": ["p0", "r1"], "geometry": [b"a", b"b"], "x": [1, 2]})
-    monkeypatch.setattr(neighbours, "source_files", lambda prefix: [f"{prefix}part-0.parquet"])
+    monkeypatch.setattr(hub_io, "source_files", lambda prefix, _revision: [f"{prefix}part-0.parquet"])
     monkeypatch.setattr(
-        neighbours,
+        hub_io,
         "kept_rows",
         lambda _name, _revision, key, wanted: shapes.filter(pl.col(key).is_in(wanted.implode())),
     )

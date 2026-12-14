@@ -230,6 +230,22 @@ def draw_maps(rows: pl.DataFrame, out: Path, maps: Maps) -> list[Path]:
     return drawn
 
 
+PLACES = "worldcover/sentences/*/*"  # the folders whose card shows the places (polygons) of their sample
+
+
+def sample_places(snapshot: Path, pattern: str = PLACES) -> dict[str, tuple[pl.Series, str]]:
+    """The polygons each places map needs, by folder path: its sample's polygon ids and their corpus revision.
+
+    Both come from the folder's published ``llm/predictions.parquet``: one row per sampled unit.
+    """
+    places: dict[str, tuple[pl.Series, str]] = {}
+    for predictions in sorted(snapshot.glob(f"{pattern}/{LLM_PREDICTIONS}")):
+        rows = pl.read_parquet(predictions, columns=["polygon_id", "source_revision"])
+        folder = predictions.parent.parent.relative_to(snapshot).as_posix()
+        places[folder] = (rows["polygon_id"].unique().sort(), rows["source_revision"][0])
+    return places
+
+
 def redraw_operations(
     snapshot: Path,
     shapes: Mapping[str, Sequence[BaseGeometry]],
