@@ -1,4 +1,4 @@
-MUTATION_FLOOR := 0.87
+MUTATION_FLOOR := 0.88
 DATASET := NoeFlandre/GeoReSeT-geotagged-photos
 SKELETON := dataset/card.skeleton
 HAS_SPACE := 1
