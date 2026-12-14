@@ -6,25 +6,59 @@ import shutil
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+import numpy as np
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+import shapely
 from georeset_common.layout import shard_file
 
 ROW_GROUP_SIZE = 100_000
 # Vectors take about 1.6 kB a row once compressed: 20,000 rows make groups of about 32 MB, well within the
 # 300 MB the Hub viewer reads at once.
 VECTOR_ROW_GROUP = 20_000
+# Shapes take about 0.9 kB a row once compressed, unevenly: groups of 100,000 rows reached 244 MB.
+# 10,000 rows keep each group far below the viewer's 300 MB, even where large relations cluster.
+SHAPE_ROW_GROUP = 10_000
 COMPRESSION = "zstd"
 
 
-def _geo_metadata(column: str) -> dict[bytes, bytes]:
+def geo_metadata(column: str) -> dict[bytes, bytes]:
+    """The GeoParquet 1.1 footer of a WKB ``column`` of MultiPolygons in lon/lat (no ``crs``: OGC:CRS84)."""
     geo = {
         "version": "1.1.0",
         "primary_column": column,
-        "columns": {column: {"encoding": "WKB", "geometry_types": []}},
+        "columns": {column: {"encoding": "WKB", "geometry_types": ["MultiPolygon"]}},
     }
     return {b"geo": json.dumps(geo).encode()}
+
+
+def multipolygons(wkb: pl.Series) -> pl.Series:
+    """``wkb`` with each Polygon as a one-part MultiPolygon; a MultiPolygon or a null keeps its bytes.
+
+    Raises ``ValueError`` on any other geometry, which a column declared MultiPolygon cannot hold.
+    """
+    geometries = shapely.from_wkb(wkb.to_numpy())
+    kinds = shapely.get_type_id(geometries)
+    polygons = kinds == shapely.GeometryType.POLYGON
+    others = (
+        ~polygons & (kinds != shapely.GeometryType.MULTIPOLYGON) & (kinds != shapely.GeometryType.MISSING)
+    )
+    if others.any():
+        raise ValueError(f"{wkb.name}: {int(others.sum())} shape(s) neither Polygon nor MultiPolygon")
+    if not polygons.any():
+        return wkb
+    wrapped = shapely.to_wkb(shapely.multipolygons(geometries[polygons][:, np.newaxis]))
+    return wkb.clone().scatter(np.flatnonzero(polygons), pl.Series(wrapped, dtype=pl.Binary))
+
+
+def _described(
+    frames: Iterable[pl.DataFrame], geometry: str | None
+) -> tuple[Iterable[pl.DataFrame], dict[bytes, bytes]]:
+    """``frames`` with ``geometry`` as MultiPolygons, and its GeoParquet footer (none without a geometry)."""
+    if not geometry:
+        return frames, {}
+    return (frame.with_columns(multipolygons(frame[geometry])) for frame in frames), geo_metadata(geometry)
 
 
 def _table(df: pl.DataFrame, footer: Mapping[bytes, bytes]) -> pa.Table:
@@ -89,15 +123,16 @@ def write_stream(
 ) -> list[Path]:
     """Replace ``out`` with ``total`` rows streamed from ``frames``; returns the shard paths.
 
-    ``geometry`` names a WKB column to describe as GeoParquet; ``metadata`` goes in every shard's footer
-    (``georeset_common.layout.provenance``).
+    ``geometry`` names a WKB column of polygons, written as MultiPolygons (``multipolygons``) and described as
+    GeoParquet; ``metadata`` goes in every shard's footer (``georeset_common.layout.provenance``).
     """
     if total == 0:
         return []
     tmp = out.with_name(out.name + ".tmp")  # pragma: no mutate (private scratch name)
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    footer = {**(_geo_metadata(geometry) if geometry else {}), **(metadata or {})}
+    frames, geo = _described(frames, geometry)
+    footer = {**geo, **(metadata or {})}
     shards = _Shards(tmp, math.ceil(total / rows_per_shard), rows_per_shard, row_group_size, footer)
     for frame in frames:
         shards.write(frame)

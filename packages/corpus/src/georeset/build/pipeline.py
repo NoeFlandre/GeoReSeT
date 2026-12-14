@@ -16,7 +16,7 @@ from georeset.build.assemble import (
     region_priority,
     to_rows,
 )
-from georeset.build.write import write_stream
+from georeset.build.write import SHAPE_ROW_GROUP, write_stream
 
 _STAGED = r"stage/([^/]+)/([^/]+)/[^/]+\.parquet$"
 ROWS_PER_SHARD = 1_000_000
@@ -145,7 +145,7 @@ def build_shards(layout: Layout, workers: int) -> None:
     batches = (pl.DataFrame(b) for b in source.iter_batches(batch_size=POLYGON_ROW_GROUP))
     out = layout.out / "polygons" / "shapes"
     total = source.metadata.num_rows
-    write_stream(batches, total, out, POLYGONS_PER_SHARD, geometry="geometry")
+    write_stream(batches, total, out, POLYGONS_PER_SHARD, row_group_size=SHAPE_ROW_GROUP, geometry="geometry")
 
 
 def run_parallel(jobs: Iterable[Callable[[], None]], workers: int) -> None:

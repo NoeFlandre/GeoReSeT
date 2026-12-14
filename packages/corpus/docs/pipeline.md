@@ -25,7 +25,7 @@ sources/ ──stage──▶ work/stage/<source>/<region>/{polygons,links,sente
 Each source adapter (`georeset.sources.website`, `.description`, `.wiki`) turns one region of one source dataset,
 read from the corpus's `sources/<source>/` at one pinned revision, into three common tables:
 
-* **polygons**: `polygon_id` (`way/123`), name, primary OSM tag, centroid, area, WKB geometry.
+* **polygons**: `polygon_id` (`way/123`), name, primary OSM tag, centroid, area, WKB MultiPolygon (GeoParquet).
 * **links**: document → polygon. A document is a website URL, an OSM description, or a Wikipedia / Wikivoyage article.
 * **sentences**: document, position, text, label, failure reason, language (normalized to `fra_Latn` style), URL.
 
@@ -303,6 +303,22 @@ back and compared with its source, and the folder goes in one commit to the open
 ```bash
 oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-regroup \
   "FOLDER=embeddings PR=<n> bash <repo>/scripts/g5k/regroup_job.sh"
+```
+
+## Rewrite the shapes as MultiPolygons
+
+`polygons/shapes` declares one geometry type in its GeoParquet footer, `"geometry_types": ["MultiPolygon"]`, so
+readers that dispatch on the type (GeoPandas, DuckDB spatial, QGIS) get a single layer type. The writer
+(`build.write.write_stream` with `geometry=`) turns each Polygon into a one-part MultiPolygon, refuses any other
+type and writes row groups of 10,000 rows with a page index, which keeps every group far below the Hub
+viewer's 300 MB. The CRS is left implicit: in GeoParquet that means `OGC:CRS84`, longitude then latitude on
+WGS 84. `georeset multipolygons` rewrites a shapes table published before that rule: each file keeps its name,
+rows, order and other columns, is read back and checked against its source, and the folder goes in one commit
+to a new Hub pull request, whose number it prints (issue #397). The node needs about 6 GB free in `/tmp`.
+
+```bash
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=2:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-multipolygons \
+  "bash <repo>/scripts/g5k/multipolygons_job.sh"
 ```
 
 ## Map the raw OpenStreetMap input
