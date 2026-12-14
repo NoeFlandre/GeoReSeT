@@ -25,9 +25,32 @@ def test_a_dataset_cites_the_dataset_not_the_code():
 
 def test_every_author_is_listed_in_order():
     text = make()
-    positions = [text.index(f'family-names: "{family}"') for family, _ in citation.AUTHORS]
+    positions = [text.index(f'family-names: "{family}"') for family, _, _ in citation.AUTHORS]
     assert positions == sorted(positions)
     assert len(citation.AUTHORS) == 7
+
+
+def test_authors_follow_the_preprint_order_with_diego_marcos_last():
+    assert [family for family, _, _ in citation.AUTHORS] == [
+        "Flandre",
+        "Aniraj",
+        "Interdonato",
+        "Riffaud de Turckheim",
+        "Beery",
+        "Lobry",
+        "Marcos",
+    ]
+
+
+def test_each_author_carries_their_affiliation():
+    text = make()
+    assert (
+        '  - family-names: "Marcos"\n    given-names: "Diego"\n'
+        '    affiliation: "EVERGREEN, Inria, Univ. Montpellier, France"\n' in text
+    )
+    assert 'affiliation: "CIRAD, UMR TETIS, Montpellier, France"' in text
+    assert 'affiliation: "MIT CSAIL, Cambridge, MA, USA"' in text
+    assert 'affiliation: "Université Paris Cité, LIPADE, Paris, France"' in text
 
 
 def test_one_licence_is_a_string_and_several_are_a_list():

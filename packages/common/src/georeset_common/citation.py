@@ -8,15 +8,17 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-# (family names, given names), in the order the datasets and the preprint list them.
+EVERGREEN = "EVERGREEN, Inria, Univ. Montpellier, France"
+
+# (family names, given names, affiliation), in the order the datasets and the preprint list them.
 AUTHORS = (
-    ("Flandre", "Noé Y."),
-    ("Aniraj", "Ananthu"),
-    ("Marcos", "Diego"),
-    ("Interdonato", "Roberto"),
-    ("Riffaud de Turckheim", "Hugo"),
-    ("Beery", "Sara"),
-    ("Lobry", "Sylvain"),
+    ("Flandre", "Noé Y.", EVERGREEN),
+    ("Aniraj", "Ananthu", EVERGREEN),
+    ("Interdonato", "Roberto", "CIRAD, UMR TETIS, Montpellier, France"),
+    ("Riffaud de Turckheim", "Hugo", EVERGREEN),
+    ("Beery", "Sara", "MIT CSAIL, Cambridge, MA, USA"),
+    ("Lobry", "Sylvain", "Université Paris Cité, LIPADE, Paris, France"),
+    ("Marcos", "Diego", EVERGREEN),
 )
 
 
@@ -54,8 +56,9 @@ def dataset_cff(
         f"abstract: {_quoted(abstract)}",
         "authors:",
         *(
-            f"  - family-names: {_quoted(family)}\n    given-names: {_quoted(given)}"
-            for family, given in AUTHORS
+            f"  - family-names: {_quoted(family)}\n    given-names: {_quoted(given)}\n"
+            f"    affiliation: {_quoted(affiliation)}"
+            for family, given, affiliation in AUTHORS
         ),
         f"url: {_quoted(url)}",
         f"repository-artifact: {_quoted(url)}",
