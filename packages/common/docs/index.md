@@ -6,7 +6,7 @@ The code and tooling that the GeoReSeT packages share, written once and used, as
 [`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
 
 - **Runtime**, stdlib only, so the jobs' images gain no dependency: `retry` (the Hub retry policy),
-  `abaca` (the [Grid'5000 helper](abaca.md)), `dispatch` (the [GPU dispatcher](dispatch.md)), `sync`
+  `dispatch` (the [GPU dispatcher](dispatch.md); how the jobs run: [Grid'5000 jobs](abaca.md)), `sync`
   (the shared non-Python files), `stac` and `citation` (each dataset's STAC Collection and `CITATION.cff`),
   `front_matter` (each card's YAML header, block style) and `layout` (the shard file names and footer
   metadata of the [column vocabulary](vocabulary.md)).

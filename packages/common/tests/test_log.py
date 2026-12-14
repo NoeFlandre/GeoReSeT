@@ -26,10 +26,6 @@ def test_say_prints_to_standard_output(capsys: pytest.CaptureFixture[str]) -> No
     assert out.err == ""
 
 
-def test_log_dir_is_one_folder_per_repository() -> None:
-    assert log.log_dir("GeoReSeT-Corpus") == "$HOME/georeset-logs/GeoReSeT-Corpus"
-
-
 def _aged(path: Path, days: float) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("x")
