@@ -82,27 +82,20 @@ def totals(index: pl.DataFrame) -> dict[str, int]:
 
 
 def platform_table(index: pl.DataFrame) -> str:
-    """Per platform: photos, stored, share stored and median size of the stored images."""
+    """Per platform: the median size of the stored images (the summary table gives the counts)."""
     per = (
         index.group_by("platform")
         .agg(
             photos=pl.len(),
-            stored=(pl.col("status") == "ok").sum(),
             median_kb=pl.col("bytes").filter(pl.col("status") == "ok").median() / 1000,
         )
         .sort("photos", descending=True)
     )
     rows = [
-        [
-            r["platform"],
-            f"{r['photos']:,}",
-            f"{r['stored']:,}",
-            f"{r['stored'] / r['photos']:.1%}",
-            "n/a" if r["median_kb"] is None else f"{r['median_kb']:.0f} KB",
-        ]
+        [r["platform"], "n/a" if r["median_kb"] is None else f"{r['median_kb']:.0f} KB"]
         for r in per.iter_rows(named=True)
     ]
-    return markdown.table(["platform", "photos", "stored", "share", "median size"], rows)
+    return markdown.table(["platform", "median size"], rows)
 
 
 def _median_words(lengths: pl.DataFrame, name: str) -> pl.DataFrame:
@@ -268,28 +261,6 @@ def _flag_totals(prefix: str, flags: pl.DataFrame, flagged: pl.Expr) -> dict[str
     }
 
 
-def _flag_table(flags: pl.DataFrame, flagged: pl.Expr, label: str, *, candidates: bool = False) -> str:
-    """Per platform: photos checked, optionally 2:1 candidates, flagged photos, and their share."""
-    aggs: dict[str, pl.Expr] = {"checked": pl.len(), "flagged": flagged.sum()}
-    if candidates:
-        aggs["candidates"] = pl.col("edge_score").is_not_null().sum()
-    per = flags.group_by("platform").agg(**aggs).sort("checked", descending=True)
-    headers = [
-        "platform",
-        "stored photos checked",
-        *(["2:1 candidates"] if candidates else []),
-        label,
-        "share",
-    ]
-    rows = []
-    for r in per.iter_rows(named=True):
-        row = [r["platform"], f"{r['checked']:,}"]
-        if candidates:
-            row.append(f"{r['candidates']:,}")
-        rows.append([*row, f"{r['flagged']:,}", f"{r['flagged'] / r['checked']:.2%}"])
-    return markdown.table(headers, rows)
-
-
 def shape_totals(shape: pl.DataFrame) -> dict[str, str]:
     """Photos checked for 360s, the 2:1 photos among them, the 360s, and the edge-score threshold."""
     threshold = wrap_max(shape)
@@ -301,8 +272,24 @@ def shape_totals(shape: pl.DataFrame) -> dict[str, str]:
 
 
 def shape_table(shape: pl.DataFrame) -> str:
-    """Per platform: photos checked, 2:1 photos, and 360s with their share."""
-    return _flag_table(shape, pl.col("is_360"), "360s", candidates=True)
+    """Per platform: the 2:1 candidates, and the 360s' share of the photos checked.
+
+    The summary table gives the photos stored and the 360s, as counts.
+    """
+    per = (
+        shape.group_by("platform")
+        .agg(
+            checked=pl.len(),
+            candidates=pl.col("edge_score").is_not_null().sum(),
+            flagged=pl.col("is_360").sum(),
+        )
+        .sort("checked", descending=True)
+    )
+    rows = [
+        [r["platform"], f"{r['candidates']:,}", f"{r['flagged'] / r['checked']:.2%}"]
+        for r in per.iter_rows(named=True)
+    ]
+    return markdown.table(["platform", "2:1 candidates", "share"], rows)
 
 
 LOCATION_FLAGS = [name for name, dtype in location.COLUMNS.items() if dtype == pl.Boolean]
@@ -320,13 +307,13 @@ def location_table(flags: pl.DataFrame) -> str:
 
 
 def landscape_score_table(scores: pl.DataFrame, thresholds: dict[str, tuple[float, ...]]) -> str:
-    """Per platform: scored photos, its thresholds, and the photos at or above each one."""
-    headers = ["platform", "scored photos", "thresholds", *(f"at or above the {r}" for r in LANDSCAPE_RANKS)]
+    """Per platform: its thresholds, and the photos at or above each one."""
+    headers = ["platform", "thresholds", *(f"at or above the {r}" for r in LANDSCAPE_RANKS)]
     rows = []
     for source, values in thresholds.items():
         mine = scores.filter(pl.col("platform") == source)[SCORE]
         kept = [f"{int((mine >= t).sum()):,}" for t in values]
-        rows.append([source, f"{len(mine):,}", " / ".join(f"{t:.3g}" for t in values), *kept])
+        rows.append([source, " / ".join(f"{t:.3g}" for t in values), *kept])
     return markdown.table(headers, rows)
 
 
@@ -373,9 +360,7 @@ def _length_row(name: str, lengths: pl.DataFrame) -> list[str]:
     """One row of the caption length table."""
     return [
         name,
-        f"{lengths.height:,}",
         _number(lengths["words"].mean(), 1),
-        _number(lengths["words"].median(), 0),
         _number(lengths["chars"].mean(), 1),
         _number(lengths["sentences"].mean(), 1),
         _number(lengths["tokens"].mean(), 0),
@@ -393,20 +378,15 @@ def caption_text_stats(lengths: pl.DataFrame) -> dict[str, str]:
     rows.append(_length_row("**all**", lengths))
     headers = [
         "platform",
-        "captions",
         "words, mean",
-        "words, median",
         "characters, mean",
         "sentences, mean",
         "tokens, mean",
         "cut at the budget",
     ]
     return {
-        "caption_count": f"{lengths.height:,}",
         "caption_words_total": f"{int(words.sum()):,}",
         "caption_chars_total": f"{int(lengths['chars'].sum()):,}",
-        "caption_words_mean": _number(words.mean(), 1),
-        "caption_sentences_mean": _number(lengths["sentences"].mean(), 1),
         "caption_words_range": "n/a" if words.is_empty() else f"{words.min():,} to {words.max():,}",
         "caption_length_table": markdown.table(headers, rows),
     }
@@ -422,7 +402,6 @@ def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
     platforms = [
         [
             row["platform"],
-            f"{row['photos']:,}",
             *(f"{row[key]:.3f}" for key in ("mean", "median", "p05", "random_pair_mean")),
         ]
         for row in data["platforms"]
@@ -433,7 +412,7 @@ def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
         "agreement_random_mean": f"{data['random_mean']:.3f}",
         "agreement_revision": str(data.get("revision", ""))[:7],
         "agreement_table": markdown.table(
-            ["platform", "photos", "mean", "median", "5th percentile", "random pairs, mean"], platforms
+            ["platform", "mean", "median", "5th percentile", "random pairs, mean"], platforms
         ),
     }
 

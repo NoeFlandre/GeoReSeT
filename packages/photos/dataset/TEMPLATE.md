@@ -115,11 +115,11 @@ photos, so that Earth-observation catalogues and tools such as pystac-client can
 
 ## Photos
 
-The links and stored photos of each platform:
+The median size of a stored image, per platform (the summary table above gives the links and photos stored):
 
 {platform_table}
 
-*Table: one row per platform; links ('photos') and photos stored, as counts; the share of links stored; the median size of a stored image, in KB.*
+*Table: one row per platform, with the median size of a stored image, in KB.*
 
 Images are kept as downloaded (iNaturalist: the medium size, about 500 px). Coordinates, dates and licenses are
 copied from the source table. `country` and `continent` are computed from the coordinates for every platform, with one pinned border set, namely the `ADMIN` and `CONTINENT` fields of
@@ -188,24 +188,22 @@ The two caption models and how they ran:
 | serving | vLLM, bfloat16, 280 visual tokens per photo | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
 | new tokens | 1,024 | 1,024; the 311 captions cut there were generated again with 2,048, and 18 of them with 4,096 |
 | sampling | temperature 1.0, top_p 0.95, top_k 64 (the model card's defaults), seed from the photo | temperature 0.1, top_k 50, repetition penalty 1.1 (the model card's defaults) |
-| captions | {caption_count} | {lfm_caption_count} |
-| words per caption | {caption_words_mean} on average ({caption_words_range}) | {lfm_caption_words_mean} on average ({lfm_caption_words_range}) |
-| sentences per caption | {caption_sentences_mean} | {lfm_caption_sentences_mean} |
+| words per caption | {caption_words_range} | {lfm_caption_words_range} |
 
-*Table: one column per caption model; counts and means are over all of its captions.*
+*Table: one column per caption model; the range of words is over all of its captions. The tables below give the means per platform.*
 
 
 Gemma, per platform:
 
 {caption_length_table}
 
-*Table: Gemma captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at their last token budget, as a count.*
+*Table: Gemma captions, one row per platform, then all; words, characters, sentences and tokens per caption (means); the captions cut at their last token budget, as a count. The summary table gives the median words.*
 
 LFM, per platform:
 
 {lfm_caption_length_table}
 
-*Table: LFM captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at their last token budget, as a count.*
+*Table: LFM captions, one row per platform, then all; words, characters, sentences and tokens per caption (means); the captions cut at their last token budget, as a count. The summary table gives the median words.*
 
 Words are counted between spaces, sentences end with `.`, `!` or `?`. A caption that reached its token budget
 (`max_new_tokens`) has `finish_reason` `length`.
@@ -227,7 +225,7 @@ percentiles of each platform:
 
 {landscape_score_table}
 
-*Table: one row per platform; the scored photos as a count; its six thresholds (scores from 0 to 1, the percentiles above); the photos at or above each threshold, as counts.*
+*Table: one row per platform; its six thresholds (scores from 0 to 1, the percentiles above); the photos at or above each threshold, as counts. Every stored photo is scored.*
 
 Six random photos per score band, highest band on top, for
 [Flickr](assets/mosaics/flickr.jpg), [Mapillary](assets/mosaics/mapillary.jpg),
@@ -252,7 +250,7 @@ hand. One rule holds for every platform; a few unusual 2:1 pictures elsewhere (s
 
 {shape_table}
 
-*Table: one row per platform; the stored photos checked, the 2:1 candidates among them and the 360s flagged, as counts; the 360s' share of the photos checked.*
+*Table: one row per platform; the 2:1 candidates, as a count; the 360s' share of its stored photos. The summary table gives the 360s as a count.*
 
 ### Location artifacts
 
@@ -300,7 +298,7 @@ platform. Per platform:
 
 {agreement_table}
 
-*Table: one row per platform; the photos with both captions, as a count; the cosine of a photo's two caption embeddings (mean, median, 5th percentile) and of random pairs of photos of the same platform (mean).*
+*Table: one row per platform; the cosine of a photo's two caption embeddings (mean, median, 5th percentile) and of random pairs of photos of the same platform (mean).*
 
 
 Where on the map the two captions agree most:
