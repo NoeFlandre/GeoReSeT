@@ -323,6 +323,7 @@ The changes per version, newest first:
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
+| v5.1 | 2026-12-14 | `texts/` has one folder per source and one row per key. The sentence tables, the first LFM2.5 labels and build-only columns left it (all still at v5.0). `provenance/` keeps only the v5.0 rebuild report. The old source cards and the code bundles stay at v4.0.2 ([#399](https://github.com/NoeFlandre/GeoReSeT/issues/399)). | [`corpus-v5.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/corpus-v5.1) |
 | v5.0 | 2026-12-13 | The corpus is built from the Geofabrik extracts ([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)). Every sentence keeps its text and labels. Polygon ids are OpenStreetMap ids. `texts/` and `provenance/sources/` replace `sources/`, which stays at v4.0.2. Maps at H3 resolution 5. A shorter card. | [`corpus-v5.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/corpus-v5.0) |
 | v4.0.2 | 2026-12-11 | `sources/extracts.csv`: one record per source and extract ([#266](https://github.com/NoeFlandre/GeoReSeT/issues/266)) | v2.0.0 |
 | v4.0.1 | 2026-12-11 | `wrong_language` checked again with GlotLID v3 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)) | v2.0.0 |
