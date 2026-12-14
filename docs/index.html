@@ -1,23 +1,252 @@
 <!doctype html>
+<!-- The landing page of the GitHub Pages site. Its design follows https://noeflandre.com
+     (source: github.com/NoeFlandre/personal_website): same colours, type, header, footer and theme toggle,
+     written as one self-contained file so the site needs no front-end build. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GeoReSeT documentation</title>
+  <meta name="description" content="GeoReSeT builds and assesses datasets of text and photos tied to the places they describe.">
+  <script>
+    // Theme: dark by default, a manual choice is kept for 24 hours (as on noeflandre.com).
+    (function () {
+      const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+      const setAt = Number.parseInt(read("themeSetTimestamp") ?? "", 10);
+      const fresh = Number.isFinite(setAt) && Date.now() - setAt < 24 * 60 * 60 * 1000;
+      document.documentElement.dataset.theme = (fresh && read("theme")) || "dark";
+    })();
+  </script>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
-    li { margin: 0.5rem 0; }
+    :root, html[data-theme="light"] {
+      --background: #ffffff; --foreground: #444444; --accent: #3273dc; --muted: #f2f2f2; --border: #e0e0e0;
+      color-scheme: light;
+    }
+    html[data-theme="dark"] {
+      --background: #01242e; --foreground: #dddddd; --accent: #8cc2dd; --muted: #004052; --border: #1a4a5e;
+      color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid var(--border); }
+    :root { view-transition-name: root; }
+    ::view-transition-old(root) { animation: fade 0.25s ease-out reverse; }
+    ::view-transition-new(root) { animation: fade 0.25s ease-out; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    html { overflow-y: scroll; scroll-behavior: smooth; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+    body {
+      display: flex; flex-direction: column; min-height: 100svh;
+      background: var(--background); color: var(--foreground);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      scrollbar-color: var(--muted) transparent;
+    }
+    ::selection { background: color-mix(in srgb, var(--accent) 75%, transparent); color: var(--background); }
+    a { color: inherit; text-decoration: inherit; }
+    a, button { outline-offset: 1px; outline-color: var(--accent); }
+    a:focus-visible, button:focus-visible { outline: 2px dashed var(--accent); text-decoration: none; }
+    button { background: none; color: inherit; font: inherit; cursor: pointer; }
+    svg { display: block; }
+    .wrap { max-width: 48rem; margin: 0 auto; padding: 0 1rem; }
+    hr { border-top-width: 1px; border-color: var(--border); }
+
+    /* Header */
+    .skip { position: absolute; top: -100%; left: 4rem; z-index: 50; padding: 0.5rem 0.75rem;
+            background: var(--background); color: var(--accent); }
+    .skip:focus { top: 1rem; }
+    .top { position: relative; display: flex; align-items: baseline; justify-content: space-between; padding: 1rem; }
+    .brand { position: absolute; padding: 0.25rem 0; font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; white-space: nowrap; }
+    nav { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    #menu-btn { align-self: flex-end; padding: 0.5rem; }
+    #menu-btn svg[hidden] { display: none; }
+    #menu-items { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 11rem; margin-top: 1rem; list-style: none; }
+    #menu-items[hidden] { display: none; }
+    #menu-items > li { grid-column: span 2; display: flex; justify-content: center; }
+    #menu-items > li > a { display: block; padding: 0.75rem 1rem; text-align: center; font-weight: 500; }
+    #menu-items > li > a:hover, .socials a:hover, footer a:hover { color: var(--accent); }
+    #theme-btn { position: relative; width: 3rem; height: 3rem; }
+    #theme-btn svg { position: absolute; top: 50%; left: 50%; transition: transform 0.15s; }
+    #theme-btn:hover svg { stroke: var(--accent); }
+    .moon { transform: translate(-50%, -50%) scale(1) rotate(0); }
+    .sun { transform: translate(-50%, -50%) scale(0) rotate(90deg); }
+    [data-theme="dark"] .moon { transform: translate(-50%, -50%) scale(0) rotate(-90deg); }
+    [data-theme="dark"] .sun { transform: translate(-50%, -50%) scale(1) rotate(0); }
+    @media (min-width: 640px) {
+      .top { align-items: center; padding: 1.5rem 1rem; }
+      .brand { position: static; }
+      nav { flex-direction: row; justify-content: flex-end; margin-left: 0.5rem; }
+      #menu-btn { display: none; }
+      #menu-items, #menu-items[hidden] { display: flex; column-gap: 1.25rem; width: auto; margin: 0; }
+      #menu-items > li > a { padding: 0.25rem 0.5rem; }
+      #theme-btn { width: 2rem; height: 2rem; }
+    }
+
+    /* Content */
+    main { padding-bottom: 3rem; }
+    .hero { padding: 1.5rem 1rem 1rem; }
+    h1 { margin: 0.5rem 0; font-size: 1.5rem; line-height: 2rem; font-weight: 700; }
+    h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: 0.025em; }
+    .lead a { color: var(--accent); text-decoration: underline dashed; text-underline-offset: 4px; }
+    .socials { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; }
+    .socials a { display: inline-block; padding: 0.5rem; transition: transform 0.15s; }
+    .socials a:hover { transform: rotate(6deg); }
+    .socials svg { width: 1.5rem; height: 1.5rem; transform: scale(1.25); opacity: 0.9; }
+    .packages { padding: 3rem 1rem 1.5rem; }
+    .packages ul { list-style: none; }
+    .card { margin: 2rem 0; }
+    .card h3 { display: inline-block; margin-bottom: 0.75rem; color: var(--accent); font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; }
+    .card a:hover h3 { text-decoration: underline dashed; text-underline-offset: 4px; }
+    .card p { opacity: 0.8; }
+    .card p.meta { margin-top: 0.5rem; font-size: 0.875rem; font-style: italic; }
+    .card p.meta a { color: var(--accent); }
+    .card p.meta a:hover { text-decoration: underline dashed; text-underline-offset: 4px; }
+    .map { margin-top: 2rem; }
+    .map img { display: block; width: 100%; height: auto; border-radius: 0.25rem; border: 1px solid var(--border); }
+    .map figcaption { margin-top: 0.5rem; font-size: 0.875rem; text-align: center; opacity: 0.7; }
+    .packages + .packages { padding-top: 1rem; }
+    @media (min-width: 640px) {
+      h1 { margin: 1rem 0; font-size: 1.875rem; line-height: 2.25rem; }
+      .socials a { padding: 0.25rem; }
+      .socials svg { transform: scale(1.1); }
+    }
+
+    /* Footer */
+    footer { margin-top: auto; width: 100%; }
+    .foot { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 1.5rem 0; }
+    .foot .socials { margin: 0; justify-content: center; }
+    .foot > a { margin: 0.5rem 0; white-space: nowrap; }
+    @media (min-width: 640px) { .foot { flex-direction: row-reverse; padding: 1rem 0; } }
   </style>
 </head>
 <body>
-  <h1>GeoReSeT documentation</h1>
-  <p>GeoReSeT builds and assesses datasets of text and photos tied to the places they describe. Code:
-    <a href="https://github.com/NoeFlandre/GeoReSeT">github.com/NoeFlandre/GeoReSeT</a>.</p>
-  <ul>
-    <li><a href="corpus/">Corpus</a>: multilingual sentences from websites, OpenStreetMap descriptions and Wikipedia / Wikivoyage, each tied to its OpenStreetMap polygon and labelled for land-use / land-cover relevance.</li>
-    <li><a href="assessment/">Assessment</a>: how much the corpus sentences and the photo captions tell about the place they describe.</li>
-    <li><a href="photos/">Photos</a>: the photos behind the corpus's geotagged photo links, stored on the Hub with embeddings and captions.</li>
-    <li><a href="common/">Common</a>: the code and tooling the three packages share.</li>
-  </ul>
+  <header>
+    <a class="skip" href="#main-content">Skip to content</a>
+    <div class="wrap" style="padding: 0">
+      <div class="top">
+        <a class="brand" href="./">GeoReSeT</a>
+        <nav>
+          <button id="menu-btn" aria-label="Open Menu" aria-expanded="false" aria-controls="menu-items">
+            <svg id="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M7 12h13"/><path d="M10 18h10"/></svg>
+            <svg id="close-icon" hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>
+          </button>
+          <ul id="menu-items" hidden>
+            <li><a href="corpus/">Corpus</a></li>
+            <li><a href="assessment/">Assessment</a></li>
+            <li><a href="photos/">Photos</a></li>
+            <li><a href="common/">Common</a></li>
+            <li>
+              <button id="theme-btn" title="Toggles light &amp; dark" aria-label="dark" aria-live="polite">
+                <svg class="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg>
+                <svg class="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656z"/><path d="M6.343 17.657l-1.414 1.414"/><path d="M6.343 6.343l-1.414 -1.414"/><path d="M17.657 6.343l1.414 -1.414"/><path d="M17.657 17.657l1.414 1.414"/><path d="M4 12h-2"/><path d="M12 4v-2"/><path d="M20 12h2"/><path d="M12 20v2"/></svg>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <div class="wrap"><hr></div>
+  </header>
+
+  <main id="main-content">
+    <section class="wrap hero">
+      <h1>GeoReSeT documentation</h1>
+      <p class="lead">GeoReSeT builds and assesses datasets of text and photos tied to the places they describe.</p>
+      <div class="socials">
+        <a href="https://github.com/NoeFlandre/GeoReSeT" title="GeoReSeT on GitHub" aria-label="GeoReSeT on GitHub">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>
+        </a>
+        <a href="https://huggingface.co/NoeFlandre" title="GeoReSeT datasets on Hugging Face" aria-label="GeoReSeT datasets on Hugging Face">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0, 0.888)"><path d="M12.000 19.464C16.904 19.464 20.880 15.515 20.880 10.644C20.880 5.773 16.904 1.824 12.000 1.824C7.096 1.824 3.120 5.773 3.120 10.644C3.120 15.515 7.096 19.464 12.000 19.464Z"/><path d="M15.325 10.987C15.325 9.851 13.852 11.583 12.031 11.590C10.209 11.583 8.736 9.851 8.736 10.987C8.736 11.740 9.096 12.965 10.064 13.708C10.257 13.046 11.315 12.515 11.466 12.591C11.681 12.700 11.669 13.001 12.031 13.266C12.392 13.001 12.380 12.700 12.595 12.591C12.746 12.515 13.805 13.046 13.997 13.708C14.965 12.965 15.325 11.740 15.325 10.987L15.325 10.987Z"/><path d="M17.904 9.408C18.355 9.408 18.720 9.043 18.720 8.592C18.720 8.141 18.355 7.776 17.904 7.776C17.453 7.776 17.088 8.141 17.088 8.592C17.088 9.043 17.453 9.408 17.904 9.408Z"/><path d="M6.144 9.408C6.595 9.408 6.960 9.043 6.960 8.592C6.960 8.141 6.595 7.776 6.144 7.776C5.693 7.776 5.328 8.141 5.328 8.592C5.328 9.043 5.693 9.408 6.144 9.408Z"/></g></svg>
+        </a>
+      </div>
+      <!-- assets/corpus-map.webp: assets/map.png of the Corpus dataset at revision f5cb8ac, resized to 1600 px wide (WebP, quality 82). -->
+      <figure class="map">
+        <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"><img src="assets/corpus-map.webp" width="1600" height="835" alt="World map of the corpus sentences per H3 cell: densest in Europe, North America and Japan, present on every continent."></a>
+        <figcaption>Where the corpus sentences are: sentences per H3 cell (resolution 5).</figcaption>
+      </figure>
+    </section>
+
+    <div class="wrap"><hr></div>
+
+    <section class="wrap packages">
+      <h2>Packages</h2>
+      <ul>
+        <li class="card">
+          <a href="corpus/"><h3>Corpus</h3></a>
+          <p>Multilingual sentences from websites, OpenStreetMap descriptions and Wikipedia / Wikivoyage, each tied to its OpenStreetMap polygon and labelled for land-use / land-cover relevance.</p>
+          <p class="meta"><a href="corpus/">Docs</a> · <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus">Dataset</a> · <a href="https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer">Explorer</a></p>
+        </li>
+        <li class="card">
+          <a href="assessment/"><h3>Assessment</h3></a>
+          <p>How much the corpus sentences and the photo captions tell about the place they describe.</p>
+          <p class="meta"><a href="assessment/">Docs</a> · <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment">Dataset</a></p>
+        </li>
+        <li class="card">
+          <a href="photos/"><h3>Photos</h3></a>
+          <p>The photos behind the corpus's geotagged photo links, stored on the Hub with embeddings and captions.</p>
+          <p class="meta"><a href="photos/">Docs</a> · <a href="https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos">Dataset</a> · <a href="https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer">Explorer</a></p>
+        </li>
+        <li class="card">
+          <a href="common/"><h3>Common</h3></a>
+          <p>The code and tooling the three packages share.</p>
+          <p class="meta"><a href="common/">Docs</a></p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap packages">
+      <h2>Inputs on the Hub</h2>
+      <ul>
+        <li class="card">
+          <a href="https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts"><h3>OpenStreetMap Geofabrik extracts</h3></a>
+          <p>The 386 raw regional OpenStreetMap extracts (July 2026 snapshot) that every corpus polygon comes from.</p>
+        </li>
+        <li class="card">
+          <a href="https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering"><h3>iNaturalist landscape filtering</h3></a>
+          <p>73 million iNaturalist photos, each scored by SigLIP2 for whether it shows a landscape: the source of the iNaturalist photos.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <hr>
+    <div class="foot">
+      <div class="socials">
+        <a href="https://github.com/NoeFlandre/GeoReSeT" title="GeoReSeT on GitHub" aria-label="GeoReSeT on GitHub">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>
+        </a>
+        <a href="https://huggingface.co/NoeFlandre" title="GeoReSeT datasets on Hugging Face" aria-label="GeoReSeT datasets on Hugging Face">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0, 0.888)"><path d="M12.000 19.464C16.904 19.464 20.880 15.515 20.880 10.644C20.880 5.773 16.904 1.824 12.000 1.824C7.096 1.824 3.120 5.773 3.120 10.644C3.120 15.515 7.096 19.464 12.000 19.464Z"/><path d="M15.325 10.987C15.325 9.851 13.852 11.583 12.031 11.590C10.209 11.583 8.736 9.851 8.736 10.987C8.736 11.740 9.096 12.965 10.064 13.708C10.257 13.046 11.315 12.515 11.466 12.591C11.681 12.700 11.669 13.001 12.031 13.266C12.392 13.001 12.380 12.700 12.595 12.591C12.746 12.515 13.805 13.046 13.997 13.708C14.965 12.965 15.325 11.740 15.325 10.987L15.325 10.987Z"/><path d="M17.904 9.408C18.355 9.408 18.720 9.043 18.720 8.592C18.720 8.141 18.355 7.776 17.904 7.776C17.453 7.776 17.088 8.141 17.088 8.592C17.088 9.043 17.453 9.408 17.904 9.408Z"/><path d="M6.144 9.408C6.595 9.408 6.960 9.043 6.960 8.592C6.960 8.141 6.595 7.776 6.144 7.776C5.693 7.776 5.328 8.141 5.328 8.592C5.328 9.043 5.693 9.408 6.144 9.408Z"/></g></svg>
+        </a>
+      </div>
+      <a href="https://github.com/NoeFlandre/GeoReSeT">Code on GitHub ➜ MIT</a>
+    </div>
+  </footer>
+
+  <script>
+    const menuBtn = document.getElementById("menu-btn");
+    const menuItems = document.getElementById("menu-items");
+    menuBtn.addEventListener("click", () => {
+      const open = menuBtn.getAttribute("aria-expanded") !== "true";
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.setAttribute("aria-label", open ? "Close Menu" : "Open Menu");
+      menuItems.hidden = !open;
+      document.getElementById("menu-icon").hidden = open;
+      document.getElementById("close-icon").hidden = !open;
+    });
+
+    const themeBtn = document.getElementById("theme-btn");
+    themeBtn.setAttribute("aria-label", document.documentElement.dataset.theme);
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      const apply = () => {
+        document.documentElement.dataset.theme = next;
+        themeBtn.setAttribute("aria-label", next);
+        try {
+          localStorage.setItem("theme", next);
+          localStorage.setItem("themeSetTimestamp", String(Date.now()));
+        } catch {}
+      };
+      document.startViewTransition ? document.startViewTransition(apply) : apply();
+    });
+  </script>
 </body>
 </html>
