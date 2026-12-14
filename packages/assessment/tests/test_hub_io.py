@@ -79,3 +79,33 @@ def test_summary_reader_falls_back_to_the_summary_at_the_parent(
 
     assert hub_io.summary_reader([], "parent")("eunis/b") == {"model": "hub"}
     assert asked == [(settings.RESULTS_DATASET, "eunis/b/summary.json", "parent")]
+
+
+@pytest.fixture
+def shapes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Polygon shapes published at the pinned corpus revision only; returns the revisions read."""
+    table = pl.DataFrame({"polygon_id": ["way/1", "way/2"], "geometry": [b"a", b"b"], "x": [1, 2]})
+    read: list[str] = []
+
+    def files(prefix: str, revision: str) -> list[str]:
+        return [f"{prefix}part-0.parquet"] if revision == settings.SOURCE_DATASET_REVISION else []
+
+    def kept(_name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataFrame:
+        read.append(revision)
+        return table.filter(pl.col(key).is_in(wanted.implode()))
+
+    monkeypatch.setattr(hub_io, "source_files", files)
+    monkeypatch.setattr(hub_io, "kept_rows", kept)
+    return read
+
+
+def test_polygon_shapes_fall_back_to_the_pinned_revision_when_one_has_none(shapes: list[str]) -> None:
+    found = hub_io.polygon_shapes(pl.Series(["way/2"]), "older")
+
+    assert found.to_dict(as_series=False) == {"polygon_id": ["way/2"], "geometry": [b"b"]}
+    assert shapes == [settings.SOURCE_DATASET_REVISION]
+
+
+def test_polygon_shapes_refuse_a_sample_with_missing_polygons(shapes: list[str]) -> None:
+    with pytest.raises(ValueError, match="1 of 2 polygons"):
+        hub_io.polygon_shapes(pl.Series(["way/1", "way/9"]), settings.SOURCE_DATASET_REVISION, complete=True)

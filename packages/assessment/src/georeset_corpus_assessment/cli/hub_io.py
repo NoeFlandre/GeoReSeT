@@ -70,12 +70,25 @@ def kept_rows(name: str, revision: str, key: str, wanted: pl.Series) -> pl.DataF
     return rows
 
 
-def polygon_shapes(wanted: pl.Series, revision: str) -> pl.DataFrame:
-    """Return ``polygon_id`` and ``geometry`` (WKB) of the wanted polygons of the source at ``revision``."""
-    kept = [
-        kept_rows(name, revision, "polygon_id", wanted) for name in source_files("polygons/shapes/", revision)
-    ]
-    return pl.concat(kept).select("polygon_id", "geometry")
+POLYGON_SHAPES = "polygons/shapes/"
+
+
+def polygon_shapes(wanted: pl.Series, revision: str, *, complete: bool = False) -> pl.DataFrame:
+    """Return ``polygon_id`` and ``geometry`` (WKB) of the wanted polygons of the source at ``revision``.
+
+    Corpus revisions older than the pinned one published no shapes; there the pinned revision's
+    shapes stand in, as polygon ids are OpenStreetMap ids (``way/N``). With ``complete``, a missing polygon
+    is an error.
+    """
+    names = source_files(POLYGON_SHAPES, revision)
+    if not names:
+        revision = settings.SOURCE_DATASET_REVISION
+        names = source_files(POLYGON_SHAPES, revision)
+    found = pl.concat([kept_rows(name, revision, "polygon_id", wanted) for name in names])
+    if complete and found.height != wanted.len():
+        msg = f"found {found.height} of {wanted.len()} polygons at corpus revision {revision}"
+        raise ValueError(msg)
+    return found.select("polygon_id", "geometry")
 
 
 def eunis_legend(folder: Path) -> pl.DataFrame:  # pragma: no cover

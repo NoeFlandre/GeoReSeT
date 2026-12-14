@@ -62,7 +62,7 @@ def _redraw_maps(
     import shapely
 
     polygons = {
-        folder: list(shapely.from_wkb(polygon_shapes(wanted, revision)["geometry"].to_list()))
+        folder: list(shapely.from_wkb(polygon_shapes(wanted, revision, complete=True)["geometry"].to_list()))
         for folder, (wanted, revision) in sample_places(snapshot).items()
     }
     uploads = redraw_operations(snapshot, polygons)
