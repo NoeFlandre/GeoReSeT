@@ -14,8 +14,8 @@ workflows:  ## The CI scripts' tests; the workflows: least privilege, no persist
 	cd packages/common && uv run zizmor --offline --quiet ../../.github/workflows
 	git ls-files -z '*.sh' | xargs -0 uv run --project packages/common shellcheck
 
-docs:  ## The documentation site: docs/index.html, and each package's docs under site/<package>/
-	rm -rf site && mkdir site && cp docs/index.html site/
+docs:  ## The documentation site: docs/ (the landing page and its assets), and each package's docs under site/<package>/
+	rm -rf site && mkdir site && cp -R docs/. site/
 	set -e; for package in $(PACKAGES); do \
 	  (cd packages/$$package && uv run mkdocs build --strict --site-dir ../../site/$$package); \
 	done

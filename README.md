@@ -28,7 +28,7 @@ done and what is next; open items are GitHub issues labelled `pending`.
 packages/<name>/       a package: pyproject.toml, uv.lock, src, tests, docs, scripts, Makefile
 .github/workflows/     one set of workflows; CI checks the packages a change touches
 Makefile               make check runs every package's checks and the workflow checks
-docs/index.html        the landing page of the documentation site
+docs/                  the landing page of the documentation site and its assets
 ```
 
 Each package keeps its own `uv.lock`: their dependencies can't share one environment (SGLang, which the corpus
