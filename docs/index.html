@@ -47,36 +47,14 @@
     .wrap { max-width: 48rem; margin: 0 auto; padding: 0 1rem; }
     hr { border-top-width: 1px; border-color: var(--border); }
 
-    /* Header */
-    .skip { position: absolute; top: -100%; left: 4rem; z-index: 50; padding: 0.5rem 0.75rem;
-            background: var(--background); color: var(--accent); }
-    .skip:focus { top: 1rem; }
-    .top { position: relative; display: flex; align-items: baseline; justify-content: space-between; padding: 1rem; }
-    .brand { position: absolute; padding: 0.25rem 0; font-size: 1.5rem; line-height: 1.75rem; font-weight: 600; white-space: nowrap; }
-    nav { display: flex; flex-direction: column; align-items: center; width: 100%; }
-    #menu-btn { align-self: flex-end; padding: 0.5rem; }
-    #menu-btn svg[hidden] { display: none; }
-    #menu-items { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 11rem; margin-top: 1rem; list-style: none; }
-    #menu-items[hidden] { display: none; }
-    #menu-items > li { grid-column: span 2; display: flex; justify-content: center; }
-    #menu-items > li > a { display: block; padding: 0.75rem 1rem; text-align: center; font-weight: 500; }
-    #menu-items > li > a:hover, .socials a:hover, footer a:hover { color: var(--accent); }
-    #theme-btn { position: relative; width: 3rem; height: 3rem; }
-    #theme-btn svg { position: absolute; top: 50%; left: 50%; transition: transform 0.15s; }
+    /* Theme toggle (footer) */
+    #theme-btn { position: relative; width: 2rem; height: 2rem; }
+    #theme-btn svg { position: absolute; top: 50%; left: 50%; width: 1.25rem; height: 1.25rem; transition: transform 0.15s; }
     #theme-btn:hover svg { stroke: var(--accent); }
     .moon { transform: translate(-50%, -50%) scale(1) rotate(0); }
     .sun { transform: translate(-50%, -50%) scale(0) rotate(90deg); }
     [data-theme="dark"] .moon { transform: translate(-50%, -50%) scale(0) rotate(-90deg); }
     [data-theme="dark"] .sun { transform: translate(-50%, -50%) scale(1) rotate(0); }
-    @media (min-width: 640px) {
-      .top { align-items: center; padding: 1.5rem 1rem; }
-      .brand { position: static; }
-      nav { flex-direction: row; justify-content: flex-end; margin-left: 0.5rem; }
-      #menu-btn { display: none; }
-      #menu-items, #menu-items[hidden] { display: flex; column-gap: 1.25rem; width: auto; margin: 0; }
-      #menu-items > li > a { padding: 0.25rem 0.5rem; }
-      #theme-btn { width: 2rem; height: 2rem; }
-    }
 
     /* Content */
     main { padding-bottom: 3rem; }
@@ -156,34 +134,6 @@
   </style>
 </head>
 <body>
-  <header>
-    <a class="skip" href="#main-content">Skip to content</a>
-    <div class="wrap" style="padding: 0">
-      <div class="top">
-        <a class="brand" href="./">GeoReSeT</a>
-        <nav>
-          <button id="menu-btn" aria-label="Open Menu" aria-expanded="false" aria-controls="menu-items">
-            <svg id="menu-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M7 12h13"/><path d="M10 18h10"/></svg>
-            <svg id="close-icon" hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>
-          </button>
-          <ul id="menu-items" hidden>
-            <li><a href="corpus/">Corpus</a></li>
-            <li><a href="photos/">Photos</a></li>
-            <li><a href="assessment/">Assessment</a></li>
-            <li><a href="common/">Common</a></li>
-            <li>
-              <button id="theme-btn" title="Toggles light &amp; dark" aria-label="dark" aria-live="polite">
-                <svg class="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg>
-                <svg class="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656z"/><path d="M6.343 17.657l-1.414 1.414"/><path d="M6.343 6.343l-1.414 -1.414"/><path d="M17.657 6.343l1.414 -1.414"/><path d="M17.657 17.657l1.414 1.414"/><path d="M4 12h-2"/><path d="M12 4v-2"/><path d="M20 12h2"/><path d="M12 20v2"/></svg>
-              </button>
-            </li>
-          </ul>
-        </nav>
-      </div>
-    </div>
-    <div class="wrap"><hr></div>
-  </header>
-
   <main id="main-content">
     <section class="wrap hero">
       <h1>GeoReSeT</h1>
@@ -290,6 +240,10 @@
     <hr>
     <div class="foot">
       <div class="socials">
+        <button id="theme-btn" title="Toggles light &amp; dark" aria-label="dark" aria-live="polite">
+          <svg class="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg>
+          <svg class="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656z"/><path d="M6.343 17.657l-1.414 1.414"/><path d="M6.343 6.343l-1.414 -1.414"/><path d="M17.657 6.343l1.414 -1.414"/><path d="M17.657 17.657l1.414 1.414"/><path d="M4 12h-2"/><path d="M12 4v-2"/><path d="M20 12h2"/><path d="M12 20v2"/></svg>
+        </button>
         <a href="https://github.com/NoeFlandre/GeoReSeT" title="GeoReSeT on GitHub" aria-label="GeoReSeT on GitHub">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></svg>
         </a>
@@ -302,17 +256,6 @@
   </footer>
 
   <script>
-    const menuBtn = document.getElementById("menu-btn");
-    const menuItems = document.getElementById("menu-items");
-    menuBtn.addEventListener("click", () => {
-      const open = menuBtn.getAttribute("aria-expanded") !== "true";
-      menuBtn.setAttribute("aria-expanded", String(open));
-      menuBtn.setAttribute("aria-label", open ? "Close Menu" : "Open Menu");
-      menuItems.hidden = !open;
-      document.getElementById("menu-icon").hidden = open;
-      document.getElementById("close-icon").hidden = !open;
-    });
-
     const themeBtn = document.getElementById("theme-btn");
     themeBtn.setAttribute("aria-label", document.documentElement.dataset.theme);
     themeBtn.addEventListener("click", () => {
