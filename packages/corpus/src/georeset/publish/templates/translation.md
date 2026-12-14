@@ -35,7 +35,7 @@ $flags
 <details>
 <summary>More details</summary>
 
-* **Source language.** The `language` of the row. For a web sentence, GlotLID v3 can give another language with a probability of $threshold or more. Then the translation uses that language. So NLLB translates from more languages than the `language` column has. $redetected of the $languages source languages come only from these $redetected_sentences sentences.
+* **Source language.** NLLB translates from the language in `translation_language`. Most of the time, it is the `language` of the row. But a web page gives one `language` to all its sentences, and some of them are in another language. So GlotLID v3 also reads each web sentence. If it finds another language with a probability of $threshold or more, NLLB translates from that language. This is why NLLB translates from more languages than the `language` column has. $redetected of the $languages source languages come only from $redetected_sentences web sentences.
 * **Chinese.** Text with more Traditional than Simplified characters is read as Traditional.
 * **Not supported.** Latin, Western Frisian, Uzbek in Cyrillic, and romanized Indic and Arabic text.
 * **Length.** The output can have 3 times the tokens of the source, up to 1,020. An output that reaches the limit gets the flag `truncated`.

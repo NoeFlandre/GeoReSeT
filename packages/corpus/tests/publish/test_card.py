@@ -8,6 +8,7 @@ from conftest import LABELS
 from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
 
+from georeset import translation_drop
 from georeset.build.release import EXPLORER_SPACE
 from georeset.publish import card, themes
 
@@ -374,7 +375,8 @@ TRANSLATED_SNAPSHOT = Path(__file__).parents[1] / "data" / "card_translated_snap
 
 def test_translation_says_where_its_extra_source_languages_come_from():
     text = card.render(replace(_context(), translation=_translation()))
-    assert "1 of the 2 source languages come only from these 3 sentences." in text
+    assert "1 of the 2 source languages come only from 3 web sentences." in text
+    assert "But a web page gives one `language` to all its sentences" in text
     assert "with a probability of 0.9 or more" in text
 
 
@@ -531,6 +533,26 @@ def test_pca_embed_step_says_which_texts_it_counts():
         "1. **Embed.** [`org/model`](https://huggingface.co/org/model) embeds the 1,234 distinct sentences."
         in text
     )
+
+
+def test_pca_maps_count_distinct_texts_and_cells():
+    text = card.render(_plain_with_pca())
+    assert "The relevant sentences in their original languages (1,234 distinct texts, 56 H3 cells):" in text
+    assert (
+        "The relevant sentences in English, original and translated (1,234 distinct texts, 56 H3 cells):"
+        in text
+    )
+    assert "These maps colour each area of the world by its kind of text." in text
+
+
+def test_pca_embed_step_says_why_the_english_map_has_other_texts():
+    text = card.render(_plain_with_pca())
+    assert (
+        "The English map uses the English ones among them, "
+        "and the distinct English translations of the others. "
+        "It leaves out the translations flagged `length_ratio_outlier` or `wrong_language`." in text
+    )
+    assert translation_drop.DROPPED_FLAGS == ("length_ratio_outlier", "wrong_language")
 
 
 def test_pca_section_has_both_maps_and_a_method():
