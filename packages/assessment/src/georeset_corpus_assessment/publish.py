@@ -230,7 +230,7 @@ def draw_maps(rows: pl.DataFrame, out: Path, maps: Maps) -> list[Path]:
     return drawn
 
 
-PLACES = "worldcover/sentences/*/*"  # the folders whose card shows the places (polygons) of their sample
+PLACES = "*/sentences/*/*"  # the folders with a places (polygons) map of their sample
 
 
 def sample_places(snapshot: Path, pattern: str = PLACES) -> dict[str, tuple[pl.Series, str]]:

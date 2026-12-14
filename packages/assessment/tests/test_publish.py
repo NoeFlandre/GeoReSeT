@@ -172,11 +172,12 @@ def test_only_the_root_card_is_held_to_the_skeleton() -> None:
     assert locked(commit) == commit
 
 
-def test_sample_places_are_the_polygons_of_each_worldcover_sentence_sample(tmp_path: Path) -> None:
+def test_sample_places_are_the_polygons_of_each_sentence_sample(tmp_path: Path) -> None:
     for folder, ids in (
         ("worldcover/sentences/yes/lfm25", ["b", "a", "b"]),
         ("worldcover/sentences/matched/gemma4", ["c"]),
-        ("eunis/sentences/yes/lfm25", ["d"]),  # no places map
+        ("eunis/sentences/yes/lfm25", ["d"]),
+        ("eunis/photos/lfm25", ["e"]),  # photos have no places map
     ):
         (tmp_path / folder / "llm").mkdir(parents=True)
         rows = {"polygon_id": ids, "source_revision": ["abc"] * len(ids)}
@@ -185,6 +186,7 @@ def test_sample_places_are_the_polygons_of_each_worldcover_sentence_sample(tmp_p
     places = sample_places(tmp_path)
 
     assert {folder: (ids.to_list(), revision) for folder, (ids, revision) in places.items()} == {
+        "eunis/sentences/yes/lfm25": (["d"], "abc"),
         "worldcover/sentences/matched/gemma4": (["c"], "abc"),
         "worldcover/sentences/yes/lfm25": (["a", "b"], "abc"),
     }

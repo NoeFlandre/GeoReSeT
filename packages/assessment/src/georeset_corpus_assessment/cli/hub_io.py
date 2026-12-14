@@ -115,11 +115,17 @@ def hub_token() -> str:
 
 
 def commit_to_hub(
-    commit_operations: Sequence[CommitOperation], message: str, parent: str | None = None, *, pr: bool = False
+    commit_operations: Sequence[CommitOperation],
+    message: str,
+    parent: str | None = None,
+    *,
+    pr: bool = False,
+    revision: str | None = None,
 ) -> str:  # pragma: no cover
     """Make one Hub commit and return its id, refused if ``parent`` is not the head.
 
     With ``pr`` the commit opens a pull request for the dataset's owner to merge; its URL is returned.
+    With ``revision`` (an open pull request, ``refs/pr/N``) the commit is added to it instead.
 
     Folder tables go up ``tagged`` with their inputs, from the folder's ``summary.json``:
     the one this commit uploads, else the one on the Hub.
@@ -130,7 +136,8 @@ def commit_to_hub(
         operations=tagged_operations(locked(commit_operations), summary_reader(commit_operations, parent)),
         commit_message=message,
         parent_commit=parent,
-        create_pr=pr,
+        revision=revision,
+        create_pr=pr and revision is None,
     )
     return info.pr_url or info.oid
 

@@ -47,7 +47,12 @@ app = typer.Typer()
 
 
 @app.command("redraw-maps", help="Redraw every published map, in one pull request")
-def _redraw_maps(snapshot: Snapshot) -> None:  # pragma: no cover
+def _redraw_maps(
+    snapshot: Snapshot,
+    pr: Annotated[
+        str | None, typer.Option(help="Add to this open Hub pull request (refs/pr/N) instead of opening one")
+    ] = None,
+) -> None:  # pragma: no cover
     # One download of the files the maps need, then one pull request of every map, for the owner to merge.
     hub.snapshot(
         settings.RESULTS_DATASET,
@@ -62,7 +67,11 @@ def _redraw_maps(snapshot: Snapshot) -> None:  # pragma: no cover
     }
     uploads = redraw_operations(snapshot, polygons)
     say(f"maps {len(uploads)}")
-    say(commit_to_hub(uploads, "Redraw every map in the shared style of the GeoReSeT maps", pr=True))
+    say(
+        commit_to_hub(
+            uploads, "Redraw every map in the shared style of the GeoReSeT maps", pr=True, revision=pr
+        )
+    )
 
 
 @app.command(

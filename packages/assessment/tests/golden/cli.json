@@ -911,6 +911,17 @@
   "redraw-maps": {
    "handler": "_redraw_maps",
    "help": "Redraw every published map, in one pull request",
+   "pr": {
+    "default": "None",
+    "flags": [
+     "--pr"
+    ],
+    "help": "Add to this open Hub pull request (refs/pr/N) instead of opening one",
+    "metavar": null,
+    "repeated": false,
+    "required": false,
+    "type": "<str>"
+   },
    "snapshot": {
     "default": "None",
     "flags": [
