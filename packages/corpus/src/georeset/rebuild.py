@@ -38,6 +38,7 @@ from georeset.build.release import REPO
 from georeset.build.write import SHAPE_ROW_GROUP, write_stream
 from georeset.normalize.osm import polygon_id, primary_tag
 
+FULL_TURN = 360  # degrees of longitude
 RADIUS = 6_371_007.181  # metres: the authalic sphere, whose areas equal the WGS84 ellipsoid's
 POLYGON_COLUMNS = ["polygon_id", "name", "osm_tag", "lat", "lon", "area_m2", "geometry"]
 LINK_COLUMNS = ["doc_key", "polygon_id"]
@@ -69,14 +70,35 @@ def _inverse(x: float, y: float, lon0: float, lat0: float) -> tuple[float, float
     return float(np.degrees(lam)), float(np.degrees(phi))
 
 
+def _unwrapped(geometry: shapely.Geometry) -> shapely.Geometry:
+    """``geometry``, made continuous across the antimeridian when that narrows its span of longitudes (#432).
+
+    OpenStreetMap splits a polygon at ±180°, so its parts sit at both ends of the map and its box spans the
+    globe. Moving the parts that lie wholly west of 0° a full turn east puts them back next to the others.
+    """
+    west, _, east, _ = shapely.bounds(geometry)
+    if east - west <= FULL_TURN / 2:
+        return geometry
+    parts = shapely.get_parts(geometry)
+    western = shapely.bounds(parts)[:, 2] < 0
+    parts[western] = shapely.transform(parts[western], lambda xy: xy + np.array([FULL_TURN, 0]))
+    moved = shapely.multipolygons(parts)
+    moved_west, _, moved_east, _ = shapely.bounds(moved)
+    return moved if moved_east - moved_west < east - west else geometry
+
+
 def place(geometry: shapely.Geometry) -> tuple[float, float, float]:
-    """(lat, lon, area in m²) of a polygon: its centroid and area on an equal-area plane centred on it."""
-    west, south, east, north = shapely.bounds(geometry)
+    """(lat, lon, area in m²) of a polygon: its centroid and area on an equal-area plane centred on it.
+
+    A polygon split at the antimeridian is first made whole (``_unwrapped``), so the plane is centred on it.
+    """
+    whole = _unwrapped(geometry)
+    west, south, east, north = shapely.bounds(whole)
     lon0, lat0 = (west + east) / 2, (south + north) / 2
-    plane = shapely.transform(geometry, lambda xy: np.column_stack(_laea(xy[:, 0], xy[:, 1], lon0, lat0)))
+    plane = shapely.transform(whole, lambda xy: np.column_stack(_laea(xy[:, 0], xy[:, 1], lon0, lat0)))
     centre = shapely.centroid(plane)
     lon, lat = _inverse(shapely.get_x(centre), shapely.get_y(centre), lon0, lat0)
-    return lat, lon, float(shapely.area(plane))
+    return lat, (lon + FULL_TURN / 2) % FULL_TURN - FULL_TURN / 2, float(shapely.area(plane))
 
 
 def polygons(extracted: pl.DataFrame) -> pl.DataFrame:

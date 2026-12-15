@@ -89,6 +89,39 @@ def test_a_place_is_taken_on_a_plane_centred_on_the_polygons_box():
     assert (lat, lon) == pytest.approx((50.96217669802399, 12.288914839776456), abs=1e-9)
 
 
+# Fiji-sized islands on both sides of the antimeridian: OpenStreetMap splits such a polygon at ±180°.
+EAST_PART, WEST_PART = shapely.box(176.0, -19, 180.0, -15), shapely.box(-180.0, -19, -178, -15)
+
+
+@pytest.mark.parametrize("shift", [10, 30])
+def test_a_polygon_across_the_antimeridian_has_the_place_of_the_same_shape_away_from_it(shift):
+    lat, lon, area = rebuild.place(shapely.MultiPolygon([EAST_PART, WEST_PART]))
+    away = shapely.MultiPolygon(
+        [
+            shapely.box(176.0 - shift, -19, 180.0 - shift, -15),
+            shapely.box(180.0 - shift, -19, 182 - shift, -15),
+        ]
+    )
+    away_lat, away_lon, away_area = rebuild.place(away)
+    assert (lat, lon - shift) == pytest.approx((away_lat, away_lon), abs=1e-6)
+    assert area == pytest.approx(away_area, rel=1e-9)
+
+
+def test_a_centroid_past_the_antimeridian_comes_back_within_180_degrees():
+    # Most of the area is west of the antimeridian: the centroid lies there, at a negative longitude.
+    lat, lon, _ = rebuild.place(
+        shapely.MultiPolygon([shapely.box(179.0, -1, 180.0, 0), shapely.box(-180.0, -1, -170, 0)])
+    )
+    assert lat == pytest.approx(-0.5, abs=0.01)
+    assert -180 <= lon < -174
+
+
+def test_a_polygon_wider_than_half_the_globe_without_crossing_keeps_its_longitudes():
+    # A box from -100° to 100°: its bounds span more than 180°, but it does not cross the antimeridian.
+    _, lon, _ = rebuild.place(shapely.box(-100.0, 10, 100.0, 11))
+    assert lon == pytest.approx(0.0, abs=1e-6)
+
+
 def test_no_polygon_stages_to_an_empty_table():
     assert rebuild.polygons(EXTRACTED.head(0)).height == 0
 
