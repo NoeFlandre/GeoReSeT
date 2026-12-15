@@ -1,6 +1,6 @@
 # Status
 
-What is done and what is next. Last update: 2026-12-14. Open items are GitHub issues labelled `pending`.
+What is done and what is next. Last update: 2026-12-14. Open items are the [open issues](https://github.com/NoeFlandre/GeoReSeT/issues).
 
 ## Done
 

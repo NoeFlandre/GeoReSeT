@@ -1,10 +1,10 @@
 # Status
 
-What is done and what is next. Last update: 2026-12-11. Open items are GitHub issues labelled `pending`.
+What is done and what is next. Last update: 2026-12-15. Open items are the [open issues](https://github.com/NoeFlandre/GeoReSeT/issues).
 
 ## Done
 
-Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment), tag **v2.0** (version 0 of the preprint, tagged once reviewed):
+Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment), version **v2.1** (version 0 of the preprint, reviewed and locked by Noé, Hub tags v2.0 and v2.1 to be added):
 
 - **EUNIS, corpus sentences:** the `yes` and `no` pools of both labelling rounds (LFM2.5 and Gemma), the translated pool and its matched English pool, scored on corpus v2.2 (`2d89d7c`; the two first LFM pools on earlier revisions, named per folder).
 - **WorldCover, corpus sentences:** the same eight pools.
@@ -16,6 +16,8 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - **v2.0:** one naming across the GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
   folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), snake_case configs and figures, the answering model
   named once (`model`, `model_revision`), a root `CITATION.cff` and a STAC Collection.
+- **v2.1:** a lighter card with the results in two figures and every number in the `results` config, the
+  `predictions` config renamed `llm_predictions`, nearest-neighbour tables that name the embedding model.
 - **Card:** a short root card (two result charts and takeaways computed from the scores, no tables of numbers) and one short card per folder. The root card's text is edited by hand on the Hub; `refresh-card` redraws its charts, the results table and the folder cards from the published files, as a Hub pull request.
 
 ## Next
