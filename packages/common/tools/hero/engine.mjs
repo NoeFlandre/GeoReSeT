@@ -8,19 +8,19 @@ import rough from "roughjs/bundled/rough.esm.js";
 
 const PALETTE = 64;
 
-// The preprint's colours (its map blue #2a78d6 in three shades, its ink, on white) in a hand-drawn
+// The project's colours (its pampas green #4e7a2c in three shades, its ink, on white) in a hand-drawn
 // look: soft hatching and a handwritten hand.
 export const STYLE = {
   background: "#ffffff",
   ink: "#1f2a30",
   muted: "#7a8490",
-  paper: "#eaf2fc",
+  paper: "#f1f6eb",
   fills: {
-    text: "#2a78d6",
-    photo: "#6fa8ec",
-    predict: "#1b4f94",
-    truth: "#2a78d6",
-    score: "#1b4f94",
+    text: "#4e7a2c",
+    photo: "#87c358",
+    predict: "#2f4a1b",
+    truth: "#4e7a2c",
+    score: "#2f4a1b",
   },
   hatching: {
     fillStyle: "hachure",

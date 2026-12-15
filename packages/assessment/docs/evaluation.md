@@ -68,7 +68,7 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    the open one `--pr` names) that redraws the root card's two result charts (`assets/results/signal.png`: each eval's best pool against the
    majority-class and location-only baselines, all four on the same held-out texts;
    `assets/results/texts.png`: the land-use split and the translated sentences, each group
-   beside its own majority class; both drawn by `comparison/figures.py` in blue, white and
+   beside its own majority class; both drawn by `comparison/figures.py` in green, white and
    grey on white), every folder
    card and `results/metrics.parquet` (every pool's language-model, nearest-neighbour
    and per-place scores in one table, the default `results` config) from the pools already

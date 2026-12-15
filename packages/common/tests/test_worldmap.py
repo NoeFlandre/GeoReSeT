@@ -97,7 +97,7 @@ def test_rgb_and_diverging_maps_write_png(tmp_path) -> None:
 def test_shapes_map_draws_named_layers(tmp_path) -> None:
     square = [(2.0, 48.0), (3.0, 48.0), (3.0, 49.0), (2.0, 49.0)]
     fiji = [(179.0, -17.0), (-179.0, -17.0), (-179.0, -18.0), (179.0, -18.0)]
-    layers = [worldmap.Shapes([square, fiji], "Places"), worldmap.Shapes([square], "Test", worldmap.ORANGE)]
+    layers = [worldmap.Shapes([square, fiji], "Places"), worldmap.Shapes([square], "Test", worldmap.CONTRAST)]
     path = worldmap.shapes_map(
         layers, tmp_path / "s.png", "Caption", land=LAND, extent=(-10.0, 20.0, 40.0, 55.0)
     )

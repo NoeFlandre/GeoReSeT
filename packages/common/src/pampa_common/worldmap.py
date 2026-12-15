@@ -1,8 +1,8 @@
 """The look of every static map of the PAMPA datasets, in one place, drawn with matplotlib.
 
 One style for all of them: a paper background, the land in light grey (its H3 cells, so it matches the
-hexagons drawn over it), the values on one blue ramp (counts in log-spaced bins), signed values on a
-blue-orange ramp, and a quiet key and caption under the map. The projection is Equal Earth over the maps'
+hexagons drawn over it), the values on one green ramp (counts in log-spaced bins), signed values on a
+green-purple ramp, and a quiet key and caption under the map. The projection is Equal Earth over the maps'
 latitudes; a map of one region is framed around it at the shape of the world map. The geometry is in
 ``world``. Needs the ``maps`` extra.
 """
@@ -43,10 +43,10 @@ if TYPE_CHECKING:
 SURFACE = "#fcfcfb"  # the paper: background and sea
 LAND = "#e3e2de"  # land with no value
 TEXT_SECONDARY = "#52514e"  # keys and captions
-BLUE = "#2a78d6"  # the one flat colour, the middle of the ramp
-ORANGE = "#d9702a"  # a second flat colour, set against BLUE
-RAMP = ("#b7d3f6", "#86b6ef", "#5598e7", BLUE, "#1c5cab", "#104281", "#0d2b5e")  # light to dark
-DIVERGING = ("#0d2b5e", BLUE, "#b7d3f6", "#f2f1ed", "#f6c9a8", ORANGE, "#7a3410")  # below / above zero
+ACCENT = "#4e7a2c"  # the one flat colour (the pampas green of the site), near the middle of the ramp
+CONTRAST = "#7b3f8c"  # a second flat colour, set against ACCENT (green and purple stay apart for colour-blind eyes)
+RAMP = ("#b7db9c", "#87c358", "#69a53b", ACCENT, "#416625", "#2f4a1b", "#203212")  # light to dark
+DIVERGING = ("#203212", ACCENT, "#b7db9c", "#f2f1ed", "#d9bfe0", CONTRAST, "#4a1f57")  # below / above zero
 SIZE, DPI = (12.0, 6.4), 400  # inches, and dots per inch: a resolution-5 cell stays a few pixels wide
 LEVELS = 11  # count bins at most
 CAPTION_WIDTH = 100  # characters per line of a key or caption: the text stays within the map's width
@@ -63,7 +63,7 @@ class Shapes:
 
     rings: list[Ring]
     name: str
-    colour: str = BLUE
+    colour: str = ACCENT
 
 
 def new_map(
@@ -168,7 +168,7 @@ def counts_map(
     labels: Sequence[str] | None = None,
     extent: Extent | None = None,
 ) -> Path:
-    """``values`` per H3 cell in bins on the blue ramp, with ``label`` under the key.
+    """``values`` per H3 cell in bins on the green ramp, with ``label`` under the key.
 
     The bins are ``edges`` named by ``labels``, by default log-spaced from 1 past the largest value.
     """
@@ -210,7 +210,7 @@ def range_map(
     *,
     land: np.ndarray | None = None,
 ) -> Path:
-    """``cells`` coloured by ``values`` on the blue ramp between ``limits``, clipped beyond."""
+    """``cells`` coloured by ``values`` on the green ramp between ``limits``, clipped beyond."""
     cmap = LinearSegmentedColormap.from_list("ramp", list(RAMP))
     return _scaled_map(cells, values, norm=Normalize(*limits), cmap=cmap, label=label, path=path, land=land)
 

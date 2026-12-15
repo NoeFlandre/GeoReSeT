@@ -38,10 +38,10 @@ for (const name of NAMES) {
     assert.match(svg(name, COUNTS), /@font-face\{font-family:"Patrick Hand";[^}]*base64,/);
   });
 
-  test(`${name}: the drawing is in the preprint's blue on white`, () => {
+  test(`${name}: the drawing is in the project's green on white`, () => {
     const drawn = svg(name, COUNTS);
     assert.match(drawn, /<rect width="\d+" height="\d+" fill="#ffffff"\/>/);
-    assert.ok(drawn.includes('"#2a78d6"'));
+    assert.ok(drawn.includes('"#4e7a2c"'));
   });
 }
 
