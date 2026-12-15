@@ -193,7 +193,7 @@ def test_build_card_adds_the_english_vectors(layout):
 
 
 def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
-    image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "b" * 64
+    image = "cr.hf.co/noeflandre/pampa-corpus@sha256:" + "b" * 64
     monkeypatch.setenv("PAMPA_IMAGE", image)
     text = report.build_card(layout, "me/data").read_text()
     assert f"* **Code.** {release.CODE_URL}, run from the container image `{image}`" in text

@@ -627,7 +627,7 @@ def test_card_ends_with_its_citation_and_links_the_assessment():
     assert text.rstrip().endswith("}\n```")
     assert "\n\n## Citation\n\n```bibtex\n@misc{flandre2026pampacorpus," in text
     assert "\n\n\n## Citation" not in text
-    assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
+    assert "(https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment)" in text
 
 
 def test_card_closes_with_considerations_licence_changelog_and_citation():

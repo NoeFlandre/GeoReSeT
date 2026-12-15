@@ -18,8 +18,8 @@ authors:
     given-names: Sylvain
   - family-names: Marcos
     given-names: Diego
-repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
-url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
+repository-code: "https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus"
+url: "https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus"
 license: MIT
 version: "2.0.0"
 keywords: [PAMPA, geolocated text, OpenStreetMap, land use, remote sensing]

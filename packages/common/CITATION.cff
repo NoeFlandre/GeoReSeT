@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: Flandre
     given-names: Noé
-repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common"
+repository-code: "https://github.com/NoeFlandre/PAMPA/tree/main/packages/common"
 license: MIT
 version: "0.13.0"
 keywords: [PAMPA, Hugging Face Hub, Grid'5000, code quality]

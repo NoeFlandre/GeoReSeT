@@ -77,9 +77,9 @@ jobs:
             candidates="$(git rev-list -n 50 HEAD)"
           fi
           case "$PACKAGE" in
-            corpus) images="georeset-corpus: georeset-corpus:label-" ;;
-            assessment) images="georeset-corpus-assessment:" ;;
-            photos) images="georeset-geotagged-photos:" ;;
+            corpus) images="pampa-corpus: pampa-corpus:label-" ;;
+            assessment) images="pampa-assessment:" ;;
+            photos) images="pampa-photos:" ;;
           esac
           for entry in $images; do
             name="${entry%%:*}" prefix="${entry#*:}"

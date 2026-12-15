@@ -1,11 +1,11 @@
 # PAMPA Photos
 
-[![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
-[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT?color=blue)](LICENSE)
+[![CI](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/github/license/NoeFlandre/PAMPA?color=blue)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
-[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-PAMPA--geotagged--photos-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
-[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT/photos/)
-[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
+[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-PAMPA--geotagged--photos-yellow)](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos)
+[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/PAMPA/photos/)
+[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml?query=branch%3Amain)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](../../CODE_OF_CONDUCT.md)
 
 ![How the dataset is made](dataset/assets/pipeline.png)
@@ -15,7 +15,7 @@ Parquet on the Hugging Face Hub, and describes each one: a SigLIP2 embedding, a 
 captions (Gemma 4 E4B-it and LFM3-VL-2B) and their Harrier embeddings. All the heavy work runs on
 [Grid'5000](https://www.grid5000.fr).
 
-- Dataset: [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
+- Dataset: [`NoeFlandre/PAMPA-Photos`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos)
 - Source photo table and cluster viewer data (read only): the `NoeFlandre/ananthu-data` bucket on the Hub
 
 What is done and what is next: [docs/status.md](docs/status.md).

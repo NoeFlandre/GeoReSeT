@@ -4,7 +4,7 @@ import pytest
 
 from pampa_common import card
 
-LINK = "[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos)"
+LINK = "[`packages/photos`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos)"
 
 
 def test_the_code_reference_is_the_link_alone_outside_a_container(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -15,10 +15,10 @@ def test_the_code_reference_is_the_link_alone_outside_a_container(monkeypatch: p
 def test_the_code_reference_names_the_container_image_the_job_ran_from(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv(card.IMAGE_ENV, "cr.hf.co/noeflandre/georeset-photos:abc")
+    monkeypatch.setenv(card.IMAGE_ENV, "cr.hf.co/noeflandre/pampa-photos:abc")
     assert (
         card.code_reference(LINK)
-        == f"{LINK}, run from the container image `cr.hf.co/noeflandre/georeset-photos:abc`"
+        == f"{LINK}, run from the container image `cr.hf.co/noeflandre/pampa-photos:abc`"
     )
 
 

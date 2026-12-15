@@ -2,7 +2,7 @@
 
 How the PAMPA jobs run on Grid'5000's abaca GPU queue: the container images they run from, and the queue,
 site and quota facts behind the job scripts. Each package's docs link to this one page. GPU jobs are placed
-by the [dispatcher](https://noeflandre.github.io/GeoReSeT/common/dispatch/) (`pampa_common.dispatch`).
+by the [dispatcher](https://noeflandre.github.io/PAMPA/common/dispatch/) (`pampa_common.dispatch`).
 
 ## Container images
 
@@ -27,9 +27,9 @@ rest in the job:
 
 | Repo | Image | Flavours |
 | --- | --- | --- |
-| PAMPA-Corpus | [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) | `<sha>` (translate, embed, tokenize, explorer), `label-<sha>` (SGLang on the CUDA toolkit) |
-| PAMPA-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling) |
-| PAMPA-Photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
+| PAMPA-Corpus | [`cr.hf.co/noeflandre/pampa-corpus`](https://huggingface.co/containers/NoeFlandre/pampa-corpus) | `<sha>` (translate, embed, tokenize, explorer), `label-<sha>` (SGLang on the CUDA toolkit) |
+| PAMPA-Assessment | [`cr.hf.co/noeflandre/pampa-assessment`](https://huggingface.co/containers/NoeFlandre/pampa-assessment) | `<sha>` (vLLM, labelling) |
+| PAMPA-Photos | [`cr.hf.co/noeflandre/pampa-photos`](https://huggingface.co/containers/NoeFlandre/pampa-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
 
 Each image is tagged `<sha>`, the last commit that touched its package or `packages/common`. A release
 (Release workflow) also tags the images of its commit with its own tag, such as `corpus-v3.1.0` and

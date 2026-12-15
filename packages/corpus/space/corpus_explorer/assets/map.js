@@ -9,11 +9,11 @@
 // read like the selected one, or a comparison of two queries, each with a dot per cell so they show at world
 // zoom; and the selected cell. Clicking a cell triggers `pick`; "Places like this" triggers `similar`.
 const { MapboxOverlay, H3HexagonLayer, ScatterplotLayer } = deck;
-const RAMP = [[42, 10, 74], [106, 27, 154], [194, 24, 91], [255, 90, 54], [255, 176, 0], [255, 243, 176]];
-const MATCH = [255, 61, 139];
-const ALIKE = [34, 211, 238];
-const FIRST = [45, 212, 191];
-const SECOND = [255, 61, 139];
+const RAMP = [[14, 30, 18], [28, 62, 30], [52, 98, 40], [94, 146, 56], [156, 207, 106], [238, 244, 196]];
+const MATCH = [232, 194, 90];
+const ALIKE = [243, 235, 181];
+const FIRST = [156, 207, 106];
+const SECOND = [232, 194, 90];
 const SOURCES = {
   website: ["Website", [255, 176, 0]],
   osm_description: ["OSM description", [126, 231, 135]],

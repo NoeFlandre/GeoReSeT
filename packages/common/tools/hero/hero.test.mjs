@@ -7,8 +7,10 @@ import { cardCounts } from "./scenes/corpus.mjs";
 
 const COUNTS = { languages: "88", regions: "386" };
 const HEADLINE =
-  "**96,675,303 sentences in 88 languages (95 language-script codes), tied to " +
-  "3,704,364 OpenStreetMap polygons in 386 regions, each labelled ...**";
+  "**99,887,086 sentences in 88 languages about 2,603,270 places of OpenStreetMap.** Each sentence ...";
+const METHOD =
+  "1. **Places.** [osmium](https://osmcode.org/libosmium/) takes the polygons from the 386 " +
+  "[Geofabrik](https://download.geofabrik.de) extracts of OpenStreetMap.";
 const NAMES = Object.keys(SCENES);
 
 for (const name of NAMES) {
@@ -35,6 +37,12 @@ for (const name of NAMES) {
   test(`${name}: the font travels inside the file`, () => {
     assert.match(svg(name, COUNTS), /@font-face\{font-family:"Patrick Hand";[^}]*base64,/);
   });
+
+  test(`${name}: the drawing is in the project's green on white`, () => {
+    const drawn = svg(name, COUNTS);
+    assert.match(drawn, /<rect width="\d+" height="\d+" fill="#ffffff"\/>/);
+    assert.ok(drawn.includes('"#4e7a2c"'));
+  });
 }
 
 test("an unknown dataset is an error", () => {
@@ -58,11 +66,15 @@ test("corpus: the pipeline names its places, sources, steps, models and output",
 
 test("corpus: the counts are read from the card's headline", () => {
   const alt = "![… split into sentences in 85 languages; …](assets/pipeline.png)";
-  assert.deepEqual(cardCounts(`# PAMPA-Corpus\n\n${alt}\n\n${HEADLINE}\n`), COUNTS);
+  assert.deepEqual(
+    cardCounts(`# PAMPA-Corpus\n\n${alt}\n\n${HEADLINE}\n\n## How it is made\n\n${METHOD}\n`),
+    COUNTS,
+  );
 });
 
 test("corpus: a card without the counts is an error, not a silent drawing", () => {
   assert.throws(() => cardCounts("# PAMPA-Corpus\n"), /headline/);
+  assert.throws(() => cardCounts(`# PAMPA-Corpus\n\n${HEADLINE}\n`), /extracts/);
 });
 
 test("corpus: the drawing shows the card's language and region counts", () => {

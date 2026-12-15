@@ -100,7 +100,7 @@ def _folder_cards(snapshot: Snapshot) -> None:  # pragma: no cover
     )
 
 
-@app.command("harmonise", help="One-off: move the dataset to the GeoReSeT#273 names (tag v2.0), one commit")
+@app.command("harmonise", help="One-off: move the dataset to the PAMPA#273 names (tag v2.0), one commit")
 def _harmonise(
     snapshot: Snapshot, out: Annotated[Path, typer.Option(help="Empty folder for the new tree")]
 ) -> None:  # pragma: no cover
@@ -116,7 +116,7 @@ def _harmonise(
         repo_type="dataset",
         folder_path=out,
         delete_patterns=["*"],
-        commit_message=f"{harmonise.VERSION}: one naming across the PAMPA datasets (GeoReSeT#273)",
+        commit_message=f"{harmonise.VERSION}: one naming across the PAMPA datasets (PAMPA#273)",
         parent_commit=head,
     )
     say(info.oid)

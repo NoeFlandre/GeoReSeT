@@ -201,8 +201,8 @@ def test_the_command_builds_from_the_tagged_release(release, tmp_path, monkeypat
     args = ["explorer-build", "--release", "v2.3", "--scratch", str(release), "--out", str(out)]
     result = CliRunner().invoke(cli.app, args)
     assert result.exit_code == 0, result.output
-    assert fetched == [("NoeFlandre/GeoReSeT-Corpus@v2.3", release)]
-    assert json.loads(result.output)["revision"] == "NoeFlandre/GeoReSeT-Corpus@v2.3"
+    assert fetched == [("NoeFlandre/PAMPA-Corpus@v2.3", release)]
+    assert json.loads(result.output)["revision"] == "NoeFlandre/PAMPA-Corpus@v2.3"
 
 
 class SpaceApi:
@@ -250,7 +250,7 @@ def test_publish_uploads_the_data_then_the_app_and_drops_the_old_data(tmp_path, 
     app_dir.mkdir()
     result = CliRunner().invoke(cli.app, ["explorer-publish", "--data", str(data), "--app", str(app_dir)])
     assert result.exit_code == 0, result.output
-    assert explorer.DATA_REPO == "NoeFlandre/GeoReSeT-Corpus"  # the explorer's data is a folder of the corpus
+    assert explorer.DATA_REPO == "NoeFlandre/PAMPA-Corpus"  # the explorer's data is a folder of the corpus
     assert folders[0] == explorer.DATA_FOLDER == "explorer"
     assert calls == [
         ("create", explorer.DATA_REPO, "dataset"),

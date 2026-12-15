@@ -1,4 +1,4 @@
-"""The one-off move of the published dataset to the names of GeoReSeT#273 (Hub tag v2.0).
+"""The one-off move of the published dataset to the names of PAMPA#273 (Hub tag v2.0).
 
 Folders name models by alias (``lfm25`` and ``gemma4`` labellers, ``lfm3_vl`` and ``gemma4`` captioners),
 configs and figures are snake_case, and the tables name the answering model ``model`` and ``model_revision``

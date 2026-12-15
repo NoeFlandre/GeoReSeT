@@ -19,9 +19,9 @@ import polars as pl
 from photos_explorer import views
 from photos_explorer.corpus import Cell, Corpus, resolution_for_zoom
 
-DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
-SAMPLE = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer"
-CODE = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
+DATASET = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos"
+SAMPLE = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos/tree/main/explorer"
+CODE = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos"
 EXAMPLES = (
     "rice terraces on a hillside",
     "snow-covered mountain peaks",
@@ -55,7 +55,7 @@ CITATION = """```bibtex
   author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo
             and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year   = {2026},
-  url    = {https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos}
+  url    = {https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos}
 }
 ```"""
 
@@ -451,7 +451,7 @@ THEME = gr.themes.Base(
     border_color_primary_dark="#232a36",
     body_text_color_dark="#e6e8ee",
     body_text_color_subdued_dark="#8b93a4",
-    button_primary_background_fill_dark="#ffb000",
+    button_primary_background_fill_dark="#9ccf6a",
     button_primary_text_color_dark="#0b0e14",
 )
 

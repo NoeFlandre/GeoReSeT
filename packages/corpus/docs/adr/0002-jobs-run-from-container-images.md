@@ -11,7 +11,7 @@ its code.
 ## Decision
 
 - CI (`.github/workflows/image.yml`) builds the `Dockerfile` on every merge to `main` and pushes it to
-  `cr.hf.co/noeflandre/georeset-corpus`, tagged with the commit SHA (`label-<sha>` for the SGLang flavour).
+  `cr.hf.co/noeflandre/pampa-corpus`, tagged with the commit SHA (`label-<sha>` for the SGLang flavour).
 - `scripts/g5k/image.sh` finds the tag of the commit checked out on the frontend, pins it to its digest, pulls
   it once per node into `/tmp` with Apptainer and runs the command in it. Cards name the digest they ran from.
 - Images hold no model weights. Weights stay on the Hub at revisions pinned in the code.

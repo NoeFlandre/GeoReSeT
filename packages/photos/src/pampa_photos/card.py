@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 CARD_DIR = Path("dataset")
-CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
+CODE_URL = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos"
 CODE = f"[`packages/photos`]({CODE_URL})"  # the card's link to the code (``pampa_common.card``)
 HERO = layout.HERO
 # The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.

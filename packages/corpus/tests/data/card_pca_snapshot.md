@@ -58,8 +58,8 @@ PAMPA Corpus links text to places on Earth. Each row is one sentence about one O
 
 Two LLMs read each sentence and answer one question: does it describe land use, land cover or a landscape that a satellite can see?
 
-* [**Corpus Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer): see the sentences on a map, read them and search them.
-* [**PAMPA Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment): find out how well models get the habitat and land cover of a place from its sentences.
+* [**Corpus Explorer**](https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer): see the sentences on a map, read them and search them.
+* [**PAMPA Assessment**](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment): find out how well models get the habitat and land cover of a place from its sentences.
 
 Here is a worldmap of the geographic locations covered by the text, regardless of the labels:
 
@@ -209,7 +209,7 @@ The score of each cell on one axis:
 ![Axis 2 (green)](assets/map_pc2.png)
 ![Axis 3 (blue)](assets/map_pc3.png)
 
-*Figure: axes 1 to 3, from top to bottom. Blue is negative and orange is positive.*
+*Figure: axes 1 to 3, from top to bottom. Green is negative and purple is positive.*
 
 </details>
 
@@ -228,7 +228,7 @@ The score of each cell on one axis:
 ![Axis 2 (green)](assets/map_pc2_english_pool.png)
 ![Axis 3 (blue)](assets/map_pc3_english_pool.png)
 
-*Figure: axes 1 to 3, from top to bottom. Blue is negative and orange is positive.*
+*Figure: axes 1 to 3, from top to bottom. Green is negative and purple is positive.*
 
 </details>
 
@@ -286,9 +286,9 @@ The two models agree on 84.3% of the 96,267,323 sentences that both labelled. Wh
 <summary>More details</summary>
 
 * **Language labels.** A label is an ISO 639-3 code and a script. The corpus has 1 languages. Some have more than one script, so there are 1 labels. A web sentence has the label of its page.
-* **Polygons since v5.0.** [`pampa-corpus rebuild`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus) takes the polygons and their links to text from the extracts. 79 web pages (2,399 sentences) keep their v4.0.2 polygons. [`provenance/v5/rebuild.json`](https://huggingface.co/datasets/me/data/blob/main/provenance/v5/rebuild.json) lists them, and [#307](https://github.com/NoeFlandre/GeoReSeT/issues/307) tracks the fix.
+* **Polygons since v5.0.** [`pampa-corpus rebuild`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus) takes the polygons and their links to text from the extracts. 79 web pages (2,399 sentences) keep their v4.0.2 polygons. [`provenance/v5/rebuild.json`](https://huggingface.co/datasets/me/data/blob/main/provenance/v5/rebuild.json) lists them, and [#307](https://github.com/NoeFlandre/PAMPA/issues/307) tracks the fix.
 * **Polygons with text.** 3 of the 7 polygons in `shapes` have text. The other polygons stay in `shapes`.
-* **Repair (v4.0).** Gemma labelled its failed sentences again, with thinking. LFM2.5 did not, because the retries scored below the bar of the benchmark. [ADR 0004](https://github.com/NoeFlandre/GeoReSeT/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md) gives the rules. `labels/rounds.json` gives the settings of each round.
+* **Repair (v4.0).** Gemma labelled its failed sentences again, with thinking. LFM2.5 did not, because the retries scored below the bar of the benchmark. [ADR 0004](https://github.com/NoeFlandre/PAMPA/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md) gives the rules. `labels/rounds.json` gives the settings of each round.
 * **Code.** https://github.com/me/code
 
 </details>
@@ -317,10 +317,10 @@ The changes per version, newest first:
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v5.0.1 | 2026-12-15 | The 26 polygons that cross the antimeridian get their real centroid and area ([#432](https://github.com/NoeFlandre/GeoReSeT/issues/432)). Kiribati moves from the Indian Ocean back to the Pacific. The 86,657 sentences of these polygons take their new place. Nothing else changes. | [`3835785`](https://github.com/NoeFlandre/GeoReSeT/commit/383578576411b87bb10bb38f622603b35c0cf031) |
-| v5.0 | 2026-12-13 | The corpus is built from the Geofabrik extracts ([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)). Every sentence keeps its text and labels. Polygon ids are OpenStreetMap ids. `texts/` and `provenance/sources/` replace `sources/`, which stays at v4.0.2. Maps at H3 resolution 5. A shorter card. | [`corpus-v5.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/corpus-v5.0) |
-| v4.0.2 | 2026-12-11 | `sources/extracts.csv`: one record per source and extract ([#266](https://github.com/NoeFlandre/GeoReSeT/issues/266)) | v2.0.0 |
-| v4.0.1 | 2026-12-11 | `wrong_language` checked again with GlotLID v3 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)) | v2.0.0 |
+| v5.0.1 | 2026-12-15 | The 26 polygons that cross the antimeridian get their real centroid and area ([#432](https://github.com/NoeFlandre/PAMPA/issues/432)). Kiribati moves from the Indian Ocean back to the Pacific. The 86,657 sentences of these polygons take their new place. Nothing else changes. | [`3835785`](https://github.com/NoeFlandre/PAMPA/commit/383578576411b87bb10bb38f622603b35c0cf031) |
+| v5.0 | 2026-12-13 | The corpus is built from the Geofabrik extracts ([#276](https://github.com/NoeFlandre/PAMPA/issues/276)). Every sentence keeps its text and labels. Polygon ids are OpenStreetMap ids. `texts/` and `provenance/sources/` replace `sources/`, which stays at v4.0.2. Maps at H3 resolution 5. A shorter card. | [`corpus-v5.0`](https://github.com/NoeFlandre/PAMPA/releases/tag/corpus-v5.0) |
+| v4.0.2 | 2026-12-11 | `sources/extracts.csv`: one record per source and extract ([#266](https://github.com/NoeFlandre/PAMPA/issues/266)) | v2.0.0 |
+| v4.0.1 | 2026-12-11 | `wrong_language` checked again with GlotLID v3 ([#248](https://github.com/NoeFlandre/PAMPA/issues/248)) | v2.0.0 |
 | v4.0 | 2026-12-11 | A decision from both models for every sentence. An `answer` column. One `raw/` layout. New and edited sentences translated and embedded. | v2.0.0 |
 | v3.5 | 2026-12-09 | Code links point to the git bundles in `provenance/code/` | v2.0.0 |
 | v3.4 | 2026-12-09 | `benchmarks/` and `sources/` added | v2.0.0 |
@@ -356,6 +356,6 @@ The changes per version, newest first:
   title        = {PAMPA Corpus},
   year         = {2026},
   publisher    = {Hugging Face},
-  howpublished = {\url{https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus}}
+  howpublished = {\url{https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus}}
 }
 ```

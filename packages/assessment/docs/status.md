@@ -1,10 +1,10 @@
 # Status
 
-What is done and what is next. Last update: 2026-12-15. Open items are the [open issues](https://github.com/NoeFlandre/GeoReSeT/issues).
+What is done and what is next. Last update: 2026-12-15. Open items are the [open issues](https://github.com/NoeFlandre/PAMPA/issues).
 
 ## Done
 
-Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment), version **v2.1** (version 0 of the preprint, reviewed and locked by Noé, Hub tags v2.0 and v2.1 to be added):
+Published on the Hub as [`NoeFlandre/PAMPA-Assessment`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment), version **v2.1** (version 0 of the preprint, reviewed and locked by Noé, Hub tags v2.0 and v2.1 to be added):
 
 - **EUNIS, corpus sentences:** the `yes` and `no` pools of both labelling rounds (LFM2.5 and Gemma), the translated pool and its matched English pool, scored on corpus v2.2 (`2d89d7c`; the two first LFM pools on earlier revisions, named per folder).
 - **WorldCover, corpus sentences:** the same eight pools.
@@ -13,7 +13,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - **Location-only baseline:** the nearest neighbours of every pool searched again by place, the text never read, with the paired gap to the text in each folder's `location/` and `location_places/` and location only beside the text in the root card's main chart ([evaluation](evaluation.md#location-only)).
 - **v1.2 to v1.4:** one config per kind of table, each row tagged with its folder and inputs; every table and
   figure introduced and captioned; the Results name the corpus and photo releases they score.
-- **v2.0:** one naming across the PAMPA datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
+- **v2.0:** one naming across the PAMPA datasets ([#273](https://github.com/NoeFlandre/PAMPA/issues/273)):
   folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), snake_case configs and figures, the answering model
   named once (`model`, `model_revision`), a root `CITATION.cff` and a STAC Collection.
 - **v2.1:** a lighter card with the results in two figures and every number in the `results` config, the

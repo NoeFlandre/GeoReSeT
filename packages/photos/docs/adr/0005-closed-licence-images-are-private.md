@@ -13,7 +13,7 @@ article 3) covers keeping copies securely, not sharing them. The research still 
 
 - A license is open when `attribution.license_of` knows it: Creative Commons, CC0, the Public Domain Mark, CDLA
   Permissive and the other free licenses of Wikimedia Commons and Flickr. Any other license is closed.
-- The images of closed licenses live in the private dataset `NoeFlandre/GeoReSeT-geotagged-photos-private`, at
+- The images of closed licenses live in the private dataset `NoeFlandre/PAMPA-Photos-private`, at
   the same paths and with the same columns. In the public dataset their rows, embeddings, captions and scores
   stay, and their `image` is empty (`pampa-photos private`).
 - Every commit to a repo other than the private one refuses a file that holds a closed image

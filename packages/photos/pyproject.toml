@@ -28,10 +28,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
-Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
-Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
-Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
+Homepage = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos"
+Repository = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos"
+Issues = "https://github.com/NoeFlandre/PAMPA/issues"
+Dataset = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos"
 
 [project.scripts]
 pampa-photos = "pampa_photos.cli:app"

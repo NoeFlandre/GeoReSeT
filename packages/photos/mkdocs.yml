@@ -1,8 +1,8 @@
 INHERIT: ../common/mkdocs.base.yml
 site_name: PAMPA Photos
 site_description: Recover the geotagged photos behind the PAMPA Corpus and describe each one.
-site_url: https://noeflandre.github.io/GeoReSeT/photos/
-repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos
+site_url: https://noeflandre.github.io/PAMPA/photos/
+repo_url: https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos
 nav:
   - Home: index.md
   - How it's built: pipeline.md

@@ -1,17 +1,17 @@
 # PAMPA Assessment
 
-[![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
-[![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT?color=blue)](LICENSE)
+[![CI](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/github/license/NoeFlandre/PAMPA?color=blue)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
-[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-PAMPA--Corpus--Assessment-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)
-[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT/assessment/)
-[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
+[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-PAMPA--Corpus--Assessment-yellow)](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment)
+[![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/PAMPA/assessment/)
+[![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml?query=branch%3Amain)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](../../CODE_OF_CONDUCT.md)
 
 ![How the corpus and the photo captions are scored](src/pampa_assessment/assets/pipeline.png)
 
-Measures how much the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) and the
-[PAMPA photo captions](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) tell about the
+Measures how much the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus) and the
+[PAMPA photo captions](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos) tell about the
 place they describe. An LLM (Qwen3.5-9B) reads one sentence or one caption and names the land classes of the place,
 scored against two maps: the EUNIS habitat map, at three levels of its hierarchy, and ESA WorldCover 2021. A
 nearest-neighbour vote over the text embeddings, with test regions held out, is the second method; a one-word
@@ -19,7 +19,7 @@ baseline is the floor. Every score carries a 95% bootstrap interval.
 
 The pools compare the corpus' land-use labels (sentences labelled relevant or not, by LFM2.5 and by Gemma), original
 text against its English translation, and the two photo captioners. Results, per pool and per method, are in
-[`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
+[`NoeFlandre/PAMPA-Assessment`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment).
 Method and Grid'5000 runbook: [docs/evaluation.md](docs/evaluation.md).
 
 ## Usage
@@ -35,8 +35,8 @@ Every step is one command (`pampa-assessment <command> --help` lists its options
 codes: 0 done, 1 failed (traceback in the log), 2 usage error.
 
 The model runs on GPU nodes of Grid'5000, from the container image that CI pushes to
-[`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment)
-on every merge to main (`docker pull cr.hf.co/noeflandre/georeset-corpus-assessment:<commit>`); see
+[`cr.hf.co/noeflandre/pampa-assessment`](https://huggingface.co/containers/NoeFlandre/pampa-assessment)
+on every merge to main (`docker pull cr.hf.co/noeflandre/pampa-assessment:<commit>`); see
 [docs/grid5000.md](docs/grid5000.md#container-image).
 
 ## Development

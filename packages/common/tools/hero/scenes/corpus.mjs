@@ -4,8 +4,8 @@
 // Wikivoyage articles; their text is split into sentences in many languages, two LLMs
 // label each sentence for land-use relevance, NLLB translates it to English and
 // Harrier embeds it, and the corpus lands on the Hub, each sentence tied to its polygon.
-// The language and region counts are the published card's, read from its headline, so
-// the drawing and the card never disagree.
+// The language and region counts are the published card's, read from its headline and from
+// the number of Geofabrik extracts its method names, so the drawing and the card never disagree.
 import {
   arrow,
   box,
@@ -17,9 +17,9 @@ import {
   title,
 } from "../engine.mjs";
 
-/** The published card, whose headline gives the counts the drawing shows. */
+/** The published card, which gives the counts the drawing shows. */
 export const CARD_URL =
-  "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/raw/main/README.md";
+  "https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/raw/main/README.md";
 export const SIZE = { width: 1460, height: 420 };
 
 // --- Icons: (x, y) is the top-left corner of each ----------------------------
@@ -218,11 +218,12 @@ export function scene({ languages, regions }) {
   ];
 }
 
-/** The ``languages`` and ``regions`` counts of a card's ``markdown``, from its bold headline. */
+/** The ``languages`` count of a card's ``markdown``, from its bold headline, and its ``regions`` count, the
+ * Geofabrik extracts its method takes the polygons from. */
 export function cardCounts(markdown) {
-  const headline = markdown.match(
-    /^\*\*[\d,]+ sentences in ([\d,]+) languages\b.* in ([\d,]+) regions\b/m,
-  );
-  if (!headline) throw new Error("the card has no headline with its counts");
-  return { languages: headline[1], regions: headline[2] };
+  const headline = markdown.match(/^\*\*[\d,]+ sentences in ([\d,]+) languages\b/m);
+  if (!headline) throw new Error("the card has no headline with its language count");
+  const extracts = markdown.match(/\bfrom the ([\d,]+) \[Geofabrik\]/);
+  if (!extracts) throw new Error("the card does not name its number of Geofabrik extracts");
+  return { languages: headline[1], regions: extracts[1] };
 }

@@ -1,7 +1,7 @@
 """The Grid'5000 job scripts download from the Hub in Xet's high-performance mode.
 
 Measured on 1.2 GB: 103 to 124 MB/s by default, 155 MB/s with HF_XET_HIGH_PERFORMANCE=1 (issue
-NoeFlandre/GeoReSeT-Corpus#155). Xet checks every chunk's hash, so the files are the same.
+NoeFlandre/PAMPA-Corpus#155). Xet checks every chunk's hash, so the files are the same.
 """
 
 from pathlib import Path

@@ -10,8 +10,8 @@ app_file: app.py
 license: mit
 short_description: Browse and search 6.8M geotagged photos on a world map
 datasets:
-  - NoeFlandre/GeoReSeT-geotagged-photos
-  - NoeFlandre/GeoReSeT-Corpus-Assessment
+  - NoeFlandre/PAMPA-Photos
+  - NoeFlandre/PAMPA-Assessment
 models:
   - microsoft/harrier-oss-v1-0.6b
 tags:
@@ -37,7 +37,7 @@ paragraph. Search these descriptions in plain words, and see where the matching 
 
 ## About the data
 
-- The photos come from the [PAMPA Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
+- The photos come from the [PAMPA Photos](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos)
   dataset. Only openly licensed photos are shown.
 - The descriptions are by Gemma 4 E4B and LFM3-VL 2B. Search uses
   [Harrier](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) embeddings of these descriptions.
@@ -62,7 +62,7 @@ Photos: [Flickr](https://www.flickr.com), [Mapillary](https://www.mapillary.com)
 ## Code
 
 The code and how the sample is built are in
-[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos) of the PAMPA repository.
+[`packages/photos`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos) of the PAMPA repository.
 To run the app on your machine:
 
 ```bash
@@ -70,7 +70,7 @@ uv sync --group gpu
 EXPLORER_DATA=/path/to/explorer uv run python app.py
 ```
 
-`EXPLORER_DATA` is a copy of the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/explorer)
+`EXPLORER_DATA` is a copy of the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos/tree/main/explorer)
 folder of the dataset (about 14 GB). Without a GPU, search runs on the CPU.
 
-To cite, see [`CITATION.cff`](https://github.com/NoeFlandre/GeoReSeT/blob/main/packages/photos/CITATION.cff).
+To cite, see [`CITATION.cff`](https://github.com/NoeFlandre/PAMPA/blob/main/packages/photos/CITATION.cff).
