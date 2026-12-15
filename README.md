@@ -66,7 +66,7 @@ This repository holds all of the code, as four Python packages, each with its da
 
 The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
 All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
-done and what is next; open items are GitHub issues labelled `pending`.
+done and what is next. Open items are the [open issues](https://github.com/NoeFlandre/GeoReSeT/issues).
 
 ## 🚀 Use the data
 
