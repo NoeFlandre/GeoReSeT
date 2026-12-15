@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from georeset_photos import download
+from pampa_photos import download
 
 
 def _item(url: str = "https://example.org/a.jpg") -> dict[str, Any]:

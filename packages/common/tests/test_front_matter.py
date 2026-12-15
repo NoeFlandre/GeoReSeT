@@ -1,12 +1,12 @@
-"""``georeset_common.front_matter``: a card's YAML header in block style, without a YAML dependency."""
+"""``pampa_common.front_matter``: a card's YAML header in block style, without a YAML dependency."""
 
-from georeset_common import front_matter
+from pampa_common import front_matter
 
 
 def test_block_style_with_plain_and_quoted_scalars():
     meta = {
         "license": ["odbl", "cc-by-sa-4.0"],
-        "pretty_name": "GeoReSeT Corpus",
+        "pretty_name": "PAMPA Corpus",
         "configs": [
             {
                 "config_name": "sentences",
@@ -20,7 +20,7 @@ def test_block_style_with_plain_and_quoted_scalars():
         "license:\n"
         "- odbl\n"
         "- cc-by-sa-4.0\n"
-        "pretty_name: GeoReSeT Corpus\n"
+        "pretty_name: PAMPA Corpus\n"
         "configs:\n"
         "- config_name: sentences\n"
         "  data_files:\n"

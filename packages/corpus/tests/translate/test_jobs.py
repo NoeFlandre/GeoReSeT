@@ -5,8 +5,8 @@ from typing import Any, ClassVar
 import polars as pl
 import pytest
 
-from georeset.hub import Revision
-from georeset.translate import assemble, jobs, plan, route
+from pampa_corpus.hub import Revision
+from pampa_corpus.translate import assemble, jobs, plan, route
 
 
 def _pinned_release(monkeypatch):

@@ -5,12 +5,12 @@ from typing import Any, override
 import polars as pl
 import pytest
 import shapely
-from georeset_common import worldmap
 from huggingface_hub import constants
+from pampa_common import worldmap
 
-from georeset.bucket import Bucket
-from georeset.build.pipeline import Layout
-from georeset.label.agreement import Agreement
+from pampa_corpus.bucket import Bucket
+from pampa_corpus.build.pipeline import Layout
+from pampa_corpus.label.agreement import Agreement
 
 # The published v4.0 counts, so that the rendered card matches the snapshots.
 LABELS = Agreement(

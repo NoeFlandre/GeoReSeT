@@ -5,7 +5,7 @@ import polars as pl
 import pytest
 from tables import caption_embeddings
 
-from georeset_photos import caption_agreement, card, layout
+from pampa_photos import caption_agreement, card, layout
 
 
 def _write(root, model: str, platform: str, name: str, frame: pl.DataFrame) -> None:

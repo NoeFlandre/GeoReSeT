@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.record import RunRecord, write_record
+from pampa_assessment import settings
+from pampa_assessment.record import RunRecord, write_record
 
 GEMMA = "gemma4-e4b-p2fb4856"
 

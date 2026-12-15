@@ -7,5 +7,5 @@ source "$(dirname "$0")/env.sh"
 : "${FOLDER:?set FOLDER to the dataset folder to reshard}"
 : "${PR:?set PR to the open Hub pull request to commit to}"
 df -h /tmp | tail -1
-georeset reshard --folder "$FOLDER" --pr "$PR" --target-mb "${TARGET_MB:-500}" --group-mb "${GROUP_MB:-64}" \
+pampa-corpus reshard --folder "$FOLDER" --pr "$PR" --target-mb "${TARGET_MB:-500}" --group-mb "${GROUP_MB:-64}" \
   --work "$WORK/reshard"

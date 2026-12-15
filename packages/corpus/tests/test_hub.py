@@ -6,7 +6,7 @@ import polars as pl
 import pytest
 from huggingface_hub import CommitOperationCopy, CommitOperationDelete
 
-from georeset import contracts, hub
+from pampa_corpus import contracts, hub
 
 
 class _FakeApi:

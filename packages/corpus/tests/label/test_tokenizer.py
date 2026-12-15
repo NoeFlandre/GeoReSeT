@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.label.tokenizer import CHAT_TEMPLATE_KWARGS, SENTINEL, split_template
+from pampa_corpus.label.tokenizer import CHAT_TEMPLATE_KWARGS, SENTINEL, split_template
 
 
 def test_split_template_around_the_prompt():

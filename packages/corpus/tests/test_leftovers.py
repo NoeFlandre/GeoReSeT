@@ -1,10 +1,10 @@
 import polars as pl
 import pytest
 
-from georeset import leftovers
-from georeset.label.text import sha256_text
-from georeset.normalize.languages import UNDETERMINED
-from georeset.translate import route
+from pampa_corpus import leftovers
+from pampa_corpus.label.text import sha256_text
+from pampa_corpus.normalize.languages import UNDETERMINED
+from pampa_corpus.translate import route
 
 
 def _stripped(texts):

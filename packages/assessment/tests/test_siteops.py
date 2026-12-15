@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from georeset_corpus_assessment.siteops import execute, parse_names, parse_numbers
-from georeset_corpus_assessment.workqueue import claim, snapshot
+from pampa_assessment.siteops import execute, parse_names, parse_numbers
+from pampa_assessment.workqueue import claim, snapshot
 
 
 def jobs() -> str:

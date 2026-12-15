@@ -3,7 +3,7 @@ from datetime import date
 import polars as pl
 from tables import card_index
 
-from georeset_photos import card, landscape_mosaic, landscape_score, layout
+from pampa_photos import card, landscape_mosaic, landscape_score, layout
 
 SCORES = pl.DataFrame(
     {

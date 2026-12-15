@@ -8,7 +8,7 @@ import pyarrow.parquet as pq
 import pytest
 from conftest import FakeBucket
 
-from georeset import workqueue
+from pampa_corpus import workqueue
 
 
 def _work(rows):

@@ -13,14 +13,14 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment.contracts import ContractError
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.pipeline import Generation
-from georeset_corpus_assessment.pool import add_cells
-from georeset_corpus_assessment.publish import CardInputs, finalize, operations
-from georeset_corpus_assessment.sampling import round_robin
-from georeset_corpus_assessment.worker import Limits, WorkerJob, work
-from georeset_corpus_assessment.workqueue import enqueue
+from pampa_assessment.contracts import ContractError
+from pampa_assessment.legend import Legend
+from pampa_assessment.pipeline import Generation
+from pampa_assessment.pool import add_cells
+from pampa_assessment.publish import CardInputs, finalize, operations
+from pampa_assessment.sampling import round_robin
+from pampa_assessment.worker import Limits, WorkerJob, work
+from pampa_assessment.workqueue import enqueue
 from support import CONFIG
 
 SENTENCES = 300

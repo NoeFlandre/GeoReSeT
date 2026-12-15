@@ -1,0 +1,23 @@
+# PAMPA Corpus
+## What is it?
+## At a glance
+| Source | Sentences | Words | Polygons | Languages | Regions | Relevant (LFMN) | Relevant (Gemma) | No answer (LFMN) | No answer (Gemma) |
+| Continent | Sentences | Linked polygons |
+## How to use it
+## Data fields
+| Field | Type | Description |
+| Field | Type | Description |
+## Maps of the text
+## English translations
+| `translation` | Sentences |
+| Check | Sentences | Share of translated |
+## EUNIS labels
+## WorldCover labels
+## Files
+## How it was made
+|  | [`LiquidAI/LFMN-NB`](https://huggingface.co/LiquidAI/LFMN-NB) | [`google/gemma-N-ENB-it`](https://huggingface.co/google/gemma-N-ENB-it) |
+## Considerations for using the data
+## License
+## Changelog
+| Hub tag | Date | Change | Code release |
+## Citation

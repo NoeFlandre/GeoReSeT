@@ -4,12 +4,12 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from georeset_corpus_assessment.layout import LLM_METRICS
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.root_card import (
+from pampa_assessment.layout import LLM_METRICS
+from pampa_assessment.legend import Legend
+from pampa_assessment.root_card import (
     hub_variant,
 )
-from georeset_corpus_assessment.scoring import score_prefixes, summarize
+from pampa_assessment.scoring import score_prefixes, summarize
 from support import knn_results, make_results, place_results
 
 

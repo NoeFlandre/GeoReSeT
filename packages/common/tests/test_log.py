@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from georeset_common import log
+from pampa_common import log
 
 
 def test_say_writes_one_utc_timestamped_line_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -35,9 +35,9 @@ def _aged(path: Path, days: float) -> Path:
 
 
 def test_prune_removes_only_files_older_than_the_limit(tmp_path: Path) -> None:
-    old = _aged(tmp_path / "GeoReSeT-Corpus" / "1.out", 31)
-    edge = _aged(tmp_path / "GeoReSeT-Corpus" / "2.out", 29.9)
-    new = _aged(tmp_path / "GeoReSeT-geotagged-photos" / "3.err", 1)
+    old = _aged(tmp_path / "PAMPA-Corpus" / "1.out", 31)
+    edge = _aged(tmp_path / "PAMPA-Corpus" / "2.out", 29.9)
+    new = _aged(tmp_path / "PAMPA-Photos" / "3.err", 1)
     assert log.prune(tmp_path) == [old]
     assert not old.exists()
     assert edge.exists()
@@ -61,8 +61,8 @@ def test_main_defaults_to_the_home_log_root_and_thirty_days(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    old = _aged(tmp_path / "georeset-logs" / "GeoReSeT-Corpus" / "1.out", 31)
-    kept = _aged(tmp_path / "georeset-logs" / "GeoReSeT-Corpus" / "2.out", 29)
+    old = _aged(tmp_path / "pampa-logs" / "PAMPA-Corpus" / "1.out", 31)
+    kept = _aged(tmp_path / "pampa-logs" / "PAMPA-Corpus" / "2.out", 29)
     log.main(["prune"])
     assert not old.exists()
     assert kept.exists()

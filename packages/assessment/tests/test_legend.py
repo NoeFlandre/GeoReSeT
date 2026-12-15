@@ -1,6 +1,6 @@
 import pytest
 
-from georeset_corpus_assessment.legend import EunisClass, Legend
+from pampa_assessment.legend import EunisClass, Legend
 
 
 def test_finest_classes_are_listed_by_code(legend: Legend) -> None:

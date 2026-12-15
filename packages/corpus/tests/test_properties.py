@@ -15,10 +15,10 @@ import pyarrow as pa
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from georeset import contracts, explorer
-from georeset.build import assemble, write
-from georeset.label.text import has_no_letters, sha256_text
-from georeset.publish import geo
+from pampa_corpus import contracts, explorer
+from pampa_corpus.build import assemble, write
+from pampa_corpus.label.text import has_no_letters, sha256_text
+from pampa_corpus.publish import geo
 
 latitudes = st.floats(-89.9, 89.9, allow_nan=False)
 longitudes = st.floats(-179.9, 179.9, allow_nan=False)

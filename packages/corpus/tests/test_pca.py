@@ -3,11 +3,11 @@ from typing import override
 
 import polars as pl
 
-from georeset import bucket as store
-from georeset import pca
-from georeset.label.text import sha256_text
-from georeset.label.text import sha256_text as hash_text
-from georeset.publish import themes
+from pampa_corpus import bucket as store
+from pampa_corpus import pca
+from pampa_corpus.label.text import sha256_text
+from pampa_corpus.label.text import sha256_text as hash_text
+from pampa_corpus.publish import themes
 
 
 def _shards(folder: Path, names: list[str]) -> list[Path]:

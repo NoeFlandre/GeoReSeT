@@ -1,4 +1,4 @@
-# The GeoReSeT monorepo: each package under packages/ has its own Makefile, lock and checks. These targets run
+# The PAMPA monorepo: each package under packages/ has its own Makefile, lock and checks. These targets run
 # them all; CI runs only the packages a change touches (.github/scripts/changed-packages.sh).
 PACKAGES := assessment common corpus photos
 

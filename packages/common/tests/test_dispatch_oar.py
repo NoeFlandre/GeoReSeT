@@ -2,7 +2,7 @@ import json
 import subprocess
 from collections import Counter
 
-from georeset_common.dispatch import oar
+from pampa_common.dispatch import oar
 
 
 def _calls(monkeypatch, reply=""):

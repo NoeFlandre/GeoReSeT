@@ -5,8 +5,8 @@ import pyarrow.parquet as pq
 import pytest
 import shapely
 
-from georeset import multipolygons
-from georeset.build.write import write_table
+from pampa_corpus import multipolygons
+from pampa_corpus.build.write import write_table
 
 SQUARE = shapely.box(0, 0, 1, 1)
 POLYGON = shapely.to_wkb(SQUARE)

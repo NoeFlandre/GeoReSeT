@@ -3,10 +3,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from georeset_corpus_assessment.control import Setup, collected, cycle
-from georeset_corpus_assessment.controller import Memory
-from georeset_corpus_assessment.g5k import CommandError, Grid
-from georeset_corpus_assessment.status import bar, eta_text, render
+from pampa_assessment.control import Setup, collected, cycle
+from pampa_assessment.controller import Memory
+from pampa_assessment.g5k import CommandError, Grid
+from pampa_assessment.status import bar, eta_text, render
 
 NOW = datetime(2026, 11, 17, 12, 0, tzinfo=UTC)
 

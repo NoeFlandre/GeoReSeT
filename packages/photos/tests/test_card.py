@@ -6,11 +6,11 @@ import polars as pl
 import pytest
 import yaml
 from fakes import FakeHub
-from georeset_common.skeleton import changes, missing_legends, skeleton
+from pampa_common.skeleton import changes, missing_legends, skeleton
 from tables import card_index
 
-from georeset_photos import caption, card, layout, stac
-from georeset_photos import hub as hub_module
+from pampa_photos import caption, card, layout, stac
+from pampa_photos import hub as hub_module
 
 INDEX = pl.DataFrame(
     {
@@ -402,20 +402,20 @@ def test_the_card_links_the_assessment_and_ends_with_its_citation():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     text = card.render(INDEX, template, DAY, agreement=AGREEMENT)
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
-    assert "\n## Citation\n\n```bibtex\n@misc{flandre2026georesetphotos," in text
+    assert "\n## Citation\n\n```bibtex\n@misc{flandre2026pampaphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
     assert "No{\\'e}" in text
 
 
 def test_code_names_the_repository_outside_an_image(monkeypatch):
-    monkeypatch.delenv("GEORESET_IMAGE", raising=False)
+    monkeypatch.delenv("PAMPA_IMAGE", raising=False)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
     assert text == f"[`packages/photos`]({card.CODE_URL})"
 
 
 def test_code_names_the_image_a_job_ran_from(monkeypatch):
     image = "cr.hf.co/noeflandre/georeset-geotagged-photos@sha256:" + "c" * 64
-    monkeypatch.setenv("GEORESET_IMAGE", image)
+    monkeypatch.setenv("PAMPA_IMAGE", image)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
     assert text.endswith(f", run from the container image `{image}`")
 

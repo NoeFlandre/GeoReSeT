@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The dispatcher job: python -m georeset_photos dispatch, in an Abaca CPU job of 12 hours. It first queues its
+# The dispatcher job: python -m pampa_photos dispatch, in an Abaca CPU job of 12 hours. It first queues its
 # successor (oarsub -a), which starts when this job ends for any reason, so the dispatcher outlives its own
 # walltime and crashes without anyone watching. Start the first one from the Nancy frontend:
-#   bash georeset/scripts/g5k/start.sh
+#   bash pampa_corpus/scripts/g5k/start.sh
 # The successor is cancelled when the dispatcher exits 0 (every caption is on the Hub; a CPU job then rebuilds
 # the dataset card) or 4 (an older dispatcher runs), and after 5 crashes in a row within 10 minutes of their start.
 set -uo pipefail
@@ -10,14 +10,14 @@ cd "$HOME" || exit 1
 JOB="${OAR_JOB_ID:?run as an OAR job}"
 SITE="$(hostname -f | cut -d. -f2)"
 CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-WORK="$HOME/georeset-work"  # the site layout: georeset_photos/g5k/dispatch.py
+WORK="$HOME/pampa-work"  # the site layout: pampa_photos/g5k/dispatch.py
 FAILS="$WORK/dispatch-failures"
-BASE="/tmp/georeset-dispatch-$JOB"
-mkdir -p "$HOME/georeset-logs/GeoReSeT-geotagged-photos" "$BASE/bin"
+BASE="/tmp/pampa-dispatch-$JOB"
+mkdir -p "$HOME/pampa-logs/PAMPA-Photos" "$BASE/bin"
 trap 'rm -rf "$BASE"' EXIT
 frontend() { ssh -o BatchMode=yes -o ConnectTimeout=30 "$SITE.grid5000.fr" "$@"; }
 
-NEXT_COMMAND="$(PYTHONPATH="$CODE/src" python3 -m georeset_photos.g5k.oar "$JOB")"
+NEXT_COMMAND="$(PYTHONPATH="$CODE/src" python3 -m pampa_photos.g5k.oar "$JOB")"
 NEXT="$(frontend "$NEXT_COMMAND" | sed -n 's/^OAR_JOB_ID=//p')"
 echo "dispatcher $JOB on $(hostname), successor ${NEXT:-none}: $(date)"
 
@@ -31,7 +31,7 @@ export CODE_COMMIT
 "$BASE/bin/uv" sync --project "$CODE" --frozen --no-default-groups -q
 
 START=$(date +%s)
-"$BASE/venv/bin/python" -m georeset_photos dispatch --site "$SITE" --job-id "$JOB" --budget-minutes 690 \
+"$BASE/venv/bin/python" -m pampa_photos dispatch --site "$SITE" --job-id "$JOB" --budget-minutes 690 \
     --model lfm-embed --abaca-only --stage "$BASE/stage"
 STATUS=$?
 echo "dispatcher $JOB stopped with status $STATUS: $(date)"
@@ -40,7 +40,7 @@ case "$STATUS" in
         rm -f "$FAILS"
         [ -n "$NEXT" ] && frontend oardel "$NEXT"
         # Every caption is on the Hub: rebuild the dataset card with the final counts.
-        frontend "oarsub -q abaca -n gcard -p gpu_count=0 -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out -E georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err 'bash georeset/scripts/g5k/cpu_job.sh card'"
+        frontend "oarsub -q abaca -n gcard -p gpu_count=0 -l host=1,walltime=1:00 -O pampa-logs/PAMPA-Photos/%jobid%.out -E pampa-logs/PAMPA-Photos/%jobid%.err 'bash pampa_corpus/scripts/g5k/cpu_job.sh card'"
         ;;
     4) rm -f "$FAILS"; [ -n "$NEXT" ] && frontend oardel "$NEXT" ;;
     3) rm -f "$FAILS" ;;

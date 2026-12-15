@@ -9,16 +9,16 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
-from georeset_common.skeleton import missing_legends
+from pampa_common.skeleton import missing_legends
 
-from georeset_corpus_assessment.card import (
+from pampa_assessment.card import (
     render,
     render_photo_card,
     render_worldcover_card,
 )
-from georeset_corpus_assessment.comparison import Variant, render_comparison
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.scoring import score_prefixes, summarize
+from pampa_assessment.comparison import Variant, render_comparison
+from pampa_assessment.legend import Legend
+from pampa_assessment.scoring import score_prefixes, summarize
 from support import full_card, make_results
 from test_comparison import make_variant
 

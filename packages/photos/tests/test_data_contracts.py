@@ -4,7 +4,7 @@ from typing import Any
 import polars as pl
 import pytest
 
-from georeset_photos import contracts
+from pampa_photos import contracts
 
 PHOTOS = {
     "platform": ["flickr", "mapillary"],

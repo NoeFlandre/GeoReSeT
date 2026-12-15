@@ -9,9 +9,9 @@ import pyarrow.parquet as pq
 import pytest
 from fakes import FakeHub
 
-from georeset_photos import hub
-from georeset_photos import mapillary_fetch as fetch
-from georeset_photos.schema import SCHEMA
+from pampa_photos import hub
+from pampa_photos import mapillary_fetch as fetch
+from pampa_photos.schema import SCHEMA
 
 UNPACED = hub.Pacer(1e9)
 

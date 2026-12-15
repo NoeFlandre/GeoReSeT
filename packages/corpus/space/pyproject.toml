@@ -1,7 +1,7 @@
 [project]
-name = "georeset-corpus-explorer"
+name = "pampa-corpus-explorer"
 version = "0.1.0"
-description = "The GeoReSeT Corpus Explorer Space: a world map of the corpus with semantic search."
+description = "The PAMPA Corpus Explorer Space: a world map of the corpus with semantic search."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Noé Flandre" }]

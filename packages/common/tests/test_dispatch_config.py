@@ -1,5 +1,5 @@
-from georeset_common.dispatch.config import Config, Pool, WorkItem, load, work_items
-from georeset_common.dispatch.policy import Limits
+from pampa_common.dispatch.config import Config, Pool, WorkItem, load, work_items
+from pampa_common.dispatch.policy import Limits
 
 TOML = """
 name = "tr"

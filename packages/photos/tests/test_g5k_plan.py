@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from georeset_photos.g5k import plan as planner
-from georeset_photos.g5k.oar import Job
-from georeset_photos.g5k.plan import SiteView
-from georeset_photos.g5k.policy import PARIS, WORKER_WALLTIME, Limits, Pool
+from pampa_photos.g5k import plan as planner
+from pampa_photos.g5k.oar import Job
+from pampa_photos.g5k.plan import SiteView
+from pampa_photos.g5k.policy import PARIS, WORKER_WALLTIME, Limits, Pool
 
 NIGHT = datetime(2026, 11, 17, 22, 0, tzinfo=PARIS)
 DAY = datetime(2026, 11, 17, 10, 0, tzinfo=PARIS)

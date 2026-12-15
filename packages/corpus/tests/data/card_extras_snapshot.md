@@ -6,7 +6,7 @@ license:
 - cc0-1.0
 - cc-by-2.0
 - cc-by-4.0
-pretty_name: GeoReSeT Corpus
+pretty_name: PAMPA Corpus
 language:
 - fra
 task_categories:
@@ -43,7 +43,7 @@ configs:
     path: "polygons/eunis/*.parquet"
 ---
 
-# GeoReSeT Corpus
+# PAMPA Corpus
 
 **10 sentences in 1 languages about 3 places of OpenStreetMap.** Each sentence has its place, its language and two land-use labels. 7 sentences have an English translation, and 3 are in English already.
 
@@ -55,7 +55,7 @@ The corpus in one picture:
 
 ## What is it?
 
-GeoReSeT Corpus links text to places on Earth. Each row is one sentence about one OpenStreetMap polygon, for example a park, a farm or a lake. The text comes from four sources:
+PAMPA Corpus links text to places on Earth. Each row is one sentence about one OpenStreetMap polygon, for example a park, a farm or a lake. The text comes from four sources:
 
 * `website`: the web page in the polygon's `website` tag.
 * `osm_description`: the polygon's `description` tag.
@@ -64,7 +64,7 @@ GeoReSeT Corpus links text to places on Earth. Each row is one sentence about on
 Two LLMs read each sentence and answer one question: does it describe land use, land cover or a landscape that a satellite can see?
 
 * [**Corpus Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer): see the sentences on a map, read them and search them.
-* [**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment): find out how well models get the habitat and land cover of a place from its sentences.
+* [**PAMPA Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment): find out how well models get the habitat and land cover of a place from its sentences.
 
 Here is a worldmap of the geographic locations covered by the text, regardless of the labels:
 
@@ -284,7 +284,7 @@ The two models agree on 84.3% of the 96,267,323 sentences that both labelled. Wh
 <summary>More details</summary>
 
 * **Language labels.** A label is an ISO 639-3 code and a script. The corpus has 1 languages. Some have more than one script, so there are 1 labels. A web sentence has the label of its page.
-* **Polygons since v5.0.** [`georeset rebuild`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus) takes the polygons and their links to text from the extracts. 79 web pages (2,399 sentences) keep their v4.0.2 polygons. [`provenance/v5/rebuild.json`](https://huggingface.co/datasets/me/data/blob/main/provenance/v5/rebuild.json) lists them, and [#307](https://github.com/NoeFlandre/GeoReSeT/issues/307) tracks the fix.
+* **Polygons since v5.0.** [`pampa-corpus rebuild`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus) takes the polygons and their links to text from the extracts. 79 web pages (2,399 sentences) keep their v4.0.2 polygons. [`provenance/v5/rebuild.json`](https://huggingface.co/datasets/me/data/blob/main/provenance/v5/rebuild.json) lists them, and [#307](https://github.com/NoeFlandre/GeoReSeT/issues/307) tracks the fix.
 * **Polygons with text.** 3 of the 7 polygons in `shapes` have text. The other polygons stay in `shapes`.
 * **Repair (v4.0).** Gemma labelled its failed sentences again, with thinking. LFM2.5 did not, because the retries scored below the bar of the benchmark. [ADR 0004](https://github.com/NoeFlandre/GeoReSeT/blob/cda86c56165917f47fc71f14ff384cd332d87fe5/docs/adr/0004-repair-failed-labels.md) gives the rules. `labels/rounds.json` gives the settings of each round.
 * **Code.** https://github.com/me/code
@@ -350,9 +350,9 @@ The changes per version, newest first:
 ## Citation
 
 ```bibtex
-@misc{flandre2026georesetcorpus,
+@misc{flandre2026pampacorpus,
   author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
-  title        = {GeoReSeT Corpus},
+  title        = {PAMPA Corpus},
   year         = {2026},
   publisher    = {Hugging Face},
   howpublished = {\url{https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus}}

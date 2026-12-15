@@ -3,7 +3,7 @@ import json
 import polars as pl
 import pystac.validation
 
-from georeset.publish import card, stac
+from pampa_corpus.publish import card, stac
 
 
 def _points(lats, lons):

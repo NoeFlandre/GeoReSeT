@@ -5,7 +5,7 @@ import pyarrow.parquet as pq
 import pytest
 from fakes import FakeHub
 
-from georeset_photos import shards
+from pampa_photos import shards
 
 
 def test_parse_part_reads_k_over_n_and_refuses_the_rest():

@@ -3,7 +3,7 @@ import json
 import polars as pl
 import pytest
 
-from georeset import lengths
+from pampa_corpus import lengths
 
 
 def _write(root, table: str, frame: pl.DataFrame) -> None:

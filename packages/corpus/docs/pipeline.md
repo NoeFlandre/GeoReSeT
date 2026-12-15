@@ -3,7 +3,7 @@
 Code layout:
 
 ```
-georeset/
+pampa_corpus/
   cli.py        command line
   hub.py        Hugging Face Hub I/O
   extract.py    the polygons of a Geofabrik extract (osmium export)
@@ -22,14 +22,14 @@ labels, translations, vectors ─▶ labels/, embeddings/, embeddings_en/ (each 
 card-render ───────────────────▶ README.md, assets/, stac/collection.json
 ```
 
-`georeset rebuild` makes the release from the
+`pampa-corpus rebuild` makes the release from the
 [Geofabrik extracts](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts) and `texts/`
 (see [The fetched text](#the-fetched-text-texts)). Extracts overlap (`italy` and `centro`, borders): each polygon
 keeps the smallest extract that holds it. A text's `polygon_ids` are sorted; the first gives the row's region,
 place, name, tag and area. Shards are sorted by region, so a region filter reads few row groups. The labels are
 not in `data/`: they live in the labelling round's folder (see Labelling rounds).
 
-Up to v4.0.2 the corpus was built from `sources/`, copies of three upstream datasets, with `georeset run`
+Up to v4.0.2 the corpus was built from `sources/`, copies of three upstream datasets, with `pampa-corpus run`
 (stage, meta, rows, shards, card). That code is at commit
 [`dd5e30d`](https://github.com/NoeFlandre/GeoReSeT/tree/dd5e30d/packages/corpus).
 
@@ -50,7 +50,7 @@ labels/<round>/embeddings_en/              the English translations' vectors, on
 Everything that depends on a round's relevant sentences lives in that round's folder, so a second round adds a
 folder without touching the first. The label-free folders stay at the top: `data/`, `unlabelled/`, `polygons/` (shapes in
 `polygons/shapes/`, EUNIS shares in `polygons/eunis/`, WorldCover shares in `polygons/worldcover/` from
-the Assessment package's `georeset-assess label-corpus-worldcover`), `assets/`.
+the Assessment package's `pampa-assessment label-corpus-worldcover`), `assets/`.
 
 A row's label is its `decision` in a round, joined on `id`. The build works in 16 buckets (the first hex digit of
 `text_sha256`) and publishes decisions as one file and generations in four shards.
@@ -65,7 +65,7 @@ A release never removes a round already on the Hub: `labels/` is added to, and t
 
 ### Repairing failed labels
 
-`georeset.label.repair` gives every sentence of a release a decision from both rounds
+`pampa_corpus.label.repair` gives every sentence of a release a decision from both rounds
 ([ADR 0004](adr/0004-repair-failed-labels.md)), each round in its benchmarked mode: Gemma as its round ran
 (thinking), LFM2.5 not at all (its retries failed the benchmark). Each GPU job is one shard of one round: it reads `unlabelled/`
 of the release, labels its share of LFM2.5's failed texts (for Gemma, also reads its share of Gemma's `raw/`
@@ -73,7 +73,7 @@ files again) and commits its result files to a staging pull request of the datas
 (`repair/<kind>/shard-NNNNN-of-MMMMM.parquet`). A shard already staged is skipped.
 
 ```bash
-georeset repair-open                                   # the staging pull request's number
+pampa-corpus repair-open                                   # the staging pull request's number
 MODES="gemma4 gemma4-direct" bash scripts/g5k/repair_benchmark_job.sh  # GPU job: modes scored first
 MODES=lfm25 CUT_ONLY=1 bash scripts/g5k/repair_benchmark_job.sh           # LFM2.5's sampled retry, on its cut items
 MODES=gemma4 LIMIT=2000 RUNNING="64 128 256 0" [DRAFT=1] bash scripts/g5k/repair_benchmark_job.sh  # speed canary (#149)
@@ -83,7 +83,7 @@ ROUND=gemma4 PR=<n> COUNT=16 JOB=leftovers bash scripts/g5k/repair_submit.sh 0 3
 ROUND=gemma4 PR=<n> COUNT=16 JOB=repair_residual bash scripts/g5k/repair_submit.sh 0 15  # after the shards
 ```
 
-v4.0 also adds what v3.0 left out (`georeset.leftovers`). `leftovers-plan` makes rows of the texts the splitter
+v4.0 also adds what v3.0 left out (`pampa_corpus.leftovers`). `leftovers-plan` makes rows of the texts the splitter
 left whole: each `osm_description` tag is one sentence, each readable website page is split with SaT, and Wikipedia
 and Wikivoyage paragraphs are left out (their places nearly all have sentences from another edition). It strips the
 edit link (`[ edit ]`, `[ edit | edit source ]`) that starts some Wikipedia and Wikivoyage sentences. It stages the
@@ -92,8 +92,8 @@ its share of those texts in one round (`repair/<round>-leftovers/`).
 
 `repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
 the sentences of `data/` whose stored output still fails). `repair-assemble`
-(`georeset.repair_release`, a one-time migration from v3.x, kept in git history at
-[`e515977`](https://github.com/NoeFlandre/GeoReSeT/blob/e5159772/packages/corpus/src/georeset/repair_release.py), the code that
+(`pampa_corpus.repair_release`, a one-time migration from v3.x, kept in git history at
+[`e515977`](https://github.com/NoeFlandre/GeoReSeT/blob/e5159772/packages/corpus/src/pampa_corpus/repair_release.py), the code that
 built v4.0) then moved LFM2.5's failed rows and the new rows into `data/`, applied the edits,
 deleted `unlabelled/`, gave each round's `decisions.parquet` a row per sentence and an `answer` column
 (`reasoned` or `direct`), rewrote each round's `raw/` with one output per text in the same columns
@@ -127,8 +127,8 @@ vectors can be planned, embedded and committed while the translation runs; the l
 The GPU dispatcher (`configs/embed.toml`) asks `embed-pending` which work shards are still in the bucket, and
 starts one `embed-work` job per free GPU until none is left.
 
-`translate-fill` (`georeset.translate.fill`) gives the four columns to the rows with none and leaves every other
-row and file as it was. `embed-plan` and `embed-fill` (`georeset.embedding`) keep one vector per distinct text of
+`translate-fill` (`pampa_corpus.translate.fill`) gives the four columns to the rows with none and leaves every other
+row and file as it was. `embed-plan` and `embed-fill` (`pampa_corpus.embedding`) keep one vector per distinct text of
 the relevant sentences in `embeddings` (`text_sha256`) and of their NLLB translations in `embeddings_en`
 (`text_en_sha256`). A sentence is relevant when LFM2.5 said yes, or, from v4.0, when it gave no usable answer
 and Gemma said yes. The files holding vectors no text needs are rewritten without them, the other files are
@@ -140,7 +140,7 @@ renamed on the Hub (copied, nothing uploaded), and the new vectors go in new fil
 v3 (`model_v3.bin` at a pinned revision), the model of the corpus's `language` labels and of the benchmark.
 Up to v4.0 the code loaded the repo's `model.bin`, which became v4 on 2026-12-10, so v4.0's new and edited rows
 were checked with v4 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)). `translate-recheck`
-(`georeset.translate.recheck`) runs v3 on every NLLB translation of `data/` on `main`, sets `wrong_language`
+(`pampa_corpus.translate.recheck`) runs v3 on every NLLB translation of `data/` on `main`, sets `wrong_language`
 again in its place, and commits the rewritten files to a new pull request; no other column changes:
 
 ```bash
@@ -154,16 +154,16 @@ back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata fact
 what the language and sentence models said about them, and the links from an article to its polygons. Up to
 v4.0.2 they sat in `sources/`, one file per extract, so text held by two overlapping extracts was stored twice.
 v5.0 repacked each upstream table into `texts/` without losing a row (the code is at
-[`3c9eaf7`](https://github.com/NoeFlandre/GeoReSeT/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/georeset/texts.py); its
+[`3c9eaf7`](https://github.com/NoeFlandre/GeoReSeT/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/pampa_corpus/texts.py); its
 checks are in `provenance/texts/<table>.json` at the v5.0 tag).
 
-`texts-tidy` (`georeset.texts`, v5.1) gives `texts/` one folder per source (`website`, `wikipedia`,
+`texts-tidy` (`pampa_corpus.texts`, v5.1) gives `texts/` one folder per source (`website`, `wikipedia`,
 `wikivoyage`, `wikidata`, `osm`) and one row per key. It leaves out the sentence tables (slices of the sections,
 and `data/` holds the sentences), the first LFM2.5 labels (`labels/lfm25` replaces them), the `extracts` column,
 columns that copy another or are always empty, and a second fetch of a key (it keeps the page that loaded, the
 newest article or fact, the longest section). It checks that every key keeps one row, unchanged on the columns
 it keeps, then opens one pull request with `texts/README.md` (the job's log gives the counts). What
-it leaves out stays at the v5.0 tag. `text-lengths` (`georeset.lengths`) measures each source's text at the
+it leaves out stays at the v5.0 tag. `text-lengths` (`pampa_corpus.lengths`) measures each source's text at the
 language-identification stage from `texts/`: an OSM description value, a website page, a Wikipedia or
 Wikivoyage article and section (characters, words, percentiles and short-text shares, written to a JSON file).
 
@@ -172,7 +172,7 @@ REF=v5.0 bash scripts/g5k/texts_tidy_job.sh        # CPU job: the pull request t
 PR=<n> WORKERS=16 bash scripts/g5k/rebuild_job.sh  # CPU job: data/ and polygons/shapes/ from the extracts
 ```
 
-`rebuild` (`georeset.rebuild`) then builds v5.0 without `sources/`. The polygons come from `extract_all` on each
+`rebuild` (`pampa_corpus.rebuild`) then builds v5.0 without `sources/`. The polygons come from `extract_all` on each
 of the 386 extracts (one `osmium export`, the three selections), each with its centroid and area on an
 equal-area plane centred on it, whichever source kept it. A website's polygons are those tagged with its URL;
 an article's, those its fetch resolved (`texts/osm/wiki_links`, with OSM ids instead of libosmium's area ids,
@@ -184,13 +184,13 @@ its places, and every other column is unchanged; `provenance/v5/rebuild.json` re
 ## What places talk about
 
 Two PCA maps on the card: the relevant sentences (multilingual, `embeddings`) and the relevant sentences in
-English, original and translated (`embeddings` plus `embeddings_en`). `georeset.pca` builds them on
-Grid'5000 (`pca-*` commands); `georeset.publish.themes` holds the maths and the maps.
+English, original and translated (`embeddings` plus `embeddings_en`). `pampa_corpus.pca` builds them on
+Grid'5000 (`pca-*` commands); `pampa_corpus.publish.themes` holds the maths and the maps.
 
 Vectors: `microsoft/harrier-oss-v1-0.6b` in bf16, the instruction
 `Identify the land use or land cover described`, L2-normalised and stored as float16.
-Maps use the Equal Earth projection (`georeset.publish.geo`) and a single H3 resolution, 5 (about 250 km²);
-the explorer opens at resolution 4 (`georeset.explorer.RESOLUTION`).
+Maps use the Equal Earth projection (`pampa_corpus.publish.geo`) and a single H3 resolution, 5 (about 250 km²);
+the explorer opens at resolution 4 (`pampa_corpus.explorer.RESOLUTION`).
 Each text counts once, in its own cell, and each cell takes the mean embedding of its texts; cells with fewer
 than 20 sentences are dropped and PCA is fitted on the rest. The two passes over the shards (cells, cell means)
 load the next shards in the background. The card shows the PCA only: its maps and each component's share of
@@ -198,7 +198,7 @@ variance, with no axis names or axis reports.
 
 ## English translations
 
-`georeset.translate` adds four columns to every row of `data/` and `unlabelled/` of a release
+`pampa_corpus.translate` adds four columns to every row of `data/` and `unlabelled/` of a release
 (`text_en`, `translation`, `translation_language`, `translation_flags`) without changing any other column,
 with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) and the settings of the benchmark
 that chose it ([`benchmarks/translation/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/benchmarks/translation), code in
@@ -227,34 +227,34 @@ by `sha256(code, text)[:16]`; the assembly routes rows again with the same code 
 
 ```bash
 # on a Grid'5000 frontend, once; every job is a CPU or GPU job in the abaca queue, logging to
-# ~/georeset-logs/GeoReSeT-Corpus/<job id>.{out,err} (the home cleanup prunes logs older than 30 days)
-mkdir -p ~/georeset-logs/GeoReSeT-Corpus && cd ~
-oarsub -n georeset-convert -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=1:30 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+# ~/pampa-logs/PAMPA-Corpus/<job id>.{out,err} (the home cleanup prunes logs older than 30 days)
+mkdir -p ~/pampa-logs/PAMPA-Corpus && cd ~
+oarsub -n pampa-convert -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=1:30 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err \
   "bash <repo>/scripts/g5k/convert_model.sh"
-oarsub -n georeset-plan -p "gpu_count=0" -l nodes=1,walltime=6:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/plan_job.sh"
+oarsub -n pampa-plan -p "gpu_count=0" -l nodes=1,walltime=6:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err "bash <repo>/scripts/g5k/plan_job.sh"
 # GPU jobs on every site until no work shard is left (the GPU dispatcher of packages/common)
 oarsub -q abaca -n dispatch -p "gpu_count=0" -l nodes=1,walltime=1:00 \
-  "bash ~/georeset-repo/packages/common/scripts/dispatch_job.sh <repo>/configs/translate.toml"
+  "bash ~/pampa-repo/packages/common/scripts/dispatch_job.sh <repo>/configs/translate.toml"
 # then
-oarsub -n georeset-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err "bash <repo>/scripts/g5k/assemble_job.sh"
+oarsub -n pampa-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime=4:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err "bash <repo>/scripts/g5k/assemble_job.sh"
 # then review the pull request the assembly opened, merge it on the Hub and tag the release
 ```
 
-`<repo>` is the path of this package on the Grid'5000 site (`~/georeset-src`, a link into the clone
-`~/georeset-repo` that `scripts/g5k/site_setup.sh` makes). The dispatcher and its settings
+`<repo>` is the path of this package on the Grid'5000 site (`~/pampa-src`, a link into the clone
+`~/pampa-repo` that `scripts/g5k/site_setup.sh` makes). The dispatcher and its settings
 (`configs/translate.toml`, `configs/embed.toml`) are described in
-[georeset-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
+[pampa-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
 
 ## Explorer Space
 
 The [Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) shows the sentences
-LFM2.5 labelled relevant. `georeset explorer-build --release <tag or commit>` reads one release and writes the
+LFM2.5 labelled relevant. `pampa-corpus explorer-build --release <tag or commit>` reads one release and writes the
 Space's data: the map cells (every relevant sentence), a sample of about 1.5 million with at most the same number
 per place and source, its FAISS index (vectors compressed to 128 bytes), the per-place mean vectors behind the PCA
 layer (64 principal axes, computed on the spot for any filter) and a manifest with the release's revision and the
 query model. It needs a node with 250 GB of memory or more.
 
-`scripts/g5k/explorer_job.sh <tag or commit> [--pr]` builds and publishes on Grid'5000. `georeset
+`scripts/g5k/explorer_job.sh <tag or commit> [--pr]` builds and publishes on Grid'5000. `pampa-corpus
 explorer-publish --data <out>` sends the data to the `explorer/` folder of the dataset, then the app in `space/`
 to the Space. With `--pr`, the data goes as a pull request for review, and the app waits until it is merged.
 Without `--data`, only the app goes. `make check` in `space/` runs ruff, ty, pytest at 100% coverage and keeps
@@ -262,7 +262,7 @@ Without `--data`, only the app goes. `make check` in `space/` runs ruff, ty, pyt
 
 ## Reshard a folder
 
-`georeset reshard --folder <folder> --pr <n>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet`
+`pampa-corpus reshard --folder <folder> --pr <n>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet`
 files of about `--target-mb` (500 by default), in row groups of about `--group-mb` uncompressed (64 by default)
 with a page index, so a reader holds one small group at a time. Rows keep their order, schema and footer, so
 folders read side by side (sentences and vectors) still line up. The new files are compared with the old ones
@@ -271,7 +271,7 @@ the open Hub pull request `<n>` (`hub.open_pull_request`). It streams the files,
 fine; the node needs about twice the folder's size free in `/tmp`.
 
 ```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=8:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-reshard \
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=8:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err -n pampa-reshard \
   "FOLDER=labels/gemma4/raw PR=<n> bash <repo>/scripts/g5k/reshard_job.sh"
 ```
 
@@ -284,12 +284,12 @@ readers that dispatch on the type (GeoPandas, DuckDB spatial, QGIS) get a single
 (`build.write.write_stream` with `geometry=`) turns each Polygon into a one-part MultiPolygon, refuses any other
 type and writes row groups of 10,000 rows with a page index, which keeps every group far below the Hub
 viewer's 300 MB. The CRS is left implicit: in GeoParquet that means `OGC:CRS84`, longitude then latitude on
-WGS 84. `georeset multipolygons` rewrites a shapes table published before that rule: each file keeps its name,
+WGS 84. `pampa-corpus multipolygons` rewrites a shapes table published before that rule: each file keeps its name,
 rows, order and other columns, is read back and checked against its source, and the folder goes in one commit
 to a new Hub pull request, whose number it prints (issue #397). The node needs about 6 GB free in `/tmp`.
 
 ```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=2:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err -n georeset-multipolygons \
+oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=2:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err -n pampa-multipolygons \
   "bash <repo>/scripts/g5k/multipolygons_job.sh"
 ```
 
@@ -297,41 +297,41 @@ oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=2:00 -O georeset-logs/GeoRe
 
 The polygons come from the 386 Geofabrik extracts kept as
 [`osm-geofabrik-raw-pbf-extracts`](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts)
-(tag `v1.0`). Geofabrik serves only current extracts, so `georeset geofabrik-fetch --out <dir>` is how to get
+(tag `v1.0`). Geofabrik serves only current extracts, so `pampa-corpus geofabrik-fetch --out <dir>` is how to get
 these inputs again: it downloads the snapshot (or the `--region` extracts) and checks each file's SHA-256 against
-the dataset's `extracts.csv`. `georeset geofabrik-index` rebuilds that index from the fetched files and the
+the dataset's `extracts.csv`. `pampa-corpus geofabrik-index` rebuilds that index from the fetched files and the
 Corpus manifests: each extract's region, OSM data timestamp, replication sequence and bounding box from its
 header (`osmium fileinfo`), its size and SHA-256 (which must match its manifest), and its polygon count (the
 manifest's `emitted_features`). On real extracts it gives the published rows byte for byte.
 
 ```bash
 hf download NoeFlandre/GeoReSeT-Corpus --repo-type dataset --include "provenance/sources/description/manifests/*" --local-dir corpus
-georeset geofabrik-index --pbf pbf/ --manifests corpus/provenance/sources/description/manifests/ --out extracts.csv
+pampa-corpus geofabrik-index --pbf pbf/ --manifests corpus/provenance/sources/description/manifests/ --out extracts.csv
 ```
 
-`georeset geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
-the Corpus extraction (`src/georeset/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
-(resolution 5, from its centroid; the Corpus maps use 4) to one Parquet file per extract. `georeset geofabrik-map` counts each OSM
+`pampa-corpus geofabrik-count` runs `osmium export` on a share of them, with the polygon selection of
+the Corpus extraction (`src/pampa_corpus/osmium-export.json`), and writes each polygon's OSM type, id and H3 cell
+(resolution 5, from its centroid; the Corpus maps use 4) to one Parquet file per extract. `pampa-corpus geofabrik-map` counts each OSM
 object once, even when it is in several extracts, and draws polygons per cell in the style of the card's maps.
 The map is `assets/polygons_map.png` of that dataset. Spread the counting over sites (each job runs `WORKERS`
 shares side by side), gather the cells on one site, then draw:
 
 ```bash
-oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=4:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=4:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err \
   "FIRST=0 WORKERS=16 SHARDS=64 bash <repo>/scripts/g5k/geofabrik_count_job.sh"
 rsync -a <other site>:geofabrik-cells/ ~/geofabrik-cells/
-oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=1:00 -O georeset-logs/GeoReSeT-Corpus/%jobid%.out -E georeset-logs/GeoReSeT-Corpus/%jobid%.err \
+oarsub -q abaca -p "gpu_count=0" -l host=1,walltime=1:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err \
   "bash <repo>/scripts/g5k/geofabrik_map_job.sh"
 ```
 
-The upstream datasets kept only some of those polygons. `georeset extract --source {description,website,wiki}
-<extract>.osm.pbf <out>.parquet` applies one source's selection (`src/georeset/extract.py`, each rule pointing to
+The upstream datasets kept only some of those polygons. `pampa-corpus extract --source {description,website,wiki}
+<extract>.osm.pbf <out>.parquet` applies one source's selection (`src/pampa_corpus/extract.py`, each rule pointing to
 the function it reproduces in the bundles under `provenance/code/`) to the same `osmium export`, and writes the
 kept polygons' OSM type, id, name, tags (JSON) and geometry (WKB). On Albania it gives the published
 description and wiki polygons exactly, and the website polygons plus one way that upstream's pyosmium handler
 dropped (see the module's notes).
 
 ```bash
-georeset geofabrik-fetch --out pbf/ --region albania-latest
-georeset extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
+pampa-corpus geofabrik-fetch --out pbf/ --region albania-latest
+pampa-corpus extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
 ```

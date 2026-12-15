@@ -1108,140 +1108,6 @@ wheels = [
 ]
 
 [[package]]
-name = "georeset-common"
-version = "0.13.0"
-source = { editable = "../common" }
-
-[package.optional-dependencies]
-maps = [
-    { name = "h3" },
-    { name = "matplotlib" },
-    { name = "numpy" },
-]
-tools = [
-    { name = "huggingface-hub" },
-    { name = "polars" },
-    { name = "radon" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "h3", marker = "extra == 'maps'", specifier = ">=4.1.0" },
-    { name = "huggingface-hub", marker = "extra == 'tools'", specifier = ">=1.5.0" },
-    { name = "matplotlib", marker = "extra == 'maps'", specifier = ">=3.10.0" },
-    { name = "numpy", marker = "extra == 'maps'", specifier = ">=2.0.0" },
-    { name = "polars", marker = "extra == 'tools'", specifier = ">=2.0.0" },
-    { name = "radon", marker = "extra == 'tools'", specifier = ">=6.0.1" },
-]
-provides-extras = ["tools", "maps"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["maps", "tools"] },
-    { name = "hypothesis", specifier = ">=6.170.15" },
-    { name = "mkdocs", specifier = ">=1.6,<2" },
-    { name = "mkdocs-material", specifier = ">=9.8.1" },
-    { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
-    { name = "mutmut", specifier = ">=3.10.0" },
-    { name = "pylint", specifier = ">=4.1.4" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
-    { name = "shellcheck-py", specifier = ">=0.11.0.1" },
-    { name = "ty", specifier = ">=1.3.0" },
-    { name = "typos", specifier = ">=1.53.0" },
-    { name = "vulture", specifier = ">=2.16" },
-    { name = "zizmor", specifier = ">=1.33.1" },
-]
-
-[[package]]
-name = "georeset-corpus-assessment"
-version = "1.0.0"
-source = { editable = "." }
-dependencies = [
-    { name = "georeset-common", extra = ["maps"] },
-    { name = "h3" },
-    { name = "huggingface-hub" },
-    { name = "matplotlib" },
-    { name = "numpy" },
-    { name = "polars", extra = ["rtcompat"] },
-    { name = "scipy" },
-    { name = "typer" },
-]
-
-[package.optional-dependencies]
-gpu = [
-    { name = "vllm", marker = "sys_platform == 'linux'" },
-]
-labelling = [
-    { name = "affine" },
-    { name = "rasterio" },
-    { name = "shapely" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "coverage" },
-    { name = "deptry" },
-    { name = "georeset-common", extra = ["tools"] },
-    { name = "hypothesis" },
-    { name = "import-linter" },
-    { name = "mkdocs-material" },
-    { name = "mkdocstrings", extra = ["python"] },
-    { name = "mutmut" },
-    { name = "pylint" },
-    { name = "pyproj" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "rasterio" },
-    { name = "ruff" },
-    { name = "shapely" },
-    { name = "ty" },
-    { name = "typos" },
-    { name = "vulture" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "affine", marker = "extra == 'labelling'", specifier = ">=2.4" },
-    { name = "georeset-common", extras = ["maps"], editable = "../common" },
-    { name = "h3", specifier = ">=4.5.0" },
-    { name = "huggingface-hub", specifier = ">=2.4.0" },
-    { name = "matplotlib", specifier = ">=3.10" },
-    { name = "numpy", specifier = ">=2.3" },
-    { name = "polars", extras = ["rtcompat"], specifier = ">=2.1.0" },
-    { name = "rasterio", marker = "extra == 'labelling'", specifier = ">=1.4" },
-    { name = "scipy", specifier = ">=1.16" },
-    { name = "shapely", marker = "extra == 'labelling'", specifier = ">=2.0" },
-    { name = "typer", specifier = ">=0.27.3" },
-    { name = "vllm", marker = "sys_platform == 'linux' and extra == 'gpu'", specifier = "==0.34.0" },
-]
-provides-extras = ["gpu", "labelling"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "coverage", specifier = ">=7.17.3" },
-    { name = "deptry", specifier = ">=0.25.1" },
-    { name = "georeset-common", extras = ["tools"], editable = "../common" },
-    { name = "hypothesis", specifier = ">=6.170.15" },
-    { name = "import-linter", specifier = ">=2.17" },
-    { name = "mkdocs-material", specifier = ">=9.8.1" },
-    { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
-    { name = "mutmut", specifier = ">=3.10.0" },
-    { name = "pylint", specifier = ">=4.1.4" },
-    { name = "pyproj", specifier = ">=3.6" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "rasterio", specifier = ">=1.4" },
-    { name = "ruff", specifier = ">=0.17.6" },
-    { name = "shapely", specifier = ">=2.0" },
-    { name = "ty", specifier = ">=1.3.0" },
-    { name = "typos", specifier = ">=1.53.0" },
-    { name = "vulture", specifier = ">=2.16" },
-]
-
-[[package]]
 name = "ghp-import"
 version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3254,6 +3120,140 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ec/46/68dde5b6bc00c1296ec6466ab27dddede6aec9af1b99090e1107091b3b84/paginate-0.5.7.tar.gz", hash = "sha256:22bd083ab41e1a8b4f3690544afb2c60c25e5c9a63a30fa2f483f6c60c8e5945", size = 19252, upload-time = "2024-08-25T14:17:24.139Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/90/96/04b8e52da071d28f5e21a805b19cb9390aa17a47462ac87f5e2696b9566d/paginate-0.5.7-py2.py3-none-any.whl", hash = "sha256:b885e2af73abcf01d9559fd5216b57ef722f8c42affbb63942377668e35c7591", size = 13746, upload-time = "2024-08-25T14:17:22.55Z" },
+]
+
+[[package]]
+name = "pampa-assessment"
+version = "1.0.0"
+source = { editable = "." }
+dependencies = [
+    { name = "h3" },
+    { name = "huggingface-hub" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pampa-common", extra = ["maps"] },
+    { name = "polars", extra = ["rtcompat"] },
+    { name = "scipy" },
+    { name = "typer" },
+]
+
+[package.optional-dependencies]
+gpu = [
+    { name = "vllm", marker = "sys_platform == 'linux'" },
+]
+labelling = [
+    { name = "affine" },
+    { name = "rasterio" },
+    { name = "shapely" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "coverage" },
+    { name = "deptry" },
+    { name = "hypothesis" },
+    { name = "import-linter" },
+    { name = "mkdocs-material" },
+    { name = "mkdocstrings", extra = ["python"] },
+    { name = "mutmut" },
+    { name = "pampa-common", extra = ["tools"] },
+    { name = "pylint" },
+    { name = "pyproj" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "rasterio" },
+    { name = "ruff" },
+    { name = "shapely" },
+    { name = "ty" },
+    { name = "typos" },
+    { name = "vulture" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "affine", marker = "extra == 'labelling'", specifier = ">=2.4" },
+    { name = "h3", specifier = ">=4.5.0" },
+    { name = "huggingface-hub", specifier = ">=2.4.0" },
+    { name = "matplotlib", specifier = ">=3.10" },
+    { name = "numpy", specifier = ">=2.3" },
+    { name = "pampa-common", extras = ["maps"], editable = "../common" },
+    { name = "polars", extras = ["rtcompat"], specifier = ">=2.1.0" },
+    { name = "rasterio", marker = "extra == 'labelling'", specifier = ">=1.4" },
+    { name = "scipy", specifier = ">=1.16" },
+    { name = "shapely", marker = "extra == 'labelling'", specifier = ">=2.0" },
+    { name = "typer", specifier = ">=0.27.3" },
+    { name = "vllm", marker = "sys_platform == 'linux' and extra == 'gpu'", specifier = "==0.34.0" },
+]
+provides-extras = ["gpu", "labelling"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "coverage", specifier = ">=7.17.3" },
+    { name = "deptry", specifier = ">=0.25.1" },
+    { name = "hypothesis", specifier = ">=6.170.15" },
+    { name = "import-linter", specifier = ">=2.17" },
+    { name = "mkdocs-material", specifier = ">=9.8.1" },
+    { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
+    { name = "mutmut", specifier = ">=3.10.0" },
+    { name = "pampa-common", extras = ["tools"], editable = "../common" },
+    { name = "pylint", specifier = ">=4.1.4" },
+    { name = "pyproj", specifier = ">=3.6" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "rasterio", specifier = ">=1.4" },
+    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "shapely", specifier = ">=2.0" },
+    { name = "ty", specifier = ">=1.3.0" },
+    { name = "typos", specifier = ">=1.53.0" },
+    { name = "vulture", specifier = ">=2.16" },
+]
+
+[[package]]
+name = "pampa-common"
+version = "0.13.0"
+source = { editable = "../common" }
+
+[package.optional-dependencies]
+maps = [
+    { name = "h3" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+]
+tools = [
+    { name = "huggingface-hub" },
+    { name = "polars" },
+    { name = "radon" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "h3", marker = "extra == 'maps'", specifier = ">=4.1.0" },
+    { name = "huggingface-hub", marker = "extra == 'tools'", specifier = ">=1.5.0" },
+    { name = "matplotlib", marker = "extra == 'maps'", specifier = ">=3.10.0" },
+    { name = "numpy", marker = "extra == 'maps'", specifier = ">=2.0.0" },
+    { name = "polars", marker = "extra == 'tools'", specifier = ">=2.0.0" },
+    { name = "radon", marker = "extra == 'tools'", specifier = ">=6.0.1" },
+]
+provides-extras = ["tools", "maps"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "deptry", specifier = ">=0.25.1" },
+    { name = "hypothesis", specifier = ">=6.170.15" },
+    { name = "mkdocs", specifier = ">=1.6,<2" },
+    { name = "mkdocs-material", specifier = ">=9.8.1" },
+    { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
+    { name = "mutmut", specifier = ">=3.10.0" },
+    { name = "pampa-common", extras = ["maps", "tools"] },
+    { name = "pylint", specifier = ">=4.1.4" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "shellcheck-py", specifier = ">=0.11.0.1" },
+    { name = "ty", specifier = ">=1.3.0" },
+    { name = "typos", specifier = ">=1.53.0" },
+    { name = "vulture", specifier = ">=2.16" },
+    { name = "zizmor", specifier = ">=1.33.1" },
 ]
 
 [[package]]

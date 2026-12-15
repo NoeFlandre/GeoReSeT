@@ -1,4 +1,4 @@
-"""The GeoReSeT Corpus Explorer Space: downloads its data, loads the query encoder, then serves the page.
+"""The PAMPA Corpus Explorer Space: downloads its data, loads the query encoder, then serves the page.
 
 On ZeroGPU the encoder is placed on ``cuda`` here, at import, and only runs on a GPU inside ``encode_on_gpu``.
 Without a GPU for the visitor, queries are encoded on the CPU instead (``corpus_explorer.encoder``).

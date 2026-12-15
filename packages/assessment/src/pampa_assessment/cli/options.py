@@ -1,0 +1,38 @@
+"""The options the commands share, and choices that fail as usage errors (exit 2)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated, cast
+
+import typer
+from pampa_common.cli import one_of
+
+from pampa_assessment import settings
+
+
+def choice(choices: tuple[str, ...], *flags: str, help_text: str | None = None) -> typer.models.OptionInfo:
+    """Return an option that accepts only ``choices``, listed as its metavar."""
+    option = typer.Option(*flags, parser=one_of(choices), metavar="|".join(choices), help=help_text)
+    return cast("typer.models.OptionInfo", option)  # pragma: no mutate (types only)
+
+
+ROUNDS = tuple(settings.LABELLING_ROUNDS)
+
+
+TASKS = ("eunis", "worldcover")
+
+
+Root = Annotated[Path, typer.Option(help="The run root")]
+
+
+Folder = Annotated[Path, typer.Option()]
+
+
+Workers = Annotated[int, typer.Option()]
+
+
+Round = Annotated[str, choice(ROUNDS, "--round")]
+
+
+Snapshot = Annotated[Path, typer.Option(help="Local copy of the published files")]

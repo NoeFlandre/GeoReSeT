@@ -7,9 +7,9 @@ set -euo pipefail
 ORIGIN="${ORIGIN:-nancy.grid5000.fr}"
 BRANCH="${BRANCH:-main}"
 REPO_URL="${REPO_URL:-https://github.com/NoeFlandre/GeoReSeT.git}"
-SITE_TMP="/tmp/georeset-site"
-REPO="${GEORESET_REPO:-$HOME/georeset-repo}"  # the clone this site runs
-SRC="${GEORESET_SRC:-$HOME/georeset-src}"     # a link to its packages/corpus, the folder the job lines run from
+SITE_TMP="/tmp/pampa-site"
+REPO="${PAMPA_REPO:-$HOME/pampa-repo}"  # the clone this site runs
+SRC="${PAMPA_SRC:-$HOME/pampa-src}"     # a link to its packages/corpus, the folder the job lines run from
 mkdir -p "$SITE_TMP"
 if [ -d "$REPO/.git" ]; then
   git -C "$REPO" fetch -q origin "$BRANCH"
@@ -21,6 +21,6 @@ fi
 # An old checkout of GeoReSeT-Corpus holds only code: it is replaced by the link.
 [ -L "$SRC" ] || { rm -rf "$SRC" && ln -s "$REPO/packages/corpus" "$SRC"; }
 for part in model queue hold; do
-  rsync -a --delete "$ORIGIN:georeset-embed/$part/" "$SITE_TMP/$part/"
+  rsync -a --delete "$ORIGIN:pampa-embed/$part/" "$SITE_TMP/$part/"
 done
 echo "site ready: $(hostname -s), queue items $(ls "$SITE_TMP/queue/items" | wc -l)"

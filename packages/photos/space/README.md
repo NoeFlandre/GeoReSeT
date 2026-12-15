@@ -1,5 +1,5 @@
 ---
-title: GeoReSeT Photos Explorer
+title: PAMPA Photos Explorer
 emoji: 🌍
 colorFrom: yellow
 colorTo: pink
@@ -21,7 +21,7 @@ tags:
   - maps
 ---
 
-# GeoReSeT Photos Explorer
+# PAMPA Photos Explorer
 
 A world map of about 6.8 million open, geotagged outdoor photos. Two AI models describe each photo in a
 paragraph. Search these descriptions in plain words, and see where the matching photos are.
@@ -37,7 +37,7 @@ paragraph. Search these descriptions in plain words, and see where the matching 
 
 ## About the data
 
-- The photos come from the [GeoReSeT geotagged photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
+- The photos come from the [PAMPA Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
   dataset. Only openly licensed photos are shown.
 - The descriptions are by Gemma 4 E4B and LFM3-VL 2B. Search uses
   [Harrier](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) embeddings of these descriptions.
@@ -62,7 +62,7 @@ Photos: [Flickr](https://www.flickr.com), [Mapillary](https://www.mapillary.com)
 ## Code
 
 The code and how the sample is built are in
-[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos) of the GeoReSeT repository.
+[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos) of the PAMPA repository.
 To run the app on your machine:
 
 ```bash

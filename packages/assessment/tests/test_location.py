@@ -6,13 +6,13 @@ import h3
 import numpy as np
 import polars as pl
 import pytest
-from georeset_common.skeleton import missing_legends
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pampa_common.skeleton import missing_legends
 
-from georeset_corpus_assessment.knn import CARD_K, build_sets, parent_cell, run_knn
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.location import (
+from pampa_assessment.knn import CARD_K, build_sets, parent_cell, run_knn
+from pampa_assessment.legend import Legend
+from pampa_assessment.location import (
     EARTH_RADIUS_KM,
     Located,
     SphereNearest,
@@ -26,7 +26,7 @@ from georeset_corpus_assessment.location import (
     run_located,
     sphere_vectors,
 )
-from georeset_corpus_assessment.places import run_places
+from pampa_assessment.places import run_places
 from support import cell
 
 PARIS = (48.86, 2.35)

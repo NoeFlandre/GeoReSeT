@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from georeset_corpus_assessment.workqueue import (
+from pampa_assessment.workqueue import (
     claim,
     deliver,
     dequeue,

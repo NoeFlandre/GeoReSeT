@@ -1,0 +1,181 @@
+"""Write frames as ``train-XXXXX-of-YYYYY.parquet`` shards, atomically per directory."""
+
+import json
+import math
+import shutil
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+import pyarrow as pa
+import pyarrow.parquet as pq
+import shapely
+from pampa_common.layout import shard_file
+
+ROW_GROUP_SIZE = 100_000
+# Vectors take about 1.6 kB a row once compressed: 20,000 rows make groups of about 32 MB, well within the
+# 300 MB the Hub viewer reads at once.
+VECTOR_ROW_GROUP = 20_000
+# Shapes take about 0.9 kB a row once compressed, unevenly: groups of 100,000 rows reached 244 MB.
+# 10,000 rows keep each group far below the viewer's 300 MB, even where large relations cluster.
+SHAPE_ROW_GROUP = 10_000
+COMPRESSION = "zstd"
+
+
+def geo_metadata(column: str) -> dict[bytes, bytes]:
+    """The GeoParquet 1.1 footer of a WKB ``column`` of MultiPolygons in lon/lat (no ``crs``: OGC:CRS84)."""
+    geo = {
+        "version": "1.1.0",
+        "primary_column": column,
+        "columns": {column: {"encoding": "WKB", "geometry_types": ["MultiPolygon"]}},
+    }
+    return {b"geo": json.dumps(geo).encode()}
+
+
+def multipolygons(wkb: pl.Series) -> pl.Series:
+    """``wkb`` with each Polygon as a one-part MultiPolygon; a MultiPolygon or a null keeps its bytes.
+
+    Raises ``ValueError`` on any other geometry, which a column declared MultiPolygon cannot hold.
+    """
+    geometries = shapely.from_wkb(wkb.to_numpy())
+    kinds = shapely.get_type_id(geometries)
+    polygons = kinds == shapely.GeometryType.POLYGON
+    others = (
+        ~polygons & (kinds != shapely.GeometryType.MULTIPOLYGON) & (kinds != shapely.GeometryType.MISSING)
+    )
+    if others.any():
+        raise ValueError(f"{wkb.name}: {int(others.sum())} shape(s) neither Polygon nor MultiPolygon")
+    if not polygons.any():
+        return wkb
+    wrapped = shapely.to_wkb(shapely.multipolygons(geometries[polygons][:, np.newaxis]))
+    return wkb.clone().scatter(np.flatnonzero(polygons), pl.Series(wrapped, dtype=pl.Binary))
+
+
+def _described(
+    frames: Iterable[pl.DataFrame], geometry: str | None
+) -> tuple[Iterable[pl.DataFrame], dict[bytes, bytes]]:
+    """``frames`` with ``geometry`` as MultiPolygons, and its GeoParquet footer (none without a geometry)."""
+    if not geometry:
+        return frames, {}
+    return (frame.with_columns(multipolygons(frame[geometry])) for frame in frames), geo_metadata(geometry)
+
+
+def _table(df: pl.DataFrame, footer: Mapping[bytes, bytes]) -> pa.Table:
+    table = df.to_arrow()
+    return table.replace_schema_metadata(footer) if footer else table
+
+
+class _Shards:
+    """Fills ``count`` shards of ``size`` rows in order, opening each file on demand."""
+
+    def __init__(
+        self, folder: Path, count: int, size: int, row_group_size: int, footer: Mapping[bytes, bytes]
+    ) -> None:
+        self.folder, self.count, self.size = folder, count, size
+        self.row_group_size, self.footer = row_group_size, footer
+        self.index, self.filled, self.writer = 0, 0, None
+
+    def _open(self, table: pa.Table) -> pq.ParquetWriter:
+        return pq.ParquetWriter(
+            self.folder / shard_file(self.index, self.count),
+            table.schema,
+            compression=COMPRESSION,
+            write_page_index=True,
+        )
+
+    def write(self, df: pl.DataFrame) -> None:
+        while df.height:
+            part = df.head(self.size - self.filled)
+            table = _table(part, self.footer)
+            self.writer = self.writer or self._open(table)
+            self.writer.write_table(table, row_group_size=self.row_group_size)
+            self.filled += part.height
+            df = df.slice(part.height)
+            if self.filled == self.size:
+                self.close()
+
+    def close(self) -> None:
+        if self.writer:
+            self.writer.close()
+            self.index, self.filled, self.writer = self.index + 1, 0, None
+
+
+def write_table(table: pa.Table, path: Path, *, row_group_size: int = ROW_GROUP_SIZE) -> Path:
+    """Write ``table`` and its footer to ``path`` in groups of at most ``row_group_size`` rows, page-indexed.
+
+    The page index lets the Hub viewer read one page of a group instead of the whole group.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, path, row_group_size=row_group_size, compression=COMPRESSION, write_page_index=True)
+    return path
+
+
+def read_batches(paths: Iterable[Path], rows: int = ROW_GROUP_SIZE) -> Iterator[pa.RecordBatch]:
+    """The rows of the Parquet files ``paths``, in order, in batches of at most ``rows``."""
+    for path in paths:
+        yield from pq.ParquetFile(path).iter_batches(batch_size=rows)
+
+
+def rebatch(batches: Iterable[pa.RecordBatch], rows: int) -> Iterator[pa.Table]:
+    """The rows of ``batches``, in order, as tables of exactly ``rows`` rows (the last one may hold fewer)."""
+    held: list[pa.RecordBatch] = []
+    count = 0
+    for batch in batches:
+        held.append(batch)
+        count += batch.num_rows
+        while count >= rows:
+            table = pa.Table.from_batches(held)
+            yield table.slice(0, rows)
+            rest = table.slice(rows)
+            held, count = rest.to_batches(), rest.num_rows
+    if count:
+        yield pa.Table.from_batches(held)
+
+
+def rows(paths: Iterable[Path]) -> int:
+    """The row count of the Parquet files ``paths``."""
+    return sum(pq.ParquetFile(path).metadata.num_rows for path in paths)
+
+
+def same_rows(a: Sequence[Path], b: Sequence[Path], batch: int = ROW_GROUP_SIZE) -> bool:
+    """Whether the files ``a`` and ``b`` hold the same rows in the same order, under one schema and footer.
+
+    The files may be cut differently: the rows are compared as one stream, ``batch`` rows at a time.
+    """
+    footers = {pq.read_schema(path).serialize().to_pybytes() for path in (*a, *b)}
+    if len(footers) > 1 or rows(a) != rows(b):
+        return False
+    pairs = zip(rebatch(read_batches(a, batch), batch), rebatch(read_batches(b, batch), batch), strict=True)
+    return all(x.equals(y) for x, y in pairs)
+
+
+def write_stream(
+    frames: Iterable[pl.DataFrame],
+    total: int,
+    out: Path,
+    rows_per_shard: int,
+    *,
+    row_group_size: int = ROW_GROUP_SIZE,
+    geometry: str | None = None,
+    metadata: Mapping[bytes, bytes] | None = None,
+) -> list[Path]:
+    """Replace ``out`` with ``total`` rows streamed from ``frames``; returns the shard paths.
+
+    ``geometry`` names a WKB column of polygons, written as MultiPolygons (``multipolygons``) and described as
+    GeoParquet; ``metadata`` goes in every shard's footer (``pampa_common.layout.provenance``).
+    """
+    if total == 0:
+        return []
+    tmp = out.with_name(out.name + ".tmp")  # pragma: no mutate (private scratch name)
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    frames, geo = _described(frames, geometry)
+    footer = {**geo, **(metadata or {})}
+    shards = _Shards(tmp, math.ceil(total / rows_per_shard), rows_per_shard, row_group_size, footer)
+    for frame in frames:
+        shards.write(frame)
+    shards.close()
+    shutil.rmtree(out, ignore_errors=True)
+    tmp.rename(out)
+    return sorted(out.iterdir())

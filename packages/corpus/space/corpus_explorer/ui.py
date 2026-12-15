@@ -47,8 +47,8 @@ LIBRARIES = (
     '<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>'
 )
 CITATION = """```bibtex
-@misc{flandre2026georeset,
-  title  = {GeoReSeT Corpus},
+@misc{flandre2026pampa,
+  title  = {PAMPA Corpus},
   author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo
             and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year   = {2026},
@@ -318,8 +318,8 @@ tied to the OpenStreetMap place it talks about.
   same number, so quiet corners of the world show up too.
 * **Search:** [`{m["model"]}`](https://huggingface.co/{m["model"]}) turns your words into a vector. It is
   compared with each sentence and its English translation. Each sentence counts once, with its better match.
-* **Data:** [GeoReSeT Corpus]({DATASET}), at revision `{m["revision"][:7]}`. See also the [code]({CODE}).
-* **How good are the labels?** See the [GeoReSeT Corpus Assessment]({ASSESSMENT}).
+* **Data:** [PAMPA Corpus]({DATASET}), at revision `{m["revision"][:7]}`. See also the [code]({CODE}).
+* **How good are the labels?** See the [PAMPA Assessment]({ASSESSMENT}).
 * **Licences:** OpenStreetMap text is under ODbL. Wikipedia and Wikivoyage text is under CC BY-SA 4.0. Each
   card links its source. Website text belongs to its owners and is shown for research.
 
@@ -389,13 +389,13 @@ def blocks(explorer: Explorer) -> gr.Blocks:
     """The whole page."""
     corpus = explorer.corpus
 
-    with gr.Blocks(title="GeoReSeT Corpus Explorer", fill_width=True) as demo:
+    with gr.Blocks(title="PAMPA Corpus Explorer", fill_width=True) as demo:
         scores = gr.State({})
         selected = gr.State(None)
         current = gr.State(corpus.resolution)  # the detail the map shows
         auto = gr.State(True)  # whether zoom sets the detail
         with gr.Row(elem_id="gx-hero"):
-            gr.Markdown("# GeoReSeT Corpus Explorer\nWhat people write about the land, everywhere on Earth.")
+            gr.Markdown("# PAMPA Corpus Explorer\nWhat people write about the land, everywhere on Earth.")
             surprise = gr.Button("🎲 Surprise me", elem_id="gx-surprise", scale=0, variant="secondary")
         with gr.Row(elem_id="gx-search"):
             query = gr.Textbox(

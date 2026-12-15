@@ -4,7 +4,7 @@ import json
 
 import polars as pl
 
-from georeset.label.agreement import JSON_KEYS, Agreement, agreement, read
+from pampa_corpus.label.agreement import JSON_KEYS, Agreement, agreement, read
 
 LFM = pl.DataFrame(
     {

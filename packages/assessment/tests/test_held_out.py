@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from georeset_corpus_assessment.held_out import (
+from pampa_assessment.held_out import (
     LLM_HELD_OUT,
     held_out_scores,
     read_answers,
@@ -18,7 +18,7 @@ from support import make_results
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from georeset_corpus_assessment.legend import Legend
+    from pampa_assessment.legend import Legend
 
 
 def test_the_model_is_scored_on_the_test_texts_alone(legend: Legend) -> None:

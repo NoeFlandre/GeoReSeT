@@ -1,4 +1,4 @@
-// Adapted from the GeoReSeT Corpus Explorer's assets/map.js (GeoReSeT-Corpus main, 4851216): the same map,
+// Adapted from the PAMPA Corpus Explorer's assets/map.js (GeoReSeT-Corpus main, 4851216): the same map,
 // layers, search, comparison and similar places, for photos. The shared package is the planned next step.
 // The world map: a MapLibre dark basemap with deck.gl H3 hexagons on top. Runs as the `js_on_load` of a
 // gr.HTML component (`element`, `props`, `trigger` and `watch` come from Gradio). `props.value` (JSON) carries the

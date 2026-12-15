@@ -1,6 +1,6 @@
-# georeset-common
+# pampa-common
 
-The code and tooling that the GeoReSeT packages share, written once and used, as a path dependency, by
+The code and tooling that the PAMPA packages share, written once and used, as a path dependency, by
 [`packages/corpus`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus),
 [`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment) and
 [`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).

@@ -9,8 +9,8 @@ import pytest
 import shapely
 from typer.testing import CliRunner
 
-from georeset import cli, rebuild
-from georeset.build import assemble
+from pampa_corpus import cli, rebuild
+from pampa_corpus.build import assemble
 
 
 def _box_area(west: float, south: float, east: float, north: float) -> float:

@@ -1,11 +1,11 @@
-# The dispatcher's settings for the translation GPU jobs (georeset_common.dispatch), run on Grid'5000:
+# The dispatcher's settings for the translation GPU jobs (pampa_common.dispatch), run on Grid'5000:
 #   oarsub -q abaca -p 'gpu_count=0' -l nodes=1,walltime=1:00 \
-#     "bash ~/georeset-repo/packages/common/scripts/dispatch_job.sh ~/georeset-src/configs/translate.toml"
-# ~/georeset-repo is the site's clone of GeoReSeT and ~/georeset-src its packages/corpus (site_setup.sh).
-name = "georeset-translate"
-pending = "bash $HOME/georeset-src/scripts/g5k/pending.sh"
-job = "bash $HOME/georeset-src/scripts/g5k/translate_job.sh"
-ready = "test -f $HOME/georeset-src/scripts/g5k/translate_job.sh -a -f $HOME/.cache/huggingface/token"
+#     "bash ~/pampa-repo/packages/common/scripts/dispatch_job.sh ~/pampa-src/configs/translate.toml"
+# ~/pampa-repo is the site's clone of PAMPA and ~/pampa-src its packages/corpus (site_setup.sh).
+name = "pampa-translate"
+pending = "bash $HOME/pampa-src/scripts/g5k/pending.sh"
+job = "bash $HOME/pampa-src/scripts/g5k/translate_job.sh"
+ready = "test -f $HOME/pampa-src/scripts/g5k/translate_job.sh -a -f $HOME/.cache/huggingface/token"
 
 # Caps count every job of the user, whichever dispatcher submitted it: the translation benchmark's values.
 [limits]

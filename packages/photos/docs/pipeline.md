@@ -38,8 +38,8 @@ verify                every file under 50 MB, one file per shard number, each ph
 private               the images whose license does not allow sharing them, to the private repo -> the private dataset
 ```
 
-Every step is a command of one command line: `georeset-photos <command>` (or `python -m georeset_photos <command>`).
-`georeset-photos --help` lists them, and `georeset-photos <command> --help` shows the options of one. The exit status
+Every step is a command of one command line: `pampa-photos <command>` (or `python -m pampa_photos <command>`).
+`pampa-photos --help` lists them, and `pampa-photos <command> --help` shows the options of one. The exit status
 is 0 when the step finished, 1 when it failed (or `verify` found a problem), 2 on a usage error (an unknown command
 or option, a bad value), and for `dispatch` 3 when its time budget is spent and 4 when an older dispatcher runs.
 Inputs and work files come from the environment:

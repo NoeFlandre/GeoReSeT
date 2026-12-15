@@ -10,7 +10,7 @@ import pytest
 import shapely
 from typer.testing import CliRunner
 
-from georeset import cli, extract, geofabrik
+from pampa_corpus import cli, extract, geofabrik
 
 FIXTURE = Path(__file__).parent / "data" / "extract.osm"
 SQUARE = shapely.box(0, 0, 0.01, 0.01)

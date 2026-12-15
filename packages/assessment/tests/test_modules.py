@@ -1,4 +1,4 @@
-from georeset_corpus_assessment import cli, engine, settings
+from pampa_assessment import cli, engine, settings
 
 
 def test_settings_pin_the_model_dataset_and_run_size() -> None:

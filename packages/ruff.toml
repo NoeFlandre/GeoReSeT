@@ -1,4 +1,4 @@
-# The Ruff rules every GeoReSeT package shares. Each package's pyproject.toml starts its [tool.ruff] with
+# The Ruff rules every PAMPA package shares. Each package's pyproject.toml starts its [tool.ruff] with
 # `extend = "../ruff.toml"` and adds only its own settings: per-file ignores and the Hub calls it bans.
 line-length = 110
 

@@ -1,6 +1,6 @@
-# GeoReSeT Corpus Assessment
+# PAMPA Assessment
 
-How much the GeoReSeT corpus sentences and photo captions tell about the place they describe: an LLM and a
+How much the PAMPA Corpus sentences and photo captions tell about the place they describe: an LLM and a
 nearest-neighbour vote name the EUNIS habitat and the WorldCover land cover of each place, scored with 95% intervals.
 Results are on the Hub: [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
 

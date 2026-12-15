@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.label.parse import (
+from pampa_corpus.label.parse import (
     GEMMA,
     LFM,
     Answer,

@@ -1,7 +1,7 @@
 [project]
-name = "georeset-geotagged-photos"
+name = "pampa-photos"
 version = "1.0.0"
-description = "Recover the photos behind the GeoReSeT geotagged photo table and store them as Parquet on the Hub."
+description = "Recover the photos behind the PAMPA geotagged photo table and store them as Parquet on the Hub."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -19,7 +19,7 @@ classifiers = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "georeset-common[maps]",
+    "pampa-common[maps]",
     "huggingface-hub>=2.3.0",
     "polars>=2.0.0",
     "pyarrow>=26.0.0",
@@ -34,14 +34,14 @@ Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
 Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 
 [project.scripts]
-georeset-photos = "georeset_photos.cli:app"
+pampa-photos = "pampa_photos.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "georeset_photos"
+module-name = "pampa_photos"
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -49,8 +49,8 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.uv.sources]
-# The code and tooling shared by the GeoReSeT packages, from this repository's packages/common.
-georeset-common = { path = "../common", editable = true }
+# The code and tooling shared by the PAMPA packages, from this repository's packages/common.
+pampa-common = { path = "../common", editable = true }
 torch = { index = "pytorch-cpu" }
 
 [dependency-groups]
@@ -77,7 +77,7 @@ explorer = [
     "pillow>=11.0.0",
 ]
 dev = [
-    "georeset-common[tools]",
+    "pampa-common[tools]",
     {include-group = "maps"},
     {include-group = "location"},
     {include-group = "explorer"},
@@ -107,30 +107,30 @@ grat = "grat"  # a Grid'5000 cluster
 extend = "../ruff.toml"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-# Hub reads go through georeset_photos.hub, which paces requests, backs off on 429 and batches commits.
-"huggingface_hub.hf_hub_download".msg = "Use georeset_photos.hub (download_folders, fetch_bytes)."
-"huggingface_hub.snapshot_download".msg = "Use georeset_photos.hub.download_folders."
-"huggingface_hub.HfFileSystem".msg = "Use georeset_photos.hub.connect() and its paced reads."
+# Hub reads go through pampa_photos.hub, which paces requests, backs off on 429 and batches commits.
+"huggingface_hub.hf_hub_download".msg = "Use pampa_photos.hub (download_folders, fetch_bytes)."
+"huggingface_hub.snapshot_download".msg = "Use pampa_photos.hub.download_folders."
+"huggingface_hub.HfFileSystem".msg = "Use pampa_photos.hub.connect() and its paced reads."
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["D", "ANN", "S101", "S108", "S311", "PLR2004", "INP001", "SLF001", "ARG", "TID251"]
-"src/georeset_photos/hub.py" = ["TID251"]
+"src/pampa_photos/hub.py" = ["TID251"]
 # Run by the Grid'5000 frontends' own python3, without the package: standard library only, so no say().
-"src/georeset_photos/g5k/{worksite,status,oar,models}.py" = ["T201"]
+"src/pampa_photos/g5k/{worksite,status,oar,models}.py" = ["T201"]
 "space/**" = ["TID251"]  # the Space is its own project: it reads its data repository with huggingface_hub
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 # The GPU steps import torch, transformers and vllm where they load a model, and the location step imports shapely
 # where it uses it: the rest of the package runs without them.
-"src/georeset_photos/{caption,caption_embed,embed,landscape_score,location}.py" = ["PLC0415"]
+"src/pampa_photos/{caption,caption_embed,embed,landscape_score,location}.py" = ["PLC0415"]
 "space/photos_explorer/search.py" = ["PLC0415"]
 # Typer reads the options from the signature; each command imports its step when it runs, so a job installs only
 # the libraries of its own steps.
-"src/georeset_photos/cli.py" = ["FBT001", "FBT002", "PLC0415", "PLR0917"]
+"src/pampa_photos/cli.py" = ["FBT001", "FBT002", "PLC0415", "PLR0917"]
 # Gradio calls each event function with the event's inputs, by position.
 "space/photos_explorer/ui.py" = ["PLR0917", "FBT001", "FBT002", "ARG002"]
 
 [tool.ty.environment]
-extra-paths = ["space"]  # the Space reads what `georeset_photos explorer` writes; tests check both ends
+extra-paths = ["space"]  # the Space reads what `pampa_photos explorer` writes; tests check both ends
 
 [tool.ty.analysis]
 # Imported only inside the GPU steps: the `embed` group (torch, transformers) and the Grid'5000 caption
@@ -164,39 +164,39 @@ ignore_names = [
 ]
 
 [tool.importlinter]
-root_packages = ["georeset_photos"]
+root_packages = ["pampa_photos"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layers: the command line on top, the Hub client in the middle, the shared basics at the bottom"
 type = "layers"
 layers = [
-    "georeset_photos.__main__",
-    "georeset_photos.cli",
-    "georeset_photos.hub",
-    "georeset_photos.download | georeset_photos.packs | georeset_photos.schema | georeset_photos.contracts",
-    "georeset_photos.config | georeset_photos.layout",
+    "pampa_photos.__main__",
+    "pampa_photos.cli",
+    "pampa_photos.hub",
+    "pampa_photos.download | pampa_photos.packs | pampa_photos.schema | pampa_photos.contracts",
+    "pampa_photos.config | pampa_photos.layout",
 ]
 
 [[tool.importlinter.contracts]]
 name = "No import cycle between the modules of a package"
 type = "acyclic_siblings"
-ancestors = ["georeset_photos"]
+ancestors = ["pampa_photos"]
 
 [[tool.importlinter.contracts]]
 name = "Only __main__ imports the command line: the steps never call each other through it"
 type = "forbidden"
-source_modules = ["georeset_photos"]
-forbidden_modules = ["georeset_photos.cli"]
-ignore_imports = ["georeset_photos.__main__ -> georeset_photos.cli"]
+source_modules = ["pampa_photos"]
+forbidden_modules = ["pampa_photos.cli"]
+ignore_imports = ["pampa_photos.__main__ -> pampa_photos.cli"]
 
 [[tool.importlinter.contracts]]
 name = "GPU libraries are imported only by the GPU steps"
 type = "forbidden"
 source_modules = [
-    "georeset_photos.cli", "georeset_photos.hub", "georeset_photos.shards", "georeset_photos.g5k",
-    "georeset_photos.card", "georeset_photos.maps", "georeset_photos.explorer", "georeset_photos.fetch",
-    "georeset_photos.index", "georeset_photos.verify",
+    "pampa_photos.cli", "pampa_photos.hub", "pampa_photos.shards", "pampa_photos.g5k",
+    "pampa_photos.card", "pampa_photos.maps", "pampa_photos.explorer", "pampa_photos.fetch",
+    "pampa_photos.index", "pampa_photos.verify",
 ]
 forbidden_modules = ["torch", "transformers", "vllm"]
 allow_indirect_imports = true  # card and maps read embed's constants, beside its model code
@@ -205,20 +205,20 @@ allow_indirect_imports = true  # card and maps read embed's constants, beside it
 name = "The frontend helpers run on the system python3: stdlib and the package only"
 type = "forbidden"
 source_modules = [
-    "georeset_photos.g5k.oar", "georeset_photos.g5k.models",
-    "georeset_photos.g5k.worksite", "georeset_photos.g5k.status",
+    "pampa_photos.g5k.oar", "pampa_photos.g5k.models",
+    "pampa_photos.g5k.worksite", "pampa_photos.g5k.status",
 ]
-forbidden_modules = ["georeset_common", "polars", "numpy", "huggingface_hub"]
+forbidden_modules = ["pampa_common", "polars", "numpy", "huggingface_hub"]
 
 [[tool.importlinter.contracts]]
 name = "Only hub.py talks to the Hub; the explorer publishes its Space, the dispatcher its captions"
 type = "forbidden"
-source_modules = ["georeset_photos"]
+source_modules = ["pampa_photos"]
 forbidden_modules = ["huggingface_hub"]
 ignore_imports = [
-    "georeset_photos.hub -> huggingface_hub",
-    "georeset_photos.explorer -> huggingface_hub",
-    "georeset_photos.g5k.dispatch -> huggingface_hub",
+    "pampa_photos.hub -> huggingface_hub",
+    "pampa_photos.explorer -> huggingface_hub",
+    "pampa_photos.g5k.dispatch -> huggingface_hub",
 ]
 allow_indirect_imports = true
 
@@ -226,8 +226,8 @@ allow_indirect_imports = true
 name = "Frontend tools use the standard library only: they run on the system Python (docs/adr/0004)"
 type = "forbidden"
 source_modules = [
-    "georeset_photos.g5k.oar", "georeset_photos.g5k.models", "georeset_photos.g5k.status",
-    "georeset_photos.g5k.worksite",
+    "pampa_photos.g5k.oar", "pampa_photos.g5k.models", "pampa_photos.g5k.status",
+    "pampa_photos.g5k.worksite",
 ]
 forbidden_modules = [
     "h3", "huggingface_hub", "matplotlib", "numpy", "PIL", "polars", "pyarrow", "torch", "transformers", "vllm",
@@ -256,7 +256,7 @@ norecursedirs = [".*", "__pycache__"]
 filterwarnings = ["error"]  # a warning is a bug: a deprecation today is a failure tomorrow
 
 [tool.mutmut]
-source_paths = ["src/georeset_photos/"]
+source_paths = ["src/pampa_photos/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["scripts/", "space/", "dataset/", "docs/", ".github/", "Dockerfile", "README.md", "CITATION.cff"]  # read by the tests
 # These tests read the source text (statement order, imports), which mutmut rewrites; they kill no mutant.
@@ -269,7 +269,7 @@ forkserver_warmup = "none"
 
 [tool.coverage.run]
 branch = true
-source = ["georeset_photos"]
+source = ["pampa_photos"]
 
 [tool.coverage.report]
 fail_under = 100

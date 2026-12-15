@@ -4,7 +4,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from georeset import texts
+from pampa_corpus import texts
 
 TABLES = {t.path: t for t in texts.TABLES}
 PAGES = TABLES["website/pages"]

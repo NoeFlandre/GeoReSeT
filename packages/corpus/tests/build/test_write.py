@@ -5,9 +5,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import shapely
-from georeset_common.layout import provenance, read_provenance
+from pampa_common.layout import provenance, read_provenance
 
-from georeset.build.write import rebatch, same_rows, write_stream, write_table
+from pampa_corpus.build.write import rebatch, same_rows, write_stream, write_table
 
 SQUARE = shapely.box(0, 0, 1, 1)
 POLYGON = shapely.to_wkb(SQUARE)

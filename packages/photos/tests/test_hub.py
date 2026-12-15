@@ -9,9 +9,9 @@ import pytest
 from fakes import FakeHub
 from huggingface_hub.errors import EntryNotFoundError
 
-from georeset_photos import hub
-from georeset_photos.contracts import ContractError
-from georeset_photos.hub import REPO
+from pampa_photos import hub
+from pampa_photos.contracts import ContractError
+from pampa_photos.hub import REPO
 
 
 def _seed(hub_root, names):

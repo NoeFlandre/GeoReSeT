@@ -3,7 +3,7 @@ import json
 import polars as pl
 import pyarrow.parquet as pq
 
-from georeset.translate import plan, route
+from pampa_corpus.translate import plan, route
 
 SCHEMA = {"id": pl.String, "text": pl.String, "language": pl.String, "source": pl.String}
 

@@ -1,4 +1,4 @@
-from georeset_photos.g5k import policy
+from pampa_photos.g5k import policy
 
 ADDED = {
     ("grenoble", "vercors9"),

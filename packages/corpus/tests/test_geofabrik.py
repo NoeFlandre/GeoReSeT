@@ -12,8 +12,8 @@ import pytest
 import shapely
 from typer.testing import CliRunner
 
-from georeset import cli, geofabrik, hub
-from georeset.publish import geo
+from pampa_corpus import cli, geofabrik, hub
+from pampa_corpus.publish import geo
 
 PARIS, CAPE_TOWN = (2.35, 48.85), (18.42, -33.92)
 

@@ -10,10 +10,10 @@ from fakes import FakeHub
 from PIL import Image
 from tables import photo_table, put
 
-from georeset_photos import caption, embed, shards
-from georeset_photos.caption import Completion, Settings
-from georeset_photos.g5k import models
-from georeset_photos.g5k.worksite import WorkSite
+from pampa_photos import caption, embed, shards
+from pampa_photos.caption import Completion, Settings
+from pampa_photos.g5k import models
+from pampa_photos.g5k.worksite import WorkSite
 
 SETTINGS = Settings(prompt_version="caption-v1", prompt="P", code_commit="abc", max_new_tokens=2, cap=8)
 

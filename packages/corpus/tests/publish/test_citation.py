@@ -3,7 +3,7 @@ from dataclasses import replace
 import polars as pl
 from conftest import LABELS
 
-from georeset.publish import card, citation
+from pampa_corpus.publish import card, citation
 
 
 def _context():

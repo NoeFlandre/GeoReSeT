@@ -1,6 +1,6 @@
 import polars as pl
 
-from georeset.publish import figures, stats
+from pampa_corpus.publish import figures, stats
 
 
 def test_language_bars_writes_png(tmp_path):

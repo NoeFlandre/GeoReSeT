@@ -1,6 +1,6 @@
-# GeoReSeT geotagged photos
+# PAMPA Photos
 
-Code that recovers the photos behind the public links of the geotagged photo table of the GeoReSeT corpus,
+Code that recovers the photos behind the public links of the geotagged photo table of the PAMPA Corpus,
 stores them as Parquet in [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos),
 and describes each one: SigLIP2 embeddings, a landscape score, and a one-paragraph caption.
 

@@ -1,9 +1,9 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["georeset-common[maps]", "huggingface_hub>=0.34", "pyarrow>=21"]
+# dependencies = ["pampa-common[maps]", "huggingface_hub>=0.34", "pyarrow>=21"]
 #
 # [tool.uv.sources]
-# georeset-common = { path = "../..", editable = true }
+# pampa-common = { path = "../..", editable = true }
 # ///
 """The three maps of the iNaturalist Landscape Filtering card, drawn on H3 cells of resolution 5.
 
@@ -15,7 +15,7 @@ no second averaging. All three cover all photos of the `all` config, not a thres
 - diversity.png: `diversity` of `state/diversity.parquet` (mean cosine distance between the
   SigLIP2 embeddings of 50 photos of the cell; cells with fewer than 20 photos have no value).
 - look.png: `pc1`-`pc3` of `state/diversity.parquet` as red, green and blue.
-The maps have the look of every GeoReSeT map (`georeset_common.worldmap`): land with no value is light grey.
+The maps have the look of every PAMPA map (`pampa_common.worldmap`): land with no value is light grey.
 
 Run:  uv run --script maps.py OUTPUT_DIR [--revision REV]
 Reads only the columns it needs from NoeFlandre/inat-landscape-filtering on the Hub.
@@ -32,7 +32,7 @@ import pyarrow.dataset as ds
 import pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem
 
-from georeset_common import worldmap
+from pampa_common import worldmap
 
 REPO = "NoeFlandre/inat-landscape-filtering"
 CAP = 1000

@@ -1,7 +1,7 @@
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from georeset.translate import recheck
+from pampa_corpus.translate import recheck
 
 FLAGS = pa.large_list(pa.large_string())
 

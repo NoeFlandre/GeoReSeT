@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- tests/test_extract.py: one object per keep or drop case of `georeset extract`, read by the real osmium.
+<!-- tests/test_extract.py: one object per keep or drop case of `pampa-corpus extract`, read by the real osmium.
      Every tagged object carries a description, a website and a wikidata tag, so the source rules see the
      same tags and only the polygon selection and the geometry checks tell the objects apart. -->
-<osm version="0.6" generator="GeoReSeT-Corpus tests">
+<osm version="0.6" generator="PAMPA-Corpus tests">
   <node id="1" version="1" lat="0.0" lon="0.0"/>
   <node id="2" version="1" lat="0.0" lon="0.01"/>
   <node id="3" version="1" lat="0.01" lon="0.01"/>

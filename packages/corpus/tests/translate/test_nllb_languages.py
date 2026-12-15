@@ -1,7 +1,7 @@
 import polars as pl
 import pytest
 
-from georeset.translate import languages
+from pampa_corpus.translate import languages
 
 
 def _nllb(language, text="x"):

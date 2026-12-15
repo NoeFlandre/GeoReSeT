@@ -4,7 +4,7 @@ import re
 import tomllib
 from pathlib import Path
 
-import georeset_photos
+import pampa_photos
 
 ROOT = Path(__file__).parents[1]
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
@@ -15,7 +15,7 @@ def test_the_version_follows_semantic_versioning() -> None:
 
 
 def test_the_package_reports_the_project_version() -> None:
-    assert georeset_photos.__version__ == VERSION
+    assert pampa_photos.__version__ == VERSION
 
 
 def test_the_citation_cites_the_project_version() -> None:

@@ -2,7 +2,7 @@ from typing import Any
 
 import polars as pl
 
-from georeset.normalize.osm import (
+from pampa_corpus.normalize.osm import (
     has_letters,
     polygon_id,
     primary_tag,

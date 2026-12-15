@@ -5,10 +5,10 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.configs import TAGS
-from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
-from georeset_corpus_assessment.results import COLUMNS, results
+from pampa_assessment import settings
+from pampa_assessment.configs import TAGS
+from pampa_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
+from pampa_assessment.results import COLUMNS, results
 
 POOL = "eunis/sentences/yes/lfm25"
 SUMMARY = {

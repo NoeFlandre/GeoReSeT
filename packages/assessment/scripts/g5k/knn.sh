@@ -3,7 +3,7 @@
 # storage, for pools and vectors too big for the 25 GB home. For example:
 #   GR_ROOT=<root> POOL=lyon.grid5000.fr:<folder>/pool.parquet oarsub -q abaca \
 #     -p "cluster='granite'" -l gpu=1,walltime=8:00 -n gr-knn \
-#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash <root>/code/scripts/g5k/knn.sh"
+#     -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err "bash <root>/code/scripts/g5k/knn.sh"
 # POOL, when set, is where the neighbour pool lives (see stage.sh). The vectors come from one copy of the corpus folder,
 # the missing ones are embedded here, and only knn/ and knn_places/ go back home.
 set -euo pipefail
@@ -16,10 +16,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/stage.sh"
 R="$W/root"
 stage_root "$R"
 # The embedding model at the revision that embedded the corpus (embedding.MODEL_REVISION), on node-local storage.
-embedder="$(in_image python -c 'from georeset_corpus_assessment import embedding as e; print(e.MODEL_ID, e.MODEL_REVISION)')"
+embedder="$(in_image python -c 'from pampa_assessment import embedding as e; print(e.MODEL_ID, e.MODEL_REVISION)')"
 read -r embed_id embed_rev <<< "$embedder"
 in_image hf download "$embed_id" --revision "$embed_rev" --local-dir "$W/harrier" > /dev/null
-run() { georeset-assess "$@" --root "$R"; }
+run() { pampa-assessment "$@" --root "$R"; }
 run knn-vectors
 rm -rf "$HF_HOME"
 run knn-embed --model-dir "$W/harrier"

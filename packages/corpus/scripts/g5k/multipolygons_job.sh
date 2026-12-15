@@ -4,4 +4,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 df -h /tmp | tail -1
-georeset multipolygons --work "$WORK/multipolygons"
+pampa-corpus multipolygons --work "$WORK/multipolygons"

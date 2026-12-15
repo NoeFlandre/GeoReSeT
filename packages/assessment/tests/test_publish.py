@@ -9,8 +9,8 @@ import polars as pl
 import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
-from georeset_corpus_assessment.contracts import ContractError
-from georeset_corpus_assessment.publish import (
+from pampa_assessment.contracts import ContractError
+from pampa_assessment.publish import (
     HERO,
     SKELETON,
     CardStructureError,
@@ -141,7 +141,7 @@ def test_photo_folder_is_under_eunis_or_worldcover() -> None:
 
 def _card_of_the_skeleton() -> str:
     """A card with exactly the frozen structure: each heading, and each table header with its rule."""
-    lines = files("georeset_corpus_assessment").joinpath(SKELETON).read_text(encoding="utf-8").splitlines()
+    lines = files("pampa_assessment").joinpath(SKELETON).read_text(encoding="utf-8").splitlines()
     return "".join(
         f"Intro:\n\n{line}\n|---|\n\n*Table: caption.*\n\n"
         if line.startswith("|")

@@ -1,6 +1,6 @@
 # Column vocabulary
 
-The GeoReSeT datasets (Corpus, geotagged photos, Corpus Assessment) name the same things the same way, so tables
+The PAMPA datasets (Corpus, geotagged photos, Corpus Assessment) name the same things the same way, so tables
 join without a mapping. A new table uses these names. An existing table that differs is renamed at its dataset's
 next major release, and the renames are listed in the card's changelog.
 
@@ -22,12 +22,12 @@ next major release, and the renames are listed in the card's changelog.
 ## Files
 
 - Every table a viewer config reads: `<folder>/train-NNNNN-of-MMMMM.parquet`, the Hub's own shard naming
-  (`georeset_common.layout.shard_file`). The photo tables keep a `shard` column that names the image shard each row
+  (`pampa_common.layout.shard_file`). The photo tables keep a `shard` column that names the image shard each row
   points back to.
 - Times are `timestamp[us, UTC]`, text is `large_string`.
 - A derived table (embeddings, labels, captions, scores, flags) says in its Parquet footer what made it: `model`,
   `model_revision` (a commit, never a branch or tag) and `code_commit` (the code that wrote the file), then keys of
-  its own such as `prompt_sha256` (`georeset_common.layout.provenance`).
+  its own such as `prompt_sha256` (`pampa_common.layout.provenance`).
 - A folder that is not a viewer config (`benchmarks/`, `explorer/`) has its own `README.md`.
 
 ## Model aliases

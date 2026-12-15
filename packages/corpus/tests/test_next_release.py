@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from georeset import next_release
+from pampa_corpus import next_release
 
 SHA_A = "a" * 40
 CARD = "7 sentences were translated into English with NLLB (1,234 distinct texts from 3 source languages)."

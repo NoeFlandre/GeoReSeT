@@ -1,5 +1,5 @@
 INHERIT: ../common/mkdocs.base.yml
-site_name: GeoReSeT Corpus
+site_name: PAMPA Corpus
 site_url: https://noeflandre.github.io/GeoReSeT/corpus/
 repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus
 nav:

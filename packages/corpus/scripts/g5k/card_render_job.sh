@@ -5,4 +5,4 @@
 # Usage: PR=<pull request> card_render_job.sh
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-georeset card-render --pr "${PR:?}" --out "$WORK/out" --work "$WORK/work"
+pampa-corpus card-render --pr "${PR:?}" --out "$WORK/out" --work "$WORK/work"

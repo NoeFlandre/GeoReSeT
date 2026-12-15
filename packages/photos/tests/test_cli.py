@@ -8,8 +8,8 @@ import pytest
 from typer.main import get_command
 from typer.testing import CliRunner
 
-from georeset_photos import cli, explorer, hub
-from georeset_photos.shards import Part
+from pampa_photos import cli, explorer, hub
+from pampa_photos.shards import Part
 
 RUNNER = CliRunner()
 
@@ -31,7 +31,7 @@ def spy(monkeypatch, module: str, attr: str = "main") -> list[dict[str, Any]]:
     """Replace a step's function with one that records its keyword arguments."""
     calls: list[dict[str, Any]] = []
     monkeypatch.setattr(
-        importlib.import_module(f"georeset_photos.{module}"), attr, lambda **kwargs: calls.append(kwargs)
+        importlib.import_module(f"pampa_photos.{module}"), attr, lambda **kwargs: calls.append(kwargs)
     )
     return calls
 
@@ -65,10 +65,10 @@ def test_the_pipeline_page_lists_every_command_and_no_other():
     assert sorted(named) == sorted(get_command(cli.app).commands)  # ty: ignore[missing-attribute]
 
 
-def test_python_m_georeset_photos_runs_the_command_line(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["georeset_photos", "--help"])
+def test_python_m_pampa_photos_runs_the_command_line(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["pampa_photos", "--help"])
     with pytest.raises(SystemExit) as exit_:
-        runpy.run_module("georeset_photos", run_name="__main__", alter_sys=True)
+        runpy.run_module("pampa_photos", run_name="__main__", alter_sys=True)
     assert exit_.value.code == 0
     assert "manifest" in capsys.readouterr().out
 
@@ -312,7 +312,7 @@ def test_a_step_exit_status_is_the_command_exit_status(monkeypatch, code):
     def stop(**_kwargs):
         raise SystemExit(code)
 
-    monkeypatch.setattr(importlib.import_module("georeset_photos.verify"), "main", stop)
+    monkeypatch.setattr(importlib.import_module("pampa_photos.verify"), "main", stop)
     assert invoke("verify").exit_code == code
 
 
@@ -320,7 +320,7 @@ def test_a_failing_step_exits_1(monkeypatch):
     def fail(**_kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(importlib.import_module("georeset_photos.index"), "main", fail)
+    monkeypatch.setattr(importlib.import_module("pampa_photos.index"), "main", fail)
     assert invoke("index").exit_code == 1
 
 

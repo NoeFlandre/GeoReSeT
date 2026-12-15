@@ -3,23 +3,23 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.card import (
+from pampa_assessment import settings
+from pampa_assessment.card import (
     COLUMNS,
     _levels,
     level_counts,
     render,
     results_table,
 )
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.pipeline import RESULT_SCHEMA
-from georeset_corpus_assessment.publish import (
+from pampa_assessment.legend import Legend
+from pampa_assessment.pipeline import RESULT_SCHEMA
+from pampa_assessment.publish import (
     CardInputs,
     finalize,
     operations,
     result_files,
 )
-from georeset_corpus_assessment.scoring import (
+from pampa_assessment.scoring import (
     F1_COLUMNS,
     language_scores,
     most_frequent_gold,
@@ -267,7 +267,7 @@ def test_card_tables_show_each_score_with_its_interval(legend: Legend) -> None:
 
     table = results_table(metrics, 3)
 
-    assert ("| 3 | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 1.000 [1.000, 1.000] |") in table
+    assert "| 3 | 0.500 [0.000, 1.000] | 0.500 [0.000, 1.000] | 1.000 [1.000, 1.000] |" in table
 
 
 def test_scores_without_intervals_are_shown_bare(legend: Legend) -> None:

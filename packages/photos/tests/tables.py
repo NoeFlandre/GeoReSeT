@@ -8,7 +8,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from georeset_photos.schema import SCHEMA
+from pampa_photos.schema import SCHEMA
 
 if TYPE_CHECKING:
     from pathlib import Path

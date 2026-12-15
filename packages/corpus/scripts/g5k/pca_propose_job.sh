@@ -3,4 +3,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 OUT="$WORK/release"
-georeset pca-propose --out "$OUT/out" --work "$OUT/work"
+pampa-corpus pca-propose --out "$OUT/out" --work "$OUT/work"

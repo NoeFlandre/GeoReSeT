@@ -51,4 +51,4 @@ RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/ve
 RUN python -c "import rasterio, shapely"
 # vLLM's Triton builds its CUDA driver module with a C compiler when an engine starts.
 RUN python -c "from triton.runtime.build import _find_compiler; _find_compiler('c')"
-CMD ["georeset-assess", "--help"]
+CMD ["pampa-assessment", "--help"]
