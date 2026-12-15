@@ -260,6 +260,7 @@ The changes per version, newest first:
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
+| v5.0.1 | 2026-12-15 | The 26 polygons that cross the antimeridian get their real centroid and area ([#432](https://github.com/NoeFlandre/GeoReSeT/issues/432)). Kiribati moves from the Indian Ocean back to the Pacific. The 86,657 sentences of these polygons take their new place. Nothing else changes. | [`3835785`](https://github.com/NoeFlandre/GeoReSeT/commit/383578576411b87bb10bb38f622603b35c0cf031) |
 | v5.0 | 2026-12-13 | The corpus is built from the Geofabrik extracts ([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)). Every sentence keeps its text and labels. Polygon ids are OpenStreetMap ids. `texts/` and `provenance/sources/` replace `sources/`, which stays at v4.0.2. Maps at H3 resolution 5. A shorter card. | [`corpus-v5.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/corpus-v5.0) |
 | v4.0.2 | 2026-12-11 | `sources/extracts.csv`: one record per source and extract ([#266](https://github.com/NoeFlandre/GeoReSeT/issues/266)) | v2.0.0 |
 | v4.0.1 | 2026-12-11 | `wrong_language` checked again with GlotLID v3 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)) | v2.0.0 |
