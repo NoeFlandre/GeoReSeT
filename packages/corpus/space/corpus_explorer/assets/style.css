@@ -1,10 +1,10 @@
-/* PAMPA explorers: dark showcase. Base #0b0e14, panels #131821, amber #ffb000, magenta #ff3d8b. */
+/* PAMPA explorers: dark showcase. Base #0b0e14, panels #131821, pampas green #9ccf6a, straw gold #e8c25a. */
 .gradio-container { max-width: 1600px !important; }
 
 #gx-hero { align-items: center; }
 #gx-hero h1 {
   font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin: 0;
-  background: linear-gradient(90deg, #fff3b0, #ffb000 40%, #ff3d8b);
+  background: linear-gradient(90deg, #eef4c4, #9ccf6a 40%, #e8c25a);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 #gx-hero p { color: #8b93a4; margin: 0.2rem 0 0; }
@@ -20,12 +20,12 @@
   border-radius: 999px !important; border: 1px solid #232a36 !important; background: #0b0e14 !important;
   padding: 0.3rem 0.8rem !important;
 }
-#gx-sources label.selected { border-color: #ffb000 !important; box-shadow: 0 0 10px rgba(255, 176, 0, 0.3); }
+#gx-sources label.selected { border-color: #9ccf6a !important; box-shadow: 0 0 10px rgba(156, 207, 106, 0.3); }
 #gx-chips .gx-chip {
   flex: 0 0 auto !important; min-width: 0 !important; border-radius: 999px; padding: 0.25rem 0.8rem;
   background: #131821; border: 1px solid #232a36; color: #e6e8ee; font-weight: 500;
 }
-#gx-chips .gx-chip:hover { border-color: #ffb000; box-shadow: 0 0 12px rgba(255, 176, 0, 0.35); }
+#gx-chips .gx-chip:hover { border-color: #9ccf6a; box-shadow: 0 0 12px rgba(156, 207, 106, 0.35); }
 
 #gx-world .gx-wrap { position: relative; }
 #gx-world .gx-map { height: 640px; border-radius: 14px; overflow: hidden; border: 1px solid #232a36; }
@@ -55,7 +55,7 @@
 }
 .gx-ramp {
   width: 90px; height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, #2a0a4a, #6a1b9a, #c2185b, #ff5a36, #ffb000, #fff3b0);
+  background: linear-gradient(90deg, #0e1e12, #1c3e1e, #346228, #5e9238, #9ccf6a, #eef4c4);
 }
 .gx-swatch { width: 10px; height: 10px; border-radius: 3px; margin-left: 0.3rem; }
 .gx-swatch.gx-round { border-radius: 50%; box-shadow: 0 0 8px currentColor; }
@@ -70,10 +70,10 @@
   color: #b9bfcc; background: transparent; cursor: pointer;
 }
 .gx-layers button:hover { color: #e6e8ee; }
-.gx-layers button.on { background: #ffb000; color: #0b0e14; }
+.gx-layers button.on { background: #9ccf6a; color: #0b0e14; }
 .gx-alike {
-  position: absolute; top: 12px; right: 12px; background: rgba(11, 14, 20, 0.85); color: #22d3ee;
-  border: 1px solid #22d3ee; box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+  position: absolute; top: 12px; right: 12px; background: rgba(11, 14, 20, 0.85); color: #f3ebb5;
+  border: 1px solid #f3ebb5; box-shadow: 0 0 12px rgba(243, 235, 181, 0.35);
 }
 .gx-alike[hidden] { display: none; }
 
@@ -90,13 +90,13 @@
 .gx-text { margin: 0; font-size: 1rem; line-height: 1.45; padding-right: 3rem; }
 .gx-en { margin: 0.35rem 0 0; color: #b9bfcc; font-style: italic; line-height: 1.4; }
 .gx-card footer { margin-top: 0.5rem; font-size: 0.8rem; color: #8b93a4; }
-.gx-card a { color: #ffb000; }
+.gx-card a { color: #9ccf6a; }
 .gx-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.gx-first { color: #2dd4bf; }
-.gx-second { color: #ff3d8b; }
+.gx-first { color: #9ccf6a; }
+.gx-second { color: #e8c25a; }
 .gx-score {
   position: absolute; top: 0.7rem; right: 0.8rem; font-family: "JetBrains Mono", monospace; font-size: 0.8rem;
-  color: #ff3d8b; text-shadow: 0 0 8px rgba(255, 61, 139, 0.6);
+  color: #e8c25a; text-shadow: 0 0 8px rgba(232, 194, 90, 0.6);
 }
 .gx-badge { border-radius: 999px; padding: 0.05rem 0.5rem; font-weight: 600; color: #0b0e14; }
 .gx-website { background: #ffb000; }
