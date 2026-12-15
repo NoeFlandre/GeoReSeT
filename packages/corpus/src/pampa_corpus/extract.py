@@ -1,13 +1,13 @@
 """Which OSM polygons each upstream dataset kept: the first step of the Corpus, from a Geofabrik extract.
 
-The three upstream datasets (``sources/``) were built by three repositories, now archived and private; their
-code is kept as git bundles in the Corpus dataset under ``provenance/code/``, and each rule below names the
-file and function it reproduces there. They all start from libosmium's areas: closed ways that are not
-``area=no`` and relations of ``type=multipolygon`` or ``type=boundary``, when libosmium can assemble them (an
-open way, a ring of fewer than three distinct nodes, a self-intersecting ring are not areas), which is what
-``geofabrik.export_command`` writes. A source then keeps a polygon when its
-tag rule (``description``, ``website`` or ``wiki``, on the tags) and its shape rule (on the OSM type and the
-geometry) both hold. A geometry that does not decode is dropped by every source.
+The three upstream datasets (``sources/`` up to Corpus v4.0.2) were built by three repositories whose
+histories are merged into this one (``PROVENANCE.md``). Each rule below names the repository, the commit it
+ran at, and the file and function it reproduces there. They all start from libosmium's areas: closed ways that
+are not ``area=no`` and relations of ``type=multipolygon`` or ``type=boundary``, when libosmium can assemble
+them (an open way, a ring of fewer than three distinct nodes, a self-intersecting ring are not areas), which
+is what ``geofabrik.export_command`` writes. A source then keeps a polygon when its tag rule (``description``,
+``website`` or ``wiki``, on the tags) and its shape rule (on the OSM type and the geometry) both hold. A
+geometry that does not decode is dropped by every source.
 
     pampa-corpus extract --source website albania-latest.osm.pbf website/albania-latest.parquet
 
@@ -61,7 +61,7 @@ _DESCRIPTION = re.compile(r"description(:.+)?", re.DOTALL)
 def description(tags: Tags) -> bool:
     """A non-blank ``description`` or ``description:<suffix>`` (any suffix).
 
-    ``provenance/code/osm-polygon-description-tag.bundle``: ``dataset/transform.py``
+    ``osm-polygon-description-tag`` at ``5068acd``: ``dataset/transform.py``
     ``early_rejection_reason`` and ``descriptions_from_tags`` (blank: ``dataset/text.py``
     ``is_nonempty_text``, Python's ``str.strip``).
     """
@@ -75,7 +75,7 @@ _VISIBLE = re.compile(r"[^\s\u00a0\u200b\u200c\u200d\u2060\ufeff]")
 def website(tags: Tags) -> bool:
     """A non-blank ``website`` or ``contact:website``.
 
-    ``provenance/code/osm-polygon-website-tag.bundle``: ``domain/tags.py`` ``has_any_website`` (blank:
+    ``osm-polygon-website-tag`` at ``e1fab8b``: ``domain/tags.py`` ``has_any_website`` (blank:
     ``normalize_value``). Its handler also read polygons with only a ``wikidata`` tag, but published only
     those with a website (``pipeline/extraction_handler.py`` ``_build_public_result``).
     """
@@ -89,7 +89,7 @@ _LANGUAGE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})*", re.IGNORECASE)
 def wiki(tags: Tags) -> bool:
     """Valid Wikidata ids, or a valid reference to a Wikipedia page (the V2 dataset the Corpus reads).
 
-    ``provenance/code/osm-polygon-wikidata-only.bundle``: ``v2/extractor.py`` ``candidate_to_v2_row``,
+    ``osm-polygon-wikidata-only`` at ``d735ccb``: ``v2/extractor.py`` ``candidate_to_v2_row``,
     with ``domain/wikidata_qids.py`` ``qids_from_osm_tag`` (every ``;``-separated part a QID) and
     ``v2/wikipedia_tags.py`` ``parse_wikipedia_tags`` (``wikipedia=<lang>:<title>``,
     ``wikipedia:<lang>=<title>``, or a ``https://<lang>.wikipedia.org/wiki/<title>`` URL). Those imply the
@@ -152,7 +152,7 @@ def _url_language(value: str) -> str | None:
 def description_shape(_osm_type: str, geometry: shapely.Geometry) -> bool:
     """A valid, non-empty polygon (its geodesic area is then positive).
 
-    ``provenance/code/osm-polygon-description-tag.bundle``: ``dataset/transform.py`` ``_decode_polygon``.
+    ``osm-polygon-description-tag`` at ``5068acd``: ``dataset/transform.py`` ``_decode_polygon``.
     """
     polygonal = isinstance(geometry, shapely.Polygon | shapely.MultiPolygon)
     return polygonal and not geometry.is_empty and bool(geometry.is_valid)
@@ -161,7 +161,7 @@ def description_shape(_osm_type: str, geometry: shapely.Geometry) -> bool:
 def website_shape(osm_type: str, geometry: shapely.Geometry) -> bool:
     """A way (see the module's notes), no ring across the antimeridian, not empty once repaired.
 
-    ``provenance/code/osm-polygon-website-tag.bundle``: ``pipeline/extraction_handler.py``
+    ``osm-polygon-website-tag`` at ``e1fab8b``: ``pipeline/extraction_handler.py``
     ``_ExtractionHandler.area`` (relations never had a candidate yet), and ``domain/geometry.py``
     ``_check_antimeridian`` (a ring spanning more than 180 degrees of longitude) and ``_repair_geometry``
     (an invalid geometry is repaired with ``buffer(0)``).
@@ -183,7 +183,7 @@ def _across_antimeridian(geometry: shapely.Geometry) -> bool:
 def wiki_shape(osm_type: str, geometry: shapely.Geometry) -> bool:
     """A way, or a relation of two or more outer rings (see the module's notes).
 
-    ``provenance/code/osm-polygon-wikidata-only.bundle``: ``io/pbf_reader.py`` ``_area_osm_type``.
+    ``osm-polygon-wikidata-only`` at ``d735ccb``: ``io/pbf_reader.py`` ``_area_osm_type``.
     """
     return osm_type == "way" or int(shapely.get_num_geometries(geometry)) > 1
 

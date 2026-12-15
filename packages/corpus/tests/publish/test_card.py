@@ -735,7 +735,7 @@ def test_card_points_at_the_texts_the_provenance_and_the_benchmarks():
     assert "datasets/NoeFlandre/benchmark-llms-landuse-relevance" not in text
     assert "datasets/NoeFlandre/llms-xx-to-en-translation" not in text
     assert "\ntexts/<source>/<table>/train-*.parquet     the fetched pages and articles" in text
-    assert "\nprovenance/                                the upstream cards, manifests and code" in text
+    assert "\nprovenance/v5/rebuild.json                 what the v5.0 rebuild changed" in text
     assert "Each folder has a README." in text
     assert "/sources/" not in text.replace("provenance/sources/", "")
 
@@ -787,16 +787,19 @@ def test_card_states_the_v4_repair_and_the_rule_behind_it():
     assert "ADR 0004" in repair
 
 
-def test_changelog_starts_with_v5_0_from_the_extracts_then_v4_0_2():
+def test_changelog_starts_with_v5_1_then_v5_0_from_the_extracts_then_v4_0_2():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v5.0 | 2026-12-13 |")
-    assert "built from the Geofabrik extracts" in rows[0]
-    assert "which stays at v4.0.2" in rows[0]
-    assert "H3 resolution 5" in rows[0]
-    assert rows[1].startswith("| v4.0.2 | 2026-12-11 |")
-    assert "`sources/extracts.csv`" in rows[1]
-    assert rows[2].startswith("| v4.0.1 | 2026-12-11 |")
+    assert rows[0].startswith("| v5.1 |")
+    assert "`texts/` has one folder per source" in rows[0]
+    assert "`provenance/` keeps only the v5.0 rebuild report" in rows[0]
+    assert rows[1].startswith("| v5.0 | 2026-12-13 |")
+    assert "built from the Geofabrik extracts" in rows[1]
+    assert "which stays at v4.0.2" in rows[1]
+    assert "H3 resolution 5" in rows[1]
+    assert rows[2].startswith("| v4.0.2 | 2026-12-11 |")
+    assert "`sources/extracts.csv`" in rows[2]
+    assert rows[3].startswith("| v4.0.1 | 2026-12-11 |")
 
 
 def test_methodology_names_the_website_pages_kept_on_their_release_polygon():
