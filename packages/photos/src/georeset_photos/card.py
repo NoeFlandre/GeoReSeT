@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import polars as pl
+from georeset_common.card import code_reference
 from georeset_common.citation import dataset_cff
 from georeset_common.skeleton import changes, missing_legends
 
@@ -41,8 +41,7 @@ if TYPE_CHECKING:
 
 CARD_DIR = Path("dataset")
 CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
-# Set by scripts/g5k/image.sh in a Grid'5000 job: the container image it ran from, pinned to its digest.
-IMAGE_ENV = "GEORESET_IMAGE"
+CODE = f"[`packages/photos`]({CODE_URL})"  # the card's link to the code (``georeset_common.card``)
 HERO = layout.HERO
 # The figures kept in dataset/ and uploaded with the card: the hero and the caption-similarity figures.
 ASSETS = (HERO, layout.CAPTION_AGREEMENT_HISTOGRAM, layout.CAPTION_AGREEMENT_MAP)
@@ -417,13 +416,6 @@ def agreement_placeholders(data: dict[str, Any] | None) -> dict[str, str]:
     }
 
 
-def code_reference() -> str:
-    """The card's link to the code, with the container image the job ran from when it ran in one."""
-    link = f"[`packages/photos`]({CODE_URL})"
-    image = os.environ.get(IMAGE_ENV)
-    return f"{link}, run from the container image `{image}`" if image else link
-
-
 def render(
     index: pl.DataFrame,
     template: str,
@@ -472,7 +464,7 @@ def render(
         coverage=coverage(
             stored=counts["stored"], embedded=embedded, gemma=lengths.height, lfm=lfm_lengths.height
         ),
-        code=code_reference(),
+        code=code_reference(CODE),
     )
 
 

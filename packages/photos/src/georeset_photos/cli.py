@@ -19,9 +19,10 @@ Exit status:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, cast
+from typing import Annotated, cast
 
 import typer
+from georeset_common.cli import one_of
 
 from georeset_photos import layout, shards
 from georeset_photos.config import work_root
@@ -29,9 +30,6 @@ from georeset_photos.g5k.models import CAPTIONERS, MAX_NEW_TOKENS, PROFILES, PRO
 from georeset_photos.hub import READ_WORKERS, REPO
 from georeset_photos.schema import ALL_SOURCES, LANDSCAPE, SOURCES
 from georeset_photos.shards import Part
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 app = typer.Typer(
     help="Recover the GeoReSeT geotagged photos and publish them on the Hub, one step per command.",
@@ -50,19 +48,8 @@ EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
 EXPLORER_SAMPLE_REPO = REPO
 
 
-def _one_of(choices: tuple[str, ...]) -> Callable[[str], str]:
-    """A parser that accepts only `choices`: a usage error (exit 2) names them otherwise."""
-
-    def parse(value: str) -> str:
-        if value not in choices:
-            raise typer.BadParameter(f"{value!r} is not one of {', '.join(choices)}")
-        return value
-
-    return parse
-
-
 def _choice(choices: tuple[str, ...], help_text: str | None = None) -> typer.models.OptionInfo:
-    option = typer.Option(parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+    option = typer.Option(parser=one_of(choices), metavar="|".join(choices), help=help_text)
     return cast("typer.models.OptionInfo", option)  # pragma: no mutate (types only)
 
 
@@ -403,7 +390,7 @@ def verify() -> None:
 @app.command()
 def explorer(
     step_name: Annotated[
-        str, typer.Argument(parser=_one_of(EXPLORER_STEPS), metavar="|".join(EXPLORER_STEPS))
+        str, typer.Argument(parser=one_of(EXPLORER_STEPS), metavar="|".join(EXPLORER_STEPS))
     ],
     revision: Annotated[str, typer.Option(help="commit of the dataset to read")],
     out: Annotated[

@@ -8,8 +8,9 @@ The code and tooling that the GeoReSeT packages share, written once and used, as
 - **Runtime**, stdlib only, so the jobs' images gain no dependency: `retry` (the Hub retry policy),
   `dispatch` (the [GPU dispatcher](dispatch.md); how the jobs run: [Grid'5000 jobs](abaca.md)), `sync`
   (the shared non-Python files), `stac` and `citation` (each dataset's STAC Collection and `CITATION.cff`),
-  `front_matter` (each card's YAML header, block style) and `layout` (the shard file names and footer
-  metadata of the [column vocabulary](vocabulary.md)).
+  `front_matter` (each card's YAML header, block style), `layout` (the shard file names and footer
+  metadata of the [column vocabulary](vocabulary.md)), `card` (each card's link to the code and the image it ran
+  from) and `cli` (the option parsers the command lines share).
 - **Development checks**, with the `[tools]` extra: `crap`, `mutation` and `card_check`.
 
 The [reference](reference.md) documents every function from its docstring.

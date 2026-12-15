@@ -3,30 +3,17 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, cast
+from typing import Annotated, cast
 
 import typer
+from georeset_common.cli import one_of
 
 from georeset_corpus_assessment import settings
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-
-def _one_of(choices: tuple[str, ...]) -> Callable[[str], str]:
-    """A parser that accepts only ``choices``: a usage error (exit 2) names them otherwise."""
-
-    def parse(value: str) -> str:
-        if value not in choices:
-            raise typer.BadParameter(f"{value!r} is not one of {', '.join(choices)}")
-        return value
-
-    return parse
 
 
 def choice(choices: tuple[str, ...], *flags: str, help_text: str | None = None) -> typer.models.OptionInfo:
     """Return an option that accepts only ``choices``, listed as its metavar."""
-    option = typer.Option(*flags, parser=_one_of(choices), metavar="|".join(choices), help=help_text)
+    option = typer.Option(*flags, parser=one_of(choices), metavar="|".join(choices), help=help_text)
     return cast("typer.models.OptionInfo", option)  # pragma: no mutate (types only)
 
 

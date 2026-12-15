@@ -18,14 +18,3 @@ def test_fetch_corpus(tmp_path, monkeypatch):
         ("download", "me/corpus", "README.md", "v1.0", work / "corpus"),
     ]
     assert not list(work.glob("*.json"))
-
-
-def test_code_reference_is_the_repository_outside_an_image(monkeypatch):
-    monkeypatch.delenv("GEORESET_IMAGE", raising=False)
-    assert release.code_reference() == release.CODE_URL
-
-
-def test_code_reference_names_the_image_a_job_ran_from(monkeypatch):
-    image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "a" * 64
-    monkeypatch.setenv("GEORESET_IMAGE", image)
-    assert release.code_reference() == f"{release.CODE_URL}, run from the container image `{image}`"

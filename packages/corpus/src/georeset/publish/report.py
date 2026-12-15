@@ -9,9 +9,10 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 from georeset_common import worldmap
+from georeset_common.card import code_reference
 
 from georeset.build.pipeline import Layout
-from georeset.build.release import code_reference
+from georeset.build.release import CODE_URL
 from georeset.label import agreement, attach
 from georeset.publish import card, citation, figures, geo, stac, stats, themes
 
@@ -149,7 +150,7 @@ def build_card(layout: Layout, repo_id: str) -> Path:
         partitions=partitions(layout.out),
         polygons=polygons.select(pl.len()).collect().item(),
         areas=areas,
-        code_url=code_reference(),
+        code_url=code_reference(CODE_URL),
         labels=labels,
         themes=theme_context(layout.work, layout.out),
         translation=translation_context(layout.out, layout.work),
