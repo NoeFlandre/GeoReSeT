@@ -8,18 +8,19 @@ import rough from "roughjs/bundled/rough.esm.js";
 
 const PALETTE = 64;
 
-// Field notebook: warm earth tones on paper, soft hatching, a handwritten hand.
+// The preprint's colours (its map blue #2a78d6 in three shades, its ink, on white) in a hand-drawn
+// look: soft hatching and a handwritten hand.
 export const STYLE = {
-  background: "#fbf6ec",
-  ink: "#3b2f2a",
-  muted: "#7a6a5c",
-  paper: "#fffdf8",
+  background: "#ffffff",
+  ink: "#1f2a30",
+  muted: "#7a8490",
+  paper: "#eaf2fc",
   fills: {
-    text: "#4f7cac",
-    photo: "#d0663a",
-    predict: "#8e5f9e",
-    truth: "#6f9a55",
-    score: "#e0a526",
+    text: "#2a78d6",
+    photo: "#6fa8ec",
+    predict: "#1b4f94",
+    truth: "#2a78d6",
+    score: "#1b4f94",
   },
   hatching: {
     fillStyle: "hachure",
