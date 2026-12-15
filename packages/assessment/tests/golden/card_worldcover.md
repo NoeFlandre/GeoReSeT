@@ -4,7 +4,7 @@ license:
 - cc-by-sa-4.0
 - cc-by-4.0
 - other
-pretty_name: GeoReSeT Corpus Assessment
+pretty_name: PAMPA Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
@@ -20,7 +20,7 @@ tags:
 - geospatial
 ---
 
-# GeoReSeT Corpus Assessment: WorldCover land cover, corpus sentences: Gemma 4 E4B-it, does not
+# PAMPA Assessment: WorldCover land cover, corpus sentences: Gemma 4 E4B-it, does not
 
 How well does a language model name the land cover a sentence describes, worldwide? Each sentence is checked against [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access), a 10 m land-cover map of the whole world with eleven classes. This eval is separate from the EUNIS one: it has its own prompt and its own sample.
 

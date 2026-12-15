@@ -1,6 +1,6 @@
-from georeset_common import card_check as module
-from georeset_common.card_check import named_columns, patterns, problems, snippets, table_files, unmatched
-from georeset_common.skeleton import skeleton
+from pampa_common import card_check as module
+from pampa_common.card_check import named_columns, patterns, problems, snippets, table_files, unmatched
+from pampa_common.skeleton import skeleton
 
 CARD = """---
 configs:

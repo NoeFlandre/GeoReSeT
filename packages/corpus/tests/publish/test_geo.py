@@ -4,7 +4,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from georeset.publish import geo
+from pampa_corpus.publish import geo
 
 
 def _cell(lat: float, lon: float, resolution: int = 5) -> int:

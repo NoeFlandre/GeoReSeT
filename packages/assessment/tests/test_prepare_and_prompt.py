@@ -3,14 +3,14 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment.legend import EunisClass, Legend
-from georeset_corpus_assessment.prepare import (
+from pampa_assessment.legend import EunisClass, Legend
+from pampa_assessment.prepare import (
     build_pool,
     compact_labels,
     legend_table_from_csv,
     select_part,
 )
-from georeset_corpus_assessment.prompt import (
+from pampa_assessment.prompt import (
     INSTRUCTIONS,
     PROMPT_VERSION,
     build_messages,

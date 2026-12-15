@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "GeoReSeT geotagged photos"
+title: "PAMPA Photos"
 abstract: "Recovers geotagged photos from public platforms, stores them as Parquet on the Hugging Face Hub, and describes each one: a SigLIP2 image embedding, a landscape score, two captions (Gemma 4 E4B-it and LFM3-VL-2B) and their Harrier embeddings."
 type: software
 authors:
@@ -8,8 +8,6 @@ authors:
     given-names: Noé Y.
   - family-names: Aniraj
     given-names: Ananthu
-  - family-names: Marcos
-    given-names: Diego
   - family-names: Interdonato
     given-names: Roberto
   - family-names: Riffaud de Turckheim
@@ -18,8 +16,10 @@ authors:
     given-names: Sara
   - family-names: Lobry
     given-names: Sylvain
+  - family-names: Marcos
+    given-names: Diego
 repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
 url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
 license: MIT
 version: "1.0.0"
-keywords: [GeoReSeT, geotagged photos, image captioning, land use, remote sensing]
+keywords: [PAMPA, geotagged photos, image captioning, land use, remote sensing]

@@ -1,7 +1,7 @@
 {
-  "name": "georeset-hero",
+  "name": "pampa-hero",
   "private": true,
-  "description": "Draws the hand-drawn pipeline at the top of each GeoReSeT dataset card.",
+  "description": "Draws the hand-drawn pipeline at the top of each PAMPA dataset card.",
   "type": "module",
   "scripts": {
     "test": "node --test"

@@ -2,10 +2,10 @@ import os
 
 import polars as pl
 import pytest
-from georeset_common import worldmap
 from huggingface_hub import constants
+from pampa_common import worldmap
 
-from georeset_corpus_assessment.legend import Legend, load_legend
+from pampa_assessment.legend import Legend, load_legend
 
 LEGEND_ROWS = [
     {

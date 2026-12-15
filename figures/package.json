@@ -1,7 +1,7 @@
 {
-  "name": "georeset-figures",
+  "name": "pampa-figures",
   "private": true,
-  "description": "rough.js diagrams of the GeoReSeT pipelines, rendered to PDF, SVG and PNG",
+  "description": "rough.js diagrams of the PAMPA pipelines, rendered to PDF, SVG and PNG",
   "type": "module",
   "scripts": {
     "render": "node render.mjs corpus-pipeline && node render.mjs ground-truth && node render.mjs photos-pipeline && node render.mjs teaser"

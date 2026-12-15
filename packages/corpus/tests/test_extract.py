@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -9,7 +10,7 @@ import pytest
 import shapely
 from typer.testing import CliRunner
 
-from georeset import cli, extract, geofabrik
+from pampa_corpus import cli, extract, geofabrik
 
 FIXTURE = Path(__file__).parent / "data" / "extract.osm"
 SQUARE = shapely.box(0, 0, 0.01, 0.01)
@@ -247,7 +248,8 @@ def test_the_extract_command(tmp_path, monkeypatch):
 # --- the real osmium, on every keep and drop case of tests/data/extract.osm -----------------------------
 
 
-@pytest.mark.skipif(shutil.which("osmium") is None, reason="needs osmium-tool")
+# CI installs osmium-tool, so there a missing osmium fails these tests instead of skipping them (#434).
+@pytest.mark.skipif(shutil.which("osmium") is None and not os.environ.get("CI"), reason="needs osmium-tool")
 @pytest.mark.parametrize(
     ("source", "kept"),
     [

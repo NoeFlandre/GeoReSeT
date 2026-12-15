@@ -7,8 +7,8 @@ from fakes import FakeHub
 from PIL import Image
 from tables import data_shard, put
 
-from georeset_photos import shape
-from georeset_photos.schema import FLAGS_DIR
+from pampa_photos import shape
+from pampa_photos.schema import FLAGS_DIR
 
 
 def _png(pixels: np.ndarray) -> bytes:

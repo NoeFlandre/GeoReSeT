@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from shapely.geometry import box
 
-from georeset_corpus_assessment.labelling import (
+from pampa_assessment.labelling import (
     NODATA,
     WGS84,
     centroid_label,
@@ -116,7 +116,7 @@ def test_point_codes_with_no_points_inside_returns_nones(raster_path: Path) -> N
 
 
 def test_label_table_has_the_layout_of_the_corpus_polygon_labels() -> None:
-    from georeset_corpus_assessment.labelling import Label, label_table
+    from pampa_assessment.labelling import Label, label_table
 
     labels = [
         Label(codes=(10, 30), shares=(0.25, 0.75), method="polygon"),
@@ -145,7 +145,7 @@ def test_label_table_has_the_layout_of_the_corpus_polygon_labels() -> None:
 
 
 def test_label_table_breaks_a_tie_on_the_lowest_code() -> None:
-    from georeset_corpus_assessment.labelling import Label, label_table
+    from pampa_assessment.labelling import Label, label_table
 
     table = label_table(
         ["way/1"], [Label(codes=(20, 40), shares=(0.5, 0.5), method="polygon")], "x", {20: "a", 40: "b"}

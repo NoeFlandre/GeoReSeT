@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from georeset_common import mutation as module
-from georeset_common.mutation import Stats, verdict
+from pampa_common import mutation as module
+from pampa_common.mutation import Stats, verdict
 
 
 def stats(**counts: int) -> Stats:

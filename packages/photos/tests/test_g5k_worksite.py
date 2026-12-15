@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from georeset_photos.g5k import worksite
-from georeset_photos.g5k.worksite import WorkSite
+from pampa_photos.g5k import worksite
+from pampa_photos.g5k.worksite import WorkSite
 
 A, B, C = "flickr/shard-00001.parquet", "flickr/shard-00002.parquet", "mapillary/shard-00000.parquet"
 

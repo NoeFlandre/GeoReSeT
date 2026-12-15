@@ -20,7 +20,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 # runs again whenever pyproject.toml changes (a lint setting, the version), but its output changes only with
 # the dependencies.
 FROM base AS lock
-ARG EXTRAS="--extra gpu --extra labelling --extra tracking"
+ARG EXTRAS="--extra gpu --extra labelling"
 RUN --mount=type=bind,source=assessment/pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=assessment/uv.lock,target=uv.lock \
     uv export --frozen --no-dev --no-emit-project --no-emit-local --no-header $EXTRAS -o /pylock.toml
@@ -51,4 +51,4 @@ RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/ve
 RUN python -c "import rasterio, shapely"
 # vLLM's Triton builds its CUDA driver module with a C compiler when an engine starts.
 RUN python -c "from triton.runtime.build import _find_compiler; _find_compiler('c')"
-CMD ["georeset-assess", "--help"]
+CMD ["pampa-assessment", "--help"]

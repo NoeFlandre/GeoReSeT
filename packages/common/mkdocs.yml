@@ -1,12 +1,12 @@
 INHERIT: mkdocs.base.yml
-site_name: georeset-common
-site_description: Shared code and tooling of the GeoReSeT packages.
+site_name: pampa-common
+site_description: Shared code and tooling of the PAMPA packages.
 site_url: https://noeflandre.github.io/GeoReSeT/common/
 repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common
 nav:
   - Overview: index.md
   - Development: development.md
-  - Abaca helper: abaca.md
+  - Grid'5000 jobs: abaca.md
   - GPU dispatcher: dispatch.md
   - Column vocabulary: vocabulary.md
   - Reference: reference.md

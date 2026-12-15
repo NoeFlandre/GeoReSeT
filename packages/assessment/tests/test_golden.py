@@ -9,16 +9,16 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
-from georeset_common.skeleton import missing_legends
+from pampa_common.skeleton import missing_legends
 
-from georeset_corpus_assessment.card import (
+from pampa_assessment.card import (
     render,
     render_photo_card,
     render_worldcover_card,
 )
-from georeset_corpus_assessment.comparison import Variant, render_comparison
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.scoring import score_prefixes, summarize
+from pampa_assessment.comparison import Variant, render_comparison
+from pampa_assessment.legend import Legend
+from pampa_assessment.scoring import score_prefixes, summarize
 from support import full_card, make_results
 from test_comparison import make_variant
 
@@ -100,7 +100,5 @@ def test_root_card_says_plainly_why_the_photo_results_revision_is_gone(legend: L
 
 def test_root_card_cites_the_seven_authors_in_order(legend: Legend) -> None:
     text = render_comparison(_root_pools(legend), ["A run still to come"])
-    assert (
-        "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, " in text
-    )
-    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}," in text
+    assert "author       = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, " in text
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego}," in text

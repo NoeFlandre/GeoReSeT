@@ -6,4 +6,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 df -h /tmp | tail -1
-georeset embed-plan --pr "${PR:?}" --scratch "$WORK/scratch" ${FOLDER:+--folder "$FOLDER"}
+pampa-corpus embed-plan --pr "${PR:?}" --scratch "$WORK/scratch" ${FOLDER:+--folder "$FOLDER"}

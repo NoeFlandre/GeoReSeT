@@ -7,24 +7,24 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
-from georeset_corpus_assessment.comparison.chart_rows import (
+from pampa_assessment.comparison.chart_rows import (
     landuse_rows,
     short_name,
     signal_points,
     translated_rows,
 )
-from georeset_corpus_assessment.comparison.figures import (
+from pampa_assessment.comparison.figures import (
     LANDUSE_SERIES,
     SIGNAL_FIGURE,
     TEXTS_FIGURE,
     card_figures,
 )
-from georeset_corpus_assessment.comparison.readme import render_comparison
+from pampa_assessment.comparison.readme import render_comparison
 from test_comparison import make_variant
 
 if TYPE_CHECKING:
-    from georeset_corpus_assessment.comparison import Variant
-    from georeset_corpus_assessment.legend import Legend
+    from pampa_assessment.comparison import Variant
+    from pampa_assessment.legend import Legend
 
 PNG = b"\x89PNG"
 LABELS = "EUNIS habitats, corpus sentences\nLFM2.5-2.6B labels"

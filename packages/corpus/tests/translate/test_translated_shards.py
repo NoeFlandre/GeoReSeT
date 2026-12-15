@@ -3,7 +3,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from georeset.translate import assemble, route
+from pampa_corpus.translate import assemble, route
 
 
 def _table(*, status=False):

@@ -1,5 +1,5 @@
 ---
-pretty_name: GeoReSeT geotagged photos
+pretty_name: PAMPA Photos
 license:
 - {licenses}
 size_categories:
@@ -52,7 +52,7 @@ configs:
 - config_name: caption_embeddings_lfm3_vl
   data_files: "caption_embeddings/lfm3_vl/*/*.parquet"
 ---
-# GeoReSeT geotagged photos
+# PAMPA Photos
 
 
 ![Photo links from eight platforms are stored, deduplicated and capped per H3 cell; SigLIP2 embeds and scores each photo, Gemma 4 E4B and LFM3-VL-2B caption it, Harrier embeds the captions; every table is published here, joined on the photo.](assets/pipeline.png)
@@ -62,7 +62,7 @@ configs:
 [**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): browse the photos on a map
 and their captions.
 
-[**GeoReSeT Corpus Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
+[**PAMPA Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
 how well the captions recover the habitat and land cover under each photo.
 
 [**Code**](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
@@ -77,6 +77,13 @@ how well the captions recover the habitat and land cover under each photo.
 *Table: one row per platform, then all. The links and the photos stored, as counts, with the share stored, the 360° panoramas flagged, as a count, the median words per caption of each model.*
 
 {coverage} Statistics updated {generated}.
+
+Here is a world map of where the captioned photos are, all platforms pooled:
+
+![Captioned photos per H3 cell, all platforms pooled](assets/maps/caption_counts.png)
+
+*Figure: photos with at least one caption (Gemma, LFM or both, counted once) per [H3](https://h3geo.org) cell
+(resolution 5, about 250 km²), all platforms pooled, on a log colour scale. Light grey: land with no captioned photo.*
 
 ## Quick start
 
@@ -115,11 +122,11 @@ photos, so that Earth-observation catalogues and tools such as pystac-client can
 
 ## Photos
 
-The links and stored photos of each platform:
+The median size of a stored image, per platform (the summary table above gives the links and photos stored):
 
 {platform_table}
 
-*Table: one row per platform; links ('photos') and photos stored, as counts; the share of links stored; the median size of a stored image, in KB.*
+*Table: one row per platform, with the median size of a stored image, in KB.*
 
 Images are kept as downloaded (iNaturalist: the medium size, about 500 px). Coordinates, dates and licenses are
 copied from the source table. `country` and `continent` are computed from the coordinates for every platform, with one pinned border set, namely the `ADMIN` and `CONTINENT` fields of
@@ -159,7 +166,7 @@ the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.c
 
 ## How it was built
 
-1. **Links.** Public https photo links with coordinates from the GeoReSeT source photo table, deduplicated and
+1. **Links.** Public https photo links with coordinates from the PAMPA source photo table, deduplicated and
    capped per H3 cell.
 2. **Download.** Each image is stored as it was served, with its row of the source table. The `index` keeps every
    link and why it has no photo.
@@ -188,30 +195,28 @@ The two caption models and how they ran:
 | serving | vLLM, bfloat16, 280 visual tokens per photo | vLLM 0.34.0, bfloat16, thinking off, 280 visual tokens per photo |
 | new tokens | 1,024 | 1,024; the 311 captions cut there were generated again with 2,048, and 18 of them with 4,096 |
 | sampling | temperature 1.0, top_p 0.95, top_k 64 (the model card's defaults), seed from the photo | temperature 0.1, top_k 50, repetition penalty 1.1 (the model card's defaults) |
-| captions | {caption_count} | {lfm_caption_count} |
-| words per caption | {caption_words_mean} on average ({caption_words_range}) | {lfm_caption_words_mean} on average ({lfm_caption_words_range}) |
-| sentences per caption | {caption_sentences_mean} | {lfm_caption_sentences_mean} |
+| words per caption | {caption_words_range} | {lfm_caption_words_range} |
 
-*Table: one column per caption model; counts and means are over all of its captions.*
+*Table: one column per caption model; the range of words is over all of its captions. The tables below give the means per platform.*
 
 
 Gemma, per platform:
 
 {caption_length_table}
 
-*Table: Gemma captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at their last token budget, as a count.*
+*Table: Gemma captions, one row per platform, then all; words, characters, sentences and tokens per caption (means); the captions cut at their last token budget, as a count. The summary table gives the median words.*
 
 LFM, per platform:
 
 {lfm_caption_length_table}
 
-*Table: LFM captions, one row per platform, then all; the captions as a count; words, characters, sentences and tokens per caption (means, and the median of words); the captions cut at their last token budget, as a count.*
+*Table: LFM captions, one row per platform, then all; words, characters, sentences and tokens per caption (means); the captions cut at their last token budget, as a count. The summary table gives the median words.*
 
 Words are counted between spaces, sentences end with `.`, `!` or `?`. A caption that reached its token budget
 (`max_new_tokens`) has `finish_reason` `length`.
 
 Caption embeddings: microsoft/harrier-oss-v1-0.6b, 1,024 numbers, last-token pooling, L2-normalised, float16,
-computed behind the GeoReSeT corpus instruction `Instruct: Identify the land use or land cover described`.
+computed behind the PAMPA Corpus instruction `Instruct: Identify the land use or land cover described`.
 
 </details>
 
@@ -227,7 +232,7 @@ percentiles of each platform:
 
 {landscape_score_table}
 
-*Table: one row per platform; the scored photos as a count; its six thresholds (scores from 0 to 1, the percentiles above); the photos at or above each threshold, as counts.*
+*Table: one row per platform; its six thresholds (scores from 0 to 1, the percentiles above); the photos at or above each threshold, as counts. Every stored photo is scored.*
 
 Six random photos per score band, highest band on top, for
 [Flickr](assets/mosaics/flickr.jpg), [Mapillary](assets/mosaics/mapillary.jpg),
@@ -252,7 +257,7 @@ hand. One rule holds for every platform; a few unusual 2:1 pictures elsewhere (s
 
 {shape_table}
 
-*Table: one row per platform; the stored photos checked, the 2:1 candidates among them and the 360s flagged, as counts; the 360s' share of the photos checked.*
+*Table: one row per platform; the 2:1 candidates, as a count; the 360s' share of its stored photos. The summary table gives the 360s as a count.*
 
 ### Location artifacts
 
@@ -300,7 +305,7 @@ platform. Per platform:
 
 {agreement_table}
 
-*Table: one row per platform; the photos with both captions, as a count; the cosine of a photo's two caption embeddings (mean, median, 5th percentile) and of random pairs of photos of the same platform (mean).*
+*Table: one row per platform; the cosine of a photo's two caption embeddings (mean, median, 5th percentile) and of random pairs of photos of the same platform (mean).*
 
 
 Where on the map the two captions agree most:
@@ -396,14 +401,14 @@ Code: {code}
 
 ## Changelog
 
-Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases). From v4.0 on, each Hub tag has its own release, cut on the commit that built it; earlier rows name the release of the package's former repository, `GeoReSeT-geotagged-photos`, whose history is now part of GeoReSeT:
+Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases). From v4.0 on, each Hub tag has its own release, cut on the commit that built it; earlier rows name the release of the package's former repository, `PAMPA-Photos`, whose history is now part of PAMPA:
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v4.1.2 | 2026-12-13 | Every map is drawn at H3 resolution 5 (about 250 km²), as in the other GeoReSeT datasets, instead of 4, at 400 dpi; a cell is drawn at full colour from 15 photos instead of 100, and the caption similarity map keeps cells with at least 5 photos instead of 10. The three maps of `sources/inaturalist/` are the upstream card's maps at resolution 5 | [`photos-v4.1.2`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1.2) |
+| v4.1.2 | 2026-12-13 | Every map is drawn at H3 resolution 5 (about 250 km²), as in the other PAMPA datasets, instead of 4, at 400 dpi; a cell is drawn at full colour from 15 photos instead of 100, and the caption similarity map keeps cells with at least 5 photos instead of 10. The three maps of `sources/inaturalist/` are the upstream card's maps at resolution 5 | [`photos-v4.1.2`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1.2) |
 | v4.1.1 | 2026-12-13 | The landscape score mosaics have a public-facing header (the platform's name and a one-line subtitle) and band labels in powers of ten; they show the same photos as in v4.1 | [`photos-v4.1.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1.1) |
 | v4.1 | 2026-12-12 | Columns: `cluster_id`, `scene_id`, `origin` and `url_expires` are removed (leftovers of an earlier clustering and of signed links), `country` and `continent` are computed from the coordinates for every platform with Natural Earth v5.1.2 (iNaturalist had none), and `url` is a public link: the photo's page for Mapillary instead of `mapillary://<id>` or an expired signed link, Wikimedia Commons for Wikimedia, and empty for the camera traps instead of a path on its author's machine. Card: `edge_score` is filled only for the 360° candidates, the caption sampling settings are the model cards' defaults, the 280 visual tokens and 1,024-token budget were not tuned, and iNaturalist's different selection is a consideration; the landscape score section links the eight platforms' mosaics instead of showing Mapillary's; the summary is one row per platform; the 360° and location-flag evaluations of the Assessment predictions leave this card, as Assessment results. Files: `data/` holds one row per stored photo, without the 25,068 extra copies of 6,453 Flickr and Mapillary photos written into several shards and the 8,453 imageless rows of dead links (HTTP 404 or 410), which `index` keeps; `scores/` is one file per platform; `assets/` has one folder per kind of figure, and the caption PCA JSON reports are removed. The 4,985 photos never downloaded (3,424 iNaturalist `not_attempted`, 1,561 Mapillary `no_public_link_mapillary_key`) wait for a later version | [`photos-v4.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1) |
-| v4.0 | 2026-12-11 | One naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
+| v4.0 | 2026-12-11 | One naming with the other PAMPA datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
 | v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
@@ -415,9 +420,9 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
 ## Citation
 
 ```bibtex
-@misc{{flandre2026georesetphotos,
-  author       = {{Flandre, No{{\'e}} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}},
-  title        = {{GeoReSeT geotagged photos}},
+@misc{{flandre2026pampaphotos,
+  author       = {{Flandre, No{{\'e}} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego}},
+  title        = {{PAMPA Photos}},
   year         = {{2026}},
   publisher    = {{Hugging Face}},
   howpublished = {{\url{{https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos}}}}

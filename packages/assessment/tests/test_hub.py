@@ -1,10 +1,10 @@
-"""Hub downloads go through ``georeset_common.retry``: transient failures are waited out."""
+"""Hub downloads go through ``pampa_common.retry``: transient failures are waited out."""
 
 from types import SimpleNamespace
 
 import pytest
 
-from georeset_corpus_assessment import hub
+from pampa_assessment import hub
 
 
 class HttpError(Exception):

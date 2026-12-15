@@ -5,8 +5,8 @@ import polars as pl
 import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.configs import (
+from pampa_assessment import settings
+from pampa_assessment.configs import (
     TAGS,
     folder,
     kind,
@@ -16,8 +16,8 @@ from georeset_corpus_assessment.configs import (
     tagged_operations,
     with_configs,
 )
-from georeset_corpus_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
-from georeset_corpus_assessment.embedding import MODEL_REVISION as EMBEDDING_REVISION
+from pampa_assessment.embedding import MODEL_ID as EMBEDDING_MODEL
+from pampa_assessment.embedding import MODEL_REVISION as EMBEDDING_REVISION
 
 
 @pytest.mark.parametrize(

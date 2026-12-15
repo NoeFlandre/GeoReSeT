@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from georeset_photos import pinned
+from pampa_photos import pinned
 
 
 def _serve(content: bytes, calls: list[str]):

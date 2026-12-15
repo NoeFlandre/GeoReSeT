@@ -1,16 +1,16 @@
-# 0001. All Hub downloads go through `georeset_corpus_assessment.hub`
+# 0001. All Hub downloads go through `pampa_assessment.hub`
 
 Status: Accepted (2026-12-08)
 
 ## Context
 
 The Hub allows 12,000 resolver requests per 5 minutes for the whole account, shared by every job of the three
-GeoReSeT packages. Hundreds of GPU workers start at once on Grid'5000: if each one reads files one by one,
+PAMPA packages. Hundreds of GPU workers start at once on Grid'5000: if each one reads files one by one,
 the account is rate limited (HTTP 429) and every job stalls.
 
 ## Decision
 
-- Only `src/georeset_corpus_assessment/hub.py` imports `hf_hub_download`, `snapshot_download` and
+- Only `src/pampa_assessment/hub.py` imports `hf_hub_download`, `snapshot_download` and
   `HfFileSystem`. Ruff's `banned-api` rule (`TID251`) fails any other import.
 - `hub.py` backs off on 429 (and on server errors for downloads from other servers). Many files come in one
   `snapshot`, never in a loop of single downloads.
@@ -20,4 +20,4 @@ the account is rate limited (HTTP 429) and every job stalls.
 ## Consequences
 
 - The retry policy changes in one place, and tests replace one module.
-- The back-off is `georeset_common.retry`, the policy shared by every GeoReSeT package.
+- The back-off is `pampa_common.retry`, the policy shared by every PAMPA package.

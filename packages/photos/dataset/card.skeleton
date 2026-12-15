@@ -1,27 +1,27 @@
-# GeoReSeT geotagged photos
+# PAMPA Photos
 | platform | links | stored | N° flagged | words per caption, Gemma (median) | words per caption, LFM (median) |
 ## Quick start
 ## What is inside
 | config | one row per | content |
 ## Photos
-| platform | photos | stored | share | median size |
+| platform | median size |
 | status | photos |
 ### iNaturalist landscape subset
 ## How it was built
 |  | Gemma | LFM |
-| platform | captions | words, mean | words, median | characters, mean | sentences, mean | tokens, mean | cut at the budget |
-| platform | captions | words, mean | words, median | characters, mean | sentences, mean | tokens, mean | cut at the budget |
-| platform | scored photos | thresholds | at or above the Nst | at or above the Nnd | at or above the Nrd | at or above the Nth | at or above the Nth | at or above the Nth |
+| platform | words, mean | characters, mean | sentences, mean | tokens, mean | cut at the budget |
+| platform | words, mean | characters, mean | sentences, mean | tokens, mean | cut at the budget |
+| platform | thresholds | at or above the Nst | at or above the Nnd | at or above the Nrd | at or above the Nth | at or above the Nth | at or above the Nth |
 ## Flags
 ### N° panoramas: `is_N`
-| platform | stored photos checked | N:N candidates | Ns | share |
+| platform | N:N candidates | share |
 ### Location artifacts
 | flag | rule |
 | flag | photos | share |
 ### Caption agreement: `caption_similarity`
 ## Results
 ### How alike are the two captions?
-| platform | photos | mean | median | Nth percentile | random pairs, mean |
+| platform | mean | median | Nth percentile | random pairs, mean |
 ## Maps
 | platform | photos per cell | photos, PCA | Gemma captions, PCA | LFM captions, PCA |
 ## Columns

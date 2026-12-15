@@ -4,7 +4,7 @@ import json
 
 import polars as pl
 
-from georeset_corpus_assessment import root_files, settings
+from pampa_assessment import root_files, settings
 
 
 def test_citation_cites_the_dataset_at_its_tag():

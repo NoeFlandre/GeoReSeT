@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # OAR CPU job on the home site that runs the controller loop. Start it once:
 #   oarsub -q abaca -p gpu_count=0 -l core=2,walltime=6:00 -n gr-ctl \
-#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/controller.sh"
+#     -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/controller.sh"
 # For another pool root, set GR_ROOT=<folder> in front of the command (see the runbook).
 # At start it queues exactly one successor (-a), which starts when this job ends
 # for any reason. Guards: an older running controller wins; nothing runs once
@@ -30,20 +30,19 @@ if [ "$(cat "$STRIKES_FILE" 2>/dev/null || echo 0)" -ge 3 ]; then
 fi
 
 SUCCESSOR="$(ssh "$FRONTEND" oarsub -q abaca -p gpu_count=0 -l core=2,walltime=6:00 -n "$NAME" \
-  -a "$OAR_JOB_ID" -O "georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out" -E "georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err" \
+  -a "$OAR_JOB_ID" -O "pampa-logs/PAMPA-Assessment/%jobid%.out" -E "pampa-logs/PAMPA-Assessment/%jobid%.err" \
   "'GR_ROOT=${GR_ROOT:-} bash ${GR_ROOT:-gr-eval}/code/scripts/g5k/controller.sh'" | sed -n 's/^OAR_JOB_ID=//p')"
 echo "successor $SUCCESSOR"
 
 W="/tmp/gr-ctl-$OAR_JOB_ID"
 trap 'rm -rf "$W"' EXIT
 start_image
-export GEORESET_TRACKIO="${GEORESET_TRACKIO-NoeFlandre/GeoReSeT-trackio}"  # progress on Trackio; empty: none
 
 STARTED=$SECONDS
 status=0
 PUBLISH=--publish
 if [ -e "$ROOT/HOLD" ]; then PUBLISH=--no-publish; fi
-georeset-assess control --root "$ROOT" --hours 5.5 "$PUBLISH" || status=$?
+pampa-assessment control --root "$ROOT" --hours 5.5 "$PUBLISH" || status=$?
 if [ "$status" -ne 0 ] && [ $((SECONDS - STARTED)) -lt 300 ]; then
   echo $(( $(cat "$STRIKES_FILE" 2>/dev/null || echo 0) + 1 )) > "$STRIKES_FILE"
 else

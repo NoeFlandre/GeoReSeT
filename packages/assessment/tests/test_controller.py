@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 
-from georeset_corpus_assessment.controller import (
+from pampa_assessment.controller import (
     MAX_JOBS,
     Job,
     Memory,

@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034  # BASE and ROOT are read by the scripts that source this file
 # Shared settings of the Grid'5000 scripts. Sourced, never run.
 # Every site has its own home: ~/gr-eval holds the code (a git checkout, see deploy.sh), the order, the queue
-# and the model, so jobs copy from their own site's NFS only. Job logs go to ~/georeset-logs/GeoReSeT-Corpus-Assessment.
+# and the model, so jobs copy from their own site's NFS only. Job logs go to ~/pampa-logs/PAMPA-Assessment.
 
 source "$(dirname "${BASH_SOURCE[0]}")/sites.sh"
 # The shared root: its code and model serve every other root of the site (prepare.sh links them).
@@ -23,6 +23,6 @@ start_image() {
 }
 
 # Run the package from the image.
-georeset-assess() {
-  in_image georeset-assess "$@"
+pampa-assessment() {
+  in_image pampa-assessment "$@"
 }

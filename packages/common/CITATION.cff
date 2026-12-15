@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "georeset-common"
-abstract: "Shared code and tooling of the GeoReSeT packages: Hub retry, Grid'5000 helper, and the CRAP, mutation and dataset-card checks."
+title: "pampa-common"
+abstract: "Shared code and tooling of the PAMPA packages: Hub retry, Grid'5000 helper, and the CRAP, mutation and dataset-card checks."
 type: software
 authors:
   - family-names: Flandre
@@ -9,4 +9,4 @@ authors:
 repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common"
 license: MIT
 version: "0.13.0"
-keywords: [GeoReSeT, Hugging Face Hub, Grid'5000, code quality]
+keywords: [PAMPA, Hugging Face Hub, Grid'5000, code quality]

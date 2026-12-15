@@ -9,7 +9,7 @@ from fakes import FakeHub
 from PIL import Image
 from tables import data_shard
 
-from georeset_photos import landscape_mosaic as mosaic
+from pampa_photos import landscape_mosaic as mosaic
 
 
 def _jpeg(color=(10, 20, 30), size=(8, 6)) -> bytes:

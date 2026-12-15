@@ -8,10 +8,10 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from georeset_common.layout import shard_file
-from georeset_common.world import cell_rings
+from pampa_common.layout import shard_file
+from pampa_common.world import cell_rings
 
-from georeset.publish import card, geo, stats, themes
+from pampa_corpus.publish import card, geo, stats, themes
 
 # Five places, far apart, each with its own direction in a 4-d embedding space.
 PLACES = [(48.8, 2.3), (-33.9, 18.4), (35.7, 139.7), (40.7, -74.0), (-22.9, -43.2)]
@@ -111,7 +111,7 @@ def test_compute_rejects_mismatched_shards(tmp_path):
         themes.compute(sentences, embeddings[::-1], tmp_path / "w")
 
 
-def _little_land(monkeypatch):
+def _few_land_cells(monkeypatch):
     """A few land cells instead of the world's 75,000: drawing those takes 10 s a test."""
     land = np.array(
         sorted(h3_int.latlng_to_cell(lat, lon, geo.CELL_RESOLUTION) for lat, lon in PLACES), np.uint64
@@ -120,7 +120,7 @@ def _little_land(monkeypatch):
 
 
 def test_render(computed, monkeypatch):
-    _little_land(monkeypatch)
+    _few_land_cells(monkeypatch)
     _, _, tmp_path = computed
     corpus = replace(themes.LANDUSE, min_texts=10)
     result = themes.render(tmp_path / "work", tmp_path / "assets", corpus)
@@ -136,7 +136,7 @@ def test_render(computed, monkeypatch):
 
 
 def test_render_names_files_by_corpus(computed, monkeypatch):
-    _little_land(monkeypatch)
+    _few_land_cells(monkeypatch)
     _, out, tmp_path = computed
     work = tmp_path / "work"
     out.rename(work / "themes" / "english")

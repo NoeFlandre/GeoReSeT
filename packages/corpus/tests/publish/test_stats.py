@@ -2,7 +2,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from georeset.publish import stats
+from pampa_corpus.publish import stats
 
 
 def _data():

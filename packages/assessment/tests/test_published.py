@@ -4,8 +4,8 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset_corpus_assessment.cli.files import knn_pool, published_record
-from georeset_corpus_assessment.record import RunRecord
+from pampa_assessment.cli.files import knn_pool, published_record
+from pampa_assessment.record import RunRecord
 
 
 def test_published_record_reads_the_summary_with_its_defaults(tmp_path: Path) -> None:

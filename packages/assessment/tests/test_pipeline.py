@@ -1,11 +1,11 @@
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.pipeline import (
+from pampa_assessment.legend import Legend
+from pampa_assessment.pipeline import (
     Generation,
     build_prompts,
     build_rows,
     interpret,
 )
-from georeset_corpus_assessment.prompt import candidates
+from pampa_assessment.prompt import candidates
 from support import CONFIG, make_order
 
 

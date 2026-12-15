@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.label.engine import ContextLengthExceededError, context_length_overflow
+from pampa_corpus.label.engine import ContextLengthExceededError, context_length_overflow
 
 
 def context_error(input_tokens, context_limit):

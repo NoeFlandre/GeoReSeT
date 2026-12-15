@@ -9,24 +9,24 @@ import polars as pl
 import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.card import (
+from pampa_assessment import settings
+from pampa_assessment.card import (
     card_title,
     knn_section,
     render_photo_card,
     render_worldcover_card,
 )
-from georeset_corpus_assessment.comparison import Variant, render_comparison
-from georeset_corpus_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
-from georeset_corpus_assessment.comparison.headline import text_takeaways
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.root_card import (
+from pampa_assessment.comparison import Variant, render_comparison
+from pampa_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
+from pampa_assessment.comparison.headline import text_takeaways
+from pampa_assessment.legend import Legend
+from pampa_assessment.root_card import (
     apply_operations,
     checked,
     folder_operations,
     refresh_operations,
 )
-from georeset_corpus_assessment.scoring import score_prefixes, summarize
+from pampa_assessment.scoring import score_prefixes, summarize
 from support import knn_results, make_results, place_results
 
 
@@ -63,7 +63,7 @@ def test_photo_card_shows_its_nearest_neighbours(legend: Legend) -> None:
         settings.PHOTO_DATASET_REVISION,
         knn=knn_results(),
     )
-    assert "# GeoReSeT Corpus Assessment: EUNIS habitats, photo captions: " in card
+    assert "# PAMPA Assessment: EUNIS habitats, photo captions: " in card
     assert "## Nearest neighbours per caption" in card
     assert "most similar captions" in card
     assert "| k | Micro F1 L1 | L2 | L3 | Macro F1 L1 | L2 | L3 |" in card
@@ -82,9 +82,7 @@ def test_worldcover_card_shows_both_neighbour_experiments(legend: Legend) -> Non
         knn=replace(knn, metrics=one_level(knn.metrics)),
         places=replace(places, metrics=one_level(places.metrics)),
     )
-    assert (
-        "# GeoReSeT Corpus Assessment: WorldCover land cover, corpus sentences: LFM2.5-2.6B, does not"
-    ) in card
+    assert "# PAMPA Assessment: WorldCover land cover, corpus sentences: LFM2.5-2.6B, does not" in card
     assert "## Nearest neighbours per sentence" in card
     assert "## Nearest neighbours per place" in card
     assert "| k | Micro F1 L1 | Macro F1 L1 |" in card

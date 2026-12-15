@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from georeset_corpus_assessment import embedding
+from pampa_assessment import embedding
 
 G5K = Path(__file__).parents[2] / "scripts" / "g5k"
 # A stand-in for common.sh: no image, a copy for rsync (not installed everywhere the tests run), and each
@@ -23,7 +23,7 @@ in_image() {{  # python: the embedding model; hf download ID --revision REV --lo
 rsync() {{  # rsync -a SOURCE DEST: a folder SOURCE/ copies its contents
   if [ -d "$2" ]; then mkdir -p "$3" && cp -a "$2/." "$3"; else cp -a "$2" "$3"; fi
 }}
-georeset-assess() {{
+pampa-assessment() {{
   echo "$1" >> "$LOG"
   root="${{@: -1}}"
   case "$1" in

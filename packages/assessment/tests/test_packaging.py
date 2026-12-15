@@ -11,7 +11,7 @@ from pathlib import Path
 SRC = Path(__file__).parents[1] / "src"
 IMPORT_ALL = """
 import importlib, pkgutil
-import georeset_corpus_assessment as package
+import pampa_assessment as package
 for module in pkgutil.walk_packages(package.__path__, package.__name__ + "."):
     importlib.import_module(module.name)
 """

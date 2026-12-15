@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run on the laptop: check out BRANCH (default main) of the GeoReSeT repository as ~/gr-eval/repo on every site;
+# Run on the laptop: check out BRANCH (default main) of the PAMPA repository as ~/gr-eval/repo on every site;
 # ~/gr-eval/code links to its packages/assessment, the folder the job lines run from.
 # Jobs run from the image CI built for that commit (image.sh), so the checkout only provides the job scripts
 # and names the image; push the branch first, and wait for its image (merged to main, or "Run workflow").

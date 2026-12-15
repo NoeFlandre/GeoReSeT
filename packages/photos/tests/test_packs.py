@@ -1,6 +1,6 @@
 import pyarrow as pa
 
-from georeset_photos import packs
+from pampa_photos import packs
 
 
 def test_parse_reads_single_files_and_packs_and_refuses_the_rest():

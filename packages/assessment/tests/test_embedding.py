@@ -7,8 +7,8 @@ import numpy as np
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment import embedding, settings
-from georeset_corpus_assessment.embedding import (
+from pampa_assessment import embedding, settings
+from pampa_assessment.embedding import (
     as_rows,
     canary_passes,
     cosines,

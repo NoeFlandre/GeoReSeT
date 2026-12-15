@@ -5,7 +5,7 @@ never edited to change its decision. A new record replaces it and says which one
 
 | # | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-hub-access-through-hub-py.md) | All Hub downloads go through `georeset_corpus_assessment.hub` | Accepted |
+| [0001](0001-hub-access-through-hub-py.md) | All Hub downloads go through `pampa_assessment.hub` | Accepted |
 | [0002](0002-jobs-run-from-container-images.md) | Grid'5000 jobs run from container images on the Hugging Face registry | Accepted |
 | [0003](0003-balanced-sampling.md) | The evaluation order is a seeded round-robin over H3 cells | Accepted |
 | [0004](0004-frontend-tools-are-standard-library.md) | Frontend tools use the standard library only | Accepted |

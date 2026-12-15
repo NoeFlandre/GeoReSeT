@@ -3,7 +3,7 @@ from fakes import FakeHub
 from tables import manifest
 from typer.testing import CliRunner, Result
 
-from georeset_photos import cli, fetch, verify
+from pampa_photos import cli, fetch, verify
 
 
 def _download(item, tmp_dir):
@@ -18,8 +18,8 @@ def dataset(tmp_path, monkeypatch, hub_root):
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     manifest(tmp_path, ["flickr", "flickr", "flickr"], ["1", "2", "bad"])
     hub = FakeHub(hub_root)
-    monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: hub)
-    monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: hub)
+    monkeypatch.setattr("pampa_photos.hub.HfApi", lambda token: hub)
+    monkeypatch.setattr("pampa_photos.hub.HfFileSystem", lambda token: hub)
     monkeypatch.setattr(fetch, "download_one", _download)
     return hub
 

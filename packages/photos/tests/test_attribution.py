@@ -1,7 +1,7 @@
 import pytest
 
-from georeset_photos import attribution
-from georeset_photos.attribution import License
+from pampa_photos import attribution
+from pampa_photos.attribution import License
 
 
 @pytest.mark.parametrize(

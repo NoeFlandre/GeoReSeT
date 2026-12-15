@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from georeset.normalize.regions import CONTINENT_OF, SUFFIX
+from pampa_corpus.normalize.regions import CONTINENT_OF, SUFFIX
 
 UPSTREAM = Path(__file__).parents[1] / "data" / "regions.txt"
 

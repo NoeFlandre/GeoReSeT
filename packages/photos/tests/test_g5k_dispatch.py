@@ -7,11 +7,11 @@ import polars as pl
 import pytest
 from fakes import FakeHub
 
-from georeset_photos.g5k import dispatch, models, policy
-from georeset_photos.g5k.dispatch import Dispatcher, GridError
-from georeset_photos.g5k.oar import Job
-from georeset_photos.g5k.policy import PARIS, Limits, Pool
-from georeset_photos.g5k.worksite import WorkSite
+from pampa_photos.g5k import dispatch, models, policy
+from pampa_photos.g5k.dispatch import Dispatcher, GridError
+from pampa_photos.g5k.oar import Job
+from pampa_photos.g5k.policy import PARIS, Limits, Pool
+from pampa_photos.g5k.worksite import WorkSite
 
 NOW = datetime(2026, 11, 17, 22, 0, tzinfo=PARIS)
 GRES = Pool("nancy", "gres", "L40S", 45, "abaca")
@@ -34,7 +34,7 @@ class FakeGrid:
         self.refuse = False
 
     def site(self, name: str) -> WorkSite:
-        return WorkSite(self.root / name / "georeset-work")
+        return WorkSite(self.root / name / "pampa-work")
 
     def _up(self, name: str) -> None:
         if name in self.down:
@@ -130,7 +130,7 @@ def test_a_cycle_submits_one_worker_per_cluster_with_its_budget(grid, tmp_path):
         ("nancy", "gcap-gres"),
         ("sophia", "gcap-musa"),
     ]
-    assert grid.submitted[0][1][-1] == "bash georeset/scripts/g5k/caption_worker.sh 220 abc gemma"
+    assert grid.submitted[0][1][-1] == "bash pampa_corpus/scripts/g5k/caption_worker.sh 220 abc gemma"
 
 
 def test_running_workers_get_shards_in_their_site_queue(grid, tmp_path):
@@ -270,7 +270,7 @@ def test_a_site_without_its_environment_is_prepared_and_blocked_after_a_failure(
     (grid.site("sophia").root / "READY").unlink()
     dispatcher = make(grid, tmp_path, pools=(MUSA,))
     dispatcher.cycle(NOW)
-    assert grid.submitted[0][1][-1] == "bash georeset/scripts/g5k/prepare.sh fp gemma"
+    assert grid.submitted[0][1][-1] == "bash pampa_corpus/scripts/g5k/prepare.sh fp gemma"
     prepare_id = next(iter(grid.jobs["sophia"]))
     grid.end("sophia", prepare_id)
     grid.submitted.clear()
@@ -377,8 +377,8 @@ def test_ssh_grid_runs_each_operation_on_the_site_frontend(tmp_path):
     ssh.pull_outbox("rennes", tmp_path / "stage")
     assert calls[-1][0][0] == "rsync"
     ssh.push_code("rennes", tmp_path)
-    assert calls[-2][0][-1] == "rennes.grid5000.fr:georeset/"
-    assert calls[-1][0][-1] == "mkdir -p georeset-logs/GeoReSeT-geotagged-photos"
+    assert calls[-2][0][-1] == "rennes.grid5000.fr:pampa/"
+    assert calls[-1][0][-1] == "mkdir -p pampa-logs/PAMPA-Photos"
 
 
 def test_ssh_grid_turns_a_failed_command_into_a_grid_error():

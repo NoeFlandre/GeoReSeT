@@ -1,6 +1,6 @@
 INHERIT: ../common/mkdocs.base.yml
-site_name: GeoReSeT Corpus Assessment
-site_description: Corpus assessment tooling for the GeoReSeT project
+site_name: PAMPA Assessment
+site_description: Corpus assessment tooling for the PAMPA project
 site_url: https://noeflandre.github.io/GeoReSeT/assessment/
 repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment
 nav:

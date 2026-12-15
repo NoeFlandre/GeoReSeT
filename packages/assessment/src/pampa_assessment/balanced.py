@@ -1,0 +1,137 @@
+"""Two groups of sentences scored like for like: on the cells both hold, at one class mix.
+
+The root card sets two groups of sentences side by side: those labelled as describing land use
+against the others, and non-English sentences machine-translated into English against English
+ones. Each group is its own sample, so their places and true classes differ. To compare them
+on the same footing, both are scored again from their published answers:
+
+- **Same cells.** Only the texts in H3 cells (``pool.H3_RESOLUTION``) that hold texts of both
+  groups are kept.
+- **Same class mix.** Each text's *class set* is its set of level-1 true classes. A text weighs
+  its class set's share among both groups' kept texts together, divided by that set's share in
+  its own group, so both groups end with the same mix of class sets. A class set found in one
+  group only weighs 0.
+
+Micro and macro F1 at level 1 then count each text with its weight; their 95% intervals
+resample the texts, each keeping its weight (``metrics.weighted_intervals``). The majority
+class is the class the most weight holds, answered for every text and scored the same way.
+Each pool folder keeps its group's row in ``analyses/balanced/metrics.parquet``.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from typing import TYPE_CHECKING
+
+import numpy as np
+import polars as pl
+
+from pampa_assessment.layout import BALANCED
+from pampa_assessment.metrics import label_counts, weighted_f1, weighted_intervals
+from pampa_assessment.scoring import label_sets
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pampa_assessment.legend import Legend
+
+__all__ = ["BALANCED", "PAIRS", "balanced_scores", "read_balanced", "write_balanced"]
+
+# The two groups of each comparison, as the pool kinds of their folders: the reference first.
+PAIRS = (("no", "yes"), ("matched", "translated"))
+LEVEL = 1
+
+
+def balanced_scores(first: pl.DataFrame, second: pl.DataFrame, legend: Legend) -> list[pl.DataFrame]:
+    """Score two groups' answers (``cell``, ``gold_identifiers``, ``predicted``) on shared cells, one mix."""
+    cells = set(first["cell"].to_list()) & set(second["cell"].to_list())
+    groups = [
+        _level_one(group.filter(pl.col("cell").is_in(list(cells))), legend) for group in (first, second)
+    ]
+    weights = mix_weights([_class_sets(gold) for gold, _ in groups])
+    return [
+        pl.DataFrame([{"level": LEVEL, "cells": len(cells), **_scored(gold, predicted, weight)}])
+        for (gold, predicted), weight in zip(groups, weights, strict=True)
+    ]
+
+
+def mix_weights(groups: list[list[str]]) -> list[np.ndarray]:
+    """Return each text's weight so every group has the class-set mix of all groups together.
+
+    A class set that some group lacks weighs 0 everywhere.
+    """
+    counts = [Counter(sets) for sets in groups]
+    target = _pooled_shares(counts)
+    return [_group_weights(sets, count, target) for sets, count in zip(groups, counts, strict=True)]
+
+
+def _pooled_shares(counts: list[Counter[str]]) -> dict[str, float]:
+    """Return each class set every group holds, with its share among all groups' texts of such sets."""
+    common = set.intersection(*map(set, counts))
+    pooled = sum((Counter({key: count[key] for key in common}) for count in counts), Counter())
+    total = pooled.total()
+    return {key: held / total for key, held in pooled.items()}
+
+
+def _group_weights(sets: list[str], count: Counter[str], target: dict[str, float]) -> np.ndarray:
+    """Return a group's weights: each class set's target share over its share among the kept texts."""
+    kept = sum(count[key] for key in target)
+    return np.array([target.get(key, 0.0) * kept / count[key] for key in sets])
+
+
+def _level_one(group: pl.DataFrame, legend: Legend) -> tuple[list[frozenset[str]], list[frozenset[str]]]:
+    gold = [legend.roll_up(truth, LEVEL) for truth in label_sets(group["gold_identifiers"])]
+    predicted = [legend.roll_up(guess, LEVEL) for guess in label_sets(group["predicted"])]
+    return gold, predicted
+
+
+def _class_sets(gold: list[frozenset[str]]) -> list[str]:
+    return [",".join(sorted(truth)) for truth in gold]
+
+
+def _scored(
+    gold: list[frozenset[str]], predicted: list[frozenset[str]], weights: np.ndarray
+) -> dict[str, object]:
+    """Return the weighted scores of the answers and of the majority class, with their intervals."""
+    majority = _majority(gold, weights)
+    rows: dict[str, object] = {
+        "sentences": len(gold),
+        "sentences_weighted": int((weights > 0).sum()),
+        "baseline": majority,
+    }
+    for prefix, answers in (("", predicted), ("baseline_", [frozenset({majority})] * len(gold))):
+        counts = label_counts(gold, answers)
+        micro, macro = weighted_f1(counts, weights[None, :].astype(np.float32))[0]
+        micro_ci, macro_ci = weighted_intervals(counts, weights.astype(np.float32))
+        rows |= {
+            f"{prefix}micro_f1": float(micro),
+            f"{prefix}micro_f1_low": micro_ci.low,
+            f"{prefix}micro_f1_high": micro_ci.high,
+            f"{prefix}macro_f1": float(macro),
+            f"{prefix}macro_f1_low": macro_ci.low,
+            f"{prefix}macro_f1_high": macro_ci.high,
+        }
+    return rows
+
+
+def _majority(gold: list[frozenset[str]], weights: np.ndarray) -> str:
+    """Return the class the most weight holds, ties by name."""
+    held: defaultdict[str, float] = defaultdict(float)
+    for truth, weight in zip(gold, weights, strict=True):
+        for label in truth:
+            held[label] += float(weight)
+    return min(held, key=lambda label: (-held[label], label))
+
+
+def write_balanced(folder: Path, scores: pl.DataFrame) -> Path:
+    """Write a group's scores under ``folder``; return their path."""
+    path = folder / BALANCED
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scores.write_parquet(path)
+    return path
+
+
+def read_balanced(folder: Path) -> pl.DataFrame | None:
+    """Read a folder's scores, or ``None`` when it has none."""
+    path = folder / BALANCED
+    return pl.read_parquet(path) if path.exists() else None

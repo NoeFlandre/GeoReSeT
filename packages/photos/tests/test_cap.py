@@ -3,8 +3,8 @@ import random
 import pytest
 from fakes import FakeHub
 
-from georeset_photos import cap
-from georeset_photos.attribution import PLATFORMS
+from pampa_photos import cap
+from pampa_photos.attribution import PLATFORMS
 
 
 def _rows(platform, cell, count):

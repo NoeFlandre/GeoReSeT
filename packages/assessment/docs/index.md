@@ -1,6 +1,6 @@
-# GeoReSeT Corpus Assessment
+# PAMPA Assessment
 
-How much the GeoReSeT corpus sentences and photo captions tell about the place they describe: an LLM and a
+How much the PAMPA Corpus sentences and photo captions tell about the place they describe: an LLM and a
 nearest-neighbour vote name the EUNIS habitat and the WorldCover land cover of each place, scored with 95% intervals.
 Results are on the Hub: [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
 
@@ -8,5 +8,5 @@ Results are on the Hub: [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - [Running on Grid'5000](grid5000.md): how the work is spread over the sites, and the runbook.
 - [Development](development.md): the standards every change must meet and how to check them.
 - [API reference](reference.md): the package's modules.
-- [Abaca helper](abaca.md): the job helper shared by the GeoReSeT packages.
+- [Grid'5000 jobs](abaca.md): the container images and the queue, site and quota facts all packages share.
 - [Status](status.md): what is done and what is next.

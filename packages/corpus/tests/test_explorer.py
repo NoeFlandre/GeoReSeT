@@ -12,12 +12,12 @@ import pytest
 from huggingface_hub.errors import EntryNotFoundError
 from typer.testing import CliRunner
 
-from georeset import cli, contracts, explorer, hub
-from georeset.embedding import vector_column
-from georeset.hub import Revision
-from georeset.label import attach
-from georeset.label.text import KEY_COLUMN, sha256_text
-from georeset.publish import geo, stats
+from pampa_corpus import cli, contracts, explorer, hub
+from pampa_corpus.embedding import vector_column
+from pampa_corpus.hub import Revision
+from pampa_corpus.label import attach
+from pampa_corpus.label.text import KEY_COLUMN, sha256_text
+from pampa_corpus.publish import geo, stats
 
 SPACE_TESTS = Path(__file__).parents[1] / "space" / "tests"
 
@@ -277,7 +277,7 @@ def test_publish_as_a_pull_request_sends_only_the_data_for_review(tmp_path, monk
     ]
     assert result.output.splitlines() == [
         "https://hf.co/pr/9",
-        "Once it is merged, send the app: georeset explorer-publish",
+        "Once it is merged, send the app: pampa-corpus explorer-publish",
     ]
 
 

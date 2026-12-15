@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.translate import checks
+from pampa_corpus.translate import checks
 
 
 @pytest.mark.parametrize(

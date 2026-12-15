@@ -40,4 +40,4 @@ RUN uv build --wheel --out-dir /dist common && uv build --wheel --out-dir /dist 
 FROM base
 COPY --from=deps /opt/venv /opt/venv
 RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/venv --no-deps /dist/*.whl
-CMD ["python", "-m", "georeset_photos"]
+CMD ["python", "-m", "pampa_photos"]

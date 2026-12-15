@@ -3,9 +3,9 @@ from datetime import timedelta
 
 import pytest
 
-from georeset_photos.g5k import oar
-from georeset_photos.g5k.oar import Job
-from georeset_photos.g5k.policy import Pool
+from pampa_photos.g5k import oar
+from pampa_photos.g5k.oar import Job
+from pampa_photos.g5k.policy import Pool
 
 GRES = Pool("nancy", "gres", "L40S", 48, "abaca")
 CHUC = Pool("lille", "chuc", "A100", 40, "default")
@@ -75,8 +75,8 @@ def test_default_submission_on_an_exotic_cluster_asks_for_exotic():
 
 def test_logs_go_to_the_work_folder():
     argv = oar.worker_command(GRES, "abaca", timedelta(hours=1), "cmd")
-    assert argv[argv.index("-O") + 1] == "georeset-logs/GeoReSeT-geotagged-photos/%jobid%.out"
-    assert argv[argv.index("-E") + 1] == "georeset-logs/GeoReSeT-geotagged-photos/%jobid%.err"
+    assert argv[argv.index("-O") + 1] == "pampa-logs/PAMPA-Photos/%jobid%.out"
+    assert argv[argv.index("-E") + 1] == "pampa-logs/PAMPA-Photos/%jobid%.err"
 
 
 def test_prepare_submission_is_one_cpu_node():
@@ -89,7 +89,7 @@ def test_prepare_submission_is_one_cpu_node():
 
 def test_dispatcher_submission_waits_for_the_previous_dispatcher():
     argv = oar.dispatcher_command("777")
-    assert argv[-1] == "bash georeset/scripts/g5k/dispatch.sh"
+    assert argv[-1] == "bash pampa_corpus/scripts/g5k/dispatch.sh"
     assert argv[argv.index("-a") + 1] == "777"
     assert argv[argv.index("-n") + 1] == "gdisp"
     assert argv[:3] == ["oarsub", "-q", "abaca"]

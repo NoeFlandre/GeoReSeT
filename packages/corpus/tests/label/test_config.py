@@ -1,4 +1,4 @@
-from georeset.label import config
+from pampa_corpus.label import config
 
 
 def test_model_and_draft_are_pinned_to_the_benchmark_revisions():

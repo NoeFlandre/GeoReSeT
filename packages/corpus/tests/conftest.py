@@ -4,13 +4,13 @@ from typing import Any, override
 
 import polars as pl
 import pytest
+import shapely
 from huggingface_hub import constants
+from pampa_common import worldmap
 
-from georeset.bucket import Bucket
-from georeset.build.pipeline import Layout, build_meta, build_rows, build_shards
-from georeset.build.stage import write_staged
-from georeset.label.agreement import Agreement
-from georeset.sources.base import Staged
+from pampa_corpus.bucket import Bucket
+from pampa_corpus.build.pipeline import Layout
+from pampa_corpus.label.agreement import Agreement
 
 # The published v4.0 counts, so that the rendered card matches the snapshots.
 LABELS = Agreement(
@@ -38,6 +38,12 @@ def pytest_configure() -> None:
     constants.HF_TOKEN_PATH = os.devnull
 
 
+@pytest.fixture(autouse=True)
+def _little_land(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Maps draw no land: the world's 526,663 land cells take 20 s a test to draw."""
+    monkeypatch.setattr(worldmap, "_land_rings", lambda _resolution: [])
+
+
 SQUARE = '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}'
 
 
@@ -53,76 +59,93 @@ def write(tmp_path: Path):
     return _write
 
 
-def _polygons(ids, name):
-    n = len(ids)
+def _rows(source: str, language: str, texts: list[tuple[str, str]], polygon: str, place: str) -> pl.DataFrame:
+    """Sentence rows as a release stores them, one per (id, text), all on one polygon."""
+    region = place.removesuffix("-latest")
+    licence = "other" if source == "website" else "CC-BY-SA-4.0"
+    n = len(texts)
     return pl.DataFrame(
         {
-            "polygon_id": ids,
-            "name": [name] * n,
-            "osm_tag": ["landuse=forest"] * n,
+            "id": [key for key, _ in texts],
+            "text": [text for _, text in texts],
+            "language": [language] * n,
+            "source": [source] * n,
+            "polygon_ids": [[polygon]] * n,
+            "region": [region] * n,
+            "continent": ["europe"] * n,
             "lat": [1.0] * n,
             "lon": [2.0] * n,
+            "name": [place] * n,
+            "osm_tag": ["landuse=forest"] * n,
             "area_m2": [3.0] * n,
-            "geometry": [b"\x01"] * n,
-        }
-    )
-
-
-def _sentences(source, doc, labels, language="fra_Latn"):
-    n = len(labels)
-    return pl.DataFrame(
-        {
-            "source": [source] * n,
-            "doc_key": [doc] * n,
-            "position": list(range(n)),
-            "text": [f"{doc} sentence {i}" for i in range(n)],
-            "label": labels,
-            "failure_reason": [None] * n,
-            "language": [language] * n,
             "url": ["u"] * n,
-        },
-        schema_overrides={"position": pl.Int32},
+            "license": [licence] * n,
+        }
     )
 
 
 @pytest.fixture
 def layout(tmp_path):
+    """A small release on disk: two sentence partitions, the unlabelled rows and three polygons."""
     layout = Layout(tmp_path / "work", tmp_path / "out")
-    # The same wiki doc is staged in two overlapping regions; centro is the smaller extract.
-    for stem, ids in [
-        ("italy-latest", ["way/1", "way/2", "way/3"]),
-        ("centro-latest", ["way/1"]),
-    ]:
-        write_staged(
-            Staged(
-                polygons=_polygons(ids, stem),
-                links=pl.DataFrame({"doc_key": ["Q1"], "polygon_id": ["way/1"]}),
-                sentences=_sentences("wikipedia", "Q1", ["yes", "no", "failed"]),
-            ),
-            layout.stage / "wiki" / stem,
+    one = "train-00000-of-00001.parquet"
+    website = _rows(
+        "website",
+        "eng_Latn",
+        [
+            ("f9681eabbf109a105de69215652295c3", "http://x sentence 0"),
+            ("df85fa13b3f66be96d452f546ca06491", "http://x sentence 1"),
+        ],
+        "way/2",
+        "italy-latest",
+    ).insert_column(2, pl.Series("landuse", [False, True]))
+    wiki = _rows(
+        "wikipedia",
+        "fra_Latn",
+        [
+            ("9b6a4c1eeb49325caf051445709acd99", "Q1 sentence 0"),
+            ("0313133959b8ae1ac3c96be7488ef3c2", "Q1 sentence 1"),
+        ],
+        "way/1",
+        "centro-latest",
+    ).insert_column(2, pl.Series("landuse", [True, False]))
+    unlabelled = (
+        _rows(
+            "wikipedia",
+            "fra_Latn",
+            [("27845c4f9d08291d54a6eab1b8de3475", "Q1 sentence 2")],
+            "way/1",
+            "centro-latest",
         )
-    write_staged(
-        Staged(
-            polygons=_polygons(["way/2"], "web"),
-            links=pl.DataFrame({"doc_key": ["http://x"], "polygon_id": ["way/2"]}),
-            sentences=_sentences("website", "http://x", ["no", "yes"], "eng_Latn"),
-        ),
-        layout.stage / "website" / "italy-latest",
+        .insert_column(2, pl.Series("status", ["failed"]))
+        .insert_column(3, pl.Series("failure_reason", [None]))
     )
+    for folder, rows in [
+        ("data/website/eng_Latn", website),
+        ("data/wikipedia/fra_Latn", wiki),
+        ("unlabelled", unlabelled),
+    ]:
+        (layout.out / folder).mkdir(parents=True)
+        rows.write_parquet(layout.out / folder / one)
+    shape = shapely.to_wkb(shapely.multipolygons([shapely.box(0, 0, 1, 1)]))
+    places = [("way/1", "centro-latest"), ("way/2", "italy-latest"), ("way/3", "italy-latest")]
+    (layout.out / "polygons" / "shapes").mkdir(parents=True)
+    pl.DataFrame(
+        {
+            "polygon_id": [key for key, _ in places],
+            "osm_type": ["way"] * 3,
+            "osm_id": [1, 2, 3],
+            "name": [place for _, place in places],
+            "osm_tag": ["landuse=forest"] * 3,
+            "region": [place.removesuffix("-latest") for _, place in places],
+            "continent": ["europe"] * 3,
+            "lat": [1.0] * 3,
+            "lon": [2.0] * 3,
+            "area_m2": [3.0] * 3,
+            "geometry": [shape] * 3,
+        }
+    ).write_parquet(layout.out / "polygons" / "shapes" / one)
     return layout
-
-
-def labels_columns(rows: list[tuple[Any, ...]], keys: list[str]) -> dict[str, list[Any]]:
-    """Upstream label-table columns from ``(keys..., decision, failure_reason, language)`` rows."""
-    names = [*keys, "decision", "failure_reason", "language"]
-    return {name: [row[i] for row in rows] for i, name in enumerate(names)}
-
-
-def build_all(layout):
-    build_meta(layout)
-    for staged in sorted(layout.stage.glob("*/*")):
-        build_rows(layout, staged)
-    build_shards(layout, workers=2)
 
 
 class FakeBucket(Bucket):

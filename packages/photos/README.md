@@ -1,17 +1,16 @@
-# GeoReSeT geotagged photos
+# PAMPA Photos
 
 [![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
-[![Release](https://img.shields.io/github/v/tag/NoeFlandre/GeoReSeT?filter=photos-v*&label=release)](https://github.com/NoeFlandre/GeoReSeT/releases)
 [![License: MIT](https://img.shields.io/github/license/NoeFlandre/GeoReSeT?color=blue)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-blue)](pyproject.toml)
-[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-GeoReSeT--geotagged--photos-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
+[![Dataset on the Hub](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-PAMPA--geotagged--photos-yellow)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
 [![Docs](https://img.shields.io/badge/docs-online-blue)](https://noeflandre.github.io/GeoReSeT/photos/)
 [![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](../../CODE_OF_CONDUCT.md)
 
 ![How the dataset is made](dataset/assets/pipeline.png)
 
-Recovers the photos behind the public links of the geotagged photo table of the GeoReSeT corpus, stores them as
+Recovers the photos behind the public links of the geotagged photo table of the PAMPA Corpus, stores them as
 Parquet on the Hugging Face Hub, and describes each one: a SigLIP2 embedding, a landscape score, two one-paragraph
 captions (Gemma 4 E4B-it and LFM3-VL-2B) and their Harrier embeddings. All the heavy work runs on
 [Grid'5000](https://www.grid5000.fr).
@@ -23,7 +22,7 @@ What is done and what is next: [docs/status.md](docs/status.md).
 
 ## Usage
 
-Requires [uv](https://docs.astral.sh/uv/). The command is `georeset-photos`; the steps, in order, are on
+Requires [uv](https://docs.astral.sh/uv/). The command is `pampa-photos`; the steps, in order, are on
 [How it's built](docs/pipeline.md), and the jobs that run them on [Grid'5000](docs/grid5000.md).
 
 The CPU steps, from a checkout:
@@ -31,12 +30,12 @@ The CPU steps, from a checkout:
 ```bash
 uv sync
 export PHOTOS_INPUTS=/path/to/inputs PHOTOS_WORK=/path/to/work HF_TOKEN=...
-uv run georeset-photos manifest
-uv run georeset-photos fetch --source mapillary --workers 16
-uv run georeset-photos embed --source mapillary
-uv run georeset-photos index
-uv run georeset-photos card
-uv run georeset-photos verify
+uv run pampa-photos manifest
+uv run pampa-photos fetch --source mapillary --workers 16
+uv run pampa-photos embed --source mapillary
+uv run pampa-photos index
+uv run pampa-photos card
+uv run pampa-photos verify
 ```
 
 ## Development
@@ -51,9 +50,9 @@ Quality requirements, thresholds and the layout of the code are in [docs/develop
 
 How to report a problem, set up and send a pull request: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-## Part of GeoReSeT
+## Part of PAMPA
 
-This package is one of the four in the [GeoReSeT monorepo](../../README.md), which explains how they fit
+This package is one of the four in the [PAMPA monorepo](../../README.md), which explains how they fit
 together.
 
 ## Citation

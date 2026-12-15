@@ -6,10 +6,10 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment.cli import hub_io, neighbours
-from georeset_corpus_assessment.cli.files import SHAPES_FILE, write_atomic
-from georeset_corpus_assessment.layout import KNN_DIR, PLACES_DIR
-from georeset_corpus_assessment.legend import load_legend
+from pampa_assessment.cli import hub_io, neighbours
+from pampa_assessment.cli.files import SHAPES_FILE, write_atomic
+from pampa_assessment.layout import KNN_DIR, PLACES_DIR
+from pampa_assessment.legend import load_legend
 from support import cell, nearest_by_dot
 
 # 40 texts in each of three places, enough training rows and places for the largest k.

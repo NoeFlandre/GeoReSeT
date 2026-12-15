@@ -1,30 +1,16 @@
 import h3.api.basic_int as h3_int
 import numpy as np
 
-from georeset_common import world
+from pampa_common import world
 
 PARIS = h3_int.latlng_to_cell(48.85, 2.35, 4)
 FIJI = h3_int.latlng_to_cell(-17.0, 180.0, 4)  # a cell across the antimeridian
-
-
-def test_land_rings_read_the_outer_ring_of_polygons_and_multipolygons() -> None:
-    square = [[0, 0], [1, 0], [1, 1], [0, 0]]
-    geojson = {
-        "features": [
-            {"geometry": {"type": "Polygon", "coordinates": [square, square]}},
-            {"geometry": {"type": "MultiPolygon", "coordinates": [[square], [square]]}},
-        ]
-    }
-    rings = world.land_rings(geojson)
-    assert len(rings) == 3
-    assert rings[0] == [(0, 0), (1, 0), (1, 1), (0, 0)]
 
 
 def test_the_packaged_land_is_natural_earth_110m() -> None:
     land = world.land()
     assert len(land["features"]) == 127
     assert world.land() is land  # read once
-    assert len(world.land_rings()) > 100
 
 
 def test_equal_earth_matches_the_published_extents() -> None:

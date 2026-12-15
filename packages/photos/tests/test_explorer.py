@@ -16,14 +16,14 @@ from photos_explorer.catalog import Catalog
 from PIL import Image
 from typer.testing import CliRunner
 
-from georeset_photos import cli, explorer
-from georeset_photos.contracts import ContractError
-from georeset_photos.hub import REPO, Revision
+from pampa_photos import cli, explorer
+from pampa_photos.contracts import ContractError
+from pampa_photos.hub import REPO, Revision
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
 
-    from georeset_photos.hub import HubFs
+    from pampa_photos.hub import HubFs
 
 
 @pytest.fixture(autouse=True)

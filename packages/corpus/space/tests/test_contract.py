@@ -1,4 +1,4 @@
-"""The fixture of these tests has the shape of the folder ``georeset explorer-build`` writes (contract.py)."""
+"""The fixture of these tests has the shape of the folder ``pampa-corpus explorer-build`` writes."""
 
 from pathlib import Path
 

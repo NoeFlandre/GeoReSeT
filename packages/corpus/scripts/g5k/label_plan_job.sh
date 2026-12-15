@@ -3,5 +3,5 @@
 # Usage: LABEL_BUCKET=<owner>/<bucket> [LABEL_SAMPLE=48] label_plan_job.sh
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-georeset label-plan \
+pampa-corpus label-plan \
   --bucket "${LABEL_BUCKET:?set LABEL_BUCKET}" --scratch "$WORK/scratch" --sample "${LABEL_SAMPLE:-48}"

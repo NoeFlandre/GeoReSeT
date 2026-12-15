@@ -5,4 +5,4 @@
 # Usage: translate_recheck_job.sh
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-georeset translate-recheck --scratch "$WORK/scratch" --workers "${WORKERS:-$(( $(nproc) / 4 ))}"
+pampa-corpus translate-recheck --scratch "$WORK/scratch" --workers "${WORKERS:-$(( $(nproc) / 4 ))}"

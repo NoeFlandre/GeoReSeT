@@ -4,7 +4,7 @@ import polars as pl
 import pyarrow.parquet as pq
 import pytest
 
-from georeset import contracts
+from pampa_corpus import contracts
 
 ROWS = {
     "id": ["a", "b"],

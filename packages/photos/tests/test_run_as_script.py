@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from georeset_photos import __file__ as package_init
+from pampa_photos import __file__ as package_init
 
 MODULES = sorted(Path(package_init).parent.glob("*.py"))
 

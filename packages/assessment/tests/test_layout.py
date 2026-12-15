@@ -1,6 +1,6 @@
 """Each pool folder lists its files, by method, with what each holds."""
 
-from georeset_corpus_assessment.layout import FILES, LLM_METRICS, LLM_PREDICTIONS, files_section
+from pampa_assessment.layout import FILES, LLM_METRICS, LLM_PREDICTIONS, files_section
 
 COLUMNS = "| Column | Meaning |\n|---|---|\n| `id` | Sentence id |"
 

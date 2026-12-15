@@ -1,6 +1,6 @@
 """The app: a search bar with example queries and filters, then a world map beside a reading panel.
 
-Ported from the GeoReSeT Corpus Explorer (its ``space/corpus_explorer/ui.py``), with photos in place of
+Ported from the PAMPA Corpus Explorer (its ``space/corpus_explorer/ui.py``), with photos in place of
 sentences: the platforms replace the sources, and each photo is a card with its thumbnail and both captions.
 ``Explorer`` holds what the events do, as plain methods that take and return values, so they are tested
 without a browser; ``blocks`` lays them out, and ``launch`` serves them.
@@ -50,10 +50,10 @@ LIBRARIES = (
     '<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>'
 )
 CITATION = """```bibtex
-@misc{flandre2026georeset,
-  title  = {GeoReSeT Geotagged Photos},
-  author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto
-            and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
+@misc{flandre2026pampa,
+  title  = {PAMPA Geotagged Photos},
+  author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo
+            and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year   = {2026},
   url    = {https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos}
 }
@@ -302,7 +302,7 @@ a licence, a credit and two descriptions written by AI models (Gemma 4 E4B and L
   one photo from each of its sources, at every size.
 * **Search:** [`{model}`](https://huggingface.co/{model}) turns your words into a vector. The
   closest descriptions win. Each photo counts once, with its better description.
-* **Data:** [GeoReSeT Geotagged Photos]({DATASET}). The sample is the [`explorer/`]({SAMPLE}) folder, at
+* **Data:** [PAMPA Geotagged Photos]({DATASET}). The sample is the [`explorer/`]({SAMPLE}) folder, at
   revision `{revision}`. See also the [code]({CODE}).
 * **Licences:** each photo shows its licence and a link to its source page, which names the author. Photos
   marked "All Rights Reserved" are not shown.
@@ -355,14 +355,14 @@ def blocks(explorer: Explorer) -> gr.Blocks:  # pragma: no cover - page wiring; 
     """The whole page."""
     corpus = explorer.corpus
 
-    with gr.Blocks(title="GeoReSeT Photos Explorer", fill_width=True) as demo:
+    with gr.Blocks(title="PAMPA Photos Explorer", fill_width=True) as demo:
         scores = gr.State({})
         selected = gr.State(None)
         current = gr.State(START)  # the detail the map shows
         auto = gr.State(True)  # whether zoom sets the detail
         with gr.Row(elem_id="gx-hero"):
             gr.Markdown(
-                "# GeoReSeT Photos Explorer\nWhat the land looks like, photo by photo, everywhere on Earth."
+                "# PAMPA Photos Explorer\nWhat the land looks like, photo by photo, everywhere on Earth."
             )
             surprise = gr.Button("🎲 Surprise me", elem_id="gx-surprise", scale=0, variant="secondary")
         with gr.Row(elem_id="gx-search"):

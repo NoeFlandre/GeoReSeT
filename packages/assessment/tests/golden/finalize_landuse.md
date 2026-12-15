@@ -4,7 +4,7 @@ license:
 - cc-by-sa-4.0
 - cc-by-4.0
 - other
-pretty_name: GeoReSeT Corpus Assessment
+pretty_name: PAMPA Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
@@ -20,9 +20,9 @@ tags:
 - geospatial
 ---
 
-# GeoReSeT Corpus Assessment: EUNIS habitats, corpus sentences: Gemma 4 E4B-it, does not
+# PAMPA Assessment: EUNIS habitats, corpus sentences: Gemma 4 E4B-it, does not
 
-How much does a sentence about a place tell about the habitat there? Three experiments on English sentences from the [GeoReSeT corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), all checked against the [EUNIS habitat map](https://zenodo.org/records/16985100):
+How much does a sentence about a place tell about the habitat there? Three experiments on English sentences from the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), all checked against the [EUNIS habitat map](https://zenodo.org/records/16985100):
 
 1. **A language model reads each sentence** and names the habitat classes (1,000 sentences).
 2. **Nearest neighbours per sentence:** each sentence takes the classes of the most similar sentences from other regions.

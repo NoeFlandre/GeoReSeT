@@ -1,6 +1,6 @@
 import polars as pl
 
-from georeset_corpus_assessment.sampling import matched_order, round_robin, stable_key
+from pampa_assessment.sampling import matched_order, round_robin, stable_key
 
 
 def make_pool() -> pl.DataFrame:

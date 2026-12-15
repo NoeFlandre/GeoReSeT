@@ -3,22 +3,20 @@ import struct
 from dataclasses import replace
 
 import polars as pl
-from conftest import build_all
 from huggingface_hub import DatasetCard
 
-from georeset.build import release
-from georeset.label import attach
-from georeset.publish import card, report, stac
+from pampa_corpus.build import release
+from pampa_corpus.label import attach
+from pampa_corpus.publish import card, report, stac
 
 
 def test_build_card(layout):
-    build_all(layout)
     readme = report.build_card(layout, "me/data")
     assert readme == layout.out / "README.md"
     text = readme.read_text()
     assert 'load_dataset("me/data"' in text
     assert f"* **Code.** {release.CODE_URL}" in text
-    assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
+    assert DatasetCard(text).data.to_dict()["pretty_name"] == "PAMPA Corpus"
     assert "**4 sentences in 2 languages about 2 places of OpenStreetMap.**" in text
     assert "regardless of the labels:" in text
     for name in ["map.png", *report.SENTENCE_MAPS]:
@@ -27,12 +25,11 @@ def test_build_card(layout):
     assert json.loads((layout.out / stac.PATH).read_text())["id"] == "me-data"
     assert f"]({stac.PATH})" in text
     assert (layout.out / "assets" / "pipeline.png").read_bytes()[:4] == b"\x89PNG"
-    assert text.index("# GeoReSeT Corpus") < text.index("](assets/pipeline.png)")
+    assert text.index("# PAMPA Corpus") < text.index("](assets/pipeline.png)")
     assert report.partitions(layout.out) == [("website", "eng_Latn"), ("wikipedia", "fra_Latn")]
 
 
 def test_plain_card_uses_plain_hero(layout):
-    build_all(layout)
     report.build_card(layout, "me/data")
     assert (layout.out / "assets" / "pipeline.png").read_bytes() == report.HERO.read_bytes()
 
@@ -162,7 +159,6 @@ def test_extras_context_counts_the_eunis_labels(tmp_path, monkeypatch):
 
 def test_build_card_adds_the_eunis_labels(layout):
 
-    build_all(layout)
     for folder in ("embeddings", "polygons/eunis"):
         (layout.out / folder).mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings" / "train-0.parquet")
@@ -190,7 +186,6 @@ def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
 
 def test_build_card_adds_the_english_vectors(layout):
 
-    build_all(layout)
     (layout.out / "embeddings_en").mkdir(parents=True)
     pl.DataFrame({"id": ["a"]}).write_parquet(layout.out / "embeddings_en" / "train-0.parquet")
     text = report.build_card(layout, "me/data").read_text()
@@ -199,8 +194,7 @@ def test_build_card_adds_the_english_vectors(layout):
 
 def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
     image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "b" * 64
-    monkeypatch.setenv("GEORESET_IMAGE", image)
-    build_all(layout)
+    monkeypatch.setenv("PAMPA_IMAGE", image)
     text = report.build_card(layout, "me/data").read_text()
     assert f"* **Code.** {release.CODE_URL}, run from the container image `{image}`" in text
 

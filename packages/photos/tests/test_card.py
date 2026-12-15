@@ -6,11 +6,11 @@ import polars as pl
 import pytest
 import yaml
 from fakes import FakeHub
-from georeset_common.skeleton import changes, missing_legends, skeleton
+from pampa_common.skeleton import changes, missing_legends, skeleton
 from tables import card_index
 
-from georeset_photos import caption, card, layout, stac
-from georeset_photos import hub as hub_module
+from pampa_photos import caption, card, layout, stac
+from pampa_photos import hub as hub_module
 
 INDEX = pl.DataFrame(
     {
@@ -40,10 +40,11 @@ def test_totals_count_photos_and_stored_images():
     assert card.totals(INDEX) == {"photos": 5, "stored": 2}
 
 
-def test_platform_table_shows_share_and_median_size():
+def test_platform_table_shows_only_the_median_size_the_summary_lacks():
     table = card.platform_table(INDEX)
-    assert "| flickr | 3 | 1 | 33.3% | 2 KB |" in table
-    assert "| mapillary | 1 | 0 | 0.0% | n/a |" in table
+    assert table.startswith("| platform | median size |")
+    assert "| flickr | 2 KB |" in table
+    assert "| mapillary | n/a |" in table
 
 
 def test_status_and_license_tables_count_the_rows():
@@ -119,7 +120,7 @@ def test_landscape_stats_are_zero_without_the_subset():
 def test_render_fills_every_placeholder_from_the_index():
     text = card.render(INDEX, TEMPLATE, date(2026, 11, 13))
     assert text.startswith("2026-11-13 5 2 5 40.0% 1")
-    assert "| flickr | 3 | 1 | 33.3% | 2 KB |" in text
+    assert "| flickr | 2 KB |" in text
     assert "\n- cc-by-2.0\n- other\n" in text
 
 
@@ -267,10 +268,11 @@ def test_shape_totals_count_checked_candidates_and_flagged():
     }
 
 
-def test_shape_table_shows_each_platform_with_its_share():
+def test_shape_table_shows_the_candidates_and_share_the_summary_lacks():
     table = card.shape_table(SHAPE)
-    assert "| mapillary | 2 | 2 | 1 | 50.00% |" in table
-    assert "| flickr | 1 | 0 | 0 | 0.00% |" in table
+    assert table.startswith("| platform | 2:1 candidates | share |")
+    assert "| mapillary | 2 | 50.00% |" in table
+    assert "| flickr | 0 | 0.00% |" in table
 
 
 def test_render_fills_the_shape_placeholders():
@@ -290,14 +292,6 @@ def test_write_card_reads_the_shape_flags_beside_the_index(tmp_path):
     dataset.mkdir()
     (dataset / "TEMPLATE.md").write_text("{shape_checked} {shape_flagged}", encoding="utf-8")
     assert card.write_card(work, dataset).read_text(encoding="utf-8") == "3 1"
-
-
-def test_flag_table_without_candidates_has_no_candidate_column():
-    flags = pl.DataFrame({"platform": ["flickr", "flickr", "mapillary"], "flagged": [True, False, False]})
-    table = card._flag_table(flags, pl.col("flagged"), "flagged")
-    assert "2:1 candidates" not in table
-    assert "| flickr | 2 | 1 | 50.00% |" in table
-    assert "| mapillary | 1 | 0 | 0.00% |" in table
 
 
 def test_caption_stats_count_the_stored_photos_of_the_captioned_shards():
@@ -347,22 +341,21 @@ def test_caption_lengths_count_characters_words_and_sentences():
 
 def test_caption_text_stats_sum_and_average_the_lengths():
     stats = card.caption_text_stats(card.caption_lengths(CAPTIONS.lazy()).collect())
-    assert stats["caption_count"] == "3"
     assert stats["caption_words_total"] == "13"
     assert stats["caption_chars_total"] == "59"
-    assert stats["caption_words_mean"] == "4.3"
     assert stats["caption_words_range"] == "2 to 6"
     table = stats["caption_length_table"]
-    assert "| flickr | 2 | 5.5 | 6 | 26.5 | 1.5 | 15 | 0 |" in table
-    assert "| kartaview | 1 | 2.0 | 2 | 6.0 | 0.0 | 30 | 1 |" in table
-    assert "| **all** | 3 | 4.3 | 5 | 19.7 | 1.0 | 20 | 1 |" in table
+    assert table.startswith("| platform | words, mean | characters, mean |")
+    assert "| flickr | 5.5 | 26.5 | 1.5 | 15 | 0 |" in table
+    assert "| kartaview | 2.0 | 6.0 | 0.0 | 30 | 1 |" in table
+    assert "| **all** | 4.3 | 19.7 | 1.0 | 20 | 1 |" in table
 
 
 def test_caption_text_stats_without_captions_are_zero():
     stats = card.caption_text_stats(card.NO_LENGTHS)
-    assert stats["caption_count"] == "0"
+    assert stats["caption_words_total"] == "0"
     assert stats["caption_words_range"] == "n/a"
-    assert "| **all** | 0 |" in stats["caption_length_table"]
+    assert "| **all** | n/a |" in stats["caption_length_table"]
 
 
 def test_write_card_reads_the_caption_files_beside_the_index(tmp_path):
@@ -375,15 +368,15 @@ def test_write_card_reads_the_caption_files_beside_the_index(tmp_path):
     )
     dataset = tmp_path / "dataset"
     dataset.mkdir()
-    (dataset / "TEMPLATE.md").write_text("{caption_count} {caption_words_total}", encoding="utf-8")
-    assert card.write_card(work, dataset).read_text(encoding="utf-8") == "3 13"
+    (dataset / "TEMPLATE.md").write_text("{caption_words_range} {caption_words_total}", encoding="utf-8")
+    assert card.write_card(work, dataset).read_text(encoding="utf-8") == "2 to 6 13"
 
 
 def test_the_card_fills_the_lfm_caption_statistics_from_its_own_captions():
     lfm = card.caption_lengths(CAPTIONS.lazy()).collect()
     index = card_index(license=["x"], lat=[0.0], lon=[0.0])
-    text = card.render(index, "{lfm_caption_count} LFM captions", date(2026, 1, 1), lfm_lengths=lfm)
-    assert text.startswith("3 LFM captions")
+    text = card.render(index, "{lfm_caption_words_total} LFM words", date(2026, 1, 1), lfm_lengths=lfm)
+    assert text.startswith("13 LFM words")
 
 
 def test_the_card_opens_with_the_pipeline_drawing_and_the_explorer_space():
@@ -409,20 +402,20 @@ def test_the_card_links_the_assessment_and_ends_with_its_citation():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     text = card.render(INDEX, template, DAY, agreement=AGREEMENT)
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
-    assert "\n## Citation\n\n```bibtex\n@misc{flandre2026georesetphotos," in text
+    assert "\n## Citation\n\n```bibtex\n@misc{flandre2026pampaphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
     assert "No{\\'e}" in text
 
 
 def test_code_names_the_repository_outside_an_image(monkeypatch):
-    monkeypatch.delenv("GEORESET_IMAGE", raising=False)
+    monkeypatch.delenv("PAMPA_IMAGE", raising=False)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
     assert text == f"[`packages/photos`]({card.CODE_URL})"
 
 
 def test_code_names_the_image_a_job_ran_from(monkeypatch):
     image = "cr.hf.co/noeflandre/georeset-geotagged-photos@sha256:" + "c" * 64
-    monkeypatch.setenv("GEORESET_IMAGE", image)
+    monkeypatch.setenv("PAMPA_IMAGE", image)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
     assert text.endswith(f", run from the container image `{image}`")
 
@@ -530,11 +523,8 @@ def test_the_caption_settings_table_names_the_revisions_and_budgets_the_captione
 
 def test_the_citation_names_the_seven_authors_in_order():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
-    assert (
-        "Flandre, No{{\\'e}} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and "
-        in template
-    )
-    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain}}," in template
+    assert "Flandre, No{{\\'e}} Y. and Aniraj, Ananthu and Interdonato, Roberto and " in template
+    assert "Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego}}," in template
 
 
 def test_summary_table_gives_each_platform_its_links_stored_360s_and_caption_words():

@@ -14,13 +14,12 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from georeset_common.layout import read_provenance
-from georeset_common.tracking import untracked
+from pampa_common.layout import read_provenance
 
-from georeset import embedding
-from georeset.hub import Revision
-from georeset.label.text import sha256_text
-from georeset.publish import themes
+from pampa_corpus import embedding
+from pampa_corpus.hub import Revision
+from pampa_corpus.label.text import sha256_text
+from pampa_corpus.publish import themes
 
 
 def test_pending_counts_the_work_left_and_done(bucket):
@@ -78,12 +77,11 @@ def test_encoder_loads_the_model_on_the_gpu_with_the_settings_of_embeddings(monk
 
 
 def test_work_runs_a_queue_worker_with_the_dispatchers_dtype(tmp_path, monkeypatch):
-    made, logs = [], []
+    made = []
 
     class Worker:
-        def __init__(self, *args, log):
+        def __init__(self, *args):
             made.append(args)
-            logs.append(log)
 
         def run(self):
             return 4
@@ -92,15 +90,10 @@ def test_work_runs_a_queue_worker_with_the_dispatchers_dtype(tmp_path, monkeypat
     monkeypatch.setattr(embedding, "encoder", lambda dtype: f"encode in {dtype}")
     monkeypatch.setattr(embedding, "Bucket", lambda bucket_id: f"bucket {bucket_id}")
     monkeypatch.setattr(embedding.workqueue, "Worker", Worker)
-    runs = []
-    real = embedding.tracked
-    monkeypatch.setattr(embedding, "tracked", lambda *a: runs.append(a) or real(*a))
     assert embedding.work(tmp_path, 3, 60.0) == 4
-    assert runs == [(embedding.TRACKIO_PROJECT, "embed from shard 3", {"budget_s": 60.0})]
     ((bucket, transform, *rest),) = made
     assert (bucket, rest) == (f"bucket {embedding.BUCKET}", [tmp_path, 3, 60.0])
     assert (transform.func, transform.args) == (embedding.embed_shard, ("encode in float32",))
-    assert logs == [untracked]  # GEORESET_TRACKIO is unset in the tests
 
 
 def test_the_new_vectors_read_back_as_themes_reads_embeddings(tmp_path):

@@ -4,10 +4,9 @@ from typing import Any, ClassVar
 
 import polars as pl
 import pytest
-from georeset_common.tracking import untracked
 
-from georeset.hub import Revision
-from georeset.translate import assemble, jobs, plan, route
+from pampa_corpus.hub import Revision
+from pampa_corpus.translate import assemble, jobs, plan, route
 
 
 def _pinned_release(monkeypatch):
@@ -225,12 +224,11 @@ def test_plan_all_plans_the_units_not_planned_yet(bucket, tmp_path, monkeypatch)
 
 
 def test_translate_runs_a_worker_with_the_downloaded_model(tmp_path, monkeypatch):
-    made, logs = [], []
+    made = []
 
     class Worker:
-        def __init__(self, *args, log):
+        def __init__(self, *args):
             made.append(args)
-            logs.append(log)
 
         def run(self):
             return 7
@@ -246,7 +244,6 @@ def test_translate_runs_a_worker_with_the_downloaded_model(tmp_path, monkeypatch
     assert (bucket, rest) == ("bucket", [tmp_path, 2, 60.0])
     assert transform.func is jobs.worker.translate_shard
     assert transform.args == (("nllb", ("bucket", tmp_path, "model")), "labels")
-    assert logs == [untracked]  # GEORESET_TRACKIO is unset in the tests
 
 
 def test_assemble_all_needs_every_shard_translated(bucket, tmp_path, monkeypatch):

@@ -1,15 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "GeoReSeT Corpus"
-abstract: "Builds and publishes the GeoReSeT corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use and land-cover relevance, translated to English and embedded."
+title: "PAMPA Corpus"
+abstract: "Builds and publishes the PAMPA Corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use and land-cover relevance, translated to English and embedded."
 type: software
 authors:
   - family-names: Flandre
     given-names: Noé Y.
   - family-names: Aniraj
     given-names: Ananthu
-  - family-names: Marcos
-    given-names: Diego
   - family-names: Interdonato
     given-names: Roberto
   - family-names: Riffaud de Turckheim
@@ -18,8 +16,10 @@ authors:
     given-names: Sara
   - family-names: Lobry
     given-names: Sylvain
+  - family-names: Marcos
+    given-names: Diego
 repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
 url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
 license: MIT
 version: "2.0.0"
-keywords: [GeoReSeT, geolocated text, OpenStreetMap, land use, remote sensing]
+keywords: [PAMPA, geolocated text, OpenStreetMap, land use, remote sensing]

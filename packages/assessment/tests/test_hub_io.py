@@ -7,8 +7,8 @@ import polars as pl
 import pytest
 from huggingface_hub import CommitOperationAdd, CommitOperationDelete
 
-from georeset_corpus_assessment import hub, settings
-from georeset_corpus_assessment.cli import hub_io
+from pampa_assessment import hub, settings
+from pampa_assessment.cli import hub_io
 
 
 @pytest.fixture

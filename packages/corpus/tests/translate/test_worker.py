@@ -1,8 +1,8 @@
 import polars as pl
 import pytest
 
-from georeset.translate import worker
-from georeset.translate.worker import Output
+from pampa_corpus.translate import worker
+from pampa_corpus.translate.worker import Output
 
 
 class FakeEngine:

@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.metrics import (
+from pampa_assessment.legend import Legend
+from pampa_assessment.metrics import (
     bootstrap_f1,
     bootstrap_levels,
     f1,

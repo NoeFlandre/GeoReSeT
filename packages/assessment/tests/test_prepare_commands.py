@@ -7,9 +7,9 @@ import polars as pl
 import pytest
 import typer
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.cli import prepare
-from georeset_corpus_assessment.record import RunRecord
+from pampa_assessment import settings
+from pampa_assessment.cli import prepare
+from pampa_assessment.record import RunRecord
 from support import photo_order
 
 ROUND = settings.DEFAULT_ROUND

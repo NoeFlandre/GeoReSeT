@@ -1,7 +1,7 @@
 [project]
-name = "georeset-corpus-assessment"
+name = "pampa-assessment"
 version = "1.0.0"
-description = "EUNIS habitat evaluation of the GeoReSeT corpus with an LLM."
+description = "EUNIS habitat evaluation of the PAMPA Corpus with an LLM."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -19,7 +19,7 @@ classifiers = [
 ]
 requires-python = ">=3.13,<3.15"
 dependencies = [
-    "georeset-common[maps]",
+    "pampa-common[maps]",
     "h3>=4.5.0",
     "huggingface-hub>=2.4.0",
     "matplotlib>=3.10",
@@ -38,8 +38,6 @@ Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment
 [project.optional-dependencies]
 # GPU workers only; installed on Grid'5000 with `uv sync --extra gpu`.
 gpu = ["vllm==0.34.0 ; sys_platform == 'linux'"]
-# Trackio logging of the controller's progress (georeset_common.tracking), in the jobs' image.
-tracking = ["georeset-common[tracking]"]
 # Ground truth from the EUNIS and WorldCover rasters (labelling.py); `--extra labelling`.
 labelling = [
     "affine>=2.4",
@@ -48,11 +46,11 @@ labelling = [
 ]
 
 [tool.uv.sources]
-# The code and tooling shared by the GeoReSeT packages, from this repository's packages/common.
-georeset-common = { path = "../common", editable = true }
+# The code and tooling shared by the PAMPA packages, from this repository's packages/common.
+pampa-common = { path = "../common", editable = true }
 
 [project.scripts]
-georeset-assess = "georeset_corpus_assessment.cli:main"
+pampa-assessment = "pampa_assessment.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.11.16,<0.12.0"]
@@ -60,7 +58,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "georeset-common[tools]",
+    "pampa-common[tools]",
     "coverage>=7.17.3",
     "pyproj>=3.6",
     "rasterio>=1.4",
@@ -97,28 +95,28 @@ src = ["src", "tests", "."]
 extend-exclude = ["tests/golden"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-# Hub downloads go through georeset_corpus_assessment.hub, which backs off on 429: never a file read byte range
+# Hub downloads go through pampa_assessment.hub, which backs off on 429: never a file read byte range
 # by byte range, nor one request per file in a loop of its own.
-"huggingface_hub.hf_hub_download".msg = "Use georeset_corpus_assessment.hub.download."
-"huggingface_hub.snapshot_download".msg = "Use georeset_corpus_assessment.hub.snapshot."
-"huggingface_hub.HfFileSystem".msg = "Download with georeset_corpus_assessment.hub, then read the local files."
+"huggingface_hub.hf_hub_download".msg = "Use pampa_assessment.hub.download."
+"huggingface_hub.snapshot_download".msg = "Use pampa_assessment.hub.snapshot."
+"huggingface_hub.HfFileSystem".msg = "Download with pampa_assessment.hub, then read the local files."
 
 [tool.ruff.lint.per-file-ignores]
 # The tests import the `labelling` extra (rasterio, shapely, pyproj) and the modules under test where they use them.
 "tests/**" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG", "TID251", "PLC0415"]
 # Optional extras (`labelling`, the GPU libraries) and heavy plotting are imported where they are used, so the base
 # install runs.
-"src/georeset_corpus_assessment/{embedding,engine,eunis,labelling,search,worldcover,worldmap}.py" = ["PLC0415"]
-"src/georeset_corpus_assessment/hub.py" = ["TID251"]
+"src/pampa_assessment/{embedding,engine,eunis,labelling,search,worldcover,worldmap}.py" = ["PLC0415"]
+"src/pampa_assessment/hub.py" = ["TID251"]
 # Frontend scripts on the system Python (no Typer): their stdout is the result, and scripts/g5k/sites.sh parses siteops'.
-"src/georeset_corpus_assessment/{siteops,status}.py" = ["T201"]
+"src/pampa_assessment/{siteops,status}.py" = ["T201"]
 "tests/scripts/**" = ["S106", "S603", "S607"]  # run the job scripts' shell with fake tokens
 # Typer reads the options, and their types, from the signature at run time; each command imports its step when it
 # runs.
-"src/georeset_corpus_assessment/cli/*.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC002", "TC003", "PLC0415"]
+"src/pampa_assessment/cli/*.py" = ["FBT001", "FBT002", "PLR0917", "TC001", "TC002", "TC003", "PLC0415"]
 # Card templates: a Markdown paragraph is one line.
-"src/georeset_corpus_assessment/{card,translated_card}.py" = ["E501"]
-"src/georeset_corpus_assessment/comparison/*.py" = ["E501"]
+"src/pampa_assessment/{card,translated_card}.py" = ["E501"]
+"src/pampa_assessment/comparison/*.py" = ["E501"]
 
 # --- Type checking ----------------------------------------------------------
 
@@ -167,7 +165,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.coverage.run]
-source = ["georeset_corpus_assessment"]
+source = ["pampa_assessment"]
 branch = true
 
 [tool.coverage.report]
@@ -190,8 +188,8 @@ forkserver_warmup = "none"
 mutate_only_covered_lines = true
 # Drawing only: what they compute (geometry, scores, summaries, chart rows) lives and is mutated elsewhere.
 do_not_mutate = [
-    "src/georeset_corpus_assessment/worldmap.py",
-    "src/georeset_corpus_assessment/comparison/figures.py",
+    "src/pampa_assessment/worldmap.py",
+    "src/pampa_assessment/comparison/figures.py",
 ]
 
 # --- Dependencies: every import declared, every declaration used (deptry) ------
@@ -203,56 +201,56 @@ DEP001 = ["torch"]
 # --- Architecture: import boundaries (lint-imports) -----------------------------
 
 [tool.importlinter]
-root_packages = ["georeset_corpus_assessment"]
+root_packages = ["pampa_assessment"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "No import cycle between modules"
 type = "acyclic_siblings"
-ancestors = ["georeset_corpus_assessment"]
+ancestors = ["pampa_assessment"]
 
 [[tool.importlinter.contracts]]
 name = "Nothing imports the command line"
 type = "forbidden"
-source_modules = ["georeset_corpus_assessment.*"]
-forbidden_modules = ["georeset_corpus_assessment.cli"]
+source_modules = ["pampa_assessment.*"]
+forbidden_modules = ["pampa_assessment.cli"]
 
 [[tool.importlinter.contracts]]
 name = "Scores, cards and figures are computed from files: no Hub call, no job"
 type = "forbidden"
 source_modules = [
-    "georeset_corpus_assessment.metrics", "georeset_corpus_assessment.scoring",
-    "georeset_corpus_assessment.knn", "georeset_corpus_assessment.places",
-    "georeset_corpus_assessment.card", "georeset_corpus_assessment.balanced",
-    "georeset_corpus_assessment.comparison", "georeset_corpus_assessment.translated_card",
-    "georeset_corpus_assessment.geometry", "georeset_corpus_assessment.worldmap",
-    "georeset_corpus_assessment.held_out", "georeset_corpus_assessment.folder_readme",
+    "pampa_assessment.metrics", "pampa_assessment.scoring",
+    "pampa_assessment.knn", "pampa_assessment.places",
+    "pampa_assessment.card", "pampa_assessment.balanced",
+    "pampa_assessment.comparison", "pampa_assessment.translated_card",
+    "pampa_assessment.geometry", "pampa_assessment.worldmap",
+    "pampa_assessment.held_out", "pampa_assessment.folder_readme",
 ]
 forbidden_modules = [
-    "georeset_corpus_assessment.hub", "georeset_corpus_assessment.controller",
-    "georeset_corpus_assessment.g5k", "georeset_corpus_assessment.workqueue",
+    "pampa_assessment.hub", "pampa_assessment.controller",
+    "pampa_assessment.g5k", "pampa_assessment.workqueue",
 ]
 allow_indirect_imports = true  # publish names its files as the work queue does
 
 [[tool.importlinter.contracts]]
 name = "GPU libraries are imported only by the GPU workers"
 type = "forbidden"
-source_modules = ["georeset_corpus_assessment.*"]
+source_modules = ["pampa_assessment.*"]
 forbidden_modules = ["torch", "vllm"]
 allow_indirect_imports = true  # e.g. a card names the embedding model, a constant of the GPU module
 ignore_imports = [
-    "georeset_corpus_assessment.engine -> vllm",
-    "georeset_corpus_assessment.embedding -> torch",
-    "georeset_corpus_assessment.embedding -> vllm",
-    "georeset_corpus_assessment.search -> torch",
+    "pampa_assessment.engine -> vllm",
+    "pampa_assessment.embedding -> torch",
+    "pampa_assessment.embedding -> vllm",
+    "pampa_assessment.search -> torch",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Frontend tools use the standard library only: they run on the system Python (docs/adr/0004)"
 type = "forbidden"
 source_modules = [
-    "georeset_corpus_assessment.siteops", "georeset_corpus_assessment.status",
-    "georeset_corpus_assessment.workqueue",
+    "pampa_assessment.siteops", "pampa_assessment.status",
+    "pampa_assessment.workqueue",
 ]
 forbidden_modules = [
     "affine", "h3", "huggingface_hub", "matplotlib", "numpy", "polars", "rasterio",

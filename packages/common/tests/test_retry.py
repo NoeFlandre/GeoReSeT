@@ -1,4 +1,4 @@
-"""``georeset_common.retry``: which failures are waited out, how long, and how often."""
+"""``pampa_common.retry``: which failures are waited out, how long, and how often."""
 
 from urllib.error import URLError
 
@@ -6,7 +6,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from georeset_common import retry
+from pampa_common import retry
 
 
 class Answer:

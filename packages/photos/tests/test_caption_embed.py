@@ -3,10 +3,10 @@ import re
 import numpy as np
 import pyarrow.parquet as pq
 from fakes import FakeHub
-from georeset_common.layout import read_provenance
+from pampa_common.layout import read_provenance
 
-from georeset_photos import caption_embed
-from georeset_photos.g5k.worksite import WorkSite
+from pampa_photos import caption_embed
+from pampa_photos.g5k.worksite import WorkSite
 
 INSTRUCTION = "Instruct: Identify the land use or land cover described\nQuery: "
 
@@ -102,12 +102,10 @@ def test_the_queue_worker_embeds_each_claimed_caption_shard_into_its_outbox(tmp_
     fake = FakeHub(hub_root, {"captions/lfm3_vl/flickr/shard-00000.parquet": shard})
     site = WorkSite(tmp_path / "work")
     site.enqueue(["flickr/shard-00000.parquet"])
-    logged = []
     done = caption_embed.work_queue(
-        site, "7", FakeEncoder(), fake, model="lfm3_vl", idle_s=0, sleep=lambda s: None, log=logged.append
+        site, "7", FakeEncoder(), fake, model="lfm3_vl", idle_s=0, sleep=lambda s: None
     )
     assert done == 1
-    assert logged == [{"shards": 1, "captions": 1}]
     out = pq.read_table(site.outbox_file("flickr/shard-00000.parquet"))
     assert out.column("photo_id").to_pylist() == ["1"]
     assert out.schema.field("vector").type == caption_embed.SCHEMA.field("vector").type

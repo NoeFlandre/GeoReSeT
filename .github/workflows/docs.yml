@@ -1,5 +1,5 @@
 # Build every package's documentation and publish them as one GitHub Pages site, on every push to main:
-# packages/<name>/docs is served at /<name>/, and docs/index.html at the root links them.
+# packages/<name>/docs is served at /<name>/, and docs/ (the landing page) at the root links them.
 name: Docs
 
 on:

@@ -3,12 +3,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import polars as pl
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
 from huggingface_hub import CommitOperationCopy, CommitOperationDelete
 
-from georeset import contracts, hub
+from pampa_corpus import contracts, hub
 
 
 class _FakeApi:
@@ -326,38 +324,6 @@ def test_pacer_spaces_the_calls_of_one_process():
         pacer.wait()
     assert slept == [0.4, 0.4]
     assert hub.DOWNLOADS_PER_SECOND * 2 <= 5
-
-
-class ListingApi:
-    def __init__(self, files):
-        self.files = files
-
-    def list_repo_files(self, repo, repo_type, revision):
-        assert (repo, repo_type, revision) == ("me/d", "dataset", "refs/pr/7")
-        return self.files
-
-
-def test_hub_remote_lists_once_and_downloads_each_file_once(monkeypatch, tmp_path):
-    api = ListingApi(["embeddings/train-0.parquet", "embeddings/notes.txt", "other/x.parquet"])
-    monkeypatch.setattr(hub, "HfApi", lambda: api)
-    local = tmp_path / "train-0.parquet"
-    pq.write_table(pa.table({"k": ["a", "b"], "v": [1, 2]}), local)
-    downloads = []
-
-    def download(repo, path, repo_type, revision, cache_dir):
-        downloads.append((repo, path, repo_type, revision, cache_dir))
-        return str(local)
-
-    monkeypatch.setattr(hub, "hf_hub_download", download)
-    remote = hub.HubRemote("me/d", "refs/pr/7", cache=tmp_path / "cache")
-    assert remote.files("embeddings") == ["embeddings/train-0.parquet"]
-    api.files = []
-    assert remote.files("embeddings") == ["embeddings/train-0.parquet"]
-    assert remote.read("embeddings/train-0.parquet", ["k"]).to_pydict() == {"k": ["a", "b"]}
-    assert remote.read("embeddings/train-0.parquet", ["v"]).to_pydict() == {"v": [1, 2]}
-    assert downloads == [
-        ("me/d", "embeddings/train-0.parquet", "dataset", "refs/pr/7", str(tmp_path / "cache"))
-    ]
 
 
 class _RefusedError(Exception):

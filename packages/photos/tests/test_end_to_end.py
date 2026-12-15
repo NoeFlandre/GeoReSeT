@@ -19,13 +19,13 @@ from fakes import FakeHub
 from photos_explorer.corpus import Corpus
 from PIL import Image
 
-from georeset_photos import explorer
-from georeset_photos.hub import Revision
+from pampa_photos import explorer
+from pampa_photos.hub import Revision
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi
 
-    from georeset_photos.hub import HubFs
+    from pampa_photos.hub import HubFs
 
 REV = Revision("e2e0000")
 PLACES = {"paris": (48.85, 2.35), "sydney": (-33.86, 151.2), "nairobi": (-1.29, 36.82)}

@@ -1,12 +1,12 @@
 [project]
-name = "georeset-common"
+name = "pampa-common"
 version = "0.13.0"
-description = "Shared code and tooling of the GeoReSeT packages: Hub retry, Grid'5000 helper and GPU dispatcher, Trackio tracking, CRAP, mutation and card checks."
+description = "Shared code and tooling of the PAMPA packages: Hub retry, GPU dispatcher, CRAP, mutation and card checks."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Noé Flandre", email = "noe.flandre@inria.fr" }]
-keywords = ["GeoReSeT", "Hugging Face Hub", "Grid'5000", "code quality"]
+keywords = ["PAMPA", "Hugging Face Hub", "Grid'5000", "code quality"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
@@ -18,15 +18,13 @@ classifiers = [
     "Typing :: Typed",
 ]
 requires-python = ">=3.11"
-# The runtime modules (retry, abaca, dispatch, sync) are stdlib only, so the jobs' images gain no dependency.
+# The runtime modules (retry, dispatch, sync) are stdlib only, so the jobs' images gain no dependency.
 dependencies = []
 
 [project.optional-dependencies]
 # The development checks: CRAP (radon) and the dataset-card check (polars, huggingface_hub).
 tools = ["huggingface-hub>=1.5.0", "polars>=2.0.0", "radon>=6.0.1"]
-# Trackio logging of the long Grid'5000 jobs (georeset_common.tracking).
-tracking = ["trackio>=0.46.0"]
-# The world maps of the dataset cards: geometry (georeset_common.world) and style (georeset_common.worldmap).
+# The world maps of the dataset cards: geometry (pampa_common.world) and style (pampa_common.worldmap).
 maps = ["h3>=4.1.0", "matplotlib>=3.10.0", "numpy>=2.0.0"]
 
 [project.urls]
@@ -39,7 +37,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "georeset-common[maps,tools,tracking]",
+    "pampa-common[maps,tools]",
     "deptry>=0.25.1",
     "hypothesis>=6.170.15",
     "mkdocs>=1.6,<2",
@@ -66,7 +64,7 @@ extend = "../ruff.toml"
 [tool.ruff.lint.per-file-ignores]
 "{tests/**,shared/test_*.py,tools/**/test_*.py}" = ["D", "ANN", "S101", "S108", "PLR2004", "INP001", "SLF001", "ARG"]
 "tests/test_image_sh.py" = ["S106", "S603", "S607"]  # runs the script's shell with fake tokens
-"src/georeset_common/abaca.py" = ["S603", "S607"]  # the helper runs ssh and oarsub on purpose
+"src/pampa_common/dispatch/oar.py" = ["S603", "S607"]  # runs ssh to the frontends on purpose
 "shared/*.py" = ["INP001"]  # a file the Spaces link to, not part of the package
 "tools/**/*.py" = ["INP001"]  # stand-alone scripts, not part of the package
 
@@ -85,11 +83,6 @@ exclude = ["shared/"]
 [tool.vulture]
 paths = ["src", "tests"]
 min_confidence = 60
-# The package's API, used by the other GeoReSeT packages rather than here.
-ignore_names = [
-    "relaunch_stale", "read_quota", "assert_room", "scratch_dir", "stage_file", "shard_ranges", "run_shards",
-    "with_backoff",
-]
 
 [tool.pylint.similarities]
 min-similarity-lines = 4
@@ -104,7 +97,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 branch = true
-source = ["georeset_common"]
+source = ["pampa_common"]
 
 [tool.coverage.report]
 fail_under = 100
@@ -113,10 +106,12 @@ skip_covered = true
 exclude_also = ['if __name__ == "__main__":']
 
 [tool.mutmut]
-source_paths = ["src/georeset_common/"]
+source_paths = ["src/pampa_common/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["CITATION.cff", "scripts/", "shared/"]  # read by test_version.py, test_dispatch_job_sh.py, test_image_sh.py
 mutate_only_covered_lines = true
+# Drawing only, as in the assessment: its mutants are matplotlib arguments no test can tell apart.
+do_not_mutate = ["src/pampa_common/worldmap.py"]
 
 [tool.deptry]
 [tool.deptry.package_module_name_map]

@@ -4,7 +4,7 @@ from typing import cast
 import numpy as np
 import polars as pl
 
-from georeset.translate import route
+from pampa_corpus.translate import route
 
 SCHEMA = {"id": pl.String, "text": pl.String, "language": pl.String, "source": pl.String, "status": pl.String}
 

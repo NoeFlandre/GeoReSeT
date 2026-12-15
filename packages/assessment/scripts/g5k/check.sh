@@ -2,7 +2,7 @@
 # OAR CPU job on abaca: `make check` (lint, types, tests, CRAP, strict docs) on a copy of the deployed repository
 # (the whole clone, since the package depends on packages/common by path; ~/gr-eval/code is a link into it).
 #   oarsub -q abaca -p gpu_count=0 -l core=4,walltime=0:40 -n gr-check \
-#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/check.sh"
+#     -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/check.sh"
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 UV_VERSION=0.11.32

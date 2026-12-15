@@ -15,20 +15,20 @@
 #
 # After sourcing:
 #   IMAGE          the image pinned to its digest, cr.hf.co/<owner>/<repo>@sha256:<hex>; it is exported
-#                  to the container as GEORESET_IMAGE, which the dataset cards record
+#                  to the container as PAMPA_IMAGE, which the dataset cards record
 #   CODE_COMMIT    the commit the image was built from, exported for the tables' footers
-#                  (georeset_common.layout.code_commit)
+#                  (pampa_common.layout.code_commit)
 #   in_image CMD   run CMD in the image with Apptainer: the GPU when the node has one, the home and /tmp
 #                  mounted as they are outside, and the site's ssh configuration (known hosts) for the
 #                  commands that reach other frontends
 #
-# The image is pulled once per node into /tmp/georeset-images, never into the home (25 GB quota), with the
+# The image is pulled once per node into /tmp/pampa-images, never into the home (25 GB quota), with the
 # Hub token (hub_token, below) so that pulls count against the account rather than the site's
 # address. Jobs on the same node share the pull, and the image layers in $IMAGE_CACHE/cache: a new image
 # downloads only the layers that changed (a code-only commit changes one small layer).
 IMAGE_REGISTRY="https://cr.hf.co"
 IMAGE_TOKEN_URL="https://huggingface.co/api/registry/token"
-IMAGE_CACHE="/tmp/georeset-images"
+IMAGE_CACHE="/tmp/pampa-images"
 IMAGE_MEDIA_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.oci.image.manifest.v1+json"
 IMAGE_MEDIA_TYPES+=",application/vnd.docker.distribution.manifest.list.v2+json"
 IMAGE_MEDIA_TYPES+=",application/vnd.docker.distribution.manifest.v2+json"
@@ -106,6 +106,6 @@ if [ -z "$image_hex" ]; then
 fi
 IMAGE="cr.hf.co/$image_name@$image_hex"
 IMAGE_SIF="$(image_pull "$IMAGE")" || exit 6
-export GEORESET_IMAGE="$IMAGE"
+export PAMPA_IMAGE="$IMAGE"
 export CODE_COMMIT="$image_commit"
 echo "image: $IMAGE (tag $image_tag)"

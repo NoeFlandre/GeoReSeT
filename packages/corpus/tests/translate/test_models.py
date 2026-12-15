@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from georeset.translate import models
-from georeset.translate.worker import Output
+from pampa_corpus.translate import models
+from pampa_corpus.translate.worker import Output
 
 
 class FakeTokenizer:

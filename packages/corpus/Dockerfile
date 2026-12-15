@@ -2,8 +2,8 @@
 # Runtime images of the Grid'5000 jobs (scripts/g5k), pushed by CI (.github/workflows/image.yml) to
 # cr.hf.co/noeflandre/georeset-corpus, tagged with the commit they were built from. Two flavours, as the
 # label extra cannot share an environment with the others (see the conflicts in pyproject.toml):
-#   FLAVOUR=jobs   (tag <sha>)        the translate, embed, split, tokenize, explorer and tracking extras
-#   FLAVOUR=label  (tag label-<sha>)  the label and tracking extras (SGLang), on the CUDA toolkit that its kernels compile
+#   FLAVOUR=jobs   (tag <sha>)        the translate, embed, split, tokenize and explorer extras
+#   FLAVOUR=label  (tag label-<sha>)  the label extra (SGLang), on the CUDA toolkit that its kernels compile
 #                                     against at run time
 # Model weights are not included: jobs download them at the revisions pinned in the code.
 #   docker build --build-arg FLAVOUR=jobs --build-arg EXTRAS="--extra embed" -t georeset-corpus -f packages/corpus/Dockerfile packages   # from the repository root
@@ -27,7 +27,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 # runs again whenever pyproject.toml changes (a lint setting, the version), but its output changes only with
 # the dependencies.
 FROM base AS lock
-ARG EXTRAS="--extra translate --extra embed --extra split --extra tokenize --extra explorer --extra tracking"
+ARG EXTRAS="--extra translate --extra embed --extra split --extra tokenize --extra explorer"
 RUN --mount=type=bind,source=corpus/pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=corpus/uv.lock,target=uv.lock \
     uv export --frozen --no-dev --no-emit-project --no-emit-local --no-header $EXTRAS -o /pylock.toml
@@ -56,7 +56,7 @@ RUN uv build --wheel --out-dir /dist common && uv build --wheel --out-dir /dist 
 
 FROM base
 ARG FLAVOUR
-# osmium-tool (jobs): the polygons and headers of the Geofabrik extracts (georeset geofabrik-count, geofabrik-index).
+# osmium-tool (jobs): the polygons and headers of the Geofabrik extracts (pampa-corpus geofabrik-count, geofabrik-index).
 RUN [ "$FLAVOUR" != jobs ] || { apt-get update && apt-get install -y --no-install-recommends osmium-tool \
     && rm -rf /var/lib/apt/lists/*; }
 COPY --from=deps /opt/venv /opt/venv
@@ -64,4 +64,4 @@ RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/ve
 # CTranslate2 (jobs) loads cuBLAS and cuDNN from the nvidia-* wheels.
 RUN [ "$FLAVOUR" != jobs ] \
     || { find /opt/venv -path '*/nvidia/*/lib' -type d > /etc/ld.so.conf.d/nvidia.conf && ldconfig; }
-CMD ["georeset", "--help"]
+CMD ["pampa-corpus", "--help"]

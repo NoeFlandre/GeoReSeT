@@ -1,4 +1,4 @@
-# Contributing to GeoReSeT
+# Contributing to PAMPA
 
 Thanks for your interest. Bug reports, fixes and ideas are welcome.
 
@@ -17,7 +17,7 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/NoeFlandre/GeoReSeT.git
-cd GeoReSeT/packages/corpus   # or assessment, photos, common
+cd PAMPA/packages/corpus   # or assessment, photos, common
 uv sync
 make check
 ```

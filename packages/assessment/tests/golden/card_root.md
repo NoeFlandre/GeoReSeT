@@ -4,7 +4,7 @@ license:
 - cc-by-sa-4.0
 - cc-by-4.0
 - other
-pretty_name: GeoReSeT Corpus Assessment
+pretty_name: PAMPA Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
@@ -20,9 +20,9 @@ tags:
 - geospatial
 ---
 
-# GeoReSeT Corpus Assessment
+# PAMPA Assessment
 
-**How much does a short text say about the land at its place?** This dataset measures the land signal in geolocated text: sentences of the [GeoReSeT Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), each tied to an OpenStreetMap polygon, and captions of [GeoReSeT geotagged photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos). Each text is set against two independent maps at its place, [EUNIS habitats](https://zenodo.org/records/16985100) in Europe and [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) worldwide, and two predictors that read only the text try to name the classes there: nearest neighbours over text embeddings, and a zero-shot language model. Their F1, set against a majority-class baseline and a location-only baseline that never reads the text, is the signal. The predictors are probes of the text, not the object of the evaluation.
+**How much does a short text say about the land at its place?** This dataset measures the land signal in geolocated text: sentences of the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), each tied to an OpenStreetMap polygon, and captions of [PAMPA Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos). Each text is set against two independent maps at its place, [EUNIS habitats](https://zenodo.org/records/16985100) in Europe and [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) worldwide, and two predictors that read only the text try to name the classes there: nearest neighbours over text embeddings, and a zero-shot language model. Their F1, set against a majority-class baseline and a location-only baseline that never reads the text, is the signal. The predictors are probes of the text, not the object of the evaluation.
 
 From a text to the EUNIS habitat and the WorldCover land cover at its place:
 
@@ -150,7 +150,7 @@ One row per Hub tag:
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
 | v2.1 | 2026-12-12 | A lighter card: the results in two figures, every number in the `results` config; the `predictions` config is `llm_predictions`; nearest-neighbour tables name the embedding model | [`assessment-v2.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.1) |
-| v2.0 | 2026-12-11 | One naming across the GeoReSeT datasets, one subfolder per method, three configs (`results`, a new table of every score), `CITATION.cff` and a STAC Collection, the code commit in every table's footer, a card around the land signal in a text | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
+| v2.0 | 2026-12-11 | One naming across the PAMPA datasets, one subfolder per method, three configs (`results`, a new table of every score), `CITATION.cff` and a STAC Collection, the code commit in every table's footer, a card around the land signal in a text | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | An intro sentence and a caption with units for every table and figure | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table, each row tagged with its folder and inputs | v1.0.0 |
@@ -164,9 +164,9 @@ One row per Hub tag:
 ## Citation
 
 ```bibtex
-@misc{flandre2026georesetassessment,
-  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Marcos, Diego and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain},
-  title        = {GeoReSeT Corpus Assessment},
+@misc{flandre2026pampaassessment,
+  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
+  title        = {PAMPA Assessment},
   year         = {2026},
   publisher    = {Hugging Face},
   howpublished = {\url{https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment}}

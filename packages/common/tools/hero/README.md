@@ -1,6 +1,6 @@
 # Hero images
 
-The hand-drawn pipeline at the top of each GeoReSeT dataset card, drawn with [rough.js](https://roughjs.com) and
+The hand-drawn pipeline at the top of each PAMPA dataset card, drawn with [rough.js](https://roughjs.com) and
 the Patrick Hand font (SIL OFL), embedded, in one "field notebook" style so the cards read as a set.
 
 | File | What it holds |
@@ -14,9 +14,9 @@ Each dataset package renders its own with `make hero`, which runs the tests and 
 
 | Package | PNG |
 |---|---|
-| corpus | `src/georeset/publish/assets/hero.png` |
+| corpus | `src/pampa_corpus/publish/assets/hero.png` |
 | photos | `dataset/assets/pipeline.png` |
-| assessment | `src/georeset_corpus_assessment/assets/pipeline.png` |
+| assessment | `src/pampa_assessment/assets/pipeline.png` |
 
 The `inat` drawing is the hero of [NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), whose code is archived: render it with `node hero.mjs inat hero.png` and upload it to the card's `assets/hero.png` through a Hub pull request.
 

@@ -5,8 +5,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from fakes import FakeHub
 
-from georeset_photos import private
-from georeset_photos.hub import PRIVATE_REPO
+from pampa_photos import private
+from pampa_photos.hub import PRIVATE_REPO
 
 ARR = "All Rights Reserved"
 FEATURES = {b"huggingface": b'{"info": {"features": {"image": {"_type": "Image"}}}}'}

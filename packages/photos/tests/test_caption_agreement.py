@@ -5,7 +5,7 @@ import polars as pl
 import pytest
 from tables import caption_embeddings
 
-from georeset_photos import caption_agreement, card, layout
+from pampa_photos import caption_agreement, card, layout
 
 
 def _write(root, model: str, platform: str, name: str, frame: pl.DataFrame) -> None:
@@ -101,7 +101,7 @@ def test_summary_round_trips_through_json_into_the_card_placeholders(tmp_path):
     assert placeholders["agreement_photos"] == "3"
     assert placeholders["agreement_mean"] == "0.800"
     assert placeholders["agreement_random_mean"] == "0.650"
-    assert "| flickr | 2 | 0.850 | 0.850 |" in placeholders["agreement_table"]
+    assert "| flickr | 0.850 | 0.850 |" in placeholders["agreement_table"]
 
 
 def test_histogram_and_map_are_written(tmp_path):

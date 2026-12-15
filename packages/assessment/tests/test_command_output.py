@@ -1,6 +1,6 @@
 """What the commands write to standard output: timestamped progress, plain results.
 
-A job's progress goes through ``georeset_common.log.say``, so OAR's ``.out`` shows when each step
+A job's progress goes through ``pampa_common.log.say``, so OAR's ``.out`` shows when each step
 ended; a command's result (a commit URL, a metrics table, the site JSON) stays plain, byte for byte.
 """
 
@@ -14,8 +14,8 @@ from unittest.mock import MagicMock
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment import embedding, engine, settings, siteops, status
-from georeset_corpus_assessment.cli import answering, neighbours, prepare, published
+from pampa_assessment import embedding, engine, settings, siteops, status
+from pampa_assessment.cli import answering, neighbours, prepare, published
 
 TIME = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
 
