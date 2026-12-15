@@ -33,10 +33,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
-Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
-Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
-Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
+Homepage = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus"
+Repository = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus"
+Issues = "https://github.com/NoeFlandre/PAMPA/issues"
+Dataset = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus"
 
 [project.optional-dependencies]
 # Grid'5000 job environments only: NLLB on CTranslate2 and GlotLID.

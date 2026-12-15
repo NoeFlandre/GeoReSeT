@@ -30,10 +30,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment"
-Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment"
-Issues = "https://github.com/NoeFlandre/GeoReSeT/issues"
-Dataset = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
+Homepage = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment"
+Repository = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment"
+Issues = "https://github.com/NoeFlandre/PAMPA/issues"
+Dataset = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment"
 
 [project.optional-dependencies]
 # GPU workers only; installed on Grid'5000 with `uv sync --extra gpu`.

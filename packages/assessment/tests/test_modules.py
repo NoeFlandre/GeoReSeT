@@ -5,7 +5,7 @@ def test_settings_pin_the_model_dataset_and_run_size() -> None:
     assert settings.MODEL_ID.count("/") == 1
     assert len(settings.MODEL_REVISION) == 40
     assert len(settings.SOURCE_DATASET_REVISION) == 40
-    assert settings.RESULTS_DATASET == "NoeFlandre/GeoReSeT-Corpus-Assessment"
+    assert settings.RESULTS_DATASET == "NoeFlandre/PAMPA-Assessment"
     assert settings.LIMIT % settings.ITEM_SIZE == 0
 
 

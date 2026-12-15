@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pampa_assessment.identifiers import Revision
 
-SOURCE_DATASET = "NoeFlandre/GeoReSeT-Corpus"
+SOURCE_DATASET = "NoeFlandre/PAMPA-Corpus"
 SOURCE_DATASET_REVISION = Revision("2d89d7c40c3fc7f87b4d34f94eeb172a7182a49e")
 SOURCE_DATASET_TAG = "v2.2"  # the corpus tag on SOURCE_DATASET_REVISION
 # The corpus vectors keyed by text (``embeddings/``: text_sha256, vector), from v2.3 on.
@@ -28,8 +28,8 @@ ROUND_FOLDERS = {
 DEFAULT_ROUND = "lfm25-dspark-p2fb4856"
 # The pool is either the sentences labelled land use (`yes`) or the others (`no`).
 LANDUSE_CHOICES = ("yes", "no")
-RESULTS_DATASET = "NoeFlandre/GeoReSeT-Corpus-Assessment"
-PHOTO_DATASET = "NoeFlandre/GeoReSeT-geotagged-photos"
+RESULTS_DATASET = "NoeFlandre/PAMPA-Assessment"
+PHOTO_DATASET = "NoeFlandre/PAMPA-Photos"
 # Tag v2.0 of the photo dataset: its history was squashed on 2026-12-08, when the images whose
 # license does not allow sharing them moved to a private dataset. The captions, embeddings, scores
 # and index are the same as at 67fb36d and 4e691a2, the revisions the published results were first

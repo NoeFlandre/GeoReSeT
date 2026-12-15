@@ -18,8 +18,8 @@ authors:
     given-names: Sylvain
   - family-names: Marcos
     given-names: Diego
-repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos"
-url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos"
+repository-code: "https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos"
+url: "https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos"
 license: MIT
 version: "1.0.0"
 keywords: [PAMPA, geotagged photos, image captioning, land use, remote sensing]

@@ -76,24 +76,28 @@ jobs:
           else
             candidates="$(git rev-list -n 50 HEAD)"
           fi
+          # name:legacy:prefix. A commit from before the PAMPA rename (#447) has its image under the legacy name,
+          # which stays frozen: the release tag is then copied into the new repository.
           case "$PACKAGE" in
-            corpus) images="georeset-corpus: georeset-corpus:label-" ;;
-            assessment) images="georeset-corpus-assessment:" ;;
-            photos) images="georeset-geotagged-photos:" ;;
+            corpus) images="pampa-corpus:georeset-corpus: pampa-corpus:georeset-corpus:label-" ;;
+            assessment) images="pampa-assessment:georeset-corpus-assessment:" ;;
+            photos) images="pampa-photos:georeset-geotagged-photos:" ;;
           esac
           for entry in $images; do
-            name="${entry%%:*}" prefix="${entry#*:}"
+            IFS=: read -r name legacy prefix <<< "$entry"
             image="cr.hf.co/noeflandre/$name"
             HF_OIDC_RESOURCE="containers/NoeFlandre/$name" uvx --from huggingface-hub hf auth token \
               | docker login cr.hf.co -u oauth2 --password-stdin
-            built=""
+            source=""
             for commit in $candidates; do
-              if docker buildx imagetools inspect "$image:$prefix$commit" > /dev/null 2>&1; then
-                built="$commit"
-                break
-              fi
+              for repository in "$image" "cr.hf.co/noeflandre/$legacy"; do
+                if docker buildx imagetools inspect "$repository:$prefix$commit" > /dev/null 2>&1; then
+                  source="$repository:$prefix$commit"
+                  break 2
+                fi
+              done
             done
-            [ -n "$built" ] || { echo "no image of $name for $(git rev-parse HEAD)" >&2; exit 1; }
-            docker buildx imagetools create --tag "$image:$prefix$TAG" "$image:$prefix$built"
-            echo "Tagged \`$image:$prefix$built\` as \`$prefix$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+            [ -n "$source" ] || { echo "no image of $name for $(git rev-parse HEAD)" >&2; exit 1; }
+            docker buildx imagetools create --tag "$image:$prefix$TAG" "$source"
+            echo "Tagged \`$source\` as \`$image:$prefix$TAG\`" >> "$GITHUB_STEP_SUMMARY"
           done

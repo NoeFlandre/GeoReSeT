@@ -36,12 +36,12 @@ Every value on `teaser/` was read from the published datasets with DuckDB over `
 
 | element | source |
 |---|---|
-| polygon, shape, area | [PAMPA-Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) v4.0 `polygons/shapes`, `way/330756627` (Naturschutzgebiet Süderlügumer Binnendünen, 405,121 m²) |
+| polygon, shape, area | [PAMPA-Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus) v4.0 `polygons/shapes`, `way/330756627` (Naturschutzgebiet Süderlügumer Binnendünen, 405,121 m²) |
 | polygon labels | Corpus v4.0 `polygons/eunis` (S42 Dry heath, 83.7%) and `polygons/worldcover` (Grassland, 90.0%) |
 | sentence, translation | Corpus v4.0 `data/wikipedia/deu_Latn`, id `cf031fdc568c1f4075af86b5f7ecba4d` ([de.wikipedia oldid 267741215](https://de.wikipedia.org/w/index.php?oldid=267741215)), NLLB-200 translation as stored |
 | relevance labels | Corpus v4.0 `labels/lfm25` and `labels/gemma4`: both `yes` |
-| photo, captions | [PAMPA-Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) v3.0, `wikimedia/05da6bea8a9e743a` (54.8722 N, 8.92917 E, inside the polygon, no quality flag set); caption excerpts quoted verbatim from `captions/gemma4` and `captions/lfm3_vl` |
-| photo pixel labels | [PAMPA-Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) v1.3 photo ground truth: S42 and GRASSLAND |
+| photo, captions | [PAMPA-Photos](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos) v3.0, `wikimedia/05da6bea8a9e743a` (54.8722 N, 8.92917 E, inside the polygon, no quality flag set); caption excerpts quoted verbatim from `captions/gemma4` and `captions/lfm3_vl` |
+| photo pixel labels | [PAMPA-Assessment](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment) v1.3 photo ground truth: S42 and GRASSLAND |
 
 *Table: where each element of the teaser comes from.*
 

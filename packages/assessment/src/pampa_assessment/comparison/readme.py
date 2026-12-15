@@ -134,11 +134,11 @@ One folder per pool, `<task>/sentences/<pool>/<labeller>/` or `<task>/photos/<ca
 
 ## License
 
-The results are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/{settings.SOURCE_DATASET}) and the [photo dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}). The [EUNIS habitat maps](https://zenodo.org/records/16985100) and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (WorldCover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium). To have a text removed, open a discussion on this repository.
+The results are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/{settings.SOURCE_DATASET}) and the [photo dataset card](https://huggingface.co/datasets/{settings.PHOTO_DATASET}). The [EUNIS habitat maps](https://zenodo.org/records/16985100) and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (WorldCover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium). To have a text removed, open a discussion on this repository.
 
 ## Changelog
 
-Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases):
+Each Hub tag and its [code release](https://github.com/NoeFlandre/PAMPA/releases):
 
 {_changelog()}
 ## Citation
@@ -200,7 +200,7 @@ CHANGELOG = (
 def _changelog() -> str:
     """Return the changelog table, folded under one line."""
     rows = [
-        [tag, date, change, f"[`{release}`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/{release})"]
+        [tag, date, change, f"[`{release}`](https://github.com/NoeFlandre/PAMPA/releases/tag/{release})"]
         if release.startswith("assessment-")
         else [tag, date, change, release or "none"]
         for tag, date, change, release in CHANGELOG

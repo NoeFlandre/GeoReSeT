@@ -62,7 +62,7 @@ def dataset_cff(
         ),
         f"url: {_quoted(url)}",
         f"repository-artifact: {_quoted(url)}",
-        'repository-code: "https://github.com/NoeFlandre/GeoReSeT"',
+        'repository-code: "https://github.com/NoeFlandre/PAMPA"',
         f"version: {_quoted(version)}",
     ]
     lines += _license_lines(licenses)

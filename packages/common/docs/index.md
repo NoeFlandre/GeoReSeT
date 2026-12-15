@@ -1,9 +1,9 @@
 # pampa-common
 
 The code and tooling that the PAMPA packages share, written once and used, as a path dependency, by
-[`packages/corpus`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus),
-[`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment) and
-[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
+[`packages/corpus`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus),
+[`packages/assessment`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment) and
+[`packages/photos`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos).
 
 - **Runtime**, stdlib only, so the jobs' images gain no dependency: `retry` (the Hub retry policy),
   `dispatch` (the [GPU dispatcher](dispatch.md); how the jobs run: [Grid'5000 jobs](abaca.md)), `sync`

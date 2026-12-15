@@ -29,7 +29,7 @@ make card      # the dataset card on the Hub against the Hub files
 
 Run them on a Grid'5000 node too, for example in an Abaca CPU job.
 
-How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https://github.com/NoeFlandre/GeoReSeT/blob/main/CONTRIBUTING.md).
+How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https://github.com/NoeFlandre/PAMPA/blob/main/CONTRIBUTING.md).
 
 ## Layout
 
@@ -49,7 +49,7 @@ How to report a problem, set up and send a pull request: [CONTRIBUTING.md](https
 | `src/pampa_photos/g5k/` | Grid'5000: pools and policy, OAR, site work folders, planning, the dispatcher, progress |
 | `src/pampa_photos/maps.py`, `card.py`, `stac.py`, `verify.py` | maps, dataset card, its STAC Collection, checks on the Hub |
 | `src/pampa_photos/explorer.py`, `attribution.py` | the sample of the explorer Space; licenses and credits of the photos shown |
-| `space/` | the [explorer Space](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): map, search, caption comparison (its own README) |
+| `space/` | the [explorer Space](https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer): map, search, caption comparison (its own README) |
 | `src/pampa_photos/shape.py` | the 360° check: `is_360` and its edge score in `flags/` |
 | `src/pampa_photos/cap.py` | density cap |
 | `scripts/g5k/` | job scripts: dispatcher, worker, site preparation, CPU steps; `caption-env/` (vLLM) |

@@ -91,7 +91,7 @@ EVALS = (
 )
 # What a sentence pool's land-use decision means, in the pool's name.
 MEANING = {"yes": "describes land use", "no": "does not"}
-CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment"
+CODE_URL = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment"
 CODE = f"[`packages/assessment`]({CODE_URL})"  # the card's link to the code (``pampa_common.card``)
 
 

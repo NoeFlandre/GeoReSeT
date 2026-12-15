@@ -28,6 +28,6 @@ node hero.mjs photos /tmp/pipeline.png    # needs Playwright's Chromium
 ```
 
 The corpus drawing shows the language and region counts of the
-[published card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), read from its headline, so its build
+[published card](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus), read from its headline, so its build
 needs network access; rebuild it after a card refresh that changes them. A PNG is drawn at twice the canvas size for
 sharp screens and cut to 64 colours. Change a drawing in its scene file and commit the new PNG with it.

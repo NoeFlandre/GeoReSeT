@@ -384,7 +384,7 @@ def test_the_card_opens_with_the_pipeline_drawing_and_the_explorer_space():
     top = "\n".join(lines[:12])
     assert "![" in top
     assert f"]({card.HERO})" in top
-    assert "(https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer)" in top
+    assert "(https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer)" in top
     assert (card.CARD_DIR / card.HERO).is_file()
 
 
@@ -401,7 +401,7 @@ def test_the_card_front_matter_opens_with_every_photo_as_its_default_config():
 def test_the_card_links_the_assessment_and_ends_with_its_citation():
     template = (card.CARD_DIR / "TEMPLATE.md").read_text(encoding="utf-8")
     text = card.render(INDEX, template, DAY, agreement=AGREEMENT)
-    assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
+    assert "(https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment)" in text
     assert "\n## Citation\n\n```bibtex\n@misc{flandre2026pampaphotos," in text
     assert text.rstrip().endswith("}}\n}\n```")
     assert "No{\\'e}" in text
@@ -414,7 +414,7 @@ def test_code_names_the_repository_outside_an_image(monkeypatch):
 
 
 def test_code_names_the_image_a_job_ran_from(monkeypatch):
-    image = "cr.hf.co/noeflandre/georeset-geotagged-photos@sha256:" + "c" * 64
+    image = "cr.hf.co/noeflandre/pampa-photos@sha256:" + "c" * 64
     monkeypatch.setenv("PAMPA_IMAGE", image)
     text = card.render(INDEX, "{code}", date(2026, 1, 1))
     assert text.endswith(f", run from the container image `{image}`")

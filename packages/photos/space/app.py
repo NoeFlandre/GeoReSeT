@@ -17,7 +17,7 @@ from photos_explorer.corpus import Corpus
 from photos_explorer.encoder import with_fallback
 from photos_explorer.search import HarrierEncoder
 
-SAMPLE_REPO = "NoeFlandre/GeoReSeT-geotagged-photos"
+SAMPLE_REPO = "NoeFlandre/PAMPA-Photos"
 SAMPLE_FOLDER = "explorer"  # the sample is this folder of the photo dataset
 DATA = Path(
     os.environ.get("EXPLORER_DATA")

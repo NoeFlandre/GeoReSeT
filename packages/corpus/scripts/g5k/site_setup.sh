@@ -6,7 +6,7 @@
 set -euo pipefail
 ORIGIN="${ORIGIN:-nancy.grid5000.fr}"
 BRANCH="${BRANCH:-main}"
-REPO_URL="${REPO_URL:-https://github.com/NoeFlandre/GeoReSeT.git}"
+REPO_URL="${REPO_URL:-https://github.com/NoeFlandre/PAMPA.git}"
 SITE_TMP="/tmp/pampa-site"
 REPO="${PAMPA_REPO:-$HOME/pampa-repo}"  # the clone this site runs
 SRC="${PAMPA_SRC:-$HOME/pampa-src}"     # a link to its packages/corpus, the folder the job lines run from

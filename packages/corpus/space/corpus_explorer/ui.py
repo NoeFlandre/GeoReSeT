@@ -15,9 +15,9 @@ import polars as pl
 from corpus_explorer import views
 from corpus_explorer.corpus import Cell, Corpus
 
-DATASET = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus"
-ASSESSMENT = "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
-CODE = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"
+DATASET = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus"
+ASSESSMENT = "https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment"
+CODE = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus"
 EXAMPLES = (
     "vineyards on terraced hillsides",
     "mangroves along a tidal coast",
@@ -52,7 +52,7 @@ CITATION = """```bibtex
   author = {Flandre, No{\\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo
             and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year   = {2026},
-  url    = {https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus}
+  url    = {https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus}
 }
 ```"""
 

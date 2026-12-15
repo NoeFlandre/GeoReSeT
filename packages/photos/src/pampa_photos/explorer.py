@@ -383,7 +383,7 @@ def assemble(
     return totals
 
 
-SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
+SPACE = "NoeFlandre/PAMPA-Photos-Explorer"
 SAMPLE_REPO = hub.REPO
 SAMPLE_FOLDER = "explorer"  # the sample is this folder of the dataset
 

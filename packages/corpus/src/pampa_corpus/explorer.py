@@ -436,7 +436,7 @@ DATA_FOLDER = "explorer"  # the explorer's data is this folder of the corpus dat
 APP = ("README.md", "app.py", "requirements.txt", "corpus_explorer/**")
 DATA_CARD = """# Corpus Explorer data
 
-What the [PAMPA Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space
+What the [PAMPA Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer) Space
 reads, built from this dataset at revision `{revision}`:
 
 * `cells.parquet`: each H3 cell of resolution {resolution} with relevant sentences, counted in total and per

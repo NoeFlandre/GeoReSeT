@@ -11,8 +11,8 @@ pinned: true
 license: mit
 short_description: Map and search sentences that describe the land, worldwide
 datasets:
-  - NoeFlandre/GeoReSeT-Corpus
-  - NoeFlandre/GeoReSeT-Corpus-Assessment
+  - NoeFlandre/PAMPA-Corpus
+  - NoeFlandre/PAMPA-Assessment
 models:
   - microsoft/harrier-oss-v1-0.6b
 tags:
@@ -41,7 +41,7 @@ OpenStreetMap place.
 
 ## About the data
 
-- The sentences come from the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus).
+- The sentences come from the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus).
   Only the sentences that [LFM2.5](https://huggingface.co/LiquidAI/LFM2.5-2.6B) labelled as describing the land
   are shown.
 - The map counts all of them. Reading and search use a sample of about 1.5 million, spread over places and
@@ -49,7 +49,7 @@ OpenStreetMap place.
 - English translations are by NLLB-200. Search uses [Harrier](https://huggingface.co/microsoft/harrier-oss-v1-0.6b)
   embeddings of the original sentences and their translations.
 - How good the labels are is measured in
-  [PAMPA Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment).
+  [PAMPA Assessment](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment).
 
 ## Good to know
 
@@ -64,14 +64,14 @@ sentence links its article revision). Basemap © CARTO, © OpenStreetMap contrib
 ## Code
 
 The code and how the data is built are in
-[`packages/corpus/space`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus/space) of the PAMPA
+[`packages/corpus/space`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus/space) of the PAMPA
 repository. To run the app on your machine:
 
 ```bash
 EXPLORER_DATA=/path/to/explorer uv run python app.py
 ```
 
-`EXPLORER_DATA` is a copy of the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/explorer)
+`EXPLORER_DATA` is a copy of the [`explorer/`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/tree/main/explorer)
 folder of the corpus dataset. Without a GPU, search runs on the CPU.
 
 ## Citation
@@ -81,6 +81,6 @@ folder of the corpus dataset. Without a GPU, search runs on the CPU.
   title  = {PAMPA Corpus},
   author = {Flandre, No{\'e} Y. and Aniraj, Ananthu and Interdonato, Roberto and Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year   = {2026},
-  url    = {https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus}
+  url    = {https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus}
 }
 ```

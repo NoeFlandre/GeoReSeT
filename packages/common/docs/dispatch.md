@@ -5,7 +5,7 @@ until a project reports that nothing is pending, within the
 [usage policy](https://www.grid5000.fr/w/Grid5000:UsagePolicy). The Corpus translation and English-embedding
 jobs run through it. Until December 2026 it was its own repository, `g5k-dispatch` (its history is in the git
 history of this repository and in the Corpus dataset's
-[`provenance/code/g5k-dispatch.bundle`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code)).
+[`provenance/code/g5k-dispatch.bundle`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/tree/main/provenance/code)).
 Stdlib only.
 
 * Default-queue jobs last one hour, are submitted only onto GPUs that are free now, and never cross 09:00 or
@@ -19,7 +19,7 @@ Stdlib only.
 ## Configuration
 
 A project describes its GPU pools and commands in a TOML file, for example
-[`packages/corpus/configs/translate.toml`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus/configs):
+[`packages/corpus/configs/translate.toml`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus/configs):
 
 ```toml
 name = "my-project"                       # the OAR job name; GPU job logs in $HOME/jobs/<name>.<id>.{out,err}

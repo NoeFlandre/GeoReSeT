@@ -19,7 +19,7 @@ import {
 
 /** The published card, whose headline gives the counts the drawing shows. */
 export const CARD_URL =
-  "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/raw/main/README.md";
+  "https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/raw/main/README.md";
 export const SIZE = { width: 1460, height: 420 };
 
 // --- Icons: (x, y) is the top-left corner of each ----------------------------

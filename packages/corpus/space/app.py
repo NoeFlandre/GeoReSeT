@@ -17,7 +17,7 @@ from corpus_explorer.corpus import Corpus
 from corpus_explorer.encoder import Encode, with_fallback
 from corpus_explorer.ui import Explorer, blocks, launch
 
-DATA_REPO = "NoeFlandre/GeoReSeT-Corpus"
+DATA_REPO = "NoeFlandre/PAMPA-Corpus"
 DATA_FOLDER = "explorer"  # the Space's data is this folder of the corpus dataset
 MODEL_REVISION = (
     "f9b9dc8d367d443f2479d27aa5d8d2850c0774ee"  # the revision of the model that embedded the corpus
