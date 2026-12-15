@@ -175,7 +175,7 @@ function example(opt = {}) {
 }
 
 
-// Final design (picked 2026-12-12): worked example with the image branch, ending at the embeddings.
+// Final design: worked example with the image branch, ending at the embeddings.
 function finalDesign() {
   const H = 132, S = mkSvg(PW, H), cy = 58, hy = 10, M = { width: 0.8, color: C.muted };
   // 1. eight platforms (five kinds)
