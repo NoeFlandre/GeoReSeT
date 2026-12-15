@@ -1,4 +1,4 @@
-"""The root card's result charts, drawn from the scores, in blue, white and grey on white.
+"""The root card's result charts, drawn from the scores, in green, white and grey on white.
 
 - ``assets/results/signal.png``: for each eval's best pool, level-1 micro and macro F1 of the
   majority class, nearest neighbours by location alone, nearest neighbours by text and the
@@ -10,8 +10,8 @@
 The points come from ``comparison.chart_rows``; this module only draws them.
 
 Series tell apart by colour, fill and marker shape at once, so no reading rests on colour
-alone: the language model is solid blue, the readings that never use a model are white with a
-blue or grey edge, and the majority class, a baseline, is a tick.
+alone: the language model is solid green, the readings that never use a model are white with a
+green or grey edge, and the majority class, a baseline, is a tick.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import io
 from typing import TYPE_CHECKING
 
 from matplotlib.figure import Figure
+from pampa_common.worldmap import ACCENT
 
 from pampa_assessment.comparison.chart_rows import (
     Point,
@@ -40,8 +41,8 @@ SIGNAL_FIGURE = "assets/results/signal.png"
 TEXTS_FIGURE = "assets/results/texts.png"
 DPI = 150
 FONT = 11
-# The project's map blue, its grey, and the white of the page.
-BLUE, GREY, WHITE = "#2A78D6", "#8b93a5", "#ffffff"
+# The project's map green, its grey, and the white of the page.
+GREEN, GREY, WHITE = ACCENT, "#8b93a5", "#ffffff"
 TEXT, RULE = "#1f2933", "#e3e6eb"  # labels and the grid, on white
 MEASURES = (("micro_f1", "Micro F1, level 1"), ("macro_f1", "Macro F1, level 1"))
 # A series: its name, line colour, marker and marker fill.
@@ -71,8 +72,8 @@ def signal_figure(pools: list[Variant]) -> bytes:
 SIGNAL_SERIES = (
     ("Majority class", GREY, "|", GREY),
     ("Location only", GREY, "D", WHITE),
-    ("Text, nearest neighbours", BLUE, "o", WHITE),
-    ("Text, language model", BLUE, "s", BLUE),
+    ("Text, nearest neighbours", GREEN, "o", WHITE),
+    ("Text, language model", GREEN, "s", GREEN),
 )
 
 
@@ -99,15 +100,15 @@ def texts_figure(pools: list[Variant]) -> bytes:
 LANDUSE_SERIES = (
     ("Majority class, other sentences", GREY, "|", GREY),
     ("Does not describe land use", GREY, "o", WHITE),
-    ("Majority class, land-use sentences", BLUE, "|", BLUE),
-    ("Describes land use", BLUE, "o", BLUE),
+    ("Majority class, land-use sentences", GREEN, "|", GREEN),
+    ("Describes land use", GREEN, "o", GREEN),
 )
 TEXTS_TITLES = ("Labelled as describing land use, or not", "Non-English and machine-translated, or English")
 TRANSLATED_SERIES = (
     ("Majority class, English", GREY, "|", GREY),
     ("English, same cells", GREY, "o", WHITE),
-    ("Majority class, non-English", BLUE, "|", BLUE),
-    ("Non-English, machine-translated", BLUE, "o", BLUE),
+    ("Majority class, non-English", GREEN, "|", GREEN),
+    ("Non-English, machine-translated", GREEN, "o", GREEN),
 )
 
 

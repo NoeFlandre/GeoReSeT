@@ -13,7 +13,7 @@ import polars as pl
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
-from pampa_common.worldmap import BLUE as BAR
+from pampa_common.worldmap import ACCENT as BAR
 from pampa_common.worldmap import SURFACE, TEXT_SECONDARY
 
 from pampa_corpus.normalize.languages import display_name

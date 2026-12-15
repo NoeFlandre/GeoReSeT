@@ -1,7 +1,7 @@
 # Hero images
 
 The hand-drawn pipeline at the top of each PAMPA dataset card, drawn with [rough.js](https://roughjs.com) in the
-preprint's colours (its map blue `#2a78d6` in three shades, on white) and the Patrick Hand font (SIL OFL),
+project's colours (its pampas green `#4e7a2c` in three shades, on white) and the Patrick Hand font (SIL OFL),
 embedded, so the cards read as a set.
 
 | File | What it holds |

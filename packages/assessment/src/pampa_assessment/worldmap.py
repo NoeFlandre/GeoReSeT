@@ -53,11 +53,11 @@ def draw_polygons(geometries: Sequence[BaseGeometry], target: Path) -> Path:
 
 def draw_split(train: Sequence[Cell], test: Sequence[Cell], target: Path) -> Path:
     """Draw the map of the neighbour and test regions of the KNN split, as PNG."""
-    from pampa_common.worldmap import ORANGE, Shapes
+    from pampa_common.worldmap import CONTRAST, Shapes
 
     layers = [
         Shapes([outline(cell) for cell in train], "Neighbours"),
-        Shapes([outline(cell) for cell in test], "Test", ORANGE),
+        Shapes([outline(cell) for cell in test], "Test", CONTRAST),
     ]
     return _shapes(layers, target, "Neighbour and test regions of the KNN split (H3 resolution 2).")
 

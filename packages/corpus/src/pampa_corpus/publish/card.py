@@ -534,7 +534,7 @@ def _pca_block(theme: Themes) -> str:
             "",
             *axes,
             "",
-            f"*Figure: axes 1 to {len(axes)}, from top to bottom. Blue is negative and orange is positive.*",
+            f"*Figure: axes 1 to {len(axes)}, from top to bottom. Green is negative and purple is positive.*",
             "",
             "</details>",
         ]

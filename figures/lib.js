@@ -1,5 +1,5 @@
 // Shared helpers of the diagrams (rough.js, "field notebook" style): palette, text, icons, arrows.
-const C = { accent: '#2A78D6', ink: '#1F2A30', panel: '#EAF2FC', muted: '#7A8490', light: '#9DC0EC', white: '#FFFFFF' };
+const C = { accent: '#4E7A2C', ink: '#1F2A30', panel: '#EAF5E2', muted: '#7A8490', light: '#98CC71', white: '#FFFFFF' };
 const NS = 'http://www.w3.org/2000/svg';
 const SEED = 7;
 

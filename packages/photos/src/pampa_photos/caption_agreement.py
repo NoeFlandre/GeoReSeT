@@ -36,9 +36,9 @@ if TYPE_CHECKING:
 
 SEED = 0
 MIN_PHOTOS = 5  # photos an H3 cell (resolution 5) needs to be drawn on the map
-SAME_COLOUR = worldmap.BLUE
+SAME_COLOUR = worldmap.ACCENT
 RANDOM_COLOUR = "#b4b2ac"
-MEAN_COLOUR = "#d62728"
+MEAN_COLOUR = worldmap.CONTRAST
 SCHEMA = pl.Schema(
     {
         "platform": pl.String,

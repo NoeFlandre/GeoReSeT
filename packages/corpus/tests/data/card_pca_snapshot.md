@@ -209,7 +209,7 @@ The score of each cell on one axis:
 ![Axis 2 (green)](assets/map_pc2.png)
 ![Axis 3 (blue)](assets/map_pc3.png)
 
-*Figure: axes 1 to 3, from top to bottom. Blue is negative and orange is positive.*
+*Figure: axes 1 to 3, from top to bottom. Green is negative and purple is positive.*
 
 </details>
 
@@ -228,7 +228,7 @@ The score of each cell on one axis:
 ![Axis 2 (green)](assets/map_pc2_english_pool.png)
 ![Axis 3 (blue)](assets/map_pc3_english_pool.png)
 
-*Figure: axes 1 to 3, from top to bottom. Blue is negative and orange is positive.*
+*Figure: axes 1 to 3, from top to bottom. Green is negative and purple is positive.*
 
 </details>
 
