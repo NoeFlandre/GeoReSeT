@@ -37,8 +37,8 @@ from pampa_photos.schema import shard_name, shard_number
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
 
-REPO = "NoeFlandre/GeoReSeT-geotagged-photos"
-PRIVATE_REPO = "NoeFlandre/GeoReSeT-geotagged-photos-private"  # the images that may not be shared
+REPO = "NoeFlandre/PAMPA-Photos"
+PRIVATE_REPO = "NoeFlandre/PAMPA-Photos-private"  # the images that may not be shared
 # A commit or a tag of the dataset repo: a step that reads a pinned revision says so in its types.
 Revision = NewType("Revision", str)
 MAIN = Revision("main")

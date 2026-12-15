@@ -22,7 +22,7 @@ tags:
 
 # PAMPA Assessment: EUNIS habitats, corpus sentences: LFM2.5-2.6B, describes land use
 
-How much does a sentence about a place tell about the habitat there? Three experiments on English sentences from the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), all checked against the [EUNIS habitat map](https://zenodo.org/records/16985100):
+How much does a sentence about a place tell about the habitat there? Three experiments on English sentences from the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus), all checked against the [EUNIS habitat map](https://zenodo.org/records/16985100):
 
 1. **A language model reads each sentence** and names the habitat classes (3 sentences).
 2. **Nearest neighbours per sentence:** each sentence takes the classes of the most similar sentences from other regions.
@@ -41,7 +41,7 @@ How much does a sentence about a place tell about the habitat there? Three exper
 
 ## Sentences
 
-- **Source:** [NoeFlandre/GeoReSeT-Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), revision `2d89d7c`.
+- **Source:** [NoeFlandre/PAMPA-Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus), revision `2d89d7c`.
 - **Kept:** sentences written in English, marked as describing land use, and linked to exactly one polygon that has an EUNIS label: 10 sentences.
 - **Sample:** each sentence gets its H3 cell (resolution 5, about 250 km²). Cells take turns: one sentence from every cell, then a second from every cell, and so on, in a fixed random order (seed 42). The first 3 sentences are kept. Any first part of this order is spread evenly over the map, so the first 1,000 or 10,000 rows are fair smaller samples.
 
@@ -186,4 +186,4 @@ The columns of `llm/predictions.parquet`:
 - Experiment 1 uses one prompt, no examples and no tuning.
 - Source texts keep their own licences (ODbL, CC-BY-SA 4.0 and others).
 
-Code: [`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment).
+Code: [`packages/assessment`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment).

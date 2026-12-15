@@ -1,4 +1,4 @@
-"""One-off: the maps of ``sources/inaturalist/`` from the upstream card at resolution 5 (GeoReSeT#311).
+"""One-off: the maps of ``sources/inaturalist/`` from the upstream card at resolution 5 (PAMPA#311).
 
 ``sources/inaturalist/`` keeps the upstream iNaturalist card. Its three maps were an old copy, drawn at H3
 resolution 4 from values of resolution 5; the upstream dataset now draws them at resolution 5, as every map of
@@ -14,7 +14,7 @@ from pampa_photos import hub
 from pampa_photos.config import work_root
 from pampa_photos.landscape import UPSTREAM
 
-UPSTREAM_TAG = "v2.0.1"  # the maps in the shared style (GeoReSeT#389)
+UPSTREAM_TAG = "v2.0.1"  # the maps in the shared style (PAMPA#389)
 FOLDER = "sources/inaturalist"
 README = f"{FOLDER}/README.md"
 MAPS = tuple((f"assets/{name}.png", f"{FOLDER}/assets/{name}.png") for name in ("map", "diversity", "look"))
@@ -46,5 +46,5 @@ def main(*, pr: str) -> None:  # pragma: no cover
     card = work / "README.md"
     card.write_text(readme(hub.fetch_bytes(README, revision=hub.Revision(pr)).decode()), encoding="utf-8")
     adds.append((card, README))
-    hub.commit(api, adds, [], f"{FOLDER}: the upstream maps at resolution 5 (GeoReSeT#311)", revision=pr)
+    hub.commit(api, adds, [], f"{FOLDER}: the upstream maps at resolution 5 (PAMPA#311)", revision=pr)
     say({"files": len(adds)})

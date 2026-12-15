@@ -148,7 +148,7 @@
   },
   "harmonise": {
    "handler": "_harmonise",
-   "help": "One-off: move the dataset to the GeoReSeT#273 names (tag v2.0), one commit",
+   "help": "One-off: move the dataset to the PAMPA#273 names (tag v2.0), one commit",
    "out": {
     "default": "None",
     "flags": [

@@ -4,9 +4,9 @@ from pathlib import Path
 
 from pampa_corpus import hub
 
-REPO = "NoeFlandre/GeoReSeT-Corpus"
-CODE_URL = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus"  # the card's link (bare)
-EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Corpus-Explorer"  # the Space to map and search the corpus
+REPO = "NoeFlandre/PAMPA-Corpus"
+CODE_URL = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus"  # the card's link (bare)
+EXPLORER_SPACE = "NoeFlandre/PAMPA-Corpus-Explorer"  # the Space to map and search the corpus
 CORPUS_FOLDERS = ("data", "polygons")
 
 

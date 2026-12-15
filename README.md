@@ -4,17 +4,17 @@
 
 **Photos And Multilingual Polygon Annotations: geolocated text and photos that describe the Earth's surface, tied to the places they describe**
 
-[![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
+[![CI](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/PAMPA/actions/workflows/ci.yml?query=branch%3Amain)
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![uv](https://img.shields.io/badge/built%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-[![Project page](https://img.shields.io/badge/Project%20page-docs-8A2BE2)](https://noeflandre.github.io/GeoReSeT/)
-[![Corpus](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Corpus-FFD21E)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus)
-[![Photos](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Photos-FFD21E)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos)
-[![Assessment](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Assessment-FFD21E)](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)
-[![Corpus Explorer](https://img.shields.io/badge/%F0%9F%A4%97%20Explorer-Corpus-FF9D00)](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer)
-[![Photos Explorer](https://img.shields.io/badge/%F0%9F%A4%97%20Explorer-Photos-FF9D00)](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer)
+[![Project page](https://img.shields.io/badge/Project%20page-docs-8A2BE2)](https://noeflandre.github.io/PAMPA/)
+[![Corpus](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Corpus-FFD21E)](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus)
+[![Photos](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Photos-FFD21E)](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos)
+[![Assessment](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-Assessment-FFD21E)](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment)
+[![Corpus Explorer](https://img.shields.io/badge/%F0%9F%A4%97%20Explorer-Corpus-FF9D00)](https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer)
+[![Photos Explorer](https://img.shields.io/badge/%F0%9F%A4%97%20Explorer-Photos-FF9D00)](https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer)
 
 [Noé Y. Flandre](https://scholar.google.com/citations?user=NOvshPMAAAAJ)<sup>1</sup> ·
 [Ananthu Aniraj](https://scholar.google.com/citations?user=fQvQIsUAAAAJ)<sup>1</sup> ·
@@ -59,14 +59,14 @@ This repository holds all of the code, as four Python packages, each with its da
 
 | Package | Dataset | What it does |
 |---|---|---|
-| [`packages/corpus`](packages/corpus) | [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) | Builds the corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use relevance by two LLMs, translated to English and embedded. |
-| [`packages/photos`](packages/photos) | [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) | Recovers geotagged photos from public platforms and describes each one: two captions, their embeddings and a landscape score. |
-| [`packages/assessment`](packages/assessment) | [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) | Evaluates both: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or WorldCover land cover of a place from its sentences or its photo captions. |
+| [`packages/corpus`](packages/corpus) | [`NoeFlandre/PAMPA-Corpus`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus) | Builds the corpus: multilingual sentences tied to OpenStreetMap polygons, labelled for land-use relevance by two LLMs, translated to English and embedded. |
+| [`packages/photos`](packages/photos) | [`NoeFlandre/PAMPA-Photos`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos) | Recovers geotagged photos from public platforms and describes each one: two captions, their embeddings and a landscape score. |
+| [`packages/assessment`](packages/assessment) | [`NoeFlandre/PAMPA-Assessment`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment) | Evaluates both: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or WorldCover land cover of a place from its sentences or its photo captions. |
 | [`packages/common`](packages/common) | | The code and tooling the three others share: Hub retries, Grid'5000 helpers, card checks, quality gates and the shared job files. |
 
 The corpus and the photos are built independently; the assessment reads both, each pinned to a fixed revision.
 All heavy computation runs on [Grid'5000](https://www.grid5000.fr). Each package's `docs/status.md` says what is
-done and what is next. Open items are the [open issues](https://github.com/NoeFlandre/GeoReSeT/issues).
+done and what is next. Open items are the [open issues](https://github.com/NoeFlandre/PAMPA/issues).
 
 ## 🚀 Use the data
 
@@ -77,26 +77,26 @@ You need none of this code to use the data: each dataset loads from the Hub with
 from datasets import load_dataset
 
 # Sentences tied to OpenStreetMap polygons (one config per table; streaming reads the first rows in seconds)
-sentences = load_dataset("NoeFlandre/GeoReSeT-Corpus", "sentences", split="train", streaming=True)
+sentences = load_dataset("NoeFlandre/PAMPA-Corpus", "sentences", split="train", streaming=True)
 # Geotagged photos with their place and licence; the image is stored when its licence is open (else None)
-photos = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "photos", split="train", streaming=True)
+photos = load_dataset("NoeFlandre/PAMPA-Photos", "photos", split="train", streaming=True)
 # The evaluation's scores, one row per task, pool, model and method (600 rows)
-results = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "results", split="train")
+results = load_dataset("NoeFlandre/PAMPA-Assessment", "results", split="train")
 ```
 
 ```python
 import polars as pl
 
 # French Wikipedia sentences and where they are, read straight from the Hub
-french = pl.scan_parquet("hf://datasets/NoeFlandre/GeoReSeT-Corpus/data/wikipedia/fra_Latn/*.parquet")
+french = pl.scan_parquet("hf://datasets/NoeFlandre/PAMPA-Corpus/data/wikipedia/fra_Latn/*.parquet")
 french.select("text", "lat", "lon").head().collect()
 ```
 
 | Dataset | Configs | What a row is |
 |---|---|---|
-| [Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) | `sentences`, `labels_lfm25`, `labels_gemma4`, `shapes`, `embeddings`, `embeddings_en`, `eunis`, `worldcover` | a sentence and the polygons it describes; a model's relevance label; a polygon's shape; a vector |
-| [Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) | `photos` (or one per platform), `index`, `captions_*`, `caption_embeddings_*`, `embeddings`, `scores`, `flags` | a photo, its place and licence (and the image, when the licence is open); its captions, vectors and landscape score |
-| [Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment) | `results`, `llm_predictions`, `knn_predictions` | a score; one prediction of the language model or of the nearest neighbours |
+| [Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus) | `sentences`, `labels_lfm25`, `labels_gemma4`, `shapes`, `embeddings`, `embeddings_en`, `eunis`, `worldcover` | a sentence and the polygons it describes; a model's relevance label; a polygon's shape; a vector |
+| [Photos](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos) | `photos` (or one per platform), `index`, `captions_*`, `caption_embeddings_*`, `embeddings`, `scores`, `flags` | a photo, its place and licence (and the image, when the licence is open); its captions, vectors and landscape score |
+| [Assessment](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment) | `results`, `llm_predictions`, `knn_predictions` | a score; one prediction of the language model or of the nearest neighbours |
 
 Each card explains every column. To pin a version, pass a Hub tag as `revision=` (for example
 `revision="v5.0"` for the Corpus); the cards list them.
@@ -119,7 +119,7 @@ labelling uses, needs an older `huggingface-hub` than the assessment). The three
 Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/NoeFlandre/GeoReSeT.git
+git clone https://github.com/NoeFlandre/PAMPA.git
 cd PAMPA/packages/corpus   # or assessment, photos, common
 uv sync
 make check
@@ -134,7 +134,7 @@ report a problem and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
 PAMPA was called GeoReSeT until December 2026, so older commits, tags and issues use that name. The four packages were separate repositories until December 2026: `GeoReSeT-Corpus` (this repository, renamed),
 `GeoReSeT-Corpus-Assessment`, `GeoReSeT-geotagged-photos` and `GeoReSeT-common`. Their full histories were
 merged here with every commit kept, so a commit that a dataset card or a `code_commit` column names resolves at
-`https://github.com/NoeFlandre/GeoReSeT/commit/<sha>`. The ten earlier repositories behind the datasets (source
+`https://github.com/NoeFlandre/PAMPA/commit/<sha>`. The ten earlier repositories behind the datasets (source
 fetchers, the polygon extraction, benchmarks, the gold set, the first labelling pipeline, translation, the
 iNaturalist filter) were merged the same way: [PROVENANCE.md](PROVENANCE.md) says what each one produced and where
 to read it as it ran.

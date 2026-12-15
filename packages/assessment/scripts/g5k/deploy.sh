@@ -7,7 +7,7 @@
 set -euo pipefail
 LOGIN="${1:?usage: deploy.sh <g5k_login> [branch]}"
 BRANCH="${2:-main}"
-REPO_URL=https://github.com/NoeFlandre/GeoReSeT.git
+REPO_URL=https://github.com/NoeFlandre/PAMPA.git
 source "$(dirname "$0")/sites.sh"
 
 # A code folder that is not the link (a checkout of the old GeoReSeT-Corpus-Assessment repository, or the rsync

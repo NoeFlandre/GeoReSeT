@@ -44,7 +44,7 @@ app.add_typer(mosaic, name="landscape-mosaic")
 # The explorer's steps and Hub repositories, named here so that `--help` needs none of its libraries; a test
 # keeps them equal to pampa_photos.explorer's.
 EXPLORER_STEPS = ("counts", "means", "plan", "thumbs", "captions", "assemble", "publish", "all")
-EXPLORER_SPACE = "NoeFlandre/GeoReSeT-Photos-Explorer"
+EXPLORER_SPACE = "NoeFlandre/PAMPA-Photos-Explorer"
 EXPLORER_SAMPLE_REPO = REPO
 
 
@@ -136,7 +136,7 @@ def rewrite_cap(
 def inat_source_maps(
     pr: Annotated[str, typer.Option(help="the pull request to commit to (refs/pr/N)")],
 ) -> None:
-    """One-off: the maps of sources/inaturalist/ from the upstream card, at resolution 5 (GeoReSeT#311)."""
+    """One-off: the maps of sources/inaturalist/ from the upstream card, at resolution 5 (PAMPA#311)."""
     from pampa_photos import inat_source_maps as step
 
     step.main(pr=pr)

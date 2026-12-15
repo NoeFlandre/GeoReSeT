@@ -318,7 +318,7 @@ def test_publish_sends_the_code_then_the_sample_to_the_space(tmp_path):
     )
     assert code["allow_patterns"] == explorer.SPACE_FILES
     assert code["delete_patterns"] == explorer.SPACE_FILES
-    assert data["repo_id"] == explorer.SAMPLE_REPO == "NoeFlandre/GeoReSeT-geotagged-photos"
+    assert data["repo_id"] == explorer.SAMPLE_REPO == "NoeFlandre/PAMPA-Photos"
     assert data["path_in_repo"] == explorer.SAMPLE_FOLDER == "explorer"
     assert data["delete_patterns"] == ["*.parquet", "*.npy"]  # files of an older sample go
     assert data["repo_type"] == "dataset"

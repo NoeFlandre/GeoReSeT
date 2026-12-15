@@ -1,7 +1,7 @@
 INHERIT: ../common/mkdocs.base.yml
 site_name: PAMPA Corpus
-site_url: https://noeflandre.github.io/GeoReSeT/corpus/
-repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/corpus
+site_url: https://noeflandre.github.io/PAMPA/corpus/
+repo_url: https://github.com/NoeFlandre/PAMPA/tree/main/packages/corpus
 nav:
   - Home: index.md
   - How it's built: pipeline.md

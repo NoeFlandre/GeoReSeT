@@ -19,4 +19,4 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-pampa-common = { git = "https://github.com/NoeFlandre/GeoReSeT", rev = "a2f3766908a81c1cf5020c4365ed57ad510f09b3" }
+pampa-common = { git = "https://github.com/NoeFlandre/PAMPA", rev = "a2f3766908a81c1cf5020c4365ed57ad510f09b3" }

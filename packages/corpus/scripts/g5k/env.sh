@@ -13,7 +13,7 @@ export TMPDIR="$WORK/tmp" POLARS_TEMP_DIR="$WORK/polars" POLARS_OOC_SPILL_DIR="$
 mkdir -p "$WORK" "$TMPDIR" "$POLARS_TEMP_DIR" "$POLARS_OOC_SPILL_DIR"
 trap 'rm -rf "$WORK"' EXIT
 export HF_HOME="$WORK/hf" XDG_CACHE_HOME="$WORK/xdg" HF_XET_HIGH_PERFORMANCE=1  # faster Hub downloads (#155)
-IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus CODE="$SRC" IMAGE_PATHS=". ../common"  # the image of the last commit that touched this package or common
+IMAGE_REPO=cr.hf.co/noeflandre/pampa-corpus CODE="$SRC" IMAGE_PATHS=". ../common"  # the image of the last commit that touched this package or common
 # shellcheck source=image.sh
 source "$SRC/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"

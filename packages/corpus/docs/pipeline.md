@@ -31,7 +31,7 @@ not in `data/`: they live in the labelling round's folder (see Labelling rounds)
 
 Up to v4.0.2 the corpus was built from `sources/`, copies of three upstream datasets, with `pampa-corpus run`
 (stage, meta, rows, shards, card). That code is at commit
-[`dd5e30d`](https://github.com/NoeFlandre/GeoReSeT/tree/dd5e30d/packages/corpus).
+[`dd5e30d`](https://github.com/NoeFlandre/PAMPA/tree/dd5e30d/packages/corpus).
 
 ## Labelling rounds
 
@@ -93,7 +93,7 @@ its share of those texts in one round (`repair/<round>-leftovers/`).
 `repair-residual` labels again, in each round given, the texts that no staged verdict decides (for Gemma, also
 the sentences of `data/` whose stored output still fails). `repair-assemble`
 (`pampa_corpus.repair_release`, a one-time migration from v3.x, kept in git history at
-[`e515977`](https://github.com/NoeFlandre/GeoReSeT/blob/e5159772/packages/corpus/src/pampa_corpus/repair_release.py), the code that
+[`e515977`](https://github.com/NoeFlandre/PAMPA/blob/e5159772/packages/corpus/src/pampa_corpus/repair_release.py), the code that
 built v4.0) then moved LFM2.5's failed rows and the new rows into `data/`, applied the edits,
 deleted `unlabelled/`, gave each round's `decisions.parquet` a row per sentence and an `answer` column
 (`reasoned` or `direct`), rewrote each round's `raw/` with one output per text in the same columns
@@ -139,7 +139,7 @@ renamed on the Hub (copied, nothing uploaded), and the new vectors go in new fil
 `wrong_language` in `translation_flags` is the one check that depends on the language identifier. It is GlotLID
 v3 (`model_v3.bin` at a pinned revision), the model of the corpus's `language` labels and of the benchmark.
 Up to v4.0 the code loaded the repo's `model.bin`, which became v4 on 2026-12-10, so v4.0's new and edited rows
-were checked with v4 ([#248](https://github.com/NoeFlandre/GeoReSeT/issues/248)). `translate-recheck`
+were checked with v4 ([#248](https://github.com/NoeFlandre/PAMPA/issues/248)). `translate-recheck`
 (`pampa_corpus.translate.recheck`) runs v3 on every NLLB translation of `data/` on `main`, sets `wrong_language`
 again in its place, and commits the rewritten files to a new pull request; no other column changes:
 
@@ -154,7 +154,7 @@ back: the website pages, the Wikipedia and Wikivoyage articles and Wikidata fact
 what the language and sentence models said about them, and the links from an article to its polygons. Up to
 v4.0.2 they sat in `sources/`, one file per extract, so text held by two overlapping extracts was stored twice.
 v5.0 repacked each upstream table into `texts/` without losing a row (the code is at
-[`3c9eaf7`](https://github.com/NoeFlandre/GeoReSeT/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/pampa_corpus/texts.py); its
+[`3c9eaf7`](https://github.com/NoeFlandre/PAMPA/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/pampa_corpus/texts.py); its
 checks are in `provenance/texts/<table>.json` at the v5.0 tag).
 
 `texts-tidy` (`pampa_corpus.texts`, v5.1) gives `texts/` one folder per source (`website`, `wikipedia`,
@@ -201,8 +201,8 @@ variance, with no axis names or axis reports.
 `pampa_corpus.translate` adds four columns to every row of `data/` and `unlabelled/` of a release
 (`text_en`, `translation`, `translation_language`, `translation_flags`) without changing any other column,
 with [`facebook/nllb-200-3.3B`](https://huggingface.co/facebook/nllb-200-3.3B) and the settings of the benchmark
-that chose it ([`benchmarks/translation/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/benchmarks/translation), code in
-[`provenance/code/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/tree/main/provenance/code): greedy,
+that chose it ([`benchmarks/translation/`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/tree/main/benchmarks/translation), code in
+[`provenance/code/`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/tree/main/provenance/code): greedy,
 float16, output budget 3× the source tokens in [32, 2048] capped at 1,020 decoder positions, its failure checks, GlotLID v3).
 The budget and the checks are kept in `translate/checks.py`, unchanged from the benchmark.
 Everything runs on Grid'5000; working files live in a private Hub bucket, deleted at the end.
@@ -243,11 +243,11 @@ oarsub -n pampa-assemble -p "gpu_count=0 AND memnode>=98304" -l nodes=1,walltime
 `<repo>` is the path of this package on the Grid'5000 site (`~/pampa-src`, a link into the clone
 `~/pampa-repo` that `scripts/g5k/site_setup.sh` makes). The dispatcher and its settings
 (`configs/translate.toml`, `configs/embed.toml`) are described in
-[pampa-common's docs](https://noeflandre.github.io/GeoReSeT/common/dispatch/).
+[pampa-common's docs](https://noeflandre.github.io/PAMPA/common/dispatch/).
 
 ## Explorer Space
 
-The [Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) shows the sentences
+The [Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer) shows the sentences
 LFM2.5 labelled relevant. `pampa-corpus explorer-build --release <tag or commit>` reads one release and writes the
 Space's data: the map cells (every relevant sentence), a sample of about 1.5 million with at most the same number
 per place and source, its FAISS index (vectors compressed to 128 bytes), the per-place mean vectors behind the PCA
@@ -305,7 +305,7 @@ header (`osmium fileinfo`), its size and SHA-256 (which must match its manifest)
 manifest's `emitted_features`). On real extracts it gives the published rows byte for byte.
 
 ```bash
-hf download NoeFlandre/GeoReSeT-Corpus --repo-type dataset --include "provenance/sources/description/manifests/*" --local-dir corpus
+hf download NoeFlandre/PAMPA-Corpus --repo-type dataset --include "provenance/sources/description/manifests/*" --local-dir corpus
 pampa-corpus geofabrik-index --pbf pbf/ --manifests corpus/provenance/sources/description/manifests/ --out extracts.csv
 ```
 

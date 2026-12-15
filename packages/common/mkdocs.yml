@@ -1,8 +1,8 @@
 INHERIT: mkdocs.base.yml
 site_name: pampa-common
 site_description: Shared code and tooling of the PAMPA packages.
-site_url: https://noeflandre.github.io/GeoReSeT/common/
-repo_url: https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common
+site_url: https://noeflandre.github.io/PAMPA/common/
+repo_url: https://github.com/NoeFlandre/PAMPA/tree/main/packages/common
 nav:
   - Overview: index.md
   - Development: development.md

@@ -29,7 +29,7 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    sentences (`translation = original`) that the labelling round marks `yes`
    (or `no`), linked to exactly one polygon with an EUNIS label
    (`polygons/eunis/`). Rounds: `lfm25-dspark-p2fb4856` (the default) and
-   `gemma4-e4b-p2fb4856`. Source: `NoeFlandre/GeoReSeT-Corpus` at `2d89d7c`
+   `gemma4-e4b-p2fb4856`. Source: `NoeFlandre/PAMPA-Corpus` at `2d89d7c`
    (v2.2). Gold codes are the classes whose share is at least 0.1. Each sentence
    gets its H3 cell at resolution 5, from its coordinates.
 2. **Order** (`round_robin`): seeded round-robin across H3 cells. Every round

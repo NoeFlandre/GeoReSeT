@@ -1,6 +1,6 @@
 # PAMPA Corpus
 
-Code that builds and publishes [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus):
+Code that builds and publishes [`NoeFlandre/PAMPA-Corpus`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus):
 multilingual sentences tied to OpenStreetMap polygons, each labelled for land-use / land-cover relevance.
 
 Since v5.0 it is built straight from the [Geofabrik extracts](https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts)

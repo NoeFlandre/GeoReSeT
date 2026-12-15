@@ -22,7 +22,7 @@ tags:
 
 # PAMPA Assessment
 
-**How much does a short text say about the land at its place?** This dataset measures the land signal in geolocated text: sentences of the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), each tied to an OpenStreetMap polygon, and captions of [PAMPA Photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos). Each text is set against two independent maps at its place, [EUNIS habitats](https://zenodo.org/records/16985100) in Europe and [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) worldwide, and two predictors that read only the text try to name the classes there: nearest neighbours over text embeddings, and a zero-shot language model. Their F1, set against a majority-class baseline and a location-only baseline that never reads the text, is the signal. The predictors are probes of the text, not the object of the evaluation.
+**How much does a short text say about the land at its place?** This dataset measures the land signal in geolocated text: sentences of the [PAMPA Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus), each tied to an OpenStreetMap polygon, and captions of [PAMPA Photos](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos). Each text is set against two independent maps at its place, [EUNIS habitats](https://zenodo.org/records/16985100) in Europe and [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) worldwide, and two predictors that read only the text try to name the classes there: nearest neighbours over text embeddings, and a zero-shot language model. Their F1, set against a majority-class baseline and a location-only baseline that never reads the text, is the signal. The predictors are probes of the text, not the object of the evaluation.
 
 From a text to the EUNIS habitat and the WorldCover land cover at its place:
 
@@ -67,8 +67,8 @@ The language model on other kinds of text: sentences a labelling model kept as d
 ```python
 from datasets import load_dataset
 
-scores = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", split="train")  # the `results` config
-answers = load_dataset("NoeFlandre/GeoReSeT-Corpus-Assessment", "llm_predictions", split="train")
+scores = load_dataset("NoeFlandre/PAMPA-Assessment", split="train")  # the `results` config
+answers = load_dataset("NoeFlandre/PAMPA-Assessment", "llm_predictions", split="train")
 eunis = answers.filter(lambda row: (row["task"], row["pool"], row["labelling_round"]) == ("eunis", "yes", "lfm25-dspark-p2fb4856"))
 ```
 
@@ -116,7 +116,7 @@ The columns of the `llm_predictions` config:
 
 ## How the evaluation works
 
-- **Texts.** English corpus sentences from [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) at tag `v2.2` (revision `2d89d7c`, unless the folder table names another), linked to one OpenStreetMap polygon and split by a labelling model (LFM2.5-2.6B or Gemma 4 E4B-it) into those that describe land use (`yes`) and the others (`no`); the same sentences machine-translated from other languages; and captions by Gemma 4 E4B-it and LFM3-VL-2B of the same photos, from [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos) at tag `v2.0` (revision `f5e6790`). The photo results were computed at revision `67fb36d`, which the folder table names; the history rewrite of `v2.0` removed that revision, and its captions are the ones at `v2.0`.
+- **Texts.** English corpus sentences from [`NoeFlandre/PAMPA-Corpus`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus) at tag `v2.2` (revision `2d89d7c`, unless the folder table names another), linked to one OpenStreetMap polygon and split by a labelling model (LFM2.5-2.6B or Gemma 4 E4B-it) into those that describe land use (`yes`) and the others (`no`); the same sentences machine-translated from other languages; and captions by Gemma 4 E4B-it and LFM3-VL-2B of the same photos, from [`NoeFlandre/PAMPA-Photos`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos) at tag `v2.0` (revision `f5e6790`). The photo results were computed at revision `67fb36d`, which the folder table names; the history rewrite of `v2.0` removed that revision, and its captions are the ones at `v2.0`.
 - **Truth.** A sentence's truth is every class covering at least 10% of its place's polygon; a photo's is the class of the pixel under it.
 - **Sample.** 100,000 texts per pool, spread over the map: H3 cells (resolution 5) take turns in a fixed random order (seed 42).
 - **Nearest neighbours.** Each test text takes the classes of its k most similar texts from other regions (H3 resolution 2, 20% of regions held out), by [`microsoft/harrier-oss-v1-0.6b`](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) embeddings; a class wins with 50% of the votes. k in 1, 5, 10, 25, 50; this card shows k = 25 for every method and eval, fixed in advance and not tuned on the test texts, and the tables keep every k. Per place, a polygon's texts are pooled into one vector.
@@ -136,11 +136,11 @@ The columns of the `llm_predictions` config:
 
 ## License
 
-The results are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus) and the [photo dataset card](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos). The [EUNIS habitat maps](https://zenodo.org/records/16985100) and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (WorldCover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium). To have a text removed, open a discussion on this repository.
+The results are released for research; the code is MIT ([`packages/assessment`](https://github.com/NoeFlandre/PAMPA/tree/main/packages/assessment)). Texts inside the predictions keep their own licenses: see the [corpus card](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus) and the [photo dataset card](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos). The [EUNIS habitat maps](https://zenodo.org/records/16985100) and ESA WorldCover 2021, which give the truth classes, are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (WorldCover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium). To have a text removed, open a discussion on this repository.
 
 ## Changelog
 
-Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases):
+Each Hub tag and its [code release](https://github.com/NoeFlandre/PAMPA/releases):
 
 <details>
 <summary>Every Hub tag</summary>
@@ -149,8 +149,8 @@ One row per Hub tag:
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v2.1 | 2026-12-12 | A lighter card: the results in two figures, every number in the `results` config; the `predictions` config is `llm_predictions`; nearest-neighbour tables name the embedding model | [`assessment-v2.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.1) |
-| v2.0 | 2026-12-11 | One naming across the PAMPA datasets, one subfolder per method, three configs (`results`, a new table of every score), `CITATION.cff` and a STAC Collection, the code commit in every table's footer, a card around the land signal in a text | [`assessment-v2.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/assessment-v2.0) |
+| v2.1 | 2026-12-12 | A lighter card: the results in two figures, every number in the `results` config; the `predictions` config is `llm_predictions`; nearest-neighbour tables name the embedding model | [`assessment-v2.1`](https://github.com/NoeFlandre/PAMPA/releases/tag/assessment-v2.1) |
+| v2.0 | 2026-12-11 | One naming across the PAMPA datasets, one subfolder per method, three configs (`results`, a new table of every score), `CITATION.cff` and a STAC Collection, the code commit in every table's footer, a card around the land signal in a text | [`assessment-v2.0`](https://github.com/NoeFlandre/PAMPA/releases/tag/assessment-v2.0) |
 | v1.4 | 2026-12-10 | The Results say which corpus and photo releases the scores describe | v1.0.0 |
 | v1.3 | 2026-12-09 | An intro sentence and a caption with units for every table and figure | v1.0.0 |
 | v1.2 | 2026-12-09 | One config per kind of table, each row tagged with its folder and inputs | v1.0.0 |
@@ -169,6 +169,6 @@ One row per Hub tag:
   title        = {PAMPA Assessment},
   year         = {2026},
   publisher    = {Hugging Face},
-  howpublished = {\url{https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment}}
+  howpublished = {\url{https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment}}
 }
 ```

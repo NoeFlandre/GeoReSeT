@@ -36,7 +36,7 @@ How much does a photo's caption tell about the land cover under the photo, world
 
 ## Photos
 
-- **Source:** [NoeFlandre/GeoReSeT-geotagged-photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos), revision `abcdef0`. Captions by [LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B).
+- **Source:** [NoeFlandre/PAMPA-Photos](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos), revision `abcdef0`. Captions by [LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B).
 - **Kept:** stored photos with both captions finished within the token budget and a classified pixel under them: 1,000 photos.
 - **Sample:** each photo gets its H3 cell (resolution 5). Cells take turns, one photo from every cell, then a second from every cell, in a fixed random order (seed 42). The first 1,000 photos are kept.
 - **Model:** `Qwen/Qwen3.5-9B`, revision `c202236`, bfloat16, prompt `worldcover-zero-shot-v1`.

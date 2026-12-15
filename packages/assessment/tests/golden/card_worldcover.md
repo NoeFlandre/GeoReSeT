@@ -36,7 +36,7 @@ How well does a language model name the land cover a sentence describes, worldwi
 
 ## Sentences
 
-- **Source:** [NoeFlandre/GeoReSeT-Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus), revision `2d89d7c`.
+- **Source:** [NoeFlandre/PAMPA-Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus), revision `2d89d7c`.
 - **Kept:** sentences written in English, marked as not describing land use by Gemma 4 E4B-it, linked to exactly one polygon, anywhere in the world: 10 sentences.
 - **Sample:** the corpus sampler (round-robin over H3 cells, seed 42), keeping the first 3 sentences whose polygon has a WorldCover class.
 - **Model:** `Qwen/Qwen3.5-9B`, revision `c202236`, bfloat16, prompt `worldcover-zero-shot-v1`.

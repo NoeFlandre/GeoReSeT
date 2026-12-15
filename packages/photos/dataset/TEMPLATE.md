@@ -59,13 +59,13 @@ configs:
 
 *Figure: the pipeline, step by step. [How it was built](#how-it-was-built) gives the details of each step.*
 
-[**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer): browse the photos on a map
+[**Photos Explorer**](https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer): browse the photos on a map
 and their captions.
 
-[**PAMPA Assessment**](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment):
+[**PAMPA Assessment**](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment):
 how well the captions recover the habitat and land cover under each photo.
 
-[**Code**](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos).
+[**Code**](https://github.com/NoeFlandre/PAMPA/tree/main/packages/photos).
 
 > **TL;DR.** {stored} geotagged outdoor photos from eight platforms (Flickr, Mapillary, Wikimedia, an iNaturalist
 > landscape subset and four camera-trap collections), each with its coordinates and license, a SigLIP2 image
@@ -90,9 +90,9 @@ Here is a world map of where the captioned photos are, all platforms pooled:
 ```python
 from datasets import load_dataset
 
-photos = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "mapillary", split="train", streaming=True)
-captions = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "captions_gemma4", split="train")
-flags = load_dataset("NoeFlandre/GeoReSeT-geotagged-photos", "flags", split="train")
+photos = load_dataset("NoeFlandre/PAMPA-Photos", "mapillary", split="train", streaming=True)
+captions = load_dataset("NoeFlandre/PAMPA-Photos", "captions_gemma4", split="train")
+flags = load_dataset("NoeFlandre/PAMPA-Photos", "flags", split="train")
 
 flat = flags.filter(lambda row: not row["is_360"])  # then join on platform and photo_id
 ```
@@ -116,7 +116,7 @@ Each config is one table, and every table joins on `platform` and `photo_id`:
 `inaturalist` always means the landscape subset described below. `assets/` holds the figures of this card, one folder per kind (`maps/`, `mosaics/`, `charts/`),
 `sources/inaturalist/` the upstream iNaturalist selection, and
 `explorer/` the sample the
-[Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) reads (README inside). The [STAC Collection](stac/collection.json) gives the area and dates of the stored
+[Photos Explorer](https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer) reads (README inside). The [STAC Collection](stac/collection.json) gives the area and dates of the stored
 photos, so that Earth-observation catalogues and tools such as pystac-client can find them.
 
 
@@ -151,7 +151,7 @@ Every link of the index, by the outcome of its download:
 
 `inaturalist` holds the landscape selection (`contrast_ge_0_04`) of
 [NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), copied
-unchanged into [`sources/inaturalist/`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/main/sources/inaturalist)
+unchanged into [`sources/inaturalist/`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos/tree/main/sources/inaturalist)
 (README inside): {landscape_photos} photos, of which {landscape_stored} are stored, {landscape_refused} were refused by the host
 (HTTP 404) and {landscape_not_attempted} were not downloaded. The source lists some photos twice, once per observation. The dataset keeps one row per photo.
 
@@ -162,7 +162,7 @@ H3 cell. Its embeddings, and so its `score_landscape`, come from that 240 px ima
 other platforms. Every other platform keeps its photos whatever their landscape score.
 
 The other iNaturalist photos that the source scored, and their embeddings, are in
-the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/tree/v2.2).
+the source dataset, and in this dataset up to tag [`v2.2`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos/tree/v2.2).
 
 ## How it was built
 
@@ -332,7 +332,7 @@ For each platform we provide four maps from their stored photos:
 
 *Table: one row per platform, a link to each of its four maps.*
 
-The [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) draws the same components
+The [Photos Explorer](https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer) draws the same components
 for any region.
 
 ## Columns
@@ -370,7 +370,7 @@ The columns of the configs:
   and kept everywhere else (see [Flags](#flags)).
 - **iNaturalist is selected differently.** Its photos were preselected by a separate pipeline, on a landscape score
   from a 240 px image (see [iNaturalist landscape subset](#inaturalist-landscape-subset)), while every other platform
-  keeps its photos whatever their score. One selection for all platforms is future work ([#216](https://github.com/NoeFlandre/GeoReSeT/issues/216)).
+  keeps its photos whatever their score. One selection for all platforms is future work ([#216](https://github.com/NoeFlandre/PAMPA/issues/216)).
 - **Machine captions.** Both captions are written by models and nobody checked them. They can be wrong or invent
   details.
 
@@ -401,14 +401,14 @@ Code: {code}
 
 ## Changelog
 
-Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/releases). From v4.0 on, each Hub tag has its own release, cut on the commit that built it; earlier rows name the release of the package's former repository, `PAMPA-Photos`, whose history is now part of PAMPA:
+Each Hub tag and its [code release](https://github.com/NoeFlandre/PAMPA/releases). From v4.0 on, each Hub tag has its own release, cut on the commit that built it; earlier rows name the release of the package's former repository, `PAMPA-Photos`, whose history is now part of PAMPA:
 
 | Hub tag | Date | Change | Code release |
 |---|---|---|---|
-| v4.1.2 | 2026-12-13 | Every map is drawn at H3 resolution 5 (about 250 km²), as in the other PAMPA datasets, instead of 4, at 400 dpi; a cell is drawn at full colour from 15 photos instead of 100, and the caption similarity map keeps cells with at least 5 photos instead of 10. The three maps of `sources/inaturalist/` are the upstream card's maps at resolution 5 | [`photos-v4.1.2`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1.2) |
-| v4.1.1 | 2026-12-13 | The landscape score mosaics have a public-facing header (the platform's name and a one-line subtitle) and band labels in powers of ten; they show the same photos as in v4.1 | [`photos-v4.1.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1.1) |
-| v4.1 | 2026-12-12 | Columns: `cluster_id`, `scene_id`, `origin` and `url_expires` are removed (leftovers of an earlier clustering and of signed links), `country` and `continent` are computed from the coordinates for every platform with Natural Earth v5.1.2 (iNaturalist had none), and `url` is a public link: the photo's page for Mapillary instead of `mapillary://<id>` or an expired signed link, Wikimedia Commons for Wikimedia, and empty for the camera traps instead of a path on its author's machine. Card: `edge_score` is filled only for the 360° candidates, the caption sampling settings are the model cards' defaults, the 280 visual tokens and 1,024-token budget were not tuned, and iNaturalist's different selection is a consideration; the landscape score section links the eight platforms' mosaics instead of showing Mapillary's; the summary is one row per platform; the 360° and location-flag evaluations of the Assessment predictions leave this card, as Assessment results. Files: `data/` holds one row per stored photo, without the 25,068 extra copies of 6,453 Flickr and Mapillary photos written into several shards and the 8,453 imageless rows of dead links (HTTP 404 or 410), which `index` keeps; `scores/` is one file per platform; `assets/` has one folder per kind of figure, and the caption PCA JSON reports are removed. The 4,985 photos never downloaded (3,424 iNaturalist `not_attempted`, 1,561 Mapillary `no_public_link_mapillary_key`) wait for a later version | [`photos-v4.1`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.1) |
-| v4.0 | 2026-12-11 | One naming with the other PAMPA datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed | [`photos-v4.0`](https://github.com/NoeFlandre/GeoReSeT/releases/tag/photos-v4.0) |
+| v4.1.2 | 2026-12-13 | Every map is drawn at H3 resolution 5 (about 250 km²), as in the other PAMPA datasets, instead of 4, at 400 dpi; a cell is drawn at full colour from 15 photos instead of 100, and the caption similarity map keeps cells with at least 5 photos instead of 10. The three maps of `sources/inaturalist/` are the upstream card's maps at resolution 5 | [`photos-v4.1.2`](https://github.com/NoeFlandre/PAMPA/releases/tag/photos-v4.1.2) |
+| v4.1.1 | 2026-12-13 | The landscape score mosaics have a public-facing header (the platform's name and a one-line subtitle) and band labels in powers of ten; they show the same photos as in v4.1 | [`photos-v4.1.1`](https://github.com/NoeFlandre/PAMPA/releases/tag/photos-v4.1.1) |
+| v4.1 | 2026-12-12 | Columns: `cluster_id`, `scene_id`, `origin` and `url_expires` are removed (leftovers of an earlier clustering and of signed links), `country` and `continent` are computed from the coordinates for every platform with Natural Earth v5.1.2 (iNaturalist had none), and `url` is a public link: the photo's page for Mapillary instead of `mapillary://<id>` or an expired signed link, Wikimedia Commons for Wikimedia, and empty for the camera traps instead of a path on its author's machine. Card: `edge_score` is filled only for the 360° candidates, the caption sampling settings are the model cards' defaults, the 280 visual tokens and 1,024-token budget were not tuned, and iNaturalist's different selection is a consideration; the landscape score section links the eight platforms' mosaics instead of showing Mapillary's; the summary is one row per platform; the 360° and location-flag evaluations of the Assessment predictions leave this card, as Assessment results. Files: `data/` holds one row per stored photo, without the 25,068 extra copies of 6,453 Flickr and Mapillary photos written into several shards and the 8,453 imageless rows of dead links (HTTP 404 or 410), which `index` keeps; `scores/` is one file per platform; `assets/` has one folder per kind of figure, and the caption PCA JSON reports are removed. The 4,985 photos never downloaded (3,424 iNaturalist `not_attempted`, 1,561 Mapillary `no_public_link_mapillary_key`) wait for a later version | [`photos-v4.1`](https://github.com/NoeFlandre/PAMPA/releases/tag/photos-v4.1) |
+| v4.0 | 2026-12-11 | One naming with the other PAMPA datasets ([#273](https://github.com/NoeFlandre/PAMPA/issues/273)): the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector and score files name their model, revision and code commit in their footer, a root `CITATION.cff`; the photo data are unchanged. Card: the card metadata lists the photos' licenses, caption settings, a license table, the seven authors, the iNaturalist flags counted without orphan rows (2,187,097), and the 360° and location-flag evaluations scored on the published `flags` table by the Assessment package instead of the audit's frozen lists, whose loose scripts and reports under `meta/audits/` are removed | [`photos-v4.0`](https://github.com/NoeFlandre/PAMPA/releases/tag/photos-v4.0) |
 | v3.1 | 2026-12-10 | A "Considerations for using the data" section, how the iNaturalist subset was preselected, and the location-flag evaluation names the frozen audit lists it was scored on | v1.0.0 |
 | v3.0 | 2026-12-10 | iNaturalist reads like the other platforms: `index`, `embeddings` and `scores` keep only the photos of the landscape subset, and the iNaturalist embeddings and scores use the shard packs | v1.0.0 |
 | v2.2 | 2026-12-10 | A STAC Collection of the stored photos' area and dates, `stac/collection.json` | v1.0.0 |
@@ -425,6 +425,6 @@ Each Hub tag and its [code release](https://github.com/NoeFlandre/GeoReSeT/relea
   title        = {{PAMPA Photos}},
   year         = {{2026}},
   publisher    = {{Hugging Face}},
-  howpublished = {{\url{{https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos}}}}
+  howpublished = {{\url{{https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos}}}}
 }}
 ```

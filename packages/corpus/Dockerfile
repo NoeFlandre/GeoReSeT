@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 # Runtime images of the Grid'5000 jobs (scripts/g5k), pushed by CI (.github/workflows/image.yml) to
-# cr.hf.co/noeflandre/georeset-corpus, tagged with the commit they were built from. Two flavours, as the
+# cr.hf.co/noeflandre/pampa-corpus, tagged with the commit they were built from. Two flavours, as the
 # label extra cannot share an environment with the others (see the conflicts in pyproject.toml):
 #   FLAVOUR=jobs   (tag <sha>)        the translate, embed, split, tokenize and explorer extras
 #   FLAVOUR=label  (tag label-<sha>)  the label extra (SGLang), on the CUDA toolkit that its kernels compile
 #                                     against at run time
 # Model weights are not included: jobs download them at the revisions pinned in the code.
-#   docker build --build-arg FLAVOUR=jobs --build-arg EXTRAS="--extra embed" -t georeset-corpus -f packages/corpus/Dockerfile packages   # from the repository root
+#   docker build --build-arg FLAVOUR=jobs --build-arg EXTRAS="--extra embed" -t pampa-corpus -f packages/corpus/Dockerfile packages   # from the repository root
 ARG FLAVOUR=jobs
 
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv

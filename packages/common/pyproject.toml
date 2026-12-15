@@ -28,8 +28,8 @@ tools = ["huggingface-hub>=1.5.0", "polars>=2.0.0", "radon>=6.0.1"]
 maps = ["h3>=4.1.0", "matplotlib>=3.10.0", "numpy>=2.0.0"]
 
 [project.urls]
-Repository = "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common"
-Documentation = "https://noeflandre.github.io/GeoReSeT/common/"
+Repository = "https://github.com/NoeFlandre/PAMPA/tree/main/packages/common"
+Documentation = "https://noeflandre.github.io/PAMPA/common/"
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.14.0"]

@@ -15,7 +15,7 @@ Four rules, each a promise the card makes to its readers:
 Columns are read from the schema of the first Parquet file of each table: one footer per table, never the
 rows, and never a glob on the Hub; reading stops once every documented column is found. Usage, which exits 1
 on any problem:
-``python -m pampa_common.card_check NoeFlandre/GeoReSeT-Corpus [--skeleton dataset/card.skeleton]``.
+``python -m pampa_common.card_check NoeFlandre/PAMPA-Corpus [--skeleton dataset/card.skeleton]``.
 """
 
 import ast

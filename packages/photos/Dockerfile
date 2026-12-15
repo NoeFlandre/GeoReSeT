@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 # Runtime image of the Grid'5000 CPU jobs (scripts/g5k/cpu_job.sh), pushed by CI (.github/workflows/image.yml)
-# to cr.hf.co/noeflandre/georeset-geotagged-photos, tagged with the commit it was built from: the package with
+# to cr.hf.co/noeflandre/pampa-photos, tagged with the commit it was built from: the package with
 # the embed (SigLIP2 on CPU torch), maps, card, explorer and location groups. The caption GPU jobs keep their own
 # environments (scripts/g5k/caption-env, lfm-env). Model weights are not included: jobs download them at the
 # revisions pinned in the code.
-#   docker build -t georeset-geotagged-photos -f packages/photos/Dockerfile packages   # from the repository root
+#   docker build -t pampa-photos -f packages/photos/Dockerfile packages   # from the repository root
 FROM ghcr.io/astral-sh/uv:0.11.32 AS uv
 
 FROM python:3.13-slim-trixie AS base

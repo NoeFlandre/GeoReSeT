@@ -1,7 +1,7 @@
 # PAMPA Photos
 
 Code that recovers the photos behind the public links of the geotagged photo table of the PAMPA Corpus,
-stores them as Parquet in [`NoeFlandre/GeoReSeT-geotagged-photos`](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos),
+stores them as Parquet in [`NoeFlandre/PAMPA-Photos`](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos),
 and describes each one: SigLIP2 embeddings, a landscape score, and a one-paragraph caption.
 
 - [How it's built](pipeline.md): every step of the pipeline, in order, and how it writes to the Hub.

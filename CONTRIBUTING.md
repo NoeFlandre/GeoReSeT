@@ -4,11 +4,11 @@ Thanks for your interest. Bug reports, fixes and ideas are welcome.
 
 ## Reporting a problem
 
-- **Code**: open an [issue](https://github.com/NoeFlandre/GeoReSeT/issues/new/choose) with the bug or feature form.
+- **Code**: open an [issue](https://github.com/NoeFlandre/PAMPA/issues/new/choose) with the bug or feature form.
 - **Data** (a wrong row, a missing file, a card error): open a discussion on the dataset's page:
-  [Corpus](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus/discussions),
-  [Assessment](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment/discussions) or
-  [geotagged photos](https://huggingface.co/datasets/NoeFlandre/GeoReSeT-geotagged-photos/discussions).
+  [Corpus](https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/discussions),
+  [Assessment](https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment/discussions) or
+  [geotagged photos](https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos/discussions).
 - **Security**: do not open a public issue; follow [SECURITY.md](SECURITY.md).
 
 ## Setting up
@@ -16,7 +16,7 @@ Thanks for your interest. Bug reports, fixes and ideas are welcome.
 Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/NoeFlandre/GeoReSeT.git
+git clone https://github.com/NoeFlandre/PAMPA.git
 cd PAMPA/packages/corpus   # or assessment, photos, common
 uv sync
 make check

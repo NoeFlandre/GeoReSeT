@@ -71,7 +71,7 @@ def write_sample(folder: Path, n: int = 4) -> Path:
     eye = np.eye(n, 4, dtype=np.float16)
     np.save(folder / "vectors-gemma4.npy", eye)
     np.save(folder / "vectors-lfm3_vl.npy", eye[[0, 2, 1, 3][:n]])
-    meta = {"dataset": "NoeFlandre/GeoReSeT-geotagged-photos", "revision": "abc", "planned": n, "photos": n}
+    meta = {"dataset": "NoeFlandre/PAMPA-Photos", "revision": "abc", "planned": n, "photos": n}
     (folder / "meta.json").write_text(json.dumps(meta | {"platforms": {"flickr": 1}}))
     write_counts_and_means(folder, photos, eye + eye[[0, 2, 1, 3][:n]])
     return folder

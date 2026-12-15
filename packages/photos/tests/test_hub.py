@@ -125,7 +125,7 @@ def test_commit_buffer_flush_sends_the_rest_and_can_keep_local_files(tmp_path, h
 
 def test_repo_path_builds_the_shard_path():
     assert hub.repo_path("flickr", 12) == "data/flickr/shard-00012.parquet"
-    assert REPO == "NoeFlandre/GeoReSeT-geotagged-photos"
+    assert REPO == "NoeFlandre/PAMPA-Photos"
 
 
 def test_next_shard_number_never_reuses_a_number():
