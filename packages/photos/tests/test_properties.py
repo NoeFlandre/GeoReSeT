@@ -10,7 +10,7 @@ import polars as pl
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from georeset_photos import cap, explorer, schema
+from pampa_photos import cap, explorer, schema
 
 PLATFORMS = st.sampled_from(["flickr", "mapillary", "wikimedia", "inaturalist"])
 

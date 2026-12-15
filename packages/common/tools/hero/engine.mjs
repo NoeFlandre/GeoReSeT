@@ -1,4 +1,4 @@
-// The hand-drawn style of the GeoReSeT dataset cards' hero images (rough.js): the shapes a scene is made of,
+// The hand-drawn style of the PAMPA dataset cards' hero images (rough.js): the shapes a scene is made of,
 // and the code that draws a scene as a self-contained SVG (the font is embedded) or renders it to PNG, the
 // format the Hugging Face cards show. Each dataset's scene is in scenes/; hero.mjs is the command line.
 import { readFileSync, writeFileSync } from "node:fs";

@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 from matplotlib.colors import to_rgba
 from matplotlib.image import imread
 
-from georeset_common import world, worldmap
+from pampa_common import world, worldmap
 
 PARIS = h3_int.latlng_to_cell(48.85, 2.35, 3)
 CAPE_TOWN = h3_int.latlng_to_cell(-33.9, 18.4, 3)

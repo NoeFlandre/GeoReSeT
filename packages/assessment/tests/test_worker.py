@@ -2,15 +2,15 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.worker import (
+from pampa_assessment.legend import Legend
+from pampa_assessment.worker import (
     Limits,
     WorkerJob,
     claim_count,
     item_rows,
     work,
 )
-from georeset_corpus_assessment.workqueue import enqueue, snapshot
+from pampa_assessment.workqueue import enqueue, snapshot
 from support import CONFIG, FakeEngine, make_order
 
 

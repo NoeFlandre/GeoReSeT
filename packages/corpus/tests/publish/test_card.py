@@ -5,12 +5,12 @@ from pathlib import Path
 import polars as pl
 import pytest
 from conftest import LABELS
-from georeset_common.skeleton import changes, missing_legends
 from huggingface_hub import DatasetCard
+from pampa_common.skeleton import changes, missing_legends
 
-from georeset import pca
-from georeset.build.release import EXPLORER_SPACE
-from georeset.publish import card, themes
+from pampa_corpus import pca
+from pampa_corpus.build.release import EXPLORER_SPACE
+from pampa_corpus.publish import card, themes
 
 
 def test_fmt_and_pct():
@@ -104,7 +104,7 @@ def test_render_is_a_valid_card():
     assert meta["size_categories"] == ["n<1K"]
     names = [c["config_name"] for c in meta["configs"]]
     assert names == ["sentences", "labels_lfm25", "shapes"]
-    assert "# GeoReSeT Corpus" in text
+    assert "# PAMPA Corpus" in text
     assert "| wikipedia | 10 | 50 | 3 | 1 | 2 | 40.0% |" in text
     assert "**total**" in text
     assert 'load_dataset("me/data", data_files="data/*/fra_Latn/*.parquet", split="train")' in text
@@ -121,13 +121,13 @@ def test_card_links_the_explorer_space_above_the_quick_start():
 
 
 def test_card_keeps_the_top_short_the_detail_maps_folded_and_no_emoji():
-    """The card opens like the other GeoReSeT cards: plain links, then the main map; detail maps fold away."""
+    """The card opens like the other PAMPA cards: plain links, then the main map; detail maps fold away."""
     text = card.render(replace(_context(), translation=_translation()))
     top = text[: text.index("## How to use it")]
     assert "\N{WORLD MAP}" not in text
     assert "\N{BAR CHART}" not in text
     assert "[**Corpus Explorer**]" in top
-    assert "[**GeoReSeT Corpus Assessment**]" in top
+    assert "[**PAMPA Assessment**]" in top
     maps = text.index("<summary>Maps per source and of the relevant sentences</summary>")
     assert maps < text.index("](assets/map_website.png)") < text.index("</details>", maps)
 
@@ -386,7 +386,7 @@ def test_translated_card_matches_snapshot():
     if os.environ.get("UPDATE_SNAPSHOTS"):
         TRANSLATED_SNAPSHOT.write_text(text)
     assert text == TRANSLATED_SNAPSHOT.read_text()
-    assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
+    assert DatasetCard(text).data.to_dict()["pretty_name"] == "PAMPA Corpus"
     assert "$" not in text.replace("$ ", "")
 
 
@@ -625,7 +625,7 @@ def test_card_gives_one_language_count_not_the_splitters():
 def test_card_ends_with_its_citation_and_links_the_assessment():
     text = card.render(_context())
     assert text.rstrip().endswith("}\n```")
-    assert "\n\n## Citation\n\n```bibtex\n@misc{flandre2026georesetcorpus," in text
+    assert "\n\n## Citation\n\n```bibtex\n@misc{flandre2026pampacorpus," in text
     assert "\n\n\n## Citation" not in text
     assert "(https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment)" in text
 
@@ -708,7 +708,7 @@ def test_the_full_card_has_the_frozen_structure():
     """The full card's headings and table columns, frozen: only generated numbers change between releases.
 
     A section, heading or column added, renamed or dropped rewrites the skeleton in the same pull request,
-    with the reason (``python -m georeset_common.skeleton write README.md SKELETON``).
+    with the reason (``python -m pampa_common.skeleton write README.md SKELETON``).
     """
     assert changes(card.render(_full()), SKELETON.read_text()) == []
 

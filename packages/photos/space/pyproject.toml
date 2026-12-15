@@ -1,7 +1,7 @@
 [project]
-name = "georeset-photos-explorer"
+name = "pampa-photos-explorer"
 version = "1.0.0"
-description = "A Hugging Face Space to explore the GeoReSeT geotagged photos on a map, by text and by caption model."
+description = "A Hugging Face Space to explore the PAMPA Photos on a map, by text and by caption model."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

@@ -5,4 +5,4 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 df -h /tmp | tail -1
-georeset pca-compute --pr "${PR:?}" --scratch "$WORK/scratch" --work "$WORK/work"
+pampa-corpus pca-compute --pr "${PR:?}" --scratch "$WORK/scratch" --work "$WORK/work"

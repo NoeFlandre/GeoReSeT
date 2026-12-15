@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from georeset_common.dispatch.policy import (
+from pampa_common.dispatch.policy import (
     PARIS,
     GpuPool,
     Limits,

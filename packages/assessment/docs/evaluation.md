@@ -16,7 +16,7 @@ The pipeline below is written for the EUNIS corpus pools. The other pools differ
 
 The corpus publishes the polygons' labels of both maps, one row per polygon, for anyone to use:
 `polygons/eunis/` and `polygons/worldcover/`, one file per file of `polygons/shapes/`.
-`georeset-assess label-corpus-eunis` writes the EUNIS ones from the wall-to-wall map (`eunis.label_corpus`:
+`pampa-assessment label-corpus-eunis` writes the EUNIS ones from the wall-to-wall map (`eunis.label_corpus`:
 each polygon projected to the map's EPSG:3035 and read whole; on 20,000 polygons of Corpus v4.0.2 it gives
 the published labels exactly). `label-corpus-worldcover` writes the WorldCover ones with the same code and VRT
 as the WorldCover pools (`worldcover.label_corpus`), in the same layout (`labelling.label_table`).
@@ -25,7 +25,7 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
 
 ## Pipeline
 
-1. **Pool** (`georeset-assess prepare --round <round> --landuse yes|no`): English
+1. **Pool** (`pampa-assessment prepare --round <round> --landuse yes|no`): English
    sentences (`translation = original`) that the labelling round marks `yes`
    (or `no`), linked to exactly one polygon with an EUNIS label
    (`polygons/eunis/`). Rounds: `lfm25-dspark-p2fb4856` (the default) and
@@ -35,12 +35,12 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
 2. **Order** (`round_robin`): seeded round-robin across H3 cells. Every round
    takes one sentence per cell that still has sentences, so any prefix stays
    balanced. The run keeps the first 100,000 positions.
-3. **Answer** (`georeset-assess work`): vLLM, greedy, repetition penalty 1.1, the chat
+3. **Answer** (`pampa-assessment work`): vLLM, greedy, repetition penalty 1.1, the chat
    template's thinking mode off, up to 4,096 new tokens. Prompt `zero-shot-v2`:
    the habitats of the area around the place, one line per class with its full
    EUNIS path, the unnamed map classes described, `NODATA` left out. The answer
    is the last `FINAL:` after any `</think>`.
-4. **Score** (`georeset-assess finalize`): micro and macro F1 at levels 1, 2 and 3 on
+4. **Score** (`pampa-assessment finalize`): micro and macro F1 at levels 1, 2 and 3 on
    the first 1,000, 10,000 and 100,000 positions, against an always-most-frequent
    baseline. A parent class is positive when any of its children is positive.
    Every F1, the model's and the baseline's, here and in the nearest-neighbour,
@@ -48,7 +48,7 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    in `<column>_low` and `<column>_high` (1,000 resamples of the texts with
    replacement, fixed seed); the cards print it in brackets after the score.
    The record in `summary.json` names the model and its revision.
-5. **Publish** (`georeset-assess publish`): one Hub folder per pool, named after the
+5. **Publish** (`pampa-assessment publish`): one Hub folder per pool, named after the
    pool and the model that labelled it (`eunis/sentences/yes/lfm25/`, `eunis/sentences/no/lfm25/`,
    `eunis/sentences/yes/gemma4/`; photo and WorldCover runs name their own folder). Each
    folder holds its card and `summary.json`, then one subfolder per method, each with its
@@ -57,14 +57,14 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    `location_places/` (by location only); then `analyses/balanced/` (the paired scores of
    the root card's texts chart) and `assets/` (the maps). `layout.py` names every file, and
    each folder card lists its files in a "Files" table.
-   `georeset-assess publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
+   `pampa-assessment publish-comparison --root <lfm-yes> --root <lfm-no> [--root <other-yes>] [--tag vX.Y]`
    adds the root README, the side-by-side comparison and its dataset configs
    (`llm_predictions` and `knn_predictions`, each listing that file of every folder; every
    other table stays a file), in the same commit, removes files of earlier layouts, and tags the commit
    when `--tag` is given. Every folder table goes up with its inputs as its first
    columns (`configs.TAGS`: eval, texts, source dataset and revision, labelling round
    or captioner, language model and revision), read from the folder's `summary.json`.
-   `georeset-assess refresh-card [--pr refs/pr/N]` opens a Hub pull request (or adds to
+   `pampa-assessment refresh-card [--pr refs/pr/N]` opens a Hub pull request (or adds to
    the open one `--pr` names) that redraws the root card's two result charts (`assets/results/signal.png`: each eval's best pool against the
    majority-class and location-only baselines, all four on the same held-out texts;
    `assets/results/texts.png`: the land-use split and the translated sentences, each group
@@ -77,13 +77,13 @@ to a pull request (`--pr`), once the polygons it was read from are those of the 
    edited by hand on the Hub since its review, and the refresh only checks it. Root figures under `assets/` that the card no longer shows are deleted in
    the same commit. The refresh refuses a root card that links to a file the dataset
    lacks, and the commit is refused if the dataset changed while it was being rebuilt.
-   `georeset-assess folder-cards` opens a pull request with only the folder cards and the
+   `pampa-assessment folder-cards` opens a pull request with only the folder cards and the
    deletion of files outside the layout.
-   `georeset-assess held-out --snapshot <dir> [--pr refs/pr/N]` scores each pool's
+   `pampa-assessment held-out --snapshot <dir> [--pr refs/pr/N]` scores each pool's
    language-model answers again on its nearest neighbours' test texts alone, with their own
    majority-class baseline, into `llm/held_out.parquet`, in one commit. The root card's
    results chart reads it, so all four of its methods score the same texts.
-6. **Maps** (`georeset-assess redraw-maps --snapshot <dir> [--shapes <folder>=<root> ...]`):
+6. **Maps** (`pampa-assessment redraw-maps --snapshot <dir> [--shapes <folder>=<root> ...]`):
    every map of every folder is drawn by one function (`worldmap.plot`), in one
    design: a dark plate carrée frame with the 2:1 shape of the world, the title
    above and the key below, so all images have the same size. Shapes that cross
@@ -204,7 +204,7 @@ of its texts' points, normalised again.
    sentence pools, `<folder>/location_places/`): predictions, metrics and a
    summary with the median distance to the closest training text. Nothing comes
    back to the home but the logs.
-2. **Card** (`georeset-assess location-card --snapshot <dir>`, any machine): reads
+2. **Card** (`pampa-assessment location-card --snapshot <dir>`, any machine): reads
    the text and location answers of every pool, writes `gap.parquet` beside each
    (per level and metric: each method at its own best k, text minus location,
    with a 95% paired bootstrap interval over the same test texts), and adds the
@@ -214,7 +214,7 @@ of its texts' points, normalised again.
 ```bash
 GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca \
   -p "gpu_count=0 AND memnode>=65536" -l nodes=1,walltime=1:00 -n gr-knn-geo \
-  -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err \
+  -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err \
   "bash <code>/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm25"
 ```
 ## Translated sentences
@@ -251,7 +251,7 @@ search scores the keys a slice at a time.
 # A whole abaca CPU node with a few hundred GB of memory: one local copy of the
 # corpus (snapshot of data/, labels/<round>/decisions.parquet and polygons/), then
 # both roots of one round and task
-georeset-assess prepare-translated --source <copy> --round <round> --task eunis \
+pampa-assessment prepare-translated --source <copy> --round <round> --task eunis \
   --translated <node>/tr-eu-tr-lfm --matched <node>/tr-eu-en-lfm
 # The EUNIS pools (several GB) are kept off the homes, for example on another
 # site's home; each root's order, legend and record go to every site, with
@@ -262,7 +262,7 @@ GR_ROOT=<root> POOL=<host>:<pool.parquet> bash <root>/code/scripts/g5k/knn.sh
 # Once both are in: score and publish each root (one commit each), then the card
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh finalize
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh publish
-georeset-assess card-translated --root <root> [--root <root> ...] --snapshot <dir> \
+pampa-assessment card-translated --root <root> [--root <root> ...] --snapshot <dir> \
   --english eunis/sentences/yes/lfm25 --english eunis/sentences/yes/gemma4 \
   --english worldcover/sentences/yes/lfm25 --english worldcover/sentences/yes/gemma4
 ```

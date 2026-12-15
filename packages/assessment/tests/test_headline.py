@@ -4,9 +4,9 @@ from dataclasses import replace
 
 import polars as pl
 
-from georeset_corpus_assessment.comparison import Variant, headline
-from georeset_corpus_assessment.comparison.headline import knn_level_one, location_row, text_takeaways
-from georeset_corpus_assessment.legend import Legend
+from pampa_assessment.comparison import Variant, headline
+from pampa_assessment.comparison.headline import knn_level_one, location_row, text_takeaways
+from pampa_assessment.legend import Legend
 from test_comparison import make_variant
 from test_root_card_story import gap_table
 

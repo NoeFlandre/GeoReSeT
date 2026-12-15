@@ -13,7 +13,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus-Assessment`](https://huggin
 - **Location-only baseline:** the nearest neighbours of every pool searched again by place, the text never read, with the paired gap to the text in each folder's `location/` and `location_places/` and location only beside the text in the root card's main chart ([evaluation](evaluation.md#location-only)).
 - **v1.2 to v1.4:** one config per kind of table, each row tagged with its folder and inputs; every table and
   figure introduced and captioned; the Results name the corpus and photo releases they score.
-- **v2.0:** one naming across the GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
+- **v2.0:** one naming across the PAMPA datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
   folders name models by alias (`lfm25`, `gemma4`, `lfm3_vl`), snake_case configs and figures, the answering model
   named once (`model`, `model_revision`), a root `CITATION.cff` and a STAC Collection.
 - **v2.1:** a lighter card with the results in two figures and every number in the `results` config, the

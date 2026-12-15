@@ -2,7 +2,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
-from georeset import bucket as store
+from pampa_corpus import bucket as store
 
 if TYPE_CHECKING:
     from huggingface_hub import HfApi

@@ -8,7 +8,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment.balanced import (
+from pampa_assessment.balanced import (
     BALANCED,
     balanced_scores,
     mix_weights,
@@ -19,7 +19,7 @@ from georeset_corpus_assessment.balanced import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from georeset_corpus_assessment.legend import Legend
+    from pampa_assessment.legend import Legend
 
 
 def test_both_groups_are_weighted_to_the_mix_of_the_two_together() -> None:

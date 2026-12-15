@@ -1,4 +1,4 @@
-"""A tiny explorer data folder, shaped as ``georeset explorer-build`` writes it."""
+"""A tiny explorer data folder, shaped as ``pampa-corpus explorer-build`` writes it."""
 
 import json
 from pathlib import Path

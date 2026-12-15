@@ -13,4 +13,4 @@ def test_the_script_parses_and_runs_the_dispatcher_of_this_package():
     subprocess.run([bash, "-n", str(SCRIPT)], check=True)  # noqa: S603 (our own script, syntax check only)
     text = SCRIPT.read_text(encoding="utf-8")
     assert '--project "$COMMON" --frozen --no-dev' in text
-    assert 'python -m georeset_common.dispatch run "$CONFIG"' in text
+    assert 'python -m pampa_common.dispatch run "$CONFIG"' in text

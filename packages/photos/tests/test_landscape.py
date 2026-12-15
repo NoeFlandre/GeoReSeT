@@ -1,7 +1,7 @@
 import polars as pl
 
-from georeset_photos import landscape
-from georeset_photos.manifest import PHOTO_COLUMNS
+from pampa_photos import landscape
+from pampa_photos.manifest import PHOTO_COLUMNS
 
 SUBSET = pl.DataFrame(
     {
@@ -53,7 +53,7 @@ def test_write_atomic_replaces_the_file_and_leaves_no_temporary(tmp_path):
 
 
 def test_the_subset_is_read_from_the_copy_in_this_dataset():
-    from georeset_photos import hub  # noqa: PLC0415
+    from pampa_photos import hub  # noqa: PLC0415
 
     assert landscape.SUBSET_REPO == hub.REPO
     assert landscape.SUBSET_FILE == "sources/inaturalist/data/contrast_ge_0_04/part-00000.parquet"

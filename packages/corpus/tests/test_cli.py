@@ -3,8 +3,8 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from georeset import cli, hub
-from georeset.publish import report
+from pampa_corpus import cli, hub
+from pampa_corpus.publish import report
 
 runner = CliRunner()
 
@@ -49,8 +49,8 @@ def test_translate_commands_call_their_jobs(tmp_path, monkeypatch, capsys):
     assert runner.invoke(cli.app, ["translate-upload-model", "m"]).exit_code == 0
     assert calls == [
         ("plan", Path("s"), 2, ["a"], None),
-        ("plan", Path("/tmp/georeset-plan"), 8, None, f"{cli.REPO}#8"),
-        ("fill", 8, "bucket", Path("/tmp/georeset-out"), Path("/tmp/georeset-assemble")),
+        ("plan", Path("/tmp/pampa-plan"), 8, None, f"{cli.REPO}#8"),
+        ("fill", 8, "bucket", Path("/tmp/pampa-out"), Path("/tmp/pampa-assemble")),
         ("recheck", Path("s"), 3),
         ("work", Path("s"), 7, 120.0),
         ("assemble", Path("o"), Path("w"), Path("s")),
@@ -78,10 +78,10 @@ def test_embed_commands_call_their_jobs(monkeypatch):
     assert runner.invoke(cli.app, ["embed-fill", "--pr", "4", "--folder", "embeddings"]).exit_code == 0
     assert runner.invoke(cli.app, ["embed-fill", "--pr", "4", "--folder", "other"]).exit_code == 2
     assert calls == [
-        ("plan", 4, Path("/tmp/georeset-embed-plan"), bucket, cli.embedding.FOLDERS),
+        ("plan", 4, Path("/tmp/pampa-embed-plan"), bucket, cli.embedding.FOLDERS),
         ("work", Path("s"), 7, 120.0),
-        ("work", Path("/tmp/georeset-embed"), 0, 3000.0),
-        ("fill", 4, Path("/tmp/georeset-embed-fill"), bucket, ("embeddings",)),
+        ("work", Path("/tmp/pampa-embed"), 0, 3000.0),
+        ("fill", 4, Path("/tmp/pampa-embed-fill"), bucket, ("embeddings",)),
     ]
 
 
@@ -231,7 +231,7 @@ def test_text_lengths_reads_texts_at_the_revision_and_writes_the_json(tmp_path, 
     out = tmp_path / "lengths.json"
     result = runner.invoke(cli.app, ["text-lengths", "--revision", "refs/pr/31", "--out", str(out)])
     assert result.exit_code == 0, result.output
-    assert calls == [("refs/pr/31", out, Path("/tmp/georeset-text-lengths"))]
+    assert calls == [("refs/pr/31", out, Path("/tmp/pampa-text-lengths"))]
 
 
 def test_texts_tidy_tidies_texts_at_v5_and_prints_the_pull_request(monkeypatch):
@@ -239,5 +239,5 @@ def test_texts_tidy_tidies_texts_at_v5_and_prints_the_pull_request(monkeypatch):
     monkeypatch.setattr(cli.texts, "publish", lambda *a: calls.append(a) or "https://pr")
     result = runner.invoke(cli.app, ["texts-tidy"])
     assert result.exit_code == 0, result.output
-    assert calls == [("v5.0", Path("/tmp/georeset-texts"))]
+    assert calls == [("v5.0", Path("/tmp/pampa-texts"))]
     assert result.output == "https://pr\n"

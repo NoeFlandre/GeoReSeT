@@ -1,6 +1,6 @@
 import pytest
 
-from georeset_photos import inat_source_maps as inat
+from pampa_photos import inat_source_maps as inat
 
 OLD = (
     "**Map 1, photos per cell.** For each H3 cell (resolution 5), the count of published photos, at most "

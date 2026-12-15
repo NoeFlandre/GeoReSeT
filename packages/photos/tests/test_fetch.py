@@ -6,8 +6,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 from tables import manifest
 
-from georeset_photos import fetch, schema
-from georeset_photos.hub import CommitBuffer
+from pampa_photos import fetch, schema
+from pampa_photos.hub import CommitBuffer
 
 
 def _result(status="ok", content=b"IMG", ext="jpg", **extra) -> dict[str, Any]:
@@ -168,8 +168,8 @@ def test_main_fetches_only_what_is_missing(tmp_path, monkeypatch, hub_root):
     monkeypatch.setenv("HF_TOKEN", "hf_test")
     manifest(tmp_path, ["flickr", "flickr", "kartaview"], ["1", "2", "3"])
     hub = FakeHub(hub_root)
-    monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: hub)
-    monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: hub)
+    monkeypatch.setattr("pampa_photos.hub.HfApi", lambda token: hub)
+    monkeypatch.setattr("pampa_photos.hub.HfFileSystem", lambda token: hub)
     monkeypatch.setattr(fetch.hub, "stored_photos", lambda api, fs, source: ({("flickr", "1")}, []))
     seen = []
 
@@ -191,8 +191,8 @@ def test_main_reads_the_manifest_in_slices_and_numbers_the_shards_across_them(
     monkeypatch.setattr(fetch, "MANIFEST_SLICE_ROWS", 2)
     manifest(tmp_path, ["flickr", "flickr", "flickr"], ["1", "2", "3"])
     hub = FakeHub(hub_root)
-    monkeypatch.setattr("georeset_photos.hub.HfApi", lambda token: hub)
-    monkeypatch.setattr("georeset_photos.hub.HfFileSystem", lambda token: hub)
+    monkeypatch.setattr("pampa_photos.hub.HfApi", lambda token: hub)
+    monkeypatch.setattr("pampa_photos.hub.HfFileSystem", lambda token: hub)
     monkeypatch.setattr(fetch.hub, "stored_photos", lambda api, fs, source: ({("flickr", "1")}, []))
     seen = []
 

@@ -8,10 +8,10 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from georeset_common.layout import shard_file
-from georeset_common.world import cell_rings
+from pampa_common.layout import shard_file
+from pampa_common.world import cell_rings
 
-from georeset.publish import card, geo, stats, themes
+from pampa_corpus.publish import card, geo, stats, themes
 
 # Five places, far apart, each with its own direction in a 4-d embedding space.
 PLACES = [(48.8, 2.3), (-33.9, 18.4), (35.7, 139.7), (40.7, -74.0), (-22.9, -43.2)]

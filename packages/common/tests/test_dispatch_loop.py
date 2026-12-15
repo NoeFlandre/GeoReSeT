@@ -5,10 +5,10 @@ from datetime import datetime
 
 import pytest
 
-from georeset_common.dispatch import loop, oar
-from georeset_common.dispatch.config import Config, Pool, WorkItem
-from georeset_common.dispatch.oar import Job
-from georeset_common.dispatch.policy import PARIS, GpuPool, Limits, Pending, Placement
+from pampa_common.dispatch import loop, oar
+from pampa_common.dispatch.config import Config, Pool, WorkItem
+from pampa_common.dispatch.oar import Job
+from pampa_common.dispatch.policy import PARIS, GpuPool, Limits, Pending, Placement
 
 NIGHT = datetime(2026, 11, 15, 22, 0, tzinfo=PARIS)
 DAY = datetime(2026, 11, 16, 18, 30, tzinfo=PARIS)
@@ -19,7 +19,7 @@ CONFIG = Config(
 
 
 class Out(list[str]):
-    """The lines the loop logged, each through ``georeset_common.log.say``."""
+    """The lines the loop logged, each through ``pampa_common.log.say``."""
 
     def lines(self):
         return list(self)

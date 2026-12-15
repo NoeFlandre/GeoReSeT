@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# GPU job (submitted by the GPU dispatcher, georeset_common.dispatch): embed work shards for about 50 minutes.
+# GPU job (submitted by the GPU dispatcher, pampa_common.dispatch): embed work shards for about 50 minutes.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-georeset embed-work \
+pampa-corpus embed-work \
   --scratch "$WORK/scratch" --offset "${OAR_JOB_ID:-0}" --minutes "${MINUTES:-50}"

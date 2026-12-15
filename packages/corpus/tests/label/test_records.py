@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.label.records import (
+from pampa_corpus.label.records import (
     MAX_RECORDED_TOKEN_COUNT,
     RULE_NO_LETTERS,
     Generation,

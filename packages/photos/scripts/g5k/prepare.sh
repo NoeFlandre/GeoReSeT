@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Prepares the caption environment of one captioner on a site, in a CPU job the dispatcher submits there:
 #   ~/<venv>/venv.tar.zst   the captioner's virtualenv, unpacked by each worker on its node
-#   ~/<venv>/model          the model files named by the captioner's model file (georeset_photos/g5k/models.py)
-# then writes FINGERPRINT to ~/georeset-work/READY. About 20 GB in all, under the 25 GB home quota.
-#   bash georeset/scripts/g5k/prepare.sh FINGERPRINT CAPTIONER
+#   ~/<venv>/model          the model files named by the captioner's model file (pampa_photos/g5k/models.py)
+# then writes FINGERPRINT to ~/pampa-work/READY. About 20 GB in all, under the 25 GB home quota.
+#   bash pampa_corpus/scripts/g5k/prepare.sh FINGERPRINT CAPTIONER
 set -euo pipefail
 FINGERPRINT="${1:?usage: prepare.sh FINGERPRINT CAPTIONER}"
 CAPTIONER="${2:?usage: prepare.sh FINGERPRINT CAPTIONER}"
 CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-read -r VENV _ PROJECT MODEL_FILE _ _ < <(PYTHONPATH="$CODE/src" python3 -m georeset_photos.g5k.models "$CAPTIONER")
+read -r VENV _ PROJECT MODEL_FILE _ _ < <(PYTHONPATH="$CODE/src" python3 -m pampa_photos.g5k.models "$CAPTIONER")
 ENV="$HOME/$VENV"
 NEW="$ENV.new"
-BUILD="/tmp/georeset-prepare-${OAR_JOB_ID:-$$}"
+BUILD="/tmp/pampa-prepare-${OAR_JOB_ID:-$$}"
 trap 'rm -rf "$BUILD" "$NEW"' EXIT
 rm -rf "$NEW"
-WORK="$HOME/georeset-work"  # the site layout: georeset_photos/g5k/dispatch.py
+WORK="$HOME/pampa-work"  # the site layout: pampa_photos/g5k/dispatch.py
 mkdir -p "$BUILD/bin" "$NEW" "$WORK"
 
 curl -LsSf https://astral.sh/uv/0.11.32/install.sh | env UV_INSTALL_DIR="$BUILD/bin" UV_NO_MODIFY_PATH=1 sh -s -- -q

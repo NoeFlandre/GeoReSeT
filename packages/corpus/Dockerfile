@@ -56,7 +56,7 @@ RUN uv build --wheel --out-dir /dist common && uv build --wheel --out-dir /dist 
 
 FROM base
 ARG FLAVOUR
-# osmium-tool (jobs): the polygons and headers of the Geofabrik extracts (georeset geofabrik-count, geofabrik-index).
+# osmium-tool (jobs): the polygons and headers of the Geofabrik extracts (pampa-corpus geofabrik-count, geofabrik-index).
 RUN [ "$FLAVOUR" != jobs ] || { apt-get update && apt-get install -y --no-install-recommends osmium-tool \
     && rm -rf /var/lib/apt/lists/*; }
 COPY --from=deps /opt/venv /opt/venv
@@ -64,4 +64,4 @@ RUN --mount=from=wheel,source=/dist,target=/dist uv pip install --python /opt/ve
 # CTranslate2 (jobs) loads cuBLAS and cuDNN from the nvidia-* wheels.
 RUN [ "$FLAVOUR" != jobs ] \
     || { find /opt/venv -path '*/nvidia/*/lib' -type d > /etc/ld.so.conf.d/nvidia.conf && ldconfig; }
-CMD ["georeset", "--help"]
+CMD ["pampa-corpus", "--help"]

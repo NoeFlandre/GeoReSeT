@@ -2,7 +2,7 @@
 # (.github/scripts/pre-commit.sh), with the versions pinned in each package's uv.lock. Install once with
 # `uvx pre-commit install`.
 # Card templates, test snapshots and golden files are byte-exact rendered output: leave them as they are.
-exclude: ^packages/(corpus/(src/georeset/publish/templates/|tests/data/)|assessment/tests/golden/)
+exclude: ^packages/(corpus/(src/pampa_corpus/publish/templates/|tests/data/)|assessment/tests/golden/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

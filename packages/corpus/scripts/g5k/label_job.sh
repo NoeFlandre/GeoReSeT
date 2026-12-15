@@ -7,5 +7,5 @@ IMAGE_FLAVOUR=label
 source "$(dirname "$0")/env.sh"
 export FLASHINFER_WORKSPACE_BASE="$WORK/flashinfer"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
-georeset label-work \
+pampa-corpus label-work \
   --bucket "${LABEL_BUCKET:?set LABEL_BUCKET}" --scratch "$WORK/scratch"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # OAR CPU job on the home site, run once (rerun after a model change):
 #   oarsub -q abaca -p gpu_count=0 -l core=16,walltime=4:00 -n gr-prep \
-#     -O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out -E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/prepare.sh [llm]"
+#     -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err "bash gr-eval/code/scripts/g5k/prepare.sh [llm]"
 # Builds the pool, the sentence order and the legend of one labelling round
 # (ROUND, default: the default round) under GR_ROOT, from the image. With `llm`, it
 # also downloads the model and copies it, the order and the legend to every site, for
@@ -23,13 +23,13 @@ export HF_HOME="$B/hf" HF_XET_HIGH_PERFORMANCE=1
 start_image
 
 setting() {
-  in_image python -c "from georeset_corpus_assessment import settings; print(settings.$1)"
+  in_image python -c "from pampa_assessment import settings; print(settings.$1)"
 }
 
 # 1. Pool, sentence order and legend of the round, under this root.
 ROUND="${ROUND:-$(setting DEFAULT_ROUND)}"
 if [ ! -s "$ROOT/pool.parquet" ]; then
-  georeset-assess prepare --root "$ROOT" --round "$ROUND"
+  pampa-assessment prepare --root "$ROOT" --round "$ROUND"
 fi
 [ "${1:-}" = llm ] || { echo "prepared: pool of round $ROUND, order"; exit 0; }
 
@@ -51,7 +51,7 @@ copy_to() {
   name="$(basename "$ROOT")"
   rsync -a --delete -e "ssh -o ConnectTimeout=20" "$BASE/model/" "$site:gr-eval/model/" \
     && rsync -a -e "ssh -o ConnectTimeout=20" "$ROOT/order.parquet" "$ROOT/legend.parquet" "$site:$name/" \
-    && ssh -o ConnectTimeout=20 "$site" "mkdir -p $name/queue $name/outbox $name/results ~/georeset-logs/GeoReSeT-Corpus-Assessment && cd $name && for d in code model; do [ -e \$d ] || ln -s ../gr-eval/\$d \$d; done" \
+    && ssh -o ConnectTimeout=20 "$site" "mkdir -p $name/queue $name/outbox $name/results ~/pampa-logs/PAMPA-Assessment && cd $name && for d in code model; do [ -e \$d ] || ln -s ../gr-eval/\$d \$d; done" \
     && echo "copied to $1" || echo "NOT copied to $1"
 }
 for site in $SITES; do

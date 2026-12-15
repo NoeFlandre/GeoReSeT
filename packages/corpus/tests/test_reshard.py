@@ -2,7 +2,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from georeset import reshard
+from pampa_corpus import reshard
 
 FOOTER = {b"model": b"m", b"round": b"r"}
 

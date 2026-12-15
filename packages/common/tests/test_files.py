@@ -1,10 +1,10 @@
-"""``georeset_common.files``: a file is replaced whole or not at all."""
+"""``pampa_common.files``: a file is replaced whole or not at all."""
 
 from pathlib import Path
 
 import pytest
 
-from georeset_common import files
+from pampa_common import files
 
 
 def test_replacing_swaps_the_file_in_at_once_and_leaves_no_temporary(tmp_path: Path) -> None:

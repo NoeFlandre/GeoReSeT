@@ -4,4 +4,4 @@
 # Sourced, never run.
 SITES="nancy grenoble rennes sophia"
 HOME_SITE=nancy
-REMOTE_DIRS="gr-eval/code gr-eval/outbox gr-eval/queue georeset-logs/GeoReSeT-Corpus-Assessment"
+REMOTE_DIRS="gr-eval/code gr-eval/outbox gr-eval/queue pampa-logs/PAMPA-Assessment"

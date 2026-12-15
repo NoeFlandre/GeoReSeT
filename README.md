@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🌍 GeoReSeT
+# 🌍 PAMPA
 
-**Geolocated text and photos that describe the Earth's surface, tied to the places they describe**
+**Photos And Multilingual Polygon Annotations: geolocated text and photos that describe the Earth's surface, tied to the places they describe**
 
 [![CI](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NoeFlandre/GeoReSeT/actions/workflows/ci.yml?query=branch%3Amain)
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
@@ -31,7 +31,7 @@
 
 ## 📌 Description
 
-GeoReSeT collects, filters and evaluates geolocated text and photos that describe the Earth's surface: sentences
+PAMPA collects, filters and evaluates geolocated text and photos that describe the Earth's surface: sentences
 from websites, OpenStreetMap descriptions and Wikipedia / Wikivoyage, each tied to its OpenStreetMap polygon, and
 photos from eight public platforms, each with two captions. Every place keeps its location, so text, photos and
 satellite or land-cover maps can be matched.
@@ -120,7 +120,7 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/NoeFlandre/GeoReSeT.git
-cd GeoReSeT/packages/corpus   # or assessment, photos, common
+cd PAMPA/packages/corpus   # or assessment, photos, common
 uv sync
 make check
 ```
@@ -131,7 +131,7 @@ report a problem and send a pull request: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 📜 History
 
-The four packages were separate repositories until December 2026: `GeoReSeT-Corpus` (this repository, renamed),
+PAMPA was called GeoReSeT until December 2026, so older commits, tags and issues use that name. The four packages were separate repositories until December 2026: `GeoReSeT-Corpus` (this repository, renamed),
 `GeoReSeT-Corpus-Assessment`, `GeoReSeT-geotagged-photos` and `GeoReSeT-common`. Their full histories were
 merged here with every commit kept, so a commit that a dataset card or a `code_commit` column names resolves at
 `https://github.com/NoeFlandre/GeoReSeT/commit/<sha>`. The ten earlier repositories behind the datasets (source

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from georeset_photos import config
+from pampa_photos import config
 
 
 def test_inputs_root_defaults_to_current_folder(monkeypatch):

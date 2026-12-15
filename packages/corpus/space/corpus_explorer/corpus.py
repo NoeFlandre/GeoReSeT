@@ -1,4 +1,4 @@
-"""The explorer's data, as ``georeset explorer-build`` writes it: map cells, sampled sentences, search index.
+"""The explorer's data, as ``pampa-corpus explorer-build`` writes it: map cells, sentences, search index.
 
 A ``Corpus`` answers the questions the app asks: what is in this cell, what matches this query vector (or
 which of two queries a place leans to), where do the matches fall on the map, and which places read alike.

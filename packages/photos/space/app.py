@@ -1,6 +1,6 @@
-"""The GeoReSeT Photos Explorer Space: downloads its sample, loads the query encoder, then serves the page.
+"""The PAMPA Photos Explorer Space: downloads its sample, loads the query encoder, then serves the page.
 
-Adapted from the GeoReSeT Corpus Explorer's ``app.py`` (GeoReSeT-Corpus main, 4851216). On ZeroGPU the encoder
+Adapted from the PAMPA Corpus Explorer's ``app.py`` (GeoReSeT-Corpus main, 4851216). On ZeroGPU the encoder
 is placed on ``cuda`` here, at import, and only runs on a GPU inside ``encode_on_gpu``. Without a GPU for the
 visitor, queries are encoded on the CPU instead (``photos_explorer.encoder``).
 """

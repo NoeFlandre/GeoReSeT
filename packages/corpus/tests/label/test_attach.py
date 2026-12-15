@@ -2,7 +2,7 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset.label import attach
+from pampa_corpus.label import attach
 
 
 def _round_folder(out: Path) -> Path:

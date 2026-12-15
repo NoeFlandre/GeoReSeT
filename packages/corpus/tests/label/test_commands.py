@@ -1,7 +1,7 @@
 from typer.testing import CliRunner
 
-from georeset import cli
-from georeset.label import jobs
+from pampa_corpus import cli
+from pampa_corpus.label import jobs
 
 runner = CliRunner()
 EMPTY_REPORT = {"rows": 0, "matches": 0, "failed": 0, "mismatches": []}

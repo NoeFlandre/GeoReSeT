@@ -13,7 +13,7 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-geotagged-photos`](https://hugging
 - **v2.1 to v3.1:** every table and figure captioned, a takedown contact and a changelog; a STAC Collection
   (`stac/collection.json`); iNaturalist read like the other platforms (only its landscape subset in `index`,
   `embeddings` and `scores`); a "Considerations for using the data" section.
-- **v4.0:** one naming with the other GeoReSeT datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
+- **v4.0:** one naming with the other PAMPA datasets ([#273](https://github.com/NoeFlandre/GeoReSeT/issues/273)):
   the vector column is `vector`, caption folders and configs use the model aliases (`gemma4`, `lfm3_vl`), the vector
   and score files name their model, revision and code commit in their footer, and a root `CITATION.cff`; the photo
   data are unchanged.
@@ -21,10 +21,10 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-geotagged-photos`](https://hugging
   the coordinates for every platform, public `url` links, `data/` with one row per stored photo, `scores/` one file
   per platform, `assets/` one folder per kind of figure.
 - **v4.1.1:** landscape score mosaics with a public-facing header and band labels in powers of ten.
-- **v4.1.2:** every map at H3 resolution 5, in the shared GeoReSeT map style.
+- **v4.1.2:** every map at H3 resolution 5, in the shared PAMPA map style.
 - **Card:** maps and caption PCA at H3 resolution 5, caption configs named after their models.
-- **Explorer:** the [GeoReSeT Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) Space and its data repository, with a card.
-- **Code:** package `georeset_photos`; `make check` green with 100% coverage and CRAP at most 5.
+- **Explorer:** the [PAMPA Photos Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Photos-Explorer) Space and its data repository, with a card.
+- **Code:** package `pampa_photos`; `make check` green with 100% coverage and CRAP at most 5.
 
 ## Next
 

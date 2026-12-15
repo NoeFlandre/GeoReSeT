@@ -1,8 +1,8 @@
-"""``georeset_common.card``: what the three dataset cards share."""
+"""``pampa_common.card``: what the three dataset cards share."""
 
 import pytest
 
-from georeset_common import card
+from pampa_common import card
 
 LINK = "[`packages/photos`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/photos)"
 
@@ -22,5 +22,5 @@ def test_the_code_reference_names_the_container_image_the_job_ran_from(
     )
 
 
-def test_the_image_comes_from_georeset_image() -> None:
-    assert card.IMAGE_ENV == "GEORESET_IMAGE"
+def test_the_image_comes_from_pampa_image() -> None:
+    assert card.IMAGE_ENV == "PAMPA_IMAGE"

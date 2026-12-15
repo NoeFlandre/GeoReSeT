@@ -5,7 +5,7 @@ import json
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment import harmonise
+from pampa_assessment import harmonise
 
 
 @pytest.mark.parametrize(

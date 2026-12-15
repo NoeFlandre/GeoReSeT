@@ -1,4 +1,4 @@
-# 0001. All Hub access goes through `georeset_photos.hub`
+# 0001. All Hub access goes through `pampa_photos.hub`
 
 Status: Accepted (2026-12-08)
 
@@ -10,7 +10,7 @@ Workers that read file by file or commit file by file hit HTTP 429 and stall eve
 
 ## Decision
 
-- Only `src/georeset_photos/hub.py` imports `hf_hub_download`, `snapshot_download` and `HfFileSystem`. Ruff's
+- Only `src/pampa_photos/hub.py` imports `hf_hub_download`, `snapshot_download` and `HfFileSystem`. Ruff's
   `banned-api` rule (`TID251`) and an import contract fail any other import of `huggingface_hub` (the explorer's
   Space upload and the dispatcher's caption commits are named exceptions).
 - Reads are paced, ask only for the columns they need and retry on 429, server errors and dropped connections.

@@ -1,4 +1,4 @@
-// The hero images of the GeoReSeT dataset cards, one per dataset, in one hand-drawn style (engine.mjs).
+// The hero images of the PAMPA dataset cards, one per dataset, in one hand-drawn style (engine.mjs).
 // Each dataset's scene is in scenes/<dataset>.mjs. Render one to PNG, the format the Hugging Face card shows:
 //
 //   npm ci && node hero.mjs <corpus|photos|assessment|inat> <output.png>

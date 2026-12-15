@@ -1,4 +1,4 @@
-"""The data folder of the explorer, as ``georeset explorer-build`` writes it and the Space reads it.
+"""The data folder of the explorer, as ``pampa-corpus explorer-build`` writes it and the Space reads it.
 
 ``describe`` gives the shape of each file of a folder: Parquet columns and their types, array types and
 dimensions, the manifest's keys. ``CONTRACT`` holds the shape both sides agree on. The package's tests check

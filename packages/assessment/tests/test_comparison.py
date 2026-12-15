@@ -4,21 +4,21 @@ import re
 from dataclasses import replace
 
 import polars as pl
-from georeset_common.skeleton import missing_legends
+from pampa_common.skeleton import missing_legends
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.comparison import (
+from pampa_assessment import settings
+from pampa_assessment.comparison import (
     Variant,
     best_k,
     render_comparison,
     splice_section,
 )
-from georeset_corpus_assessment.comparison.headline import best_pools
-from georeset_corpus_assessment.comparison.results import results_exhibit
-from georeset_corpus_assessment.configs import TAGS
-from georeset_corpus_assessment.knn import CARD_K
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.scoring import score_prefixes, summarize
+from pampa_assessment.comparison.headline import best_pools
+from pampa_assessment.comparison.results import results_exhibit
+from pampa_assessment.configs import TAGS
+from pampa_assessment.knn import CARD_K
+from pampa_assessment.legend import Legend
+from pampa_assessment.scoring import score_prefixes, summarize
 from support import configs_of, knn_results, make_results, place_results
 
 
@@ -83,7 +83,7 @@ def test_card_ends_with_limitations_licence_changelog_and_citation(legend: Legen
     assert [text.index(section) for section in ends] == sorted(text.index(s) for s in ends)
     assert "open a discussion on this repository" in text
     assert "| v1.2 | 2026-12-09 |" in text
-    assert "@misc{flandre2026georesetassessment," in text
+    assert "@misc{flandre2026pampaassessment," in text
 
 
 def full_cell(variant: Variant, column: str, level: int) -> str:

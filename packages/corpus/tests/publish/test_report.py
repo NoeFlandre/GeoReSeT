@@ -5,9 +5,9 @@ from dataclasses import replace
 import polars as pl
 from huggingface_hub import DatasetCard
 
-from georeset.build import release
-from georeset.label import attach
-from georeset.publish import card, report, stac
+from pampa_corpus.build import release
+from pampa_corpus.label import attach
+from pampa_corpus.publish import card, report, stac
 
 
 def test_build_card(layout):
@@ -16,7 +16,7 @@ def test_build_card(layout):
     text = readme.read_text()
     assert 'load_dataset("me/data"' in text
     assert f"* **Code.** {release.CODE_URL}" in text
-    assert DatasetCard(text).data.to_dict()["pretty_name"] == "GeoReSeT Corpus"
+    assert DatasetCard(text).data.to_dict()["pretty_name"] == "PAMPA Corpus"
     assert "**4 sentences in 2 languages about 2 places of OpenStreetMap.**" in text
     assert "regardless of the labels:" in text
     for name in ["map.png", *report.SENTENCE_MAPS]:
@@ -25,7 +25,7 @@ def test_build_card(layout):
     assert json.loads((layout.out / stac.PATH).read_text())["id"] == "me-data"
     assert f"]({stac.PATH})" in text
     assert (layout.out / "assets" / "pipeline.png").read_bytes()[:4] == b"\x89PNG"
-    assert text.index("# GeoReSeT Corpus") < text.index("](assets/pipeline.png)")
+    assert text.index("# PAMPA Corpus") < text.index("](assets/pipeline.png)")
     assert report.partitions(layout.out) == [("website", "eng_Latn"), ("wikipedia", "fra_Latn")]
 
 
@@ -194,7 +194,7 @@ def test_build_card_adds_the_english_vectors(layout):
 
 def test_build_card_records_the_image_it_ran_from(layout, monkeypatch):
     image = "cr.hf.co/noeflandre/georeset-corpus@sha256:" + "b" * 64
-    monkeypatch.setenv("GEORESET_IMAGE", image)
+    monkeypatch.setenv("PAMPA_IMAGE", image)
     text = report.build_card(layout, "me/data").read_text()
     assert f"* **Code.** {release.CODE_URL}, run from the container image `{image}`" in text
 

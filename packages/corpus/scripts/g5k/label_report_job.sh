@@ -3,8 +3,8 @@
 # Usage: LABEL_BUCKET=<owner>/<bucket> [LABEL_REMOVE=1] label_report_job.sh
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-georeset label-report \
+pampa-corpus label-report \
   --bucket "${LABEL_BUCKET:?set LABEL_BUCKET}" --scratch "$WORK/scratch"
 if [[ "${LABEL_REMOVE:-0}" == 1 ]]; then
-  georeset label-remove --bucket "$LABEL_BUCKET"
+  pampa-corpus label-remove --bucket "$LABEL_BUCKET"
 fi

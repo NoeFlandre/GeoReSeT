@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.label.text import has_no_letters, sha256_text
+from pampa_corpus.label.text import has_no_letters, sha256_text
 
 
 @pytest.mark.parametrize("text", ["", "  ", "12 345", "?!...", "🙂 ...", "1990-2000"])

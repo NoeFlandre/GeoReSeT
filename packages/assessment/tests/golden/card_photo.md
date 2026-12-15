@@ -4,7 +4,7 @@ license:
 - cc-by-sa-4.0
 - cc-by-4.0
 - other
-pretty_name: GeoReSeT Corpus Assessment
+pretty_name: PAMPA Assessment
 size_categories:
 - 1M<n<10M
 task_categories:
@@ -20,7 +20,7 @@ tags:
 - geospatial
 ---
 
-# GeoReSeT Corpus Assessment: EUNIS habitats, photo captions: Gemma 4 E4B-it captions
+# PAMPA Assessment: EUNIS habitats, photo captions: Gemma 4 E4B-it captions
 
 How much does a photo's caption tell about the habitat under the photo? A language model reads one caption and names the EUNIS habitat classes it thinks the place has. The model, the prompt and the scoring are the corpus eval's, so these numbers can be read beside the sentence runs.
 

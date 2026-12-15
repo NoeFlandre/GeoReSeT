@@ -1,8 +1,8 @@
 # Grid'5000 jobs
 
-How the GeoReSeT jobs run on Grid'5000's abaca GPU queue: the container images they run from, and the queue,
+How the PAMPA jobs run on Grid'5000's abaca GPU queue: the container images they run from, and the queue,
 site and quota facts behind the job scripts. Each package's docs link to this one page. GPU jobs are placed
-by the [dispatcher](https://noeflandre.github.io/GeoReSeT/common/dispatch/) (`georeset_common.dispatch`).
+by the [dispatcher](https://noeflandre.github.io/GeoReSeT/common/dispatch/) (`pampa_common.dispatch`).
 
 ## Container images
 
@@ -14,9 +14,9 @@ rest in the job:
 - **Pin:** it finds the tag of the commit checked out on the frontend (`IMAGE_FLAVOUR`, when set,
   prefixes it, as `label-<sha>`; in a repository with several packages, `IMAGE_PATHS` makes it the last
   commit that touched the package, which is the one CI tags) and resolves it to its digest, so a job runs the code it was
-  submitted with, and the digest goes to the job as `GEORESET_IMAGE`. The dataset cards print it
+  submitted with, and the digest goes to the job as `PAMPA_IMAGE`. The dataset cards print it
   next to the code link.
-- **Pull once per node:** Apptainer pulls the image into `/tmp/georeset-images`, never the home.
+- **Pull once per node:** Apptainer pulls the image into `/tmp/pampa-images`, never the home.
   Jobs on the same node wait for one pull and share it; an image unused for a day is deleted.
 - **Check the CPU:** the images' Polars needs AVX2, so a job stops at once (exit 7) on a node without
   it: abaca's `mercantour1` and `mercantour2` at Sophia (Ivy Bridge) and `roazhon11` and `roazhon12` at Rennes
@@ -27,9 +27,9 @@ rest in the job:
 
 | Repo | Image | Flavours |
 | --- | --- | --- |
-| GeoReSeT-Corpus | [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) | `<sha>` (translate, embed, tokenize, explorer), `label-<sha>` (SGLang on the CUDA toolkit) |
-| GeoReSeT-Corpus-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling) |
-| GeoReSeT-geotagged-photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
+| PAMPA-Corpus | [`cr.hf.co/noeflandre/georeset-corpus`](https://huggingface.co/containers/NoeFlandre/georeset-corpus) | `<sha>` (translate, embed, tokenize, explorer), `label-<sha>` (SGLang on the CUDA toolkit) |
+| PAMPA-Assessment | [`cr.hf.co/noeflandre/georeset-corpus-assessment`](https://huggingface.co/containers/NoeFlandre/georeset-corpus-assessment) | `<sha>` (vLLM, labelling) |
+| PAMPA-Photos | [`cr.hf.co/noeflandre/georeset-geotagged-photos`](https://huggingface.co/containers/NoeFlandre/georeset-geotagged-photos) | `<sha>` (SigLIP2 on CPU torch, maps, card, explorer) |
 
 Each image is tagged `<sha>`, the last commit that touched its package or `packages/common`. A release
 (Release workflow) also tags the images of its commit with its own tag, such as `corpus-v3.1.0` and

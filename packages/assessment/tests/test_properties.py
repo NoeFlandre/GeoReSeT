@@ -9,11 +9,11 @@ import polars as pl
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from georeset_corpus_assessment import metrics
-from georeset_corpus_assessment.identifiers import Cell
-from georeset_corpus_assessment.knn import choose_test_area, vote
-from georeset_corpus_assessment.parsing import parse_prediction
-from georeset_corpus_assessment.sampling import round_robin, stable_key
+from pampa_assessment import metrics
+from pampa_assessment.identifiers import Cell
+from pampa_assessment.knn import choose_test_area, vote
+from pampa_assessment.parsing import parse_prediction
+from pampa_assessment.sampling import round_robin, stable_key
 
 LABELS = st.sampled_from(["MA2", "MA21", "MA211", "T1", "T12", "URBAN"])
 label_sets = st.frozensets(LABELS, max_size=3)

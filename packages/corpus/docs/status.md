@@ -20,9 +20,9 @@ Published on the Hub as [`NoeFlandre/GeoReSeT-Corpus`](https://huggingface.co/da
   as `failed` ([ADR 0004](adr/0004-repair-failed-labels.md)); the texts v3.0 left unsplit labelled and moved into
   `data/` ([ADR 0005](adr/0005-unsplit-texts.md)); new and edited sentences translated and embedded.
 - **v5.0:** built straight from the 386 Geofabrik extracts and the fetched text (`texts/`), with
-  `georeset rebuild`; `sources/` removed ([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)).
+  `pampa-corpus rebuild`; `sources/` removed ([#276](https://github.com/NoeFlandre/GeoReSeT/issues/276)).
 - **Card:** both labelling rounds side by side, the explorer Space linked, the pipeline drawing, languages counted by ISO code.
-- **Explorer:** the [GeoReSeT Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space and its data repository.
+- **Explorer:** the [PAMPA Corpus Explorer](https://huggingface.co/spaces/NoeFlandre/GeoReSeT-Corpus-Explorer) Space and its data repository.
 
 ## Next
 

@@ -1,6 +1,6 @@
 import polars as pl
 
-from georeset.build.assemble import (
+from pampa_corpus.build.assemble import (
     POLYGON_COLUMNS,
     doc_meta,
     pick_polygons,

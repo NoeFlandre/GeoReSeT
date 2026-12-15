@@ -1,6 +1,6 @@
 import pytest
 
-from georeset.normalize.languages import UNDETERMINED, display_name, normalize
+from pampa_corpus.normalize.languages import UNDETERMINED, display_name, normalize
 
 
 @pytest.mark.parametrize(

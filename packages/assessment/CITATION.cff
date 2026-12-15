@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "GeoReSeT Corpus Assessment"
-abstract: "Evaluation of the GeoReSeT corpus sentences and photo captions: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or the ESA WorldCover land cover of a place from what is written about it."
+title: "PAMPA Assessment"
+abstract: "Evaluation of the PAMPA Corpus sentences and photo captions: how well an LLM or a nearest-neighbour vote recovers the EUNIS habitat or the ESA WorldCover land cover of a place from what is written about it."
 type: software
 authors:
   - family-names: Flandre
@@ -22,4 +22,4 @@ repository-code: "https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/asse
 url: "https://huggingface.co/datasets/NoeFlandre/GeoReSeT-Corpus-Assessment"
 license: MIT
 version: "1.0.0"
-keywords: [GeoReSeT, evaluation, EUNIS, WorldCover, land cover, remote sensing]
+keywords: [PAMPA, evaluation, EUNIS, WorldCover, land cover, remote sensing]

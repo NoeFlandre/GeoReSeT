@@ -2,13 +2,13 @@
 
 import polars as pl
 import pytest
-from georeset_common.skeleton import missing_legends
+from pampa_common.skeleton import missing_legends
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.comparison import Variant, splice_section
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.scoring import score_prefixes, summarize
-from georeset_corpus_assessment.translated_card import (
+from pampa_assessment import settings
+from pampa_assessment.comparison import Variant, splice_section
+from pampa_assessment.legend import Legend
+from pampa_assessment.scoring import score_prefixes, summarize
+from pampa_assessment.translated_card import (
     splice,
     translation_section,
 )

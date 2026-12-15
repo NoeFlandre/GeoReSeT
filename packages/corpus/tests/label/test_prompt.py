@@ -3,9 +3,9 @@ from importlib import resources
 
 import pytest
 
-from georeset.label import prompt
+from pampa_corpus.label import prompt
 
-PROMPT_FILE = resources.files("georeset.label") / "prompt.txt"
+PROMPT_FILE = resources.files("pampa_corpus.label") / "prompt.txt"
 
 
 def test_vendored_prompt_is_the_benchmark_prompt():

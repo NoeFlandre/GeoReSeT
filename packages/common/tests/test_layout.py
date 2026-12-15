@@ -1,10 +1,10 @@
-"""``georeset_common.layout``: the file names and footer metadata every published table shares."""
+"""``pampa_common.layout``: the file names and footer metadata every published table shares."""
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from georeset_common import layout
+from pampa_common import layout
 
 COMMIT = "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"
 

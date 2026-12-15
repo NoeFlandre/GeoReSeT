@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from georeset_common import skeleton as module
-from georeset_common.skeleton import changes, missing_legends, skeleton
+from pampa_common import skeleton as module
+from pampa_common.skeleton import changes, missing_legends, skeleton
 
 CARD = """---
 license: cc-by-4.0

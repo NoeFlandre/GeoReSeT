@@ -1,6 +1,6 @@
 # GPU dispatcher
 
-`georeset_common.dispatch` keeps one-hour GPU jobs running on free [Grid'5000](https://www.grid5000.fr) GPUs
+`pampa_common.dispatch` keeps one-hour GPU jobs running on free [Grid'5000](https://www.grid5000.fr) GPUs
 until a project reports that nothing is pending, within the
 [usage policy](https://www.grid5000.fr/w/Grid5000:UsagePolicy). The Corpus translation and English-embedding
 jobs run through it. Until December 2026 it was its own repository, `g5k-dispatch` (its history is in the git
@@ -61,8 +61,8 @@ finished so far. Every job also gets `WORK_KEY` and `DTYPE` (`float16` on GPUs w
 ## Running it
 
 ```bash
-python -m georeset_common.dispatch run CONFIG --dry-run   # one cycle, print the placements only
-python -m georeset_common.dispatch run CONFIG             # a cycle every 5 minutes until done
+python -m pampa_common.dispatch run CONFIG --dry-run   # one cycle, print the placements only
+python -m pampa_common.dispatch run CONFIG             # a cycle every 5 minutes until done
 ```
 
 On Grid'5000, `scripts/dispatch_job.sh CONFIG` runs the dispatcher inside a one-hour CPU job and resubmits
@@ -70,5 +70,5 @@ itself until the project is done, so nothing runs on a frontend or on your own m
 
 ```bash
 oarsub -q abaca -p 'gpu_count=0' -l nodes=1,walltime=1:00 \
-  "bash ~/georeset-repo/packages/common/scripts/dispatch_job.sh ~/georeset-src/configs/translate.toml"
+  "bash ~/pampa-repo/packages/common/scripts/dispatch_job.sh ~/pampa-src/configs/translate.toml"
 ```

@@ -11,7 +11,7 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Check | Tool | Rule |
 | --- | --- | --- |
 | Format and lint | ruff | every rule (`select = ["ALL"]`); the few ignored ones are listed with their reason |
-| Hub downloads | ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `georeset/hub.py` |
+| Hub downloads | ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `pampa_corpus/hub.py` |
 | Complexity | ruff `C901` | at most 5 per function, so CRAP stays under 6 even where tests cannot reach (GPU code) |
 | Types | ty | `--error-on-warning`, tests included, with no rule turned off |
 | Import boundaries | import-linter | layers from `cli` down to `hub`/`bucket`, no cycle between sibling modules, no GPU library outside the workers |
@@ -22,11 +22,11 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | Workflows | zizmor (`make workflows` at the root) | least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Shell scripts | ShellCheck (`make workflows` at the root) | every `.sh` of the repository, following the files it sources |
 | Tests | pytest | 100% branch coverage; any warning fails |
-| CRAP | `georeset_common.crap` | every function under 6 |
+| CRAP | `pampa_common.crap` | every function under 6 |
 | Docs | mkdocs | `--strict` |
 
 Every push to the Hub (`hub.publish`, `hub.propose`, `reshard`, the explorer's data) first runs
-`georeset.contracts.enforce` on the folder it uploads: each folder of Parquet files must have all its
+`pampa_corpus.contracts.enforce` on the folder it uploads: each folder of Parquet files must have all its
 `train-XXXXX-of-YYYYY` shards and one schema, and its `id`, `polygon_id`, `text`, `lat`, `lon` and `license`
 columns, where present, must be non-null, unique (ids), on the globe (coordinates) and known (licences). A
 broken release raises `ContractError` and nothing is sent.
@@ -47,18 +47,18 @@ broken release raises `ContractError` and nothing is sent.
   survive `fork()`): the aim is every mutant killed; equivalent ones are marked
   `# pragma: no mutate (<reason>)` (speed-only settings, idempotent setup, scratch names).
   `publish/figures.py` holds only matplotlib styling and is excluded; its maths lives in `publish/geo.py`.
-  It is too slow for every pull request, so the Mutation workflow runs it on `main` every night. `georeset_common.mutation`
+  It is too slow for every pull request, so the Mutation workflow runs it on `main` every night. `pampa_common.mutation`
   fails the run when the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the Makefile.
   The floor only goes up: the gate asks to raise it once the score is a point above it.
-* **Dataset card** (`make card`, `georeset_common.card_check`): the card on the Hub must keep its promises about the
+* **Dataset card** (`make card`, `pampa_common.card_check`): the card on the Hub must keep its promises about the
   dataset's files. Every config's `data_files` pattern matches a file, and every column a field table names
   is held by a Parquet file (one footer read per table). The Card workflow runs it every night.
-* **Card structure and legends** (`georeset_common.skeleton`): `src/georeset/publish/templates/card.skeleton`
+* **Card structure and legends** (`pampa_common.skeleton`): `src/pampa_corpus/publish/templates/card.skeleton`
   freezes the full card's headings and table columns. A test renders the full card against it, and `make card`
   compares the live card with it. Only generated numbers change between releases. A new section, heading or
   column rewrites the skeleton in the same pull request, with the reason. `card.render` also refuses a table or
   figure without an intro paragraph before it and a `*Table: …*` or `*Figure: …*` caption after it.
-* **CRAP** (`georeset_common.crap`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
+* **CRAP** (`pampa_common.crap`) combines radon complexity and per-function coverage: `cc² × (1 − cov)³ + cc`.
   Every function must stay under 6.
 * **Speed**: polars throughout, list columns exploded before joins, streaming scans for large text columns,
   parallel downloads with a cap on concurrent conversions.
@@ -70,8 +70,8 @@ Job scripts (`scripts/g5k/`) name no machine path. The Hub token comes from `HF_
 
 | Variable | Default | Used by |
 | --- | --- | --- |
-| `GEORESET_REPO` | `~/georeset-repo` | `site_setup.sh`: the clone of the GeoReSeT repository a site runs |
-| `GEORESET_SRC` | `~/georeset-src` | `site_setup.sh`: a link to the clone's `packages/corpus` |
+| `PAMPA_REPO` | `~/pampa-repo` | `site_setup.sh`: the clone of the PAMPA repository a site runs |
+| `PAMPA_SRC` | `~/pampa-src` | `site_setup.sh`: a link to the clone's `packages/corpus` |
 | `ORIGIN`, `BRANCH`, `REPO_URL` | `nancy.grid5000.fr`, `main`, this repository | `site_setup.sh` |
 
-Every job writes its scratch files to node-local `/tmp/georeset-<job id>`, deleted when the job ends.
+Every job writes its scratch files to node-local `/tmp/pampa-<job id>`, deleted when the job ends.

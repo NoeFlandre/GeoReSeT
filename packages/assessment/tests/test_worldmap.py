@@ -3,12 +3,12 @@ from pathlib import Path
 import h3
 import polars as pl
 
-from georeset_corpus_assessment.geometry import outline, polygon_rings
-from georeset_corpus_assessment.worldmap import draw, draw_polygons, draw_split
+from pampa_assessment.geometry import outline, polygon_rings
+from pampa_assessment.worldmap import draw, draw_polygons, draw_split
 
 
 def test_the_units_map_counts_the_units_of_each_cell_and_frames_them(tmp_path: Path, monkeypatch) -> None:
-    from georeset_common import worldmap as style
+    from pampa_common import worldmap as style
 
     drawn = []
     monkeypatch.setattr(style, "counts_map", lambda *a, **k: drawn.append((a, k)) or a[2])

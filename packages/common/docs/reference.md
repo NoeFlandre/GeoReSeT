@@ -1,3 +1,3 @@
 # Reference
 
-::: georeset_common
+::: pampa_common

@@ -3,8 +3,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from georeset.hub import Revision
-from georeset.translate import assemble, fill, route
+from pampa_corpus.hub import Revision
+from pampa_corpus.translate import assemble, fill, route
 
 FLAGS = pa.large_list(pa.large_string())
 

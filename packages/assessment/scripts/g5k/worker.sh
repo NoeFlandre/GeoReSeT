@@ -18,5 +18,5 @@ rsync -a --exclude READY "$ROOT/model/" "$W/model/"
 GPU="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1)"
 MEM="$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -n 1)"
 export HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1
-georeset-assess work --root "$ROOT" --job "$OAR_JOB_ID" --model-dir "$W/model" \
+pampa-assessment work --root "$ROOT" --job "$OAR_JOB_ID" --model-dir "$W/model" \
   --walltime-minutes "$((WALLTIME_MIN - SECONDS / 60))" --memory-mib "$MEM" --gpu "$GPU"

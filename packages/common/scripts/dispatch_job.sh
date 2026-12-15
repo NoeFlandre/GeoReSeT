@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# One-hour CPU job that runs the GPU dispatcher (georeset_common.dispatch), then resubmits itself until the
+# One-hour CPU job that runs the GPU dispatcher (pampa_common.dispatch), then resubmits itself until the
 # project reports nothing pending. CONFIG is a dispatcher TOML file, e.g. packages/corpus/configs/translate.toml:
 #   oarsub -q abaca -p 'gpu_count=0' -l nodes=1,walltime=1:00 \
-#     "bash ~/georeset-repo/packages/common/scripts/dispatch_job.sh ~/georeset-src/configs/translate.toml"
+#     "bash ~/pampa-repo/packages/common/scripts/dispatch_job.sh ~/pampa-src/configs/translate.toml"
 # Everything it installs lives in node-local /tmp and is deleted when it ends. The project's ``pending``
-# command may keep its own files in $DISPATCH_SCRATCH. Logs: ~/georeset-logs/dispatch/<config>.log.
+# command may keep its own files in $DISPATCH_SCRATCH. Logs: ~/pampa-logs/dispatch/<config>.log.
 set -uo pipefail
 CONFIG="${1:?config file}"
 COMMON="$(cd "$(dirname "$0")/.." && pwd)"
-LOGS="$HOME/georeset-logs/dispatch"
+LOGS="$HOME/pampa-logs/dispatch"
 LOG="$LOGS/$(basename "$CONFIG" .toml).log"
-export DISPATCH_SCRATCH="/tmp/georeset-dispatch-${OAR_JOB_ID:-$$}"
+export DISPATCH_SCRATCH="/tmp/pampa-dispatch-${OAR_JOB_ID:-$$}"
 trap 'rm -rf "$DISPATCH_SCRATCH"' EXIT
 mkdir -p "$LOGS" "$DISPATCH_SCRATCH"
 export UV_CACHE_DIR="$DISPATCH_SCRATCH/uv-cache" UV_PROJECT_ENVIRONMENT="$DISPATCH_SCRATCH/venv"
 python3 -m venv "$DISPATCH_SCRATCH/uv" && "$DISPATCH_SCRATCH/uv/bin/pip" install --quiet uv
 echo "node: $(hostname)  start: $(date)" >> "$LOG"
 timeout 3000 "$DISPATCH_SCRATCH/uv/bin/uv" run --project "$COMMON" --frozen --no-dev \
-  python -m georeset_common.dispatch run "$CONFIG" >> "$LOG" 2>&1
+  python -m pampa_common.dispatch run "$CONFIG" >> "$LOG" 2>&1
 status=$?
 echo "dispatcher stopped ($status): $(date)" >> "$LOG"
 if [ "$status" -eq 0 ]; then

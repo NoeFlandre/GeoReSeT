@@ -7,7 +7,7 @@ project requirements.
 
 | Requirement | Tool | Gate |
 |---|---|---|
-| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every GeoReSeT package) | Zero violations |
+| Formatting and lint | [Ruff](https://docs.astral.sh/ruff/) (`select = ["ALL"]`, shared by every PAMPA package) | Zero violations |
 | Hub downloads | Ruff `banned-api` | `hf_hub_download`, `snapshot_download` and `HfFileSystem` only in `hub.py` |
 | Maximum function complexity | Ruff `mccabe` | Complexity ≤ 5 |
 | Static types | [ty](https://docs.astral.sh/ty/) | Every rule an error, zero diagnostics |
@@ -20,7 +20,7 @@ project requirements.
 | Workflows | [zizmor](https://docs.zizmor.sh) (`make workflows` at the root) | Least-privilege permissions, no persisted checkout credentials, pinned actions |
 | Shell scripts | [ShellCheck](https://www.shellcheck.net) (`make workflows` at the root) | Every `.sh` of the repository, following the files it sources |
 | Test coverage | Coverage.py, branch coverage | 100% |
-| Function risk (CRAP) | `georeset_common.crap` ([`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common)) | Every function CRAP < 6 |
+| Function risk (CRAP) | `pampa_common.crap` ([`packages/common`](https://github.com/NoeFlandre/GeoReSeT/tree/main/packages/common)) | Every function CRAP < 6 |
 | Test strength | [mutmut](https://mutmut.readthedocs.io/) | Run and review surviving mutants |
 | Documentation builds | MkDocs Material | `mkdocs build --strict` passes |
 
@@ -74,7 +74,7 @@ make check       # lint, type, test, crap, docs
 `make mutate` runs mutmut over `src/`. Surviving mutants mean the tests do not
 pin down the behaviour. Review them (`mutmut results`) and add tests that kill them.
 It is too slow for every pull request, so the Mutation workflow runs it on `main`
-every night. `georeset_common.mutation` fails the run when
+every night. `pampa_common.mutation` fails the run when
 the score (mutants caught over mutants run) falls below `MUTATION_FLOOR` in the
 Makefile. The floor only goes up: the gate asks to raise it once the score is a
 point above it. Protocol classes are marked `# pragma: no mutate block`: they hold
@@ -85,9 +85,9 @@ signatures only.
 `make card` checks that the card on the Hub keeps its promises about the dataset's
 files: every config's `data_files` pattern matches a file, and every column a
 field table names is held by a Parquet file (one footer read per table).
-`georeset_common.card_check` does it. The Card workflow runs it every night.
+`pampa_common.card_check` does it. The Card workflow runs it every night.
 
-The card's structure is frozen too. `src/georeset_corpus_assessment/assets/card.skeleton`
+The card's structure is frozen too. `src/pampa_assessment/assets/card.skeleton`
 holds its headings in order and each table's header row, with digits as `N`. Every
 commit of the root card goes through `publish.locked`, which refuses a card whose
 structure differs or whose tables and figures lack a legend (an intro paragraph before,
@@ -96,5 +96,5 @@ numbers change between releases. A new section, heading or column rewrites the
 skeleton in the same pull request, with the reason in its description:
 
 ```bash
-uv run python -m georeset_common.skeleton write README.md src/georeset_corpus_assessment/assets/card.skeleton
+uv run python -m pampa_common.skeleton write README.md src/pampa_assessment/assets/card.skeleton
 ```

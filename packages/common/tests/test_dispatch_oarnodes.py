@@ -2,8 +2,8 @@ import io
 import json
 import sys
 
-from georeset_common.dispatch import oarnodes as gpu_probe
-from georeset_common.dispatch.oarnodes import count_free
+from pampa_common.dispatch import oarnodes as gpu_probe
+from pampa_common.dispatch.oarnodes import count_free
 
 SAMPLE = """network_address: g-1.site
 state: Alive

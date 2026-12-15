@@ -1,4 +1,4 @@
-# The look and setup that every GeoReSeT documentation site shares. A package's mkdocs.yml starts with
+# The look and setup that every PAMPA documentation site shares. A package's mkdocs.yml starts with
 # `INHERIT: ../common/mkdocs.base.yml` and adds its own site_name, site_url, repo_url and nav. One copy, here.
 theme:
   name: material

@@ -1,4 +1,4 @@
-# The targets every GeoReSeT package shares. A package's Makefile sets its variables, then includes this file:
+# The targets every PAMPA package shares. A package's Makefile sets its variables, then includes this file:
 #   MUTATION_FLOOR  the mutation score the nightly gate keeps (it only goes up)
 #   DATASET         the package's Hub dataset, and SKELETON its card's frozen structure (`card`)
 #   HERO, HERO_OUT  its scene in common/tools/hero, and the PNG `hero` writes
@@ -49,21 +49,21 @@ test:
 	uv run pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=json:coverage.json
 
 crap: test
-	uv run python -m georeset_common.crap coverage.json 6
+	uv run python -m pampa_common.crap coverage.json 6
 
 # Mutation testing: too slow for every pull request, so the Mutation workflow runs it every night.
 mutate:
 	OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES uv run mutmut run --max-children 4  # macOS: forked children may touch Objective-C
 	uv run mutmut results
 	uv run mutmut export-cicd-stats
-	uv run python -m georeset_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
+	uv run python -m pampa_common.mutation mutants/mutmut-cicd-stats.json $(MUTATION_FLOOR)
 
 ifdef DATASET
 .PHONY: card hero
 # The dataset card's promises about the Hub files (configs, documented columns) and its frozen structure;
 # the Card workflow runs it every night.
 card:
-	uv run python -m georeset_common.card_check $(DATASET) --skeleton $(SKELETON)
+	uv run python -m pampa_common.card_check $(DATASET) --skeleton $(SKELETON)
 
 # The pipeline drawing at the top of the dataset card (Node, rough.js): test the drawings and render this
 # package's, scene $(HERO) of common/tools/hero, to $(HERO_OUT).

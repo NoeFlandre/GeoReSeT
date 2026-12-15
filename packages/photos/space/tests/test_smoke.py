@@ -25,7 +25,7 @@ def test_the_page_is_served_and_a_click_on_a_cell_shows_its_photos(sample):
         assert demo.local_url
         with urllib.request.urlopen(demo.local_url) as page:  # noqa: S310  the page just launched
             assert page.status == 200
-            assert "GeoReSeT Photos Explorer" in page.read().decode()
+            assert "PAMPA Photos Explorer" in page.read().decode()
         world = next(b for b in demo.blocks.values() if getattr(b, "elem_id", None) == "gx-world")
         pick = next(fn for fn in demo.fns.values() if fn.name == "pick")
         click = gr.EventData(world, {"cell": PARIS})

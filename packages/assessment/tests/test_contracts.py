@@ -4,7 +4,7 @@ from typing import Any
 import polars as pl
 import pytest
 
-from georeset_corpus_assessment import contracts
+from pampa_assessment import contracts
 
 ANSWERS = {
     "id": ["a", "b"],

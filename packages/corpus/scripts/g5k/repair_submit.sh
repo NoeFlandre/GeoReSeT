@@ -6,7 +6,7 @@
 # Usage: ROUND=<gemma4|lfm25> PR=<n> COUNT=<shards> [JOB=leftovers|repair_residual] repair_submit.sh FIRST LAST
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-logs="$HOME/georeset-logs/GeoReSeT-Corpus"
+logs="$HOME/pampa-logs/PAMPA-Corpus"
 mkdir -p "$logs"
 for index in $(seq "${1:?first}" "${2:?last}"); do
   job="${JOB:-repair}"

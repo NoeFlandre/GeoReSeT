@@ -17,15 +17,15 @@ import typer
 from typer.core import TyperCommand, TyperGroup, TyperOption
 from typer.testing import CliRunner
 
-from georeset_corpus_assessment import cli
-from georeset_corpus_assessment.cli import runs
-from georeset_corpus_assessment.cli.hub_io import hub_token, uploads_of
-from georeset_corpus_assessment.cli.runs import variant_of
-from georeset_corpus_assessment.layout import KNN_DIR, LLM_LANGUAGES, LLM_METRICS, PLACES_DIR
-from georeset_corpus_assessment.legend import load_legend
-from georeset_corpus_assessment.pipeline import Generation, build_rows
-from georeset_corpus_assessment.record import RunRecord
-from georeset_corpus_assessment.workqueue import result_name
+from pampa_assessment import cli
+from pampa_assessment.cli import runs
+from pampa_assessment.cli.hub_io import hub_token, uploads_of
+from pampa_assessment.cli.runs import variant_of
+from pampa_assessment.layout import KNN_DIR, LLM_LANGUAGES, LLM_METRICS, PLACES_DIR
+from pampa_assessment.legend import load_legend
+from pampa_assessment.pipeline import Generation, build_rows
+from pampa_assessment.record import RunRecord
+from pampa_assessment.workqueue import result_name
 from support import CONFIG, make_order
 from test_golden import check_golden
 
@@ -216,11 +216,11 @@ def test_uploads_are_placed_at_their_path_in_the_dataset(tmp_path: Path) -> None
 def test_the_entry_point_runs_the_app(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("sys.argv", ["georeset-assess", "--help"])
+    monkeypatch.setattr("sys.argv", ["pampa-assessment", "--help"])
     with pytest.raises(SystemExit) as stop:
         cli.main()
     assert stop.value.code == 0
-    assert "Usage: georeset-assess" in capsys.readouterr().out
+    assert "Usage: pampa-assessment" in capsys.readouterr().out
 
 
 def test_the_token_comes_from_the_environment_first(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 import polars as pl
 
-from georeset.label import jobs
-from georeset.label.records import Generation
+from pampa_corpus.label import jobs
+from pampa_corpus.label.records import Generation
 
 from .fakes import FakeEngine, completion
 

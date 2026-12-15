@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from georeset_common import crap as module
-from georeset_common.crap import Function, crap, functions, report
+from pampa_common import crap as module
+from pampa_common.crap import Function, crap, functions, report
 
 
 def coverage_of(path: Path, executed: list[int], missing: list[int]) -> dict[str, Any]:

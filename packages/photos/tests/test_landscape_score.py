@@ -5,10 +5,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from fakes import FakeHub
-from georeset_common.layout import read_provenance
+from pampa_common.layout import read_provenance
 
-from georeset_photos import embed, landscape_score
-from georeset_photos.landscape_score import (
+from pampa_photos import embed, landscape_score
+from pampa_photos.landscape_score import (
     NEGATIVES,
     POSITIVE,
     PROMPTS,

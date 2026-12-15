@@ -10,7 +10,7 @@ expect() {
 }
 all='["assessment","common","corpus","photos"]'
 expect '[]'
-expect '["corpus"]' packages/corpus/src/georeset/cli.py
+expect '["corpus"]' packages/corpus/src/pampa_corpus/cli.py
 expect '["assessment","photos"]' packages/photos/README.md packages/assessment/Makefile packages/photos/x
 expect "$all" packages/common/shared/image.sh
 expect "$all" packages/corpus/a packages/common/b

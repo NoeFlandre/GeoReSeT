@@ -1,16 +1,16 @@
 [project]
-name = "georeset-caption-env"
+name = "pampa-caption-env"
 version = "0.1.0"
-description = "Environment of the caption GPU jobs (Gemma 4 E4B under vLLM). The code is in src/georeset_photos."
-requires-python = ">=3.13,<3.14"  # the nodes' system Python (prepare.sh), as georeset-common needs
+description = "Environment of the caption GPU jobs (Gemma 4 E4B under vLLM). The code is in src/pampa_photos."
+requires-python = ">=3.13,<3.14"  # the nodes' system Python (prepare.sh), as pampa-common needs
 # The versions of llms-xx-to-en-translation, which runs Gemma 4 E4B under vLLM on the same Grid'5000 GPUs.
 dependencies = [
-    "georeset-common",  # the Hub retry policy (georeset_photos.caption)
+    "pampa-common",  # the Hub retry policy (pampa_photos.caption)
     "huggingface-hub>=0.34",
     "numpy>=1.26",
     "pillow>=11.0.0",
     "pyarrow>=26.0.0",
-    "typer>=0.27.3",  # the command line (georeset_photos.cli)
+    "typer>=0.27.3",  # the command line (pampa_photos.cli)
     "transformers==5.20.2",
     "vllm==0.33.0",
 ]
@@ -19,4 +19,4 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-georeset-common = { git = "https://github.com/NoeFlandre/GeoReSeT", rev = "a2f3766908a81c1cf5020c4365ed57ad510f09b3" }
+pampa-common = { git = "https://github.com/NoeFlandre/GeoReSeT", rev = "a2f3766908a81c1cf5020c4365ed57ad510f09b3" }

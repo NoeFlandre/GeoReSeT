@@ -58,11 +58,11 @@ test("corpus: the pipeline names its places, sources, steps, models and output",
 
 test("corpus: the counts are read from the card's headline", () => {
   const alt = "![… split into sentences in 85 languages; …](assets/pipeline.png)";
-  assert.deepEqual(cardCounts(`# GeoReSeT-Corpus\n\n${alt}\n\n${HEADLINE}\n`), COUNTS);
+  assert.deepEqual(cardCounts(`# PAMPA-Corpus\n\n${alt}\n\n${HEADLINE}\n`), COUNTS);
 });
 
 test("corpus: a card without the counts is an error, not a silent drawing", () => {
-  assert.throws(() => cardCounts("# GeoReSeT-Corpus\n"), /headline/);
+  assert.throws(() => cardCounts("# PAMPA-Corpus\n"), /headline/);
 });
 
 test("corpus: the drawing shows the card's language and region counts", () => {

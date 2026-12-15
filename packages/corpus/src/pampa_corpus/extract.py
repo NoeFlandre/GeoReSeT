@@ -1,0 +1,252 @@
+"""Which OSM polygons each upstream dataset kept: the first step of the Corpus, from a Geofabrik extract.
+
+The three upstream datasets (``sources/``) were built by three repositories, now archived and private; their
+code is kept as git bundles in the Corpus dataset under ``provenance/code/``, and each rule below names the
+file and function it reproduces there. They all start from libosmium's areas: closed ways that are not
+``area=no`` and relations of ``type=multipolygon`` or ``type=boundary``, when libosmium can assemble them (an
+open way, a ring of fewer than three distinct nodes, a self-intersecting ring are not areas), which is what
+``geofabrik.export_command`` writes. A source then keeps a polygon when its
+tag rule (``description``, ``website`` or ``wiki``, on the tags) and its shape rule (on the OSM type and the
+geometry) both hold. A geometry that does not decode is dropped by every source.
+
+    pampa-corpus extract --source website albania-latest.osm.pbf website/albania-latest.parquet
+
+Two quirks of the upstream runs are reproduced, because they decided which polygons were published:
+
+- website: no relation. Its pyosmium handler recorded candidates in ``way``/``relation`` callbacks and kept
+  an area only if its candidate was already recorded, but libosmium builds a relation's area while it reads
+  the member ways, before the relation callback.
+- wiki: a relation only with two or more outer rings. Its handler typed an area with ``is_multipolygon()``
+  (more than one outer ring), not ``from_way()``, and dropped the other relations as neither type.
+
+Not reproduced, because the export cannot see them: the website handler also dropped a way closed only by
+location (its last node is another node at the first node's place: ``_is_closed_way``), and a way whose area
+pyosmium delivered before the way callback (way 669648295 of the 994 in Albania).
+
+``extract`` writes OSM ids. The wiki polygons on the Hub carry libosmium's area ids instead (2 x the way id,
+2 x the relation id + 1): their run predates the bundle's switch from ``Area.id`` to ``Area.orig_id()``.
+"""
+
+import json
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+import polars as pl
+import shapely
+
+from pampa_corpus import geofabrik
+
+# What ``extract`` writes: the polygon table of the ``sources/`` adapters, the geometry as 2D WKB.
+SCHEMA = {
+    "osm_type": geofabrik.OSM_TYPE,
+    "osm_id": pl.Int64,
+    "name": pl.String,
+    "tags": pl.String,  # JSON object
+    "geometry": pl.Binary,
+}
+
+Tags = Mapping[str, str]
+
+
+# --- the tag rules ---------------------------------------------------------------------------------------
+
+
+_DESCRIPTION = re.compile(r"description(:.+)?", re.DOTALL)
+
+
+def description(tags: Tags) -> bool:
+    """A non-blank ``description`` or ``description:<suffix>`` (any suffix).
+
+    ``provenance/code/osm-polygon-description-tag.bundle``: ``dataset/transform.py``
+    ``early_rejection_reason`` and ``descriptions_from_tags`` (blank: ``dataset/text.py``
+    ``is_nonempty_text``, Python's ``str.strip``).
+    """
+    return any(value.strip() for key, value in tags.items() if _DESCRIPTION.fullmatch(key))
+
+
+# Blank for the website repository: Unicode whitespace and these invisible characters only.
+_VISIBLE = re.compile(r"[^\s\u00a0\u200b\u200c\u200d\u2060\ufeff]")
+
+
+def website(tags: Tags) -> bool:
+    """A non-blank ``website`` or ``contact:website``.
+
+    ``provenance/code/osm-polygon-website-tag.bundle``: ``domain/tags.py`` ``has_any_website`` (blank:
+    ``normalize_value``). Its handler also read polygons with only a ``wikidata`` tag, but published only
+    those with a website (``pipeline/extraction_handler.py`` ``_build_public_result``).
+    """
+    return any(_VISIBLE.search(tags.get(key, "")) for key in ("website", "contact:website"))
+
+
+_QID = re.compile(r"Q[1-9]\d*")
+_LANGUAGE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})*", re.IGNORECASE)
+
+
+def wiki(tags: Tags) -> bool:
+    """Valid Wikidata ids, or a valid reference to a Wikipedia page (the V2 dataset the Corpus reads).
+
+    ``provenance/code/osm-polygon-wikidata-only.bundle``: ``v2/extractor.py`` ``candidate_to_v2_row``,
+    with ``domain/wikidata_qids.py`` ``qids_from_osm_tag`` (every ``;``-separated part a QID) and
+    ``v2/wikipedia_tags.py`` ``parse_wikipedia_tags`` (``wikipedia=<lang>:<title>``,
+    ``wikipedia:<lang>=<title>``, or a ``https://<lang>.wikipedia.org/wiki/<title>`` URL). Those imply the
+    reader's filter, ``io/pbf_reader.py`` ``_has_relevant_tag`` (``include_wikipedia_tagged``).
+    """
+    qids = [part.strip() for part in tags.get("wikidata", "").split(";")]
+    return all(_QID.fullmatch(qid) for qid in qids) or any(
+        _wikipedia(key, value) for key, value in tags.items()
+    )
+
+
+def _language(text: str) -> str | None:
+    code = text.strip().replace("_", "-").lower()
+    return code if _LANGUAGE.fullmatch(code) else None
+
+
+def _wikipedia(key: str, value: str) -> bool:
+    """A ``wikipedia`` or ``wikipedia:<lang>`` tag with at least one valid reference among its parts."""
+    if key == "wikipedia":
+        return _references(None, value)
+    language = _language(key.removeprefix("wikipedia:"))
+    return key.startswith("wikipedia:") and language is not None and _references(language, value)
+
+
+def _references(language: str | None, value: str) -> bool:
+    return any(_reference(language, part.strip()) for part in value.split(";"))
+
+
+def _reference(language: str | None, value: str) -> bool:
+    """``_normalize_value``: a Wikipedia URL in the key's language, else a title."""
+    if not value:
+        return False
+    if (url := _url_language(value)) is not None:
+        return language in {None, url}
+    return _title(language, value)
+
+
+def _title(language: str | None, value: str) -> bool:
+    """``_normalize_title_reference``: a non-blank title, after a language prefix unless the key has one."""
+    if language is None:
+        prefix, colon, value = value.partition(":")
+        if not colon or _language(prefix) is None:
+            return False
+    title = unquote(value).replace("_", " ").strip()
+    return bool(title) and not title.startswith(":")
+
+
+def _url_language(value: str) -> str | None:
+    """``_from_url``: the language of a ``https://<lang>[.m].wikipedia.org/wiki/...`` URL."""
+    url = urlparse(value)
+    host = (url.hostname or "").lower()
+    if not url.scheme or not host.endswith(".wikipedia.org") or not url.path.startswith("/wiki/"):
+        return None
+    return _language(host.removesuffix(".wikipedia.org").removesuffix(".m"))
+
+
+# --- the shape rules -------------------------------------------------------------------------------------
+
+
+def description_shape(_osm_type: str, geometry: shapely.Geometry) -> bool:
+    """A valid, non-empty polygon (its geodesic area is then positive).
+
+    ``provenance/code/osm-polygon-description-tag.bundle``: ``dataset/transform.py`` ``_decode_polygon``.
+    """
+    polygonal = isinstance(geometry, shapely.Polygon | shapely.MultiPolygon)
+    return polygonal and not geometry.is_empty and bool(geometry.is_valid)
+
+
+def website_shape(osm_type: str, geometry: shapely.Geometry) -> bool:
+    """A way (see the module's notes), no ring across the antimeridian, not empty once repaired.
+
+    ``provenance/code/osm-polygon-website-tag.bundle``: ``pipeline/extraction_handler.py``
+    ``_ExtractionHandler.area`` (relations never had a candidate yet), and ``domain/geometry.py``
+    ``_check_antimeridian`` (a ring spanning more than 180 degrees of longitude) and ``_repair_geometry``
+    (an invalid geometry is repaired with ``buffer(0)``).
+    """
+    if osm_type != "way" or geometry.is_empty or _across_antimeridian(geometry):
+        return False
+    return bool(geometry.is_valid) or not geometry.buffer(0).is_empty
+
+
+HALF_TURN = 180  # degrees of longitude
+
+
+def _across_antimeridian(geometry: shapely.Geometry) -> bool:
+    rings = shapely.get_rings(shapely.get_parts(geometry))
+    west, _, east, _ = shapely.bounds(rings).T
+    return bool((east - west > HALF_TURN).any())
+
+
+def wiki_shape(osm_type: str, geometry: shapely.Geometry) -> bool:
+    """A way, or a relation of two or more outer rings (see the module's notes).
+
+    ``provenance/code/osm-polygon-wikidata-only.bundle``: ``io/pbf_reader.py`` ``_area_osm_type``.
+    """
+    return osm_type == "way" or int(shapely.get_num_geometries(geometry)) > 1
+
+
+# --- the driver ------------------------------------------------------------------------------------------
+
+
+class Source(StrEnum):
+    """The upstream datasets of the Corpus."""
+
+    DESCRIPTION = "description"
+    WEBSITE = "website"
+    WIKI = "wiki"
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A source's tag rule and shape rule, with a text every kept polygon's tags JSON contains."""
+
+    tags: Callable[[Tags], bool]
+    shape: Callable[[str, shapely.Geometry], bool]
+    marker: str  # skips decoding the tags of most polygons
+
+    def keeps(self, osm_type: str, tags: Tags, geometry: shapely.Geometry | None) -> bool:
+        """Whether the source kept this polygon; a geometry that did not decode is ``None``."""
+        return geometry is not None and self.tags(tags) and self.shape(osm_type, geometry)
+
+
+RULES: dict[Source, Rule] = {
+    Source.DESCRIPTION: Rule(description, description_shape, '"description'),
+    Source.WEBSITE: Rule(website, website_shape, 'website"'),
+    Source.WIKI: Rule(wiki, wiki_shape, '"wiki'),
+}
+
+
+def select(polygons: pl.DataFrame, rule: Rule) -> pl.DataFrame:
+    """The polygons of ``geofabrik.rows`` that ``rule`` keeps, as ``SCHEMA``."""
+    polygons = polygons.filter(pl.col("tags").str.contains(rule.marker, literal=True))
+    tags = [json.loads(text) for text in polygons["tags"]]
+    geometries = shapely.from_wkb(polygons["wkb"].to_numpy(), on_invalid="ignore")
+    kept = [rule.keeps(*polygon) for polygon in zip(polygons["osm_type"], tags, geometries, strict=True)]
+    return polygons.select(
+        "osm_type",
+        "osm_id",
+        name=pl.Series([tagged.get("name") for tagged in tags], dtype=pl.String),
+        tags="tags",
+        geometry=pl.Series(shapely.to_wkb(geometries), dtype=pl.Binary),
+    ).filter(pl.Series(kept, dtype=pl.Boolean))
+
+
+def extract_all(pbf: Path) -> dict[Source, pl.DataFrame]:
+    """The polygons of ``pbf`` each source kept, as ``SCHEMA``, from one ``osmium export``."""
+    frames: dict[Source, list[pl.DataFrame]] = {source: [pl.DataFrame(schema=SCHEMA)] for source in Source}
+    for chunk in geofabrik.export(pbf):
+        polygons = geofabrik.rows(chunk)
+        for source, rule in RULES.items():
+            frames[source].append(select(polygons, rule))
+    return {source: pl.concat(parts) for source, parts in frames.items()}
+
+
+def extract(pbf: Path, source: Source, out: Path) -> int:
+    """Write the polygons of ``pbf`` that ``source`` kept to ``out`` (Parquet); return how many."""
+    polygons = extract_all(pbf)[source]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    polygons.write_parquet(out)
+    return polygons.height

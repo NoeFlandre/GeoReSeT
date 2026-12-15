@@ -4,5 +4,5 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 OUT="$WORK/release"
-georeset translate-assemble \
+pampa-corpus translate-assemble \
   --work "$OUT/work" --out "$OUT/out" --scratch "$WORK/scratch"

@@ -1,12 +1,12 @@
-"""``georeset_common.citation``: the CITATION.cff each GeoReSeT dataset keeps at its root."""
+"""``pampa_common.citation``: the CITATION.cff each PAMPA dataset keeps at its root."""
 
-from georeset_common import citation
+from pampa_common import citation
 
 
 def make() -> str:
     return citation.dataset_cff(
-        repo_id="owner/GeoReSeT-Corpus",
-        title="GeoReSeT Corpus",
+        repo_id="owner/PAMPA-Corpus",
+        title="PAMPA Corpus",
         abstract="Sentences linked to OpenStreetMap polygons.",
         version="v4.1",
         licenses=["ODbL-1.0", "CC-BY-SA-4.0"],
@@ -18,8 +18,8 @@ def test_a_dataset_cites_the_dataset_not_the_code():
     text = make()
     assert text.startswith("cff-version: 1.2.0\n")
     assert "\ntype: dataset\n" in text
-    assert '\ntitle: "GeoReSeT Corpus"\n' in text
-    assert '\nurl: "https://huggingface.co/datasets/owner/GeoReSeT-Corpus"\n' in text
+    assert '\ntitle: "PAMPA Corpus"\n' in text
+    assert '\nurl: "https://huggingface.co/datasets/owner/PAMPA-Corpus"\n' in text
     assert '\nversion: "v4.1"\n' in text
 
 

@@ -2,9 +2,9 @@ import asyncio
 
 import pytest
 
-from georeset.label import worker
-from georeset.label.engine import ContextLengthExceededError
-from georeset.label.records import RULE_NO_LETTERS, from_sglang, input_too_long_failure
+from pampa_corpus.label import worker
+from pampa_corpus.label.engine import ContextLengthExceededError
+from pampa_corpus.label.records import RULE_NO_LETTERS, from_sglang, input_too_long_failure
 
 from .fakes import FakeEngine, completion
 

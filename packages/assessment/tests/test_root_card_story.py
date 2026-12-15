@@ -5,10 +5,10 @@ from pathlib import Path
 
 import polars as pl
 
-from georeset_corpus_assessment.comparison import Variant, render_comparison
-from georeset_corpus_assessment.comparison.chart_rows import signal_points
-from georeset_corpus_assessment.legend import Legend
-from georeset_corpus_assessment.root_card import (
+from pampa_assessment.comparison import Variant, render_comparison
+from pampa_assessment.comparison.chart_rows import signal_points
+from pampa_assessment.legend import Legend
+from pampa_assessment.root_card import (
     SMALL_FILES,
     broken_links,
     hub_variant,
@@ -50,7 +50,7 @@ def section(text: str, heading: str) -> str:
 
 def test_the_card_opens_with_the_signal_a_text_carries(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    lead = text.split("# GeoReSeT Corpus Assessment\n", 1)[1].split("\n## ", 1)[0]
+    lead = text.split("# PAMPA Assessment\n", 1)[1].split("\n## ", 1)[0]
 
     assert "Can a language model" not in text
     assert "signal" in lead
@@ -112,7 +112,7 @@ def test_the_takeaways_say_what_the_words_add_to_the_place(legend: Legend) -> No
 
 def test_the_results_say_the_inputs_are_pinned(legend: Legend) -> None:
     text = render_comparison([make_variant(legend, "yes", 10)])
-    lead = text.split("# GeoReSeT Corpus Assessment\n", 1)[1].split("\n## Results", 1)[0]
+    lead = text.split("# PAMPA Assessment\n", 1)[1].split("\n## Results", 1)[0]
 
     assert "Corpus `v2.2`" in lead
     assert "photos `v2.0`" in lead

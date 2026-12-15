@@ -1,11 +1,11 @@
 # shellcheck shell=bash
-# Sourced by the job scripts: `georeset` runs from the image CI built for this checkout's commit
+# Sourced by the job scripts: `pampa-corpus` runs from the image CI built for this checkout's commit
 # (scripts/g5k/image.sh), so a job installs nothing. Everything it writes lives in node-local
-# /tmp/georeset-<job id> and is deleted when the job ends. The Hub token comes from hub_token (image.sh):
+# /tmp/pampa-<job id> and is deleted when the job ends. The Hub token comes from hub_token (image.sh):
 # $HF_TOKEN, else the file $HF_TOKEN_PATH (default ~/.hf_token).
 # A label job sets IMAGE_FLAVOUR=label first, for the SGLang image.
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-WORK="/tmp/georeset-${OAR_JOB_ID:-$$}"
+WORK="/tmp/pampa-${OAR_JOB_ID:-$$}"
 # Temporary files go to the job's scratch too: the default /var/tmp is the node's small system partition,
 # which a large job fills (two v4.0 assemblies died of it). Polars' streaming engine spills to
 # POLARS_OOC_SPILL_DIR and ignores POLARS_TEMP_DIR, which its other temporary files use.
@@ -18,5 +18,5 @@ IMAGE_REPO=cr.hf.co/noeflandre/georeset-corpus CODE="$SRC" IMAGE_PATHS=". ../com
 source "$SRC/scripts/g5k/image.sh"
 HF_TOKEN="$(hub_token)"
 export HF_TOKEN
-georeset() { in_image georeset "$@"; }
+pampa-corpus() { in_image pampa-corpus "$@"; }
 echo "node: $(hostname)  job: ${OAR_JOB_ID:-none}  code: $(git -C "$SRC" rev-parse --short HEAD)  start: $(date)"

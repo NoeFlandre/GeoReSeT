@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from georeset_corpus_assessment.controller import Job
-from georeset_corpus_assessment.g5k import (
+from pampa_assessment.controller import Job
+from pampa_assessment.g5k import (
     CommandError,
     Grid,
     apply_items,
@@ -50,8 +50,8 @@ def test_submit_reports_success_and_refusal() -> None:
     assert "-q abaca" in command
     assert "gr-w-abacus27.gr-eval" in command
     assert "cluster=" in command
-    assert "-O georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.out" in command
-    assert "-E georeset-logs/GeoReSeT-Corpus-Assessment/%jobid%.err" in command
+    assert "-O pampa-logs/PAMPA-Assessment/%jobid%.out" in command
+    assert "-E pampa-logs/PAMPA-Assessment/%jobid%.err" in command
     assert not Grid(FakeRunner({"oarsub": "error"})).submit("rennes", "abacus27")
     assert not Grid(FakeRunner(fail=True)).submit("rennes", "abacus27")
 

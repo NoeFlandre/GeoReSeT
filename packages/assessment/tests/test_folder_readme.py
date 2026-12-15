@@ -5,12 +5,12 @@ from dataclasses import replace
 
 import polars as pl
 
-from georeset_corpus_assessment import settings
-from georeset_corpus_assessment.card import WORLDCOVER_RECORD, KnnResults
-from georeset_corpus_assessment.comparison import Variant
-from georeset_corpus_assessment.folder_readme import folder_readme
-from georeset_corpus_assessment.knn import CARD_K
-from georeset_corpus_assessment.scoring import Summary
+from pampa_assessment import settings
+from pampa_assessment.card import WORLDCOVER_RECORD, KnnResults
+from pampa_assessment.comparison import Variant
+from pampa_assessment.folder_readme import folder_readme
+from pampa_assessment.knn import CARD_K
+from pampa_assessment.scoring import Summary
 
 SUMMARY = Summary(
     sentences=100_000,

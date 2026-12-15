@@ -1,7 +1,7 @@
 import h3.api.basic_int as h3_int
 import numpy as np
 
-from georeset_common import world
+from pampa_common import world
 
 PARIS = h3_int.latlng_to_cell(48.85, 2.35, 4)
 FIJI = h3_int.latlng_to_cell(-17.0, 180.0, 4)  # a cell across the antimeridian

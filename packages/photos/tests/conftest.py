@@ -9,10 +9,10 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from georeset_common import worldmap
 from huggingface_hub import constants
+from pampa_common import worldmap
 
-from georeset_photos import countries, explorer, hub, links
+from pampa_photos import countries, explorer, hub, links
 
 if TYPE_CHECKING:
     from pathlib import Path

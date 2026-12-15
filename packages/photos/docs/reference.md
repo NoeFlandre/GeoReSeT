@@ -1,3 +1,3 @@
 # API reference
 
-::: georeset_photos
+::: pampa_photos

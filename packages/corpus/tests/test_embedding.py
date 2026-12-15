@@ -14,12 +14,12 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from georeset_common.layout import read_provenance
+from pampa_common.layout import read_provenance
 
-from georeset import embedding
-from georeset.hub import Revision
-from georeset.label.text import sha256_text
-from georeset.publish import themes
+from pampa_corpus import embedding
+from pampa_corpus.hub import Revision
+from pampa_corpus.label.text import sha256_text
+from pampa_corpus.publish import themes
 
 
 def test_pending_counts_the_work_left_and_done(bucket):

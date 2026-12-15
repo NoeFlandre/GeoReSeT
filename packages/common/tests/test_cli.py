@@ -1,8 +1,8 @@
-"""``georeset_common.cli``: what the packages' command lines share."""
+"""``pampa_common.cli``: what the packages' command lines share."""
 
 import pytest
 
-from georeset_common import cli
+from pampa_common import cli
 
 
 def test_one_of_passes_a_listed_value_through() -> None:
