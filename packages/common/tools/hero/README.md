@@ -19,7 +19,7 @@ Each dataset package renders its own with `make hero`, which runs the tests and 
 | photos | `dataset/assets/pipeline.png` |
 | assessment | `src/pampa_assessment/assets/pipeline.png` |
 
-The `inat` drawing is the hero of [NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), whose code is archived: render it with `node hero.mjs inat hero.png` and upload it to the card's `assets/hero.png` through a Hub pull request.
+The `inat` drawing is the hero of [NoeFlandre/inat-landscape-filtering](https://huggingface.co/datasets/NoeFlandre/inat-landscape-filtering), whose code is archived: render it with `node hero.mjs inat inat.png`, keep it here as `inat.png`, and upload it to the card's `assets/hero.png` (and to `sources/inaturalist/assets/hero.png` of PAMPA-Photos, which copies that card) through Hub pull requests.
 
 ```bash
 cd packages/common/tools/hero
