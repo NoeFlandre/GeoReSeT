@@ -8,12 +8,14 @@ from typing import TYPE_CHECKING
 import polars as pl
 
 from pampa_assessment.comparison.chart_rows import (
+    k_curves,
     landuse_rows,
     short_name,
     signal_points,
     translated_rows,
 )
 from pampa_assessment.comparison.figures import (
+    BY_K_FIGURE,
     LANDUSE_SERIES,
     SIGNAL_FIGURE,
     TEXTS_FIGURE,
@@ -81,7 +83,7 @@ def test_both_charts_come_out_as_png_images(legend: Legend) -> None:
 
     figures = card_figures(pools)
 
-    assert list(figures) == [SIGNAL_FIGURE, TEXTS_FIGURE]
+    assert list(figures) == [SIGNAL_FIGURE, BY_K_FIGURE, TEXTS_FIGURE]
     assert all(image.startswith(PNG) for image in figures.values())
 
 
@@ -124,3 +126,31 @@ def test_each_row_names_the_labeller_of_its_sentences_or_the_captioner_of_its_ph
 
     assert short_name(sentences) == "LFM2.5-2.6B labels"
     assert short_name(photos) == "Gemma 4 E4B-it captions"
+
+
+def test_the_k_chart_draws_both_neighbours_at_every_k_and_the_rest_as_flat_lines(legend: Legend) -> None:
+    pool = make_variant(legend, "yes", 10)
+    assert pool.knn is not None
+    located = pool.knn.metrics.with_columns(micro_f1=pl.col("micro_f1") / 2)
+    scores = {"micro_f1": [0.9], "baseline_micro_f1": [0.2], "macro_f1": [0.5], "baseline_macro_f1": [0.1]}
+    held_out = pl.DataFrame({"level": [1], "sentences": [7]} | scores)
+
+    majority, location, text, model = k_curves(
+        replace(pool, location_metrics=located, held_out=held_out), "micro_f1"
+    )
+
+    assert text == [(25, (0.1, 0.1, 0.1)), (50, (0.1, 0.1, 0.1))]
+    assert location == [(25, (0.05, 0.05, 0.05)), (50, (0.05, 0.05, 0.05))]
+    assert model == [(25, (0.9, 0.9, 0.9)), (50, (0.9, 0.9, 0.9))]
+    assert majority == [(25, (0.2, 0.2, 0.2)), (50, (0.2, 0.2, 0.2))]
+
+
+def test_the_k_chart_leaves_out_what_a_pool_has_not_computed(legend: Legend) -> None:
+    pool = make_variant(legend, "yes", 10)
+
+    assert k_curves(pool, "micro_f1")[1] is None
+    assert k_curves(replace(pool, knn=None), "micro_f1") == [None, None, None, None]
+
+
+def test_the_card_shows_the_k_chart(legend: Legend) -> None:
+    assert f"]({BY_K_FIGURE})" in render_comparison([make_variant(legend, "yes", 10)])

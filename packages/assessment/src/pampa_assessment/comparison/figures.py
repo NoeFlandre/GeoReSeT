@@ -3,6 +3,8 @@
 - ``assets/results/signal.png``: for each eval's best pool, level-1 micro and macro F1 of the
   majority class, nearest neighbours by location alone, nearest neighbours by text and the
   language model, each with its 95% interval.
+- ``assets/results/by_k.png``: the same pools, level-1 micro and macro F1 of both nearest neighbours
+  against k, with the majority class and the language model, which do not depend on k, as flat lines.
 - ``assets/results/texts.png``: what changes the signal, per eval and labeller: sentences
   labelled as describing land use against the others, and non-English machine-translated sentences against
   English sentences of the same cells (language model, level-1 micro F1, 95% intervals).
@@ -20,17 +22,22 @@ import io
 from typing import TYPE_CHECKING
 
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 from pampa_common.worldmap import ACCENT
 
+from pampa_assessment.card import EVALS
 from pampa_assessment.comparison.chart_rows import (
+    Curve,
     Point,
     Rows,
+    k_curves,
     landuse_rows,
     short_name,
     signal_points,
     translated_rows,
 )
 from pampa_assessment.comparison.headline import best_pools
+from pampa_assessment.knn import KS
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -38,6 +45,7 @@ if TYPE_CHECKING:
     from pampa_assessment.comparison.pools import Variant
 
 SIGNAL_FIGURE = "assets/results/signal.png"
+BY_K_FIGURE = "assets/results/by_k.png"
 TEXTS_FIGURE = "assets/results/texts.png"
 DPI = 150
 FONT = 11
@@ -53,7 +61,11 @@ Series = tuple[Style, ...]
 
 def card_figures(pools: list[Variant]) -> dict[str, bytes]:
     """Return the root card's result charts, by their path in the dataset."""
-    return {SIGNAL_FIGURE: signal_figure(pools), TEXTS_FIGURE: texts_figure(pools)}
+    return {
+        SIGNAL_FIGURE: signal_figure(pools),
+        BY_K_FIGURE: by_k_figure(pools),
+        TEXTS_FIGURE: texts_figure(pools),
+    }
 
 
 def signal_figure(pools: list[Variant]) -> bytes:
@@ -75,6 +87,111 @@ SIGNAL_SERIES = (
     ("Text, nearest neighbours", GREEN, "o", WHITE),
     ("Text, language model", GREEN, "s", GREEN),
 )
+
+
+def by_k_figure(pools: list[Variant]) -> bytes:
+    """Draw each eval's best pool against k: one panel per eval, EUNIS above WorldCover, sentences left."""
+    figure = Figure(figsize=(11.0, 8.2), dpi=DPI, facecolor=WHITE)
+    grid = figure.subplots(2, 2, gridspec_kw={"hspace": 0.42, "wspace": 0.16})
+    headings = [heading for _, _, heading in EVALS]
+    for heading, pool in best_pools(pools):
+        _k_panel(grid.flat[headings.index(heading)], f"{heading}\n{short_name(pool)}", pool)
+    for axes in grid[1]:
+        axes.set_xlabel("Nearest neighbours k (log scale)", color=TEXT, fontsize=FONT)
+    for axes in grid[:, 0]:
+        axes.set_ylabel("F1, level 1", color=TEXT, fontsize=FONT)
+    _k_legend(figure)
+    return _png(figure)
+
+
+def _k_panel(axes: Axes, title: str, pool: Variant) -> None:
+    """Draw one pool's series against k, micro then macro F1."""
+    for metric, dashes in K_METRICS:
+        for style, curve in zip(K_SERIES, k_curves(pool, metric), strict=True):
+            if curve:
+                _curve(axes, curve, style, dashes)
+    axes.set_title(title, color=TEXT, fontsize=FONT, loc="left")
+    _k_axes(axes)
+
+
+# The k chart's series, in drawing order: name, colour, marker (None for a flat line), line width and
+# the opacity of the line, then of its interval band.
+KStyle = tuple[str, str, str | None, float, float, float]
+K_SERIES: tuple[KStyle, ...] = (
+    ("Majority class", GREY, None, 1.2, 0.55, 0.12),
+    ("Location only, nearest neighbours", GREY, "D", 1.8, 1.0, 0.18),
+    ("Text, nearest neighbours", GREEN, "o", 2.2, 1.0, 0.18),
+    ("Text, language model", GREEN, None, 1.4, 0.45, 0.10),
+)
+# Each metric of the k chart and its line style: micro solid, macro dashed.
+K_METRICS = (("micro_f1", "-"), ("macro_f1", (0, (4, 2.5))))
+
+
+def _curve(axes: Axes, curve: Curve, style: KStyle, dashes: str | tuple[int, tuple[float, float]]) -> None:
+    """Draw one series against k: its line, its markers if it has any, and its 95% band."""
+    _, colour, marker, width, alpha, band = style
+    ks, points = zip(*curve, strict=True)
+    values, lows, highs = zip(*points, strict=True)
+    axes.fill_between(ks, lows, highs, color=colour, alpha=band, linewidth=0)
+    axes.plot(
+        ks,
+        values,
+        color=colour,
+        alpha=alpha,
+        linewidth=width,
+        linestyle=dashes,
+        marker=marker,
+        markersize=5.5,
+        markerfacecolor=WHITE,
+        markeredgecolor=colour,
+        markeredgewidth=1.5,
+        zorder=2 + 2 * (marker is not None),
+    )
+
+
+def _k_axes(axes: Axes) -> None:
+    """Label k at the values the neighbours run at, on a log scale, and style the panel."""
+    axes.set_xscale("log")
+    axes.set_xticks(list(KS), [str(k) for k in KS])
+    axes.minorticks_off()
+    axes.set_xlim(KS[0] * 0.85, KS[-1] * 1.2)
+    axes.set_ylim(0, None)
+    _style(axes)
+    axes.tick_params(axis="y", length=3.5)
+    axes.spines["left"].set_visible(True)
+    axes.grid(axis="x", visible=False)
+    axes.grid(axis="y", color=RULE, linewidth=0.8)
+
+
+def _k_legend(figure: Figure) -> None:
+    """Name the series and the two line styles above the panels."""
+    handles = [
+        Line2D(
+            [],
+            [],
+            color=colour,
+            alpha=alpha,
+            linewidth=width,
+            marker=marker,
+            markersize=5.5,
+            markerfacecolor=WHITE,
+            markeredgecolor=colour,
+            markeredgewidth=1.5,
+        )
+        for _, colour, marker, width, alpha, _ in K_SERIES
+    ]
+    handles += [Line2D([], [], color=TEXT, linewidth=1.6, linestyle=dashes) for _, dashes in K_METRICS]
+    names = [*(name for name, *_ in K_SERIES), "Micro F1", "Macro F1"]
+    figure.legend(
+        handles,
+        names,
+        loc="lower center",
+        ncols=3,
+        frameon=False,
+        labelcolor=TEXT,
+        fontsize=FONT,
+        bbox_to_anchor=(0.5, 0.935),
+    )
 
 
 def texts_figure(pools: list[Variant]) -> bytes:

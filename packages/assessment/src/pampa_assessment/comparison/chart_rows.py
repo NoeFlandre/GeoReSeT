@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import polars as pl
+
 from pampa_assessment import settings
 from pampa_assessment.card import EVALS
 from pampa_assessment.comparison.headline import knn_level_one, location_row
@@ -19,6 +21,8 @@ if TYPE_CHECKING:
 
 # A point: its value and the ends of its interval (equal to the value when it has none).
 Point = tuple[float, float, float]
+# A curve: one point per k, smallest k first.
+Curve = list[tuple[int, Point]]
 # A chart's rows, top first: each row's name and its points, one per series (None where it has none).
 Rows = list[tuple[str, list[Point | None]]]
 
@@ -36,6 +40,37 @@ def signal_points(pool: Variant, metric: str) -> list[Point | None]:
         _point(knn, metric) if knn else None,
         _point(model, metric),
     ]
+
+
+def k_curves(pool: Variant, metric: str) -> list[Curve | None]:
+    """Return the pool's majority class, location only, text neighbours and language model on ``metric``, per k.
+
+    The nearest neighbours score at every k they were run at. The majority class and the language model do
+    not depend on k, so their curves are flat, on the same texts as the signal chart. A pool without
+    nearest neighbours has no k, so no curve.
+    """
+    if pool.knn is None:
+        return [None] * 4
+    text = _by_k(pool.knn.metrics, metric)
+    model = compared_row(pool)
+    location = None if pool.location_metrics is None else _by_k(pool.location_metrics, metric)
+    return [
+        _flat(text, _point(model, f"baseline_{metric}")),
+        location,
+        text,
+        _flat(text, _point(model, metric)),
+    ]
+
+
+def _by_k(metrics: pl.DataFrame, metric: str) -> Curve:
+    """Return the level-1 ``metric`` with its interval at every k of ``metrics``."""
+    rows = metrics.filter(pl.col("level") == 1).sort("k").to_dicts()
+    return [(int(row["k"]), _point(row, metric)) for row in rows]
+
+
+def _flat(curve: Curve, point: Point) -> Curve:
+    """Return ``point`` at every k of ``curve``."""
+    return [(k, point) for k, _ in curve]
 
 
 def landuse_rows(pools: list[Variant]) -> Rows:

@@ -7,6 +7,7 @@ import polars as pl
 
 from pampa_assessment.comparison import Variant, render_comparison
 from pampa_assessment.comparison.chart_rows import signal_points
+from pampa_assessment.knn import CARD_K
 from pampa_assessment.legend import Legend
 from pampa_assessment.root_card import (
     SMALL_FILES,
@@ -14,6 +15,7 @@ from pampa_assessment.root_card import (
     hub_variant,
     orphan_figures,
 )
+from support import knn_results
 from test_comparison import make_variant
 from test_root_card import write_folder
 
@@ -147,6 +149,20 @@ def test_a_hub_folder_reads_back_its_location_gap(tmp_path: Path, legend: Legend
     assert "*/location/gap.parquet" in SMALL_FILES
     assert pool.location is not None
     assert pool.location.height == 2
+    assert pool.location_metrics is None
+
+
+def test_a_hub_folder_reads_back_its_location_scores_at_every_k(tmp_path: Path, legend: Legend) -> None:
+    folder = tmp_path / "eunis/sentences/yes/lfm25"
+    write_folder(folder, legend, places=False)
+    (folder / "location").mkdir()
+    knn_results().metrics.write_parquet(folder / "location" / "metrics.parquet")
+
+    pool = hub_variant(folder)
+
+    assert "*/location/metrics.parquet" in SMALL_FILES
+    assert pool.location_metrics is not None
+    assert sorted(pool.location_metrics["k"].unique()) == [CARD_K, 50]
 
 
 def test_links_to_missing_files_and_unlinked_figures_are_found() -> None:

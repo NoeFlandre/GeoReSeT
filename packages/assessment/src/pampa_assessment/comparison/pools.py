@@ -33,7 +33,8 @@ class Variant:
     ``source_revision`` is the dataset revision its texts were read at; empty means
     the pinned corpus revision.
     ``location`` holds its nearest neighbours by text against by location alone, per
-    test text (``location.gap``), once computed.
+    test text (``location.gap``), once computed, and ``location_metrics`` the location-only
+    scores at every k and level, with their intervals.
     ``held_out`` holds the model's scores on the nearest neighbours' test texts alone
     (``held_out.held_out_scores``), once computed.
     ``balanced`` holds its level-1 scores against its paired group, on the cells both hold
@@ -54,6 +55,7 @@ class Variant:
     sentences: str = "original"
     source_revision: str = ""
     location: pl.DataFrame | None = None
+    location_metrics: pl.DataFrame | None = None
     held_out: pl.DataFrame | None = None
     balanced: pl.DataFrame | None = None
 

@@ -88,6 +88,7 @@ SMALL_FILES = [
     f"*/{LLM_HELD_OUT}",
     f"*/{BALANCED}",
     f"*/{GEO_DIR}/{GAP}",
+    f"*/{GEO_DIR}/{METRICS}",
 ]
 # A Markdown link or image target, without its anchor; a bare anchor matches nothing.
 _LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
@@ -114,10 +115,16 @@ def hub_variant(folder: Path, name: str | None = None) -> Variant:
         captioner=record.get("captioner", ""),
         sentences=record.get("sentences", "original"),
         source_revision=record.get("source_revision", ""),
-        location=pl.read_parquet(gap) if (gap := folder / GEO_DIR / GAP).exists() else None,
+        location=_table(folder / GEO_DIR / GAP),
+        location_metrics=_table(folder / GEO_DIR / METRICS),
         held_out=read_held_out(folder),
         balanced=read_balanced(folder),
     )
+
+
+def _table(path: Path) -> pl.DataFrame | None:
+    """Read the table at ``path``, or ``None`` when the folder has none."""
+    return pl.read_parquet(path) if path.exists() else None
 
 
 def broken_links(card: str, files: Sequence[str]) -> list[str]:
@@ -156,13 +163,14 @@ def refresh_operations(root: Path, files: Sequence[str]) -> list[CommitOperation
     """Return the root card's figures, the results table and every pool folder's card, from ``root``.
 
     ``root`` is a download of the dataset's ``SMALL_FILES``, ``files`` its file list. The live
-    root card (``root / "README.md"``) is never rewritten: root figures it no longer shows are
-    deleted, and the refresh is refused if it links to a file the repo lacks.
+    root card (``root / "README.md"``) is never rewritten: only the figures it shows are drawn,
+    root figures it no longer shows are deleted, and the refresh is refused if it links to a file
+    the repo lacks.
     """
     pools = {name: hub_variant(root / name, name) for name in ROOT_POOLS if (root / name).is_dir()}
-    figures = card_figures(list(pools.values()))
-    listed = sorted({*files, RESULTS, *figures})
     card = (root / "README.md").read_text(encoding="utf-8")
+    figures = _shown_figures(card, list(pools.values()))
+    listed = sorted({*files, RESULTS, *figures})
     stale = orphan_figures(card, listed)
     checked(card, sorted({*listed, HERO} - set(stale)))
     return [
@@ -171,6 +179,12 @@ def refresh_operations(root: Path, files: Sequence[str]) -> list[CommitOperation
         results_operation(root, pools),
         *_folder_cards(pools, files),
     ]
+
+
+def _shown_figures(card: str, pools: list[Variant]) -> dict[str, bytes]:
+    """Return the root figures ``card`` links to, drawn from ``pools``."""
+    shown = set(_links(card))
+    return {path: image for path, image in card_figures(pools).items() if path in shown}
 
 
 def folder_operations(root: Path, files: Sequence[str]) -> list[CommitOperationAdd | CommitOperationDelete]:
