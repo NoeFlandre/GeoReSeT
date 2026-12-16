@@ -27,7 +27,7 @@ from pampa_corpus.build.release import REPO
 from pampa_corpus.label import attach, repair
 from pampa_corpus.label import config as label_config
 from pampa_corpus.label import jobs as labelling
-from pampa_corpus.publish import report
+from pampa_corpus.publish import figures, pareto, report
 from pampa_corpus.translate import fill, recheck
 from pampa_corpus.translate import jobs as translation
 
@@ -187,6 +187,15 @@ def card_render(
 ) -> None:
     """Render the card of a release's pull request, with the two maps, and commit it there (CPU job)."""
     pca.render(pr, out, work, Bucket(pca.BUCKET))
+
+
+@app.command("relevance-pareto")
+def relevance_pareto(
+    out: Annotated[Path, typer.Option(help="The PNG to write.")] = Path(pareto.FIGURE),
+) -> None:
+    """Draw the relevance benchmark's Pareto frontier from its aggregates on the Hub (laptop-size job)."""
+    points = pareto.read_points(hub.download(REPO, pareto.AGGREGATES, hub.revision(REPO)))
+    typer.echo(figures.pareto_frontier(points, pareto.frontier(points), out))
 
 
 LabelBucket = Annotated[str, typer.Option(help="Private bucket of one labelling check.")]

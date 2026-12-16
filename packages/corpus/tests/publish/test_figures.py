@@ -1,6 +1,6 @@
 import polars as pl
 
-from pampa_corpus.publish import figures, stats
+from pampa_corpus.publish import figures, pareto, stats
 
 
 def test_language_bars_writes_png(tmp_path):
@@ -24,3 +24,30 @@ def test_area_histogram_draws_a_png(tmp_path):
     bins = stats.area_histogram(pl.LazyFrame({"area_m2": [3.0, 50.0, 2e4, 7e6]}))
     path = figures.area_histogram(bins, 50.0, tmp_path / "areas.png")
     assert path.read_bytes().startswith(b"\x89PNG")
+
+
+def test_pareto_frontier_names_every_frontier_model(tmp_path, monkeypatch):
+    saved = []
+    monkeypatch.setattr(figures, "_save", lambda fig, path: saved.append(fig) or path)
+    points = pareto.points(
+        pl.DataFrame(
+            {
+                "model_id": ["org/tiny", "org/low", "org/mid", "org/tie", "org/top", "org/off"],
+                "language_count": [85] * 6,
+                "balanced_accuracy_macro": [0.5, 0.52, 0.7, 0.71, 0.8, 0.6],
+            }
+        ),
+        pl.DataFrame(
+            {
+                "model_id": ["org/tiny", "org/low", "org/mid", "org/tie", "org/top", "org/off"],
+                "parameters": [1e8, 3e8, 1e9, 2e9, 8e9, 9e9],
+                "generative": [False, False, True, True, True, True],
+            }
+        ),
+    )
+    figures.pareto_frontier(points, pareto.frontier(points), tmp_path / "pareto.png")
+    names = {text.get_text(): text for text in saved[0].axes[0].texts}
+    assert {"tiny", "low", "mid", "tie", "top"} <= names.keys()
+    assert "off" not in names
+    assert names["low"].get_position()[1] > names["tiny"].get_position()[1]  # the larger crowded model on top
+    assert names["mid"].get_horizontalalignment() == "right"
