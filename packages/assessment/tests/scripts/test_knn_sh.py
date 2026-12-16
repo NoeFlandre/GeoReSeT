@@ -79,9 +79,9 @@ def test_knn_sh_downloads_the_embedding_model_at_its_pinned_revision(home: Path)
     ]
 
 
-def test_knn_geo_sh_runs_the_baseline_on_the_staged_root_and_brings_nothing_home(home: Path) -> None:
+def test_knn_geo_sh_runs_the_baseline_on_the_staged_sample_and_brings_nothing_home(home: Path) -> None:
     before = sorted(path.name for path in (home / "root").iterdir())
     assert knn_sh(home, "--pool", "eunis/sentences/yes/lfm25", script="knn_geo.sh") == ["knn-geo"]
     staged = (home / "log.staged").read_text().split()
-    assert staged == ["legend.parquet", "order.parquet", "pool.parquet", "variant.json"]
+    assert staged == ["legend.parquet", "order.parquet", "variant.json"]
     assert sorted(path.name for path in (home / "root").iterdir()) == before

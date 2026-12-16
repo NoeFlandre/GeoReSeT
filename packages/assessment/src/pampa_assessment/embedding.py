@@ -1,6 +1,6 @@
-"""Embed the pool sentences the corpus stores no vector for, with the corpus's model.
+"""Embed the sample sentences the corpus stores no vector for, with the corpus's model.
 
-The corpus embeds the sentences one labelling round kept, so other pools (the land
+The corpus embeds the sentences one labelling round kept, so other samples (the land
 use = no pools, the Gemma round's own sentences) miss some vectors. They are embedded
 here with the same model, prompt and token limit. A canary re-embeds stored texts
 first: the fresh vectors must match the stored ones.
@@ -30,19 +30,21 @@ CANARY_MEAN_COSINE = 0.999
 BATCH = 50_000
 
 
-def missing_texts(pool: pl.DataFrame, vectors: pl.DataFrame) -> pl.DataFrame:
-    """Return one ``id`` and ``text`` per distinct pool text with no stored vector."""
-    covered = pool.join(vectors.select("id"), on="id")["text"].unique()
+def missing_texts(sample: pl.DataFrame, vectors: pl.DataFrame) -> pl.DataFrame:
+    """Return one ``id`` and ``text`` per distinct sample text with no stored vector."""
+    covered = sample.join(vectors.select("id"), on="id")["text"].unique()
     return (
-        pool.filter(~pl.col("text").is_in(covered.implode()))
+        sample.filter(~pl.col("text").is_in(covered.implode()))
         .unique("text", keep="first", maintain_order=True)
         .select("id", "text")
     )
 
 
-def canary_rows(pool: pl.DataFrame, vectors: pl.DataFrame, size: int = CANARY_SIZE) -> pl.DataFrame:
+def canary_rows(sample: pl.DataFrame, vectors: pl.DataFrame, size: int = CANARY_SIZE) -> pl.DataFrame:
     """Return up to ``size`` stored rows with their text, the first in id order."""
-    return vectors.join(pool.select("id", "text"), on="id").unique("text", keep="first").sort("id").head(size)
+    return (
+        vectors.join(sample.select("id", "text"), on="id").unique("text", keep="first").sort("id").head(size)
+    )
 
 
 def cosines(stored: np.ndarray, fresh: np.ndarray) -> np.ndarray:
@@ -70,14 +72,14 @@ def as_rows(ids: Sequence[str], matrix: np.ndarray, like: pl.DataFrame) -> pl.Da
 
 
 def embed_missing(
-    pool: pl.DataFrame, vectors: pl.DataFrame, encode: Encode, batch: int = BATCH
+    sample: pl.DataFrame, vectors: pl.DataFrame, encode: Encode, batch: int = BATCH
 ) -> tuple[pl.DataFrame, dict[str, Any]]:
-    """Return the vectors with every missing pool text added, and the run's record.
+    """Return the vectors with every missing sample text added, and the run's record.
 
     Raises ``RuntimeError`` when the canary fails, before anything new is embedded.
     """
-    record = run_canary(pool, vectors, encode)
-    missing = missing_texts(pool, vectors)
+    record = run_canary(sample, vectors, encode)
+    missing = missing_texts(sample, vectors)
     parts = [vectors] if "vector" in vectors.columns else []
     for start in range(0, missing.height, batch):
         chunk = missing.slice(start, batch)
@@ -87,9 +89,9 @@ def embed_missing(
     return (pl.concat(parts, how="vertical") if parts else vectors), record
 
 
-def run_canary(pool: pl.DataFrame, vectors: pl.DataFrame, encode: Encode) -> dict[str, Any]:
+def run_canary(sample: pl.DataFrame, vectors: pl.DataFrame, encode: Encode) -> dict[str, Any]:
     """Re-embed stored texts; return the record, or raise when they do not match."""
-    canary = canary_rows(pool, vectors)
+    canary = canary_rows(sample, vectors)
     found = np.array([], dtype=np.float32)
     if canary.height:
         stored = np.asarray(canary["vector"].to_list(), dtype=np.float32)

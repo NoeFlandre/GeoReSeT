@@ -50,7 +50,14 @@ def root(tmp_path: Path, legend_table: pl.DataFrame, monkeypatch: pytest.MonkeyP
     return tmp_path
 
 
-def test_neighbour_sets_split_the_pool_by_region(root: Path, legend_table: pl.DataFrame) -> None:
+def test_neighbour_sets_split_the_sample_by_region_and_never_read_the_pool(
+    root: Path, legend_table: pl.DataFrame
+) -> None:
+    sample = pl.read_parquet(root / "order.parquet")
+    pl.concat([sample, sample.with_columns(pl.col("id") + "-pool", pl.col("text") + " more")]).write_parquet(
+        root / "pool.parquet"
+    )
+
     sets = neighbours.neighbour_sets(root, load_legend(legend_table))
 
     assert sets.test.height + sets.train.height + sets.summary["train_dropped_copies"] == len(ROWS)

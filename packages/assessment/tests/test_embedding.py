@@ -1,4 +1,4 @@
-"""Embedding the pool sentences with no stored vector, behind a canary."""
+"""Embedding the sample sentences with no stored vector, behind a canary."""
 
 import re
 from collections.abc import Sequence

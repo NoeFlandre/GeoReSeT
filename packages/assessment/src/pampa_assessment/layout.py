@@ -80,7 +80,7 @@ FOLDERS = {
     SUMMARY: "The pool's record, with its texts, labeller or captioner, sizes and source revision.",
     f"{LLM_DIR}/": "The language model's answer to every text, and its scores.",
     f"{KNN_DIR}/": "Nearest neighbours by text embedding, with the test regions and the scores.",
-    f"{PLACES_DIR}/": "The same per place, with all the sentences of a polygon pooled.",
+    f"{PLACES_DIR}/": "The same per place, with the sample sentences of a polygon pooled.",
     f"{GEO_DIR}/": "Nearest neighbours by location only, and their gap to the text.",
     f"{GEO_PLACES_DIR}/": "The same per place.",
     f"{ANALYSES_DIR}/balanced/": "Scores against the paired group, on shared cells at one class mix.",

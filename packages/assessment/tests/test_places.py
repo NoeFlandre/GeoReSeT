@@ -65,7 +65,6 @@ def test_run_places_tests_whole_places_against_places_elsewhere(
     legend: Legend,
 ) -> None:
     pool = sentence_pool()
-    order = pool.filter(pl.col("id").is_in(["c1", "d1"]))
     stored = vectors(
         {
             "a1": [1.0, 0.0],
@@ -77,7 +76,7 @@ def test_run_places_tests_whole_places_against_places_elsewhere(
         }
     )
     rome = parent_cell(cell("rome"))
-    sets = build_sets(pool, order, stored, legend=legend, area=frozenset({rome}))
+    sets = build_sets(pool, stored, legend=legend, area=frozenset({rome}))
     report = run_places(sets, legend=legend, nearest=nearest_by_dot, ks=(1, 2))
     best = report.predictions.filter(pl.col("k") == 1).sort("id")
     assert best["id"].to_list() == ["way/3", "way/4"]

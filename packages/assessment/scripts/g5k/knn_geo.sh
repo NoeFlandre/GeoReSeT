@@ -4,7 +4,7 @@
 #   GR_ROOT=gr-eval oarsub -q abaca -p "gpu_count=0 AND memnode>=65536" -l nodes=1,walltime=1:00 \
 #     -n gr-knn-geo -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err \
 #     "bash gr-eval/code/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm25"
-# POOL, when set, is where the neighbour pool lives (see stage.sh).
+# The sample is staged (see stage.sh).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/stage.sh"

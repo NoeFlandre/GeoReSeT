@@ -477,7 +477,7 @@ def place_section(places: PlaceResults, *, numbered: bool = True) -> str:
 The same test as {earlier}, but per place instead of per sentence: a place is one OpenStreetMap polygon, described by **all** its sentences.
 
 - **Places:** a place's vector is the mean of its sentences' vectors. Its true classes are the polygon's.
-- **Test:** the {tested:,} test places are the polygons of {earlier}'s test sentences, each with every pool sentence it has in the test regions.
+- **Test:** the {tested:,} test places are the polygons of {earlier}'s test sentences, each built from its sample sentences.
 - **Neighbours:** {neighbours}, built the same way; a test place is never a neighbour.
 - **Vote and scoring:** as in {earlier}.
 

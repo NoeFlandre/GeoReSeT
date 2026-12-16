@@ -146,8 +146,9 @@ Qwen (0.331 at level 1) and needs 80 GB GPUs.
 A second test of the corpus, with no language model. Each sentence's H3 cell
 has a resolution-2 parent (about 87,000 km²); a seeded 20% of those parents
 are test regions. Test sentences are the 100,000 LLM-eval sentences inside
-test regions; neighbours are every pool sentence outside them, minus any
-sentence whose text also appears in test. Vectors are the corpus's own
+test regions; neighbours are the other sample sentences, outside them, minus any
+sentence whose text also appears in test. Every method learns from the sample
+alone, the texts the language model reads. Vectors are the corpus's own
 `harrier-oss-v1-0.6b` embeddings, so nothing is embedded again. A test
 sentence takes every class held by at least half of its k nearest neighbours
 (cosine), or the most held class, for k in 1, 5, 10, 25 and 50; scoring is the
@@ -156,7 +157,7 @@ same as for the LLM.
 ```bash
 # Home site, one job after the other, each appending to the default root
 bash <code>/scripts/g5k/run.sh knn-vectors
-# GPU job: embed the pool texts the corpus has no vector for (a no-op when none)
+# GPU job: embed the sample texts the corpus has no vector for (a no-op when none)
 bash <code>/scripts/g5k/run.sh knn-embed --model-dir <harrier>
 bash <code>/scripts/g5k/run.sh knn
 ```
@@ -168,8 +169,8 @@ bash <code>/scripts/g5k/run.sh knn
 
 Experiment 3 repeats the same split and vote per place: a place is one polygon,
 its vector the re-normalised mean of all its sentences' vectors. Test places are
-the polygons of experiment 2's test sentences, rebuilt from every pool sentence
-they have in the test regions; neighbour places come from the other regions,
+the polygons of experiment 2's test sentences, rebuilt from their sample
+sentences; neighbour places come from the other regions,
 and a test polygon is never a neighbour. Scores are given for all places and by
 sentences per place (1, 2–4, 5–19, 20+), for every k.
 
@@ -212,7 +213,7 @@ of its texts' points, normalised again.
    in one commit.
 
 ```bash
-GR_ROOT=<root> POOL=<pool.parquet, if not in the root> oarsub -q abaca \
+GR_ROOT=<root> oarsub -q abaca \
   -p "gpu_count=0 AND memnode>=65536" -l nodes=1,walltime=1:00 -n gr-knn-geo \
   -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err \
   "bash <code>/scripts/g5k/knn_geo.sh --pool eunis/sentences/yes/lfm25"
@@ -243,9 +244,8 @@ are scored per source language too, for the eight most common languages
 Neighbour vectors come from the corpus: `embeddings_en/` (keyed by the SHA-256 of
 `text_en`) for translated sentences, `embeddings/` for English ones; the texts without
 one (Gemma's yes sentences that LFM did not mark) are embedded in the job with the
-same model. A translated EUNIS pool holds about 15 million sentences, so its
-neighbours run in node-local storage on a large GPU (`scripts/g5k/knn.sh`), and the
-search scores the keys a slice at a time.
+same model. Neighbours train on the sample alone, so `scripts/g5k/knn.sh` runs them in
+node-local storage on one GPU.
 
 ```bash
 # A whole abaca CPU node with a few hundred GB of memory: one local copy of the
@@ -258,7 +258,7 @@ pampa-assessment prepare-translated --source <copy> --round <round> --task eunis
 # code -> ../<code>, env and model -> ../gr-eval/*, and a HOLD file at home so the
 # controller scores but does not publish
 GR_ROOT=<root> bash <root>/code/scripts/g5k/controller.sh
-GR_ROOT=<root> POOL=<host>:<pool.parquet> bash <root>/code/scripts/g5k/knn.sh
+GR_ROOT=<root> bash <root>/code/scripts/g5k/knn.sh
 # Once both are in: score and publish each root (one commit each), then the card
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh finalize
 GR_ROOT=<root> bash <root>/code/scripts/g5k/run.sh publish

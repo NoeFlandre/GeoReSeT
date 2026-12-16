@@ -17,7 +17,7 @@ from pampa_common.log import say
 
 from pampa_assessment import hub, settings
 from pampa_assessment.card import KnnResults, PlaceResults
-from pampa_assessment.cli.files import knn_pool, read_shapes
+from pampa_assessment.cli.files import read_shapes, run_pool
 from pampa_assessment.cli.hub_io import commit_to_hub, hub_token
 from pampa_assessment.cli.options import Root, Snapshot
 from pampa_assessment.comparison import Variant
@@ -67,7 +67,7 @@ def _fetch(root: Root) -> None:  # pragma: no cover
 def _finalize(root: Root) -> None:
     legend = load_legend(pl.read_parquet(root / "legend.parquet"))
     record = RunRecord.read(root)
-    pool = record.pool or knn_pool(root, ["id"]).height
+    pool = record.pool or run_pool(root, ["id"]).height
     knn, places = _knn_and_places(root)
     order = pl.read_parquet(root / "order.parquet")
     sources = order.select("id", "source_text", "language") if "language" in order.columns else None

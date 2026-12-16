@@ -16,7 +16,7 @@ from pampa_common.files import replacing
 from pampa_common.log import say
 
 from pampa_assessment import hub, settings
-from pampa_assessment.cli.files import SHAPES_FILE, knn_pool, write_atomic
+from pampa_assessment.cli.files import SHAPES_FILE, write_atomic
 from pampa_assessment.cli.hub_io import (
     commit_to_hub,
     hub_token,
@@ -63,18 +63,20 @@ from pampa_assessment.translated_card import (
 )
 
 app = typer.Typer()
+# The run's 100,000-text sample: every nearest-neighbour method tests and trains on it alone.
+ORDER = "order.parquet"
 
 
-@app.command("knn-vectors", help="Keep the pool's vectors")
+@app.command("knn-vectors", help="Keep the sample's vectors")
 def _knn_vectors(root: Root) -> None:  # pragma: no cover
-    """Keep the corpus vectors of the pool's texts, from one copy of their folder."""
-    pool = knn_pool(root, ["id", "text"])
+    """Keep the corpus vectors of the sample's texts, from one copy of their folder."""
+    sample = pl.read_parquet(root / ORDER, columns=["id", "text"])
     sentences = RunRecord.read(root).sentences
     folder, key = VECTOR_FOLDERS.get(sentences, VECTOR_FOLDERS["original"])
     local = hub.snapshot(
         settings.SOURCE_DATASET, [f"{folder}/*.parquet"], revision=settings.EMBEDDINGS_REVISION
     )
-    keys = text_keys(pool)
+    keys = text_keys(sample)
     stored = (
         pl.scan_parquet(Path(local) / folder / "*.parquet")
         .select(pl.col(key).alias("key"), "vector")
@@ -82,18 +84,18 @@ def _knn_vectors(root: Root) -> None:  # pragma: no cover
         .collect()
     )
     vectors = vectors_by_key(keys, stored)
-    fill_by_text(pool, vectors).write_parquet(root / "vectors.parquet")
+    fill_by_text(sample, vectors).write_parquet(root / "vectors.parquet")
 
 
 @app.command("sample-shapes", help="Keep the polygons of the sample, for its map (CPU)")
 def _sample_shapes(root: Root) -> None:
-    wanted = pl.read_parquet(root / "order.parquet")["polygon_id"].unique()
+    wanted = pl.read_parquet(root / ORDER)["polygon_id"].unique()
     shapes = polygon_shapes(wanted, settings.SOURCE_DATASET_REVISION)
     shapes.write_parquet(root / SHAPES_FILE)
     say(f"shapes {shapes.height:,} of {wanted.len():,} polygons")
 
 
-@app.command("knn-embed", help="Embed the pool sentences with no stored vector (GPU)")
+@app.command("knn-embed", help="Embed the sample sentences with no stored vector (GPU)")
 def _knn_embed(
     root: Root,
     model_dir: Folder,
@@ -105,10 +107,10 @@ def _knn_embed(
         embed_missing,
     )
 
-    pool = knn_pool(root, ["id", "text"])
+    sample = pl.read_parquet(root / ORDER, columns=["id", "text"])
     stored = root / "vectors.parquet"
     vectors = pl.read_parquet(stored) if stored.exists() else pl.DataFrame(schema={"id": pl.String})
-    filled, record = embed_missing(pool, vectors, VllmEncoder(model_dir, max_tokens))
+    filled, record = embed_missing(sample, vectors, VllmEncoder(model_dir, max_tokens))
     with replacing(stored) as temporary:
         filled.write_parquet(temporary)
     write_atomic(root / "embedded.json", json.dumps(record, indent=1))
@@ -116,13 +118,12 @@ def _knn_embed(
 
 
 def neighbour_sets(root: Path, legend: Legend, *, located: bool = False) -> Sets:
-    """Return the root's split; ``located``: each text's vector is its place, not its words."""
-    pool = knn_pool(root)
-    parents = with_parent(pool)["parent"].to_list()
+    """Return the split of the root's sample; ``located``: each text's vector is its place, not its words."""
+    sample = pl.read_parquet(root / ORDER)
+    parents = with_parent(sample)["parent"].to_list()
     return build_sets(
-        pool,
-        pl.read_parquet(root / "order.parquet"),
-        sphere_vectors(pool) if located else read_vectors(root),
+        sample,
+        sphere_vectors(sample) if located else read_vectors(root),
         legend=legend,
         area=choose_test_area(parents, settings.SEED, TEST_SHARE),
         by_text=not located,
@@ -149,7 +150,7 @@ def _knn(root: Root) -> None:
         "regions": sets.regions,
     }
     if "language" in sets.test.columns:
-        order = pl.read_parquet(root / "order.parquet", columns=["language"])
+        order = pl.read_parquet(root / ORDER, columns=["language"])
         languages = top_languages(order)
         tables["languages"] = score_languages(report.predictions, sets.test, legend, languages)
     _write(root / KNN_DIR, tables, sets.summary)

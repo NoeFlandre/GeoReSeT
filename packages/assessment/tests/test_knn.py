@@ -58,32 +58,19 @@ def test_the_test_area_takes_a_seeded_share_of_the_cells() -> None:
     assert chosen != choose_test_area(parents, seed=7, share=0.2)
 
 
-def test_split_keeps_test_cells_apart_and_drops_copied_texts() -> None:
-    pool = pool_rows()
-    order = pool.filter(pl.col("id").is_in(["p1", "r2", "o1"]))
+def test_split_tests_the_sample_inside_the_area_and_trains_on_the_rest() -> None:
     rome = parent_cell(cell("rome"))
-    parts = split(pool, order, frozenset({rome}))
-    assert parts.test["id"].to_list() == ["r2"]
-    assert set(parts.train["id"].to_list()) == {"p1", "p2", "o1"}
+    parts = split(pool_rows(), frozenset({rome}))
+    assert set(parts.test["id"].to_list()) == {"r1", "r2"}
+    assert set(parts.train["id"].to_list()) == {"p2", "o1"}
     assert set(parts.train["parent"].to_list()).isdisjoint(parts.test["parent"].to_list())
-    assert parts.dropped_copies == 0
 
 
 def test_split_drops_training_rows_whose_text_is_in_test() -> None:
-    pool = pool_rows()
     rome = parent_cell(cell("rome"))
-    parts = split(pool, pool, frozenset({rome}))
-    assert set(parts.test["id"].to_list()) == {"r1", "r2"}
+    parts = split(pool_rows(), frozenset({rome}))
     assert "p1" not in parts.train["id"].to_list()
     assert parts.dropped_copies == 1
-
-
-def test_split_drops_no_copies_from_a_pool_without_texts() -> None:
-    pool = pool_rows()
-    rome = parent_cell(cell("rome"))
-    parts = split(pool.drop("text"), pool, frozenset({rome}))
-    assert set(parts.train["id"].to_list()) == {"p1", "p2", "o1"}
-    assert parts.dropped_copies == 0
 
 
 def test_fill_by_text_gives_repeated_texts_the_stored_vector() -> None:
@@ -141,13 +128,12 @@ def test_score_knn_gives_one_row_per_k_and_level_with_the_baseline(
     assert level3["baseline_micro_f1"].to_list() == [0.5, 0.5]
 
 
-def test_run_knn_splits_searches_votes_and_reports(legend: Legend) -> None:
+def test_run_knn_splits_the_sample_searches_votes_and_reports(legend: Legend) -> None:
     pool = (
         pool_rows()
         .drop("gold_identifiers")
         .with_columns(pl.Series("gold_codes", [[0], [1101], [0], [1200], [1101]]))
     )
-    order = pool.filter(pl.col("id").is_in(["r1", "r2", "p2"]))
     vectors = pl.DataFrame(
         {
             "id": ["p1", "p2", "r1", "r2", "o1"],
@@ -158,7 +144,7 @@ def test_run_knn_splits_searches_votes_and_reports(legend: Legend) -> None:
         }
     )
     rome = parent_cell(cell("rome"))
-    sets = build_sets(pool, order, vectors, legend=legend, area=frozenset({rome}))
+    sets = build_sets(pool, vectors, legend=legend, area=frozenset({rome}))
     report = run_knn(sets, legend=legend, nearest=nearest_by_dot, ks=(1, 2))
     assert sets.summary == {
         "test_sentences": 2,
@@ -184,7 +170,6 @@ def test_a_test_text_without_a_vector_is_refused(legend: Legend) -> None:
         .drop("gold_identifiers")
         .with_columns(pl.Series("gold_codes", [[0], [1101], [0], [1200], [1101]]))
     )
-    order = pool.filter(pl.col("id").is_in(["r1", "r2", "p2"]))
     vectors = pl.DataFrame(
         {
             "id": ["p1", "p2", "r1", "o1"],
@@ -197,7 +182,7 @@ def test_a_test_text_without_a_vector_is_refused(legend: Legend) -> None:
     rome = parent_cell(cell("rome"))
 
     with pytest.raises(ValueError, match="1 test text has no vector"):
-        build_sets(pool, order, vectors, legend=legend, area=frozenset({rome}))
+        build_sets(pool, vectors, legend=legend, area=frozenset({rome}))
 
 
 def test_vectors_by_key_gives_each_sentence_its_text_vector() -> None:

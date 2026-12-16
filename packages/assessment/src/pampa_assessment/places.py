@@ -2,9 +2,9 @@
 
 A place is one OpenStreetMap polygon. Its vector is the mean of its sentences'
 vectors, normalised again, and its gold classes are the polygon's. Test places
-are the polygons of the experiment 2 test sentences, rebuilt from every pool
-sentence they have in the test regions; neighbour places are built the same way
-from the training sentences, and a test polygon is never a neighbour. Scores are
+are the polygons of the experiment 2 test sentences, rebuilt from their sample
+sentences; neighbour places are built the same way from the training sentences,
+and a test polygon is never a neighbour. Scores are
 reported for all places and by how many sentences a place has.
 """
 
@@ -59,8 +59,8 @@ def to_places(sentences: pl.DataFrame) -> pl.DataFrame:
 
 def run_places(sets: Sets, *, legend: Legend, nearest: Nearest, ks: Sequence[int] = KS) -> PlaceReport:
     """Score every test place against the places of the other regions."""
-    tested = sets.test["polygon_id"].unique().to_list()
-    test = to_places(sets.test_area.filter(pl.col("polygon_id").is_in(tested)))
+    test = to_places(sets.test)
+    tested = test["id"].to_list()
     train = to_places(sets.train.filter(~pl.col("polygon_id").is_in(tested)))
     predictions, _ = evaluate(train, test, nearest=nearest, ks=ks)
     sizes = test.select("id", "sentences").with_columns(
