@@ -176,14 +176,66 @@ function light() {
   return S;
 }
 
+// C. Light, one row, with the pool: the test texts come from the 100k sample, the kNN neighbours from the
+// whole pool in the train regions, and several k are scored.
+function lightPool() {
+  const H = 140, S = mkSvg(W, H), cy = 50, hy = 10;
+  const o = 30, s = 112, t = 202, p = 306, f = 414;
+  // pool
+  head(S, o, hy, 'pool');
+  for (const d of [0, 4, 8]) docIcon(S, o - 16 + d, cy - 18 + d, 24, 18, { lines: 2 });
+  text(S, o, cy + 22, 'every text', { size: 6.3, color: C.muted, anchor: 'middle' });
+  text(S, o, cy + 31, 'with its truth', { size: 6.3, color: C.muted, anchor: 'middle' });
+  arrow(S, o + 20, cy - 4, s - 32, cy - 4, M);
+  // sample
+  head(S, s, hy, 'round robin, res-5 cells');
+  sample(S, s, cy - 4, 9.5);
+  stat(S, s, cy + 46, '100k', 'sampled texts');
+  arrow(S, s + 31, cy - 4, t - 40, cy - 4, M);
+  // test regions
+  head(S, t, hy, '20% of res-2 as test');
+  split(S, t, cy - 4, 12);
+  stat(S, t, cy + 46, '~18k', 'sampled test texts');
+  // predictors
+  const ly = cy - 22, ky = cy + 20;
+  arrow(S, t + 38, cy - 10, p - 24, ly, M);
+  arrow(S, t + 38, cy + 2, p - 18, ky - 4, M);
+  docIcon(S, p - 18, ly - 11, 36, 22, { lines: 2 });
+  tag(S, p - 4, ly - 16, 'LLM', { w: 22 });
+  S.add(el('circle', { cx: p, cy: ky, r: 13, fill: 'none', stroke: C.muted, 'stroke-width': 0.8, 'stroke-dasharray': '2.5 2' }));
+  for (const [u, v, k] of [[-8, -6, 'dark'], [7, -8, 'dark'], [9, 4, 'light'], [-2, 10, 'dark'], [-10, 5, 'light']]) {
+    S.add(el('line', { x1: p, y1: ky, x2: p + u, y2: ky + v, stroke: C.muted, 'stroke-width': 0.5 }));
+    dot(S, p + u, ky + v, k);
+  }
+  S.add(S.rc.circle(p, ky, 5, { fill: C.white, fillStyle: 'solid', stroke: C.accent, strokeWidth: 1.2, roughness: 0.4 }));
+  text(S, p + 18, ky - 3, 'kNN', { size: 7, weight: 600, color: C.accent });
+  text(S, p + 18, ky + 6, 'k = 1 to 50', { size: 6.3, color: C.muted });
+  // training lane: the whole pool in the train regions, not the sample
+  const lane = H - 12;
+  S.add(S.rc.curve([[o, cy + 38], [o + 6, lane], [p - 40, lane], [p - 10, ky + 16]], { stroke: C.accent, strokeWidth: 1, roughness: 0.6, disableMultiStroke: true }));
+  arrow(S, p - 13, ky + 19, p - 7, ky + 12, A);
+  text(S, (o + p) / 2 - 10, lane - 6, 'neighbours: every pool text in the train regions, not only the 100k', { size: 6.5, weight: 500, color: C.accent, anchor: 'middle' });
+  // F1 against the truth
+  arrow(S, p + 22, ly, f - 26, cy - 8, M);
+  arrow(S, p + 56, ky, f - 26, cy + 2, M);
+  head(S, f, hy, 'same test texts');
+  scoreBox(S, f, cy - 3);
+  tag(S, f - 33, cy + 18, 'EUNIS', { w: 28 });
+  tag(S, f - 2, cy + 18, 'WorldCover', { w: 38 });
+  text(S, f, cy + 40, 'micro and macro F1', { size: 6.3, color: C.muted, anchor: 'middle' });
+  return S;
+}
 
 const DESIGNS = {
   // A. Sampling on top, the two comparisons below.
   // B. Light, one row: the LLM vs kNN part only (the text groups are ../text-groups).
   B_light() { return light(); },
 
+  // C. B with the pool and the kNN training lane, every k.
+  C_light_pool() { return lightPool(); },
+
   A_two_rows() { return twoRows(); },
 };
 
 // The design used in the published figure; render.mjs writes it as figure.pdf / .svg / .png.
-const FINAL = 'B_light';
+const FINAL = 'C_light_pool';
