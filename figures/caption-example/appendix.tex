@@ -1,0 +1,58 @@
+\clearpage
+\section{Captioning prompt}
+\label{app:caption-prompt}
+Both captioners (Gemma~4~E4B and LFM3-VL-2B) receive the prompt below with each photo
+(version \texttt{caption-v2}). Each photo takes 280 visual tokens and each caption at most 1,024 new tokens.
+Gemma samples with temperature 1.0, top-p 0.95, top-k 64 and a seed derived from the photo.
+LFM samples with temperature 0.1, top-k 50 and repetition penalty 1.1, with thinking off.
+Both follow the defaults of their model card.
+The 311 LFM captions cut at 1,024 tokens were generated again with 2,048, and 18 of them with 4,096.
+
+\begin{promptbox}{Captioning prompt}
+\raggedright\footnotesize\sffamily
+You are analyzing representative ground-level photography from a global land-survey campaign; the sample point may be anywhere on Earth (tropical, arid, temperate, boreal, alpine, wetland, or coastal). The camera stands at a sample point and looks outward; the land cover AT THE FOREGROUND/CENTER is the DOMINANT cover that must be characterized. Background elements (distant trees, buildings, hills) are CONTEXT only and must never override the dominant foreground cover.\\
+Look carefully at the scene for the following components, then write what you see as one detailed, cohesive paragraph of plain prose. The components are a checklist for your observation only: do not name them, number them, or write any field label in the paragraph, and do not use bullets, headings or lists:
+
+\smallskip
+1. image\_medium: State clearly whether the scene depicts real-world photography, a painting/artwork, a map, an abstract drawing/illustration, a text graphic, or a close-up indoor sign/object.\\
+2. dominant\_cover: The single land-cover type occupying most of the foreground/center (e.g. cereal crop, grassland, bare soil, broadleaved trees, built surface, sand, snow/ice, water, wetland).\\
+3. cover\_fraction\_estimate: Share of the visible ground area that is vegetation vs bare soil/rock vs sealed/built surface vs water/ice.\\
+4. visible\_evidence \& salient\_objects: Primary foreground objects, structures, architectural elements, vehicles, or natural formations visible. Describe them naturally as a human observer would.\\
+5. vegetation\_detail: Height, leaf/frond shape, seed-head/flower form, rows or not (cereals, broadleaf/industrial crops, grassland, woody cover broadleaved vs coniferous vs palm).\\
+6. vegetation\_condition \& phenological\_stage: Vigor (vigorous-green, senescent, dead/brown) and growth stage (emerging, full-canopy, harvested/stubble).\\
+7. canopy\_structure: Canopy closure (closed, open, scattered) and height (low shrub \textless{}2m, small trees 2-5m, mature trees \textgreater{}5m).\\
+8. soil\_surface\_state \& lithology: Exposed ground sealing (permeable, unsealed, sealed-impervious) and visibly exposed soil/rock texture and color.\\
+9. structure\_and\_pattern: Terrain slope, parcel boundaries, linear features (crop rows, tramlines, ditches, tracks), or recent disturbances.\\
+10. context\_background: Elements visible in the distance or periphery (buildings, treelines, mountains, water bodies) that are not the sample point cover.\\
+11. human\_evidence \& activities: Visible signs of human use (buildings, machinery, fences, planted rows, paths, irrigation, or a selfie where a person is visiting a landmark or hiking).
+
+\smallskip
+IMPORTANT CONSTRAINTS:
+
+\smallskip
+* Do not assign a LULC category code or label. Focus purely on describing what is visually supported.\\
+* Describe the physical landscape, environment, and scene directly.\\
+* Synthesize what is seen into a single, seamless narrative describing the depicted real-world environment.\\
+* Write one paragraph of continuous sentences. Start directly with the description: no preface, no title, and no field name such as ``image\_medium:'' or ``dominant\_cover:'' before or inside the paragraph.
+\end{promptbox}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.62\linewidth]{assets/caption_example_photo.jpg}
+
+\medskip
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{promptbox}{Gemma 4 E4B}
+\raggedright\scriptsize\sffamily
+This is a real-world photograph capturing an expansive, open landscape under a clear, bright blue sky. The most prominent feature in the foreground and center is wide stretches of light tan, sandy bare soil, which occupies a significant portion of the visible ground area alongside patches of low, rugged vegetation. The foreground features clumps of scrubby growth and dry, brownish-green grasses interspersed with areas of sparse, low-lying shrubs displaying a somewhat senescent condition, while the sandy area itself is mostly unsealed, showing disturbed earth texture and a light ochre color. The terrain slopes gently from the dense, low-growing vegetation near the viewer towards the more open, sandy expanse in the middle ground, where faint tracks suggest past movement across the surface. In the distance, a line of mixed woodland and trees forms a distinct boundary, punctuated by the modern silhouettes of several wind turbines against the horizon, and a few scattered trees on the far right provide further contextual greenery.
+\end{promptbox}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{promptbox}{LFM3-VL-2B}
+\raggedright\scriptsize\sffamily
+The scene depicts real-world photography, with the dominant cover in the foreground and center being sand, which occupies a substantial portion of the visible ground area, while the remaining ground area consists of patches of green vegetation interspersed with areas of bare soil, indicating a mix of vegetated and exposed surfaces. In the immediate foreground, there are tufts of grass and low-lying plants, some appearing dry and brown, alongside greener vegetation that suggests a transitional phase of growth, possibly early spring or late autumn. A few scattered rocks and uneven terrain textures are present within the sandy expanse, contributing to its rough appearance. No distinct structures, buildings, or vehicles are immediately apparent in the foreground, but in the background, beyond the sandy area, there is a line of trees forming a treeline that stretches across the horizon, with some trees exhibiting full canopies and others appearing more sparse. Further back, a wind turbine is visible against the clear blue sky, indicating human activity in the vicinity. The overall landscape appears to be a coastal or dune environment, characterized by a combination of sandy soils and sparse vegetation, with the presence of the wind turbine suggesting proximity to renewable energy infrastructure. There are no obvious signs of human activity such as paths, irrigation systems, or cultivated rows, reinforcing the impression of a natural or semi-natural habitat with minimal disturbance.
+\end{promptbox}
+\end{minipage}
+\caption{Both captions of one photo, in full and verbatim (the photo of Figure~\ref{fig:teaser}, taken inside the Süderlügumer Binnendünen nature reserve, Germany). Captions from PAMPA Photos, \texttt{captions/gemma4} and \texttt{captions/lfm3\_vl}. Photo: Nightflyer, Wikimedia Commons, CC BY-SA 4.0.}
+\label{fig:caption-example}
+\end{figure}

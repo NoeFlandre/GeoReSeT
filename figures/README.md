@@ -30,6 +30,19 @@ node render.mjs photos-pipeline --all      # every design of one figure, into ph
 
 Rough strokes are seeded, so a rebuild draws the same strokes; only the PDF dates and PNG anti-aliasing change.
 
+## The captioning appendix
+
+`caption-example/build.py` writes `caption-example/appendix.tex`, the LaTeX of the report's captioning appendix:
+the caption prompt (read from `packages/photos/src/pampa_photos/prompts/caption-v2.md`) and the teaser photo with
+its Gemma and LFM captions in full (read from PAMPA-Photos at a pinned revision). It needs the `promptbox`
+tcolorbox of the report, and the teaser photo as `assets/caption_example_photo.jpg`.
+
+```bash
+cd figures/caption-example
+uv run --script build.py                                  # rewrites appendix.tex
+uv run --with pytest --with duckdb pytest test_build.py   # tests, no Hub access
+```
+
 ## The teaser example
 
 Every value on `teaser/` was read from the published datasets with DuckDB over `hf://` (2026-12-12):
