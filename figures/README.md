@@ -9,6 +9,7 @@ embedded), SVG and PNG. All are 454 pt wide.
 | `corpus-pipeline/` | an OpenStreetMap polygon, its websites, Wikipedia / Wikivoyage articles and description tags, their languages, the sentences with their two relevance labels, English translation and embedding | `D_example` |
 | `photos-pipeline/` | photos from eight platforms, capped per H3 cell, then a SigLIP2 embedding and landscape score, and a Gemma and an LFM caption, each embedded by Harrier | `E_final` |
 | `ground-truth/` | a sentence takes every class covering at least 10% of its polygon; a photo takes the class of the pixel under it | `B_two_panels` |
+| `assessment/` | a pool of texts with their EUNIS / WorldCover classes, a round-robin sample of 100k texts over H3 resolution-5 cells labelled by the LLM, a test split of 20% of the resolution-2 regions, the LLM and the kNN scored on the same test texts, and the fair comparison of two text groups (shared cells, same class mix) | `A_two_rows` |
 | `teaser/` | one real place: its OpenStreetMap polygon, a German Wikipedia sentence with its English translation and both relevance labels, a photo taken inside the polygon with its Gemma and LFM captions, and the EUNIS / WorldCover labels of the polygon and of the photo's pixel | `A_map_left` |
 
 *Table: one row per figure, what it shows, and the design in its `design.js` that `figure.*` is drawn from.*
