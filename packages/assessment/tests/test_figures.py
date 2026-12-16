@@ -16,10 +16,12 @@ from pampa_assessment.comparison.chart_rows import (
 )
 from pampa_assessment.comparison.figures import (
     BY_K_FIGURE,
+    HELD_OUT_FIGURE,
     LANDUSE_SERIES,
     SIGNAL_FIGURE,
     TEXTS_FIGURE,
     card_figures,
+    held_out_panels,
 )
 from pampa_assessment.comparison.readme import render_comparison
 from test_comparison import make_variant
@@ -83,7 +85,7 @@ def test_both_charts_come_out_as_png_images(legend: Legend) -> None:
 
     figures = card_figures(pools)
 
-    assert list(figures) == [SIGNAL_FIGURE, BY_K_FIGURE, TEXTS_FIGURE]
+    assert list(figures) == [SIGNAL_FIGURE, BY_K_FIGURE, TEXTS_FIGURE, HELD_OUT_FIGURE]
     assert all(image.startswith(PNG) for image in figures.values())
 
 
@@ -154,3 +156,21 @@ def test_the_k_chart_leaves_out_what_a_pool_has_not_computed(legend: Legend) -> 
 
 def test_the_card_shows_the_k_chart(legend: Legend) -> None:
     assert f"]({BY_K_FIGURE})" in render_comparison([make_variant(legend, "yes", 10)])
+
+
+def test_the_held_out_map_shows_the_best_sentence_pool_of_each_task_worldcover_first(legend: Legend) -> None:
+    eunis = scored(make_variant(legend, "yes", 10), 0.6)
+    worldcover = replace(scored(make_variant(legend, "no", 20), 0.5), task="worldcover")
+    weaker = replace(scored(make_variant(legend, "yes", 30), 0.4), task="worldcover")
+    photos = replace(eunis, unit="photo", captioner="gemma4")
+
+    panels = held_out_panels([eunis, worldcover, weaker, photos])
+
+    assert [title for title, _ in panels] == ["(a) WorldCover land cover", "(b) EUNIS habitats"]
+    assert worldcover.knn is not None
+    assert panels[0][1] is worldcover.knn.regions
+    assert held_out_panels([replace(eunis, knn=None)]) == []
+
+
+def test_the_card_shows_the_held_out_map(legend: Legend) -> None:
+    assert f"]({HELD_OUT_FIGURE})" in render_comparison([make_variant(legend, "yes", 10)])

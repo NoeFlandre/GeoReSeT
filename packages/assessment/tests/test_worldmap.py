@@ -4,7 +4,7 @@ import h3
 import polars as pl
 
 from pampa_assessment.geometry import outline, polygon_rings
-from pampa_assessment.worldmap import draw, draw_polygons, draw_split
+from pampa_assessment.worldmap import NEIGHBOURS, TEST, draw, draw_polygons, draw_split, split_panels
 
 
 def test_the_units_map_counts_the_units_of_each_cell_and_frames_them(tmp_path: Path, monkeypatch) -> None:
@@ -50,3 +50,28 @@ def test_an_outline_is_the_hexagon_of_a_cell_in_lon_lat() -> None:
     ring = outline(h3.latlng_to_cell(48.85, 2.35, 5))
     assert len(ring) == 6
     assert all(2 < lon < 3 and 48 < lat < 49 for lon, lat in ring)
+
+
+def test_split_panels_draw_each_split_on_its_own_map_with_its_held_out_count() -> None:
+    import numpy as np
+    from matplotlib.colors import to_rgba
+
+    paris = h3.cell_to_parent(h3.latlng_to_cell(48.85, 2.35, 5), 2)
+    lima = h3.cell_to_parent(h3.latlng_to_cell(-12.05, -77.04, 5), 2)
+    world = pl.DataFrame({"parent": [paris, lima, "82194ffffffffff"], "test": [True, False, False]})
+    europe = pl.DataFrame({"parent": [paris], "test": [False]})
+
+    figure = split_panels([("(a) WorldCover land cover", world), ("(b) EUNIS habitats", europe)])
+
+    left, right = figure.axes
+    assert left.get_title(loc="left") == "(a) WorldCover land cover\n1 of 3 regions held out"
+    assert right.get_title(loc="left") == "(b) EUNIS habitats\n0 of 1 regions held out"
+    _, neighbours, test = left.collections
+    assert len(neighbours.get_paths()) == 2
+    assert len(test.get_paths()) == 1
+    np.testing.assert_allclose(np.asarray(test.get_facecolor())[0], to_rgba(TEST))
+    np.testing.assert_allclose(np.asarray(neighbours.get_facecolor())[0], to_rgba(NEIGHBOURS))
+    assert [text.get_text() for text in figure.legends[0].get_texts()] == [
+        "Neighbour regions",
+        "Held-out test regions",
+    ]

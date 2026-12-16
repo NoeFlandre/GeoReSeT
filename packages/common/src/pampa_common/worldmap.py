@@ -74,7 +74,17 @@ def new_map(
     No ``extent``: the whole map, from ±180° over the maps' latitudes.
     """
     fig = Figure(figsize=SIZE, dpi=DPI, facecolor=SURFACE)
-    ax = fig.add_subplot()
+    return fig, paint(fig.add_subplot(), extent, land=land, resolution=resolution)
+
+
+def paint(
+    ax: Axes,
+    extent: Extent | None = None,
+    *,
+    land: np.ndarray | None = None,
+    resolution: int = MAP_RESOLUTION,
+) -> Axes:
+    """Make ``ax`` an empty map, as ``new_map`` does: so one figure can hold several maps."""
     ax.set_facecolor(SURFACE)
     rings = _land_rings(resolution) if land is None else cell_rings(land)[0]
     ax.add_collection(_clipped(ax, PolyCollection(rings, facecolors=LAND, edgecolors="none")), autolim=False)
@@ -83,7 +93,7 @@ def new_map(
     ax.set_ylim(south, north)
     ax.set_aspect("equal")
     ax.axis("off")
-    return fig, ax
+    return ax
 
 
 @cache
@@ -258,7 +268,7 @@ def shapes_map(
     """Layers of (lon, lat) shapes in flat colours, with a legend and ``text`` as caption."""
     fig, ax = new_map(extent, land=land)
     for layer in layers:
-        _draw_shapes(ax, layer)
+        draw_shapes(ax, layer)
     handles = [Patch(color=layer.colour, label=layer.name) for layer in layers]
     ax.legend(
         handles=handles,
@@ -273,7 +283,7 @@ def shapes_map(
     return save(fig, path)
 
 
-def _draw_shapes(ax: Axes, layer: Shapes) -> None:
+def draw_shapes(ax: Axes, layer: Shapes) -> None:
     """One layer's rings, each on both sides of ±180° if it crosses it."""
     rings = [side for ring in layer.rings for side in projected(*np.asarray(ring, float).T)]
     shapes = PolyCollection(rings, facecolors=layer.colour, edgecolors=layer.colour, linewidths=0.3)

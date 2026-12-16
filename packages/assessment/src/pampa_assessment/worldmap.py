@@ -2,7 +2,8 @@
 
 Three maps, each framed around what it shows: the units per H3 cell of the sampling (resolution 5, about
 250 km²), the places (OpenStreetMap polygons) of the sample, and the KNN split into neighbour and test
-regions (resolution 2). The geometry is in ``geometry``; this module only draws, so it is not
+regions (resolution 2). ``split_panels`` puts the splits of several pools side by side in one figure.
+The geometry is in ``geometry``; this module only draws, so it is not
 mutation-tested. Matplotlib is imported only when drawing, so the GPU workers never need it.
 """
 
@@ -16,11 +17,17 @@ import h3
 from pampa_assessment.geometry import outline, polygon_rings
 from pampa_assessment.pool import H3_RESOLUTION
 
+# The KNN split in two greens of the map ramp: the regions the neighbours learn from, and the held-out test.
+NEIGHBOURS, TEST = "#b7db9c", "#2f4a1b"
+SPLIT_LEGEND = ("Neighbour regions", "Held-out test regions")
+PANEL_SIZE = (12.0, 3.2)  # inches: two maps of the world's shape side by side, the legend under them
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     import polars as pl
+    from matplotlib.figure import Figure
     from pampa_common.worldmap import Shapes
     from shapely.geometry.base import BaseGeometry
 
@@ -53,13 +60,53 @@ def draw_polygons(geometries: Sequence[BaseGeometry], target: Path) -> Path:
 
 def draw_split(train: Sequence[Cell], test: Sequence[Cell], target: Path) -> Path:
     """Draw the map of the neighbour and test regions of the KNN split, as PNG."""
-    from pampa_common.worldmap import CONTRAST, Shapes
+    return _shapes(
+        _split_layers(train, test), target, "Neighbour and test regions of the KNN split (H3 resolution 2)."
+    )
 
-    layers = [
-        Shapes([outline(cell) for cell in train], "Neighbours"),
-        Shapes([outline(cell) for cell in test], "Test", CONTRAST),
+
+def split_panels(splits: Sequence[tuple[str, pl.DataFrame]]) -> Figure:
+    """Draw several KNN splits side by side, one titled map each, with one legend under them all.
+
+    Each split is a title and its regions (``parent``, ``test``), as ``knn/regions.parquet`` holds them.
+    Each map is framed around its regions, and its title says how many of them are held out.
+    """
+    from matplotlib.figure import Figure
+    from matplotlib.patches import Patch
+    from pampa_common import worldmap
+
+    figure = Figure(figsize=PANEL_SIZE, dpi=worldmap.DPI, facecolor=worldmap.SURFACE)
+    grid = {"wspace": 0.04, "left": 0.0, "right": 1.0, "top": 0.86, "bottom": 0.12}
+    panels = figure.subplots(1, len(splits), squeeze=False, gridspec_kw=grid)[0]
+    for axes, (title, regions) in zip(panels, splits, strict=True):
+        test = regions.filter("test")["parent"].to_list()
+        layers = _split_layers(regions.filter(~regions["test"])["parent"].to_list(), test)
+        worldmap.paint(axes, _area(list(chain.from_iterable(layer.rings for layer in layers))))
+        for layer in layers:
+            worldmap.draw_shapes(axes, layer)
+        heading = f"{title}\n{len(test):,} of {regions.height:,} regions held out"
+        axes.set_title(heading, loc="left", color=worldmap.TEXT_SECONDARY, fontsize=worldmap.FONT_SIZE)
+    handles = [
+        Patch(color=colour, label=name) for name, colour in zip(SPLIT_LEGEND, (NEIGHBOURS, TEST), strict=True)
     ]
-    return _shapes(layers, target, "Neighbour and test regions of the KNN split (H3 resolution 2).")
+    figure.legend(
+        handles=handles,
+        loc="lower center",
+        ncols=len(handles),
+        frameon=False,
+        fontsize=worldmap.FONT_SIZE,
+        labelcolor=worldmap.TEXT_SECONDARY,
+    )
+    return figure
+
+
+def _split_layers(train: Sequence[Cell], test: Sequence[Cell]) -> list[Shapes]:
+    from pampa_common.worldmap import Shapes
+
+    return [
+        Shapes([outline(cell) for cell in train], SPLIT_LEGEND[0], NEIGHBOURS),
+        Shapes([outline(cell) for cell in test], SPLIT_LEGEND[1], TEST),
+    ]
 
 
 def _shapes(layers: Sequence[Shapes], target: Path, text: str) -> Path:
