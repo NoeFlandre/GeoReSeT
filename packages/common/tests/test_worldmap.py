@@ -7,6 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from matplotlib.colors import to_rgba
+from matplotlib.figure import Figure
 from matplotlib.image import imread
 
 from pampa_common import world, worldmap
@@ -173,3 +174,15 @@ def test_a_map_draws_the_land_cells_of_its_resolution_by_default() -> None:
     _, ax = worldmap.new_map(resolution=1)
     (grey,) = ax.collections
     assert len(grey.get_paths()) >= len(world.land_cells(1))
+
+
+def test_several_maps_share_one_figure_each_on_its_own_axes() -> None:
+    fig = Figure()
+    left, right = fig.subplots(1, 2)
+    worldmap.paint(left, land=LAND)
+    worldmap.paint(right, (-25.0, 45.0, 34.0, 72.0), land=LAND)
+    worldmap.draw_shapes(right, worldmap.Shapes([[(2.0, 48.0), (3.0, 48.0), (3.0, 49.0)]], "Paris"))
+    assert [len(ax.collections) for ax in (left, right)] == [1, 2]
+    assert not left.axison
+    assert not right.axison
+    assert np.ptp(right.get_xlim()) < np.ptp(left.get_xlim()) / 2

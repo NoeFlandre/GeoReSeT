@@ -15,7 +15,7 @@ from pampa_assessment.card import (
     front_matter,
     markdown_table,
 )
-from pampa_assessment.comparison.figures import BY_K_FIGURE, SIGNAL_FIGURE, TEXTS_FIGURE
+from pampa_assessment.comparison.figures import BY_K_FIGURE, HELD_OUT_FIGURE, SIGNAL_FIGURE, TEXTS_FIGURE
 from pampa_assessment.comparison.folders import folder_files
 from pampa_assessment.comparison.headline import best_pools, takeaways, text_takeaways
 from pampa_assessment.comparison.pools import compared_row, name_of, paired_row
@@ -71,6 +71,10 @@ Each eval is run on several *pools*, samples of up to {settings.LIMIT:,} texts t
 *Figure: one row per eval; markers are scores, thin lines their 95% bootstrap intervals (location only, which has none, is a paired gap to the text in the `location/` tables).*
 
 **A like-for-like comparison.** All four score the very same texts: those of the held-out regions ({TEST_SHARE:.0%} of the H3 resolution-{SPLIT_RESOLUTION} cells{_held_out_texts(pools)}), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, both with k = {CARD_K} fixed in advance (not tuned on these texts), and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
+
+![The held-out test regions of the nearest neighbours, in dark green among the regions they learn from, in light green: WorldCover over the world, then EUNIS over Europe.]({HELD_OUT_FIGURE})
+
+*Figure: H3 resolution-{SPLIT_RESOLUTION} regions of each task's best corpus-sentence pool. The other pools of a task hold out nearly the same regions. Each pool's split is in its `knn/regions.parquet`.*
 
 **Not an artefact of one k.** The same pools at every k the nearest neighbours run at:
 

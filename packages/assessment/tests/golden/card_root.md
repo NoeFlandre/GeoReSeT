@@ -45,6 +45,10 @@ Each eval is run on several *pools*, samples of up to 100,000 texts that differ 
 
 **A like-for-like comparison.** All four score the very same texts: those of the held-out regions (20% of the H3 resolution-2 cells), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, both with k = 25 fixed in advance (not tuned on these texts), and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
 
+![The held-out test regions of the nearest neighbours, in dark green among the regions they learn from, in light green: WorldCover over the world, then EUNIS over Europe.](assets/results/held_out.png)
+
+*Figure: H3 resolution-2 regions of each task's best corpus-sentence pool. The other pools of a task hold out nearly the same regions. Each pool's split is in its `knn/regions.parquet`.*
+
 **Not an artefact of one k.** The same pools at every k the nearest neighbours run at:
 
 ![Level-1 micro and macro F1 of each eval's best pool against the number of nearest neighbours k, for nearest neighbours by text and by location alone, with the language model and the majority class as flat lines, each with its 95% interval.](assets/results/by_k.png)

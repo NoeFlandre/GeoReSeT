@@ -8,6 +8,8 @@
 - ``assets/results/texts.png``: what changes the signal, per eval and labeller: sentences
   labelled as describing land use against the others, and non-English machine-translated sentences against
   English sentences of the same cells (language model, level-1 micro F1, 95% intervals).
+- ``assets/results/held_out.png``: the held-out test regions of the nearest neighbours, one map per
+  task (WorldCover over the world, then EUNIS over Europe), from the best corpus-sentence pool of each.
 
 The points come from ``comparison.chart_rows``; this module only draws them.
 
@@ -38,8 +40,10 @@ from pampa_assessment.comparison.chart_rows import (
 )
 from pampa_assessment.comparison.headline import best_pools
 from pampa_assessment.knn import KS
+from pampa_assessment.worldmap import split_panels
 
 if TYPE_CHECKING:
+    import polars as pl
     from matplotlib.axes import Axes
 
     from pampa_assessment.comparison.pools import Variant
@@ -47,6 +51,7 @@ if TYPE_CHECKING:
 SIGNAL_FIGURE = "assets/results/signal.png"
 BY_K_FIGURE = "assets/results/by_k.png"
 TEXTS_FIGURE = "assets/results/texts.png"
+HELD_OUT_FIGURE = "assets/results/held_out.png"
 DPI = 150
 FONT = 11
 # The project's map green, its grey, and the white of the page.
@@ -60,12 +65,15 @@ Series = tuple[Style, ...]
 
 
 def card_figures(pools: list[Variant]) -> dict[str, bytes]:
-    """Return the root card's result charts, by their path in the dataset."""
-    return {
+    """Return the root card's result charts, by their path in the dataset: no map without neighbours."""
+    figures = {
         SIGNAL_FIGURE: signal_figure(pools),
         BY_K_FIGURE: by_k_figure(pools),
         TEXTS_FIGURE: texts_figure(pools),
     }
+    if panels := held_out_panels(pools):
+        figures[HELD_OUT_FIGURE] = _png(split_panels(panels))
+    return figures
 
 
 def signal_figure(pools: list[Variant]) -> bytes:
@@ -87,6 +95,27 @@ SIGNAL_SERIES = (
     ("Text, nearest neighbours", GREEN, "o", WHITE),
     ("Text, language model", GREEN, "s", GREEN),
 )
+
+
+# The tasks of the held-out map, in its order: the world first, then Europe.
+HELD_OUT_TASKS = (("worldcover", "WorldCover land cover"), ("eunis", "EUNIS habitats"))
+
+
+def held_out_panels(pools: list[Variant]) -> list[tuple[str, pl.DataFrame]]:
+    """Return a lettered title and the KNN regions of each task's best corpus-sentence pool.
+
+    The best pool is the signal chart's. Pools of one task hold out nearly the same regions, so one
+    pool stands for its task. A task whose best pool has no nearest neighbours is left out.
+    """
+    regions = _sentence_regions(pools)
+    named = [(name, regions[task]) for task, name in HELD_OUT_TASKS if task in regions]
+    return [(f"({letter}) {name}", split) for letter, (name, split) in zip("ab", named, strict=False)]
+
+
+def _sentence_regions(pools: list[Variant]) -> dict[str, pl.DataFrame]:
+    """Return the KNN regions of each task's best corpus-sentence pool, by task."""
+    best = [pool for _, pool in best_pools(pools) if pool.unit == "sentence"]
+    return {pool.task: pool.knn.regions for pool in best if pool.knn is not None}
 
 
 def by_k_figure(pools: list[Variant]) -> bytes:
