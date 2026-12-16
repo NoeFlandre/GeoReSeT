@@ -1,85 +1,97 @@
 <!doctype html>
 <!-- The landing page of the GitHub Pages site, one self-contained file so the site needs no front-end build.
-     Dark, terminal-style page: a window frame whose world map is drawn in animated ASCII from the corpus counts per H3 cell
-     (assets/corpus-map-grid.webp sampled to 150 columns, 76 on narrow screens), then the name, authors, datasets, maps and BibTeX.
-     Accent: the explorers' pampas green #9ccf6a on the dark base, figures in the pampas green #4E7A2C.
-     assets/fonts: Inter and JetBrains Mono variable fonts (latin and latin-ext subsets, from Fontsource), SIL Open Font License.
-     assets/*-pipeline.webp: the cards' rough.js hero diagrams in the pampas green, 1600 px wide.
-     assets/*-grid.webp: corpus sentences and captioned photos per H3 cell, same map extent, 1600 x 722. --><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PAMPA: Photos And Multilingual Polygon Annotations</title>
+     Minimal single-column page typeset with LaTeX.css: name, authors, a welcome note beside the corpus map,
+     the three datasets, a timeline filtered by type with CSS only, and BibTeX. Links in the pampas green #4E7A2C.
+     assets/latex.css: LaTeX.css (https://github.com/vincentdoerig/latex-css), MIT License, vendored unchanged.
+     assets/fonts/LM-*.woff2: Latin Modern, from LaTeX.css, GUST Font License.
+     assets/*-grid.webp, assets/*-pipeline.webp: Hub card figures, also shown in the README. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAMPA: Photos And Multilingual Polygon Annotations</title>
 <meta name="description" content="PAMPA: geolocated text and photos that describe the Earth's surface, each tied to the place it describes.">
-<meta name="theme-color" content="#111311">
+<link rel="stylesheet" href="assets/latex.css">
 <style>
-@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--g:#4e7a2c}
+body{max-width:68ch}
+a,a:visited{color:var(--g)}
+header{text-align:center;margin-bottom:2.5rem}
+header h1{margin-bottom:.2rem}
+.full{font-variant:small-caps;letter-spacing:.03em;margin:0 0 1.2rem}
+.authors{margin:0 0 .4rem;text-indent:0}
+.authors a{text-decoration:none}
+.aff{font-size:.85rem;margin:0;text-indent:0}
+.aff span{white-space:nowrap;margin:0 .45rem}
+p{text-indent:0}
+.logo{float:left;width:190px;margin:.35rem 18px 6px 0;border:1px solid #ddd}
+.stats{clear:both}
+dl.ds dt{font-weight:bold;margin-top:.9rem}
+dl.ds dd{margin:0 0 0 1.5rem;text-align:left}
+.filters{margin:0 0 .8rem}
+.filters input{display:none}
+.filters label{display:inline-block;padding:2px 10px;margin:2px;border:1px solid #bbb;border-radius:3px;cursor:pointer;font-size:.9rem}
+.filters input:checked+label{background:var(--g);border-color:var(--g);color:#fff}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{margin:.25rem 0}
+.tl b{font-variant-numeric:tabular-nums}
+.filters:has(input:checked)~.tl li{display:none}
+.filters:has(#f-data:checked)~.tl li.data,
+.filters:has(#f-tool:checked)~.tl li.tool{display:list-item}
+pre.bib{font-size:.75rem;overflow-x:auto;padding:.8rem 1rem}
+@media (max-width:600px){pre.bib{font-size:.62rem}.logo{width:130px;margin-right:12px}.aff span{display:block}}
+</style>
+</head>
+<body>
 
-:root{--bg:#111311;--win:#171a16;--bar:#22261f;--line:#30362c;--txt:#d6dccf;--mut:#8b9384;--g:#9ccf6a;--g2:#4e7a2c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--g)}
-.wrap{max-width:900px;margin:0 auto;padding:92px 24px 40px}
-.win{border:1px solid var(--line);border-radius:10px;background:var(--win);overflow:hidden;box-shadow:0 30px 80px #0008}
-.bar{height:34px;background:var(--bar);display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line);font:600 13px Inter}
-.dots i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#3a4036;margin-right:6px}.dots i:first-child{background:#4e7a2c}
-.t{color:#e8eee0}.t b{color:var(--g)}
-.win.hero{container-type:inline-size}pre.ascii{margin:0;padding:5cqw 4cqw;text-align:center;font-family:"JetBrains Mono",monospace;font-weight:600;line-height:1.2;font-size:calc(92cqw / var(--cols,150) / .6);color:#5b6455;white-space:pre}
-pre.ascii .d2{color:#416625}pre.ascii .d3{color:#4e7a2c}pre.ascii .d4{color:#69a53b}pre.ascii .d5{color:#87c358}pre.ascii .d6{color:#b7db9c}pre.ascii .d7{color:#e6f2d9}
-.pitch{text-align:center;color:var(--mut);margin:30px auto 22px;max-width:760px;font-size:17px}
-.pitch b{color:var(--txt);font-weight:600}
-.cta{display:flex;justify-content:center;gap:16px}
-.ob{display:inline-block;min-width:140px;text-align:center;padding:9px 22px;border:1px solid var(--line);border-radius:6px;color:var(--txt);text-decoration:none;font-size:15px}
-.ob.p{border-color:var(--g);color:var(--g)}.ob:hover{border-color:var(--g)}
-.stats{display:flex;justify-content:center;gap:42px;margin:56px 0 8px;font:13px "JetBrains Mono",monospace;color:var(--mut)}.stats b{display:block;color:var(--txt);font-size:24px;font-weight:600}
-h2{font:600 13px "JetBrains Mono",monospace;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:96px 0 20px}
-.sm{margin-bottom:28px}.sm .body{background:#fcfcfb;padding:18px}.sm .body img{width:100%;display:block}
-.desc{padding:20px 22px 22px}.desc h3{margin:0 0 6px;font-size:20px}.desc p{margin:0 0 12px;color:var(--mut)}
-code{font:13px "JetBrains Mono",monospace;color:var(--g)}.btns{margin-top:16px;display:flex;gap:10px}.btns .ob{min-width:0;padding:6px 16px;font-size:14px}
-.maps{display:grid;grid-template-columns:1fr 1fr;gap:16px}.maps .body{padding:0;background:#fcfcfb}.maps img{width:100%;display:block}
-.maps .lab{padding:10px 14px;font:12.5px "JetBrains Mono",monospace;color:var(--mut)}
-.authors{font-size:15px;color:var(--mut);text-align:center}.authors a{color:var(--txt);text-decoration:none}.authors sup{color:var(--g)}
-.aff{font:12.5px "JetBrains Mono",monospace;color:#6c7466;text-align:center;margin-top:10px}
-pre.bib{margin:0;padding:18px 20px;font:12.5px/1.6 "JetBrains Mono",monospace;color:var(--txt);overflow:auto}
-.bib .k{color:var(--g)}.copy{cursor:pointer;color:var(--mut);font-weight:400}
-.name{text-align:center;font:600 44px/1 "JetBrains Mono",monospace;letter-spacing:.12em;margin:44px 0 10px;color:#eef3e8}
-.full{text-align:center;font:15px "JetBrains Mono",monospace;color:var(--mut);margin:0 0 26px;letter-spacing:.02em}.full b{color:var(--g);font-weight:600}
-.aff span{white-space:nowrap;margin:0 9px;display:inline-block}.authors.top{max-width:820px;margin:0 auto}
-@media (max-width:640px){
-.wrap{padding:28px 14px 24px}.name{font-size:34px;margin-top:30px}.full{font-size:12px;line-height:1.7;padding:0 6px}
-.authors{font-size:14px;line-height:1.6}.aff{font-size:11px}.aff span{margin:2px 6px}
-.pitch{font-size:15.5px;padding:0 4px}.cta{gap:10px}.ob{min-width:0;flex:1;max-width:170px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;margin-top:40px;text-align:center}.stats b{font-size:22px}
-h2{margin:64px 0 14px}.sm .body{padding:10px}.desc{padding:16px}.desc h3{font-size:18px}.desc p{font-size:15px}
-code{font-size:12px;line-height:1.6;display:block}.btns{flex-wrap:wrap}
-.maps{grid-template-columns:1fr;gap:12px}pre.bib{font-size:10.5px;padding:14px}
-.bar{height:30px;font-size:12px}.dots i{width:9px;height:9px;margin-right:5px}
-}
-footer{height:80px}
-</style></head><body><div class="wrap">
-<div class="win hero"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">🌾 PAMPA</span><span style="width:52px"></span></div><pre class="ascii" id="a"></pre></div>
-<h1 class="name">PAMPA</h1><p class="full"><b>P</b>hotos <b>A</b>nd <b>M</b>ultilingual <b>P</b>olygon <b>A</b>nnotations</p>
-<p class="authors top"><a href="https://scholar.google.com/citations?user=NOvshPMAAAAJ">Noé Y. Flandre</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=fQvQIsUAAAAJ">Ananthu Aniraj</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=GWACYGoAAAAJ">Roberto Interdonato</a><sup>2</sup>, <a href="https://scholar.google.com/citations?user=LySAkWIAAAAJ">Hugo Riffaud de Turckheim</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=Hbr4c10AAAAJ">Sara Beery</a><sup>3</sup>, <a href="https://scholar.google.com/citations?user=lNk1tooAAAAJ">Sylvain Lobry</a><sup>4</sup>, <a href="https://scholar.google.com/citations?user=IUqydU0AAAAJ">Diego Marcos</a><sup>1</sup></p><p class="aff"><span><sup>1</sup>EVERGREEN, Inria, Univ. Montpellier</span> <span><sup>2</sup>CIRAD, UMR TETIS, Montpellier</span> <span><sup>3</sup>MIT CSAIL, Cambridge, MA</span> <span><sup>4</sup>Université Paris Cité, LIPADE, Paris</span></p>
-<p class="pitch">A corpus of geolocated text and photos that describe the Earth's surface, in 88 languages, each tied to the place it describes.</p>
-<div class="cta"><a class="ob p" href="https://huggingface.co/collections/NoeFlandre/pampa-6b191e5f89a667f7cd52688e">Get the data</a><a class="ob" href="https://github.com/NoeFlandre/PAMPA">Code</a></div>
-<div class="stats"><div><b>99.9M</b>sentences</div><div><b>88</b>languages</div><div><b>2.6M</b>places</div><div><b>8.9M</b>photos</div></div>
-<h2>// three datasets</h2><article class="win sm"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">pampa/corpus</span><span></span></div>
-<a class="body" href="assets/corpus-pipeline.webp" style="display:block"><img src="assets/corpus-pipeline.webp" alt="Corpus pipeline"></a><div class="desc"><h3>Corpus</h3><p>Sentences from websites, OpenStreetMap descriptions and Wikipedia or Wikivoyage, each tied to its OpenStreetMap polygon, labelled for land use, translated to English and embedded.</p><code>99,887,086 sentences · 88 languages · 2,603,270 places</code><div class="btns"><a class="ob" href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus">Dataset</a><a class="ob" href="https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer">Explorer</a></div></div></article><article class="win sm"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">pampa/photos</span><span></span></div>
-<a class="body" href="assets/photos-pipeline.webp" style="display:block"><img src="assets/photos-pipeline.webp" alt="Photos pipeline"></a><div class="desc"><h3>Photos</h3><p>Geotagged outdoor photos from eight platforms, each with an image embedding, a landscape score and two independent captions.</p><code>8,905,584 photos · 8 platforms · 2 captions each</code><div class="btns"><a class="ob" href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos">Dataset</a><a class="ob" href="https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer">Explorer</a></div></div></article><article class="win sm"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">pampa/assessment</span><span></span></div>
-<a class="body" href="assets/assessment-pipeline.webp" style="display:block"><img src="assets/assessment-pipeline.webp" alt="Assessment pipeline"></a><div class="desc"><h3>Assessment</h3><p>How much a sentence or a caption tells about its place: nearest neighbours and a language model predict the EUNIS habitat and WorldCover land cover, scored by F1.</p><code>EUNIS habitats · ESA WorldCover · sentences and captions</code><div class="btns"><a class="ob" href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment">Dataset</a></div></div></article>
-<h2>// coverage</h2><div class="maps"><div class="win"><div class="body"><img src="assets/corpus-map-grid.webp" alt=""></div><div class="lab">corpus sentences / H3 cell</div></div><div class="win"><div class="body"><img src="assets/photos-map-captioned-grid.webp" alt=""></div><div class="lab">captioned photos / H3 cell</div></div></div>
-<h2>// cite</h2><div class="win"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="t">pampa.bib</span><a class="copy" data-copy="bib">copy</a></div><pre class="bib" id="bib">@misc{flandre2026pampa,
-  title        = {PAMPA: geolocated text and photos that describe the Earth&#x27;s surface},
-  author       = {Flandre, No{\&#x27;e} Y. and Aniraj, Ananthu and Interdonato, Roberto and
-                  Riffaud de Turckheim, Hugo and Beery, Sara and Lobry, Sylvain and Marcos, Diego},
+<header>
+<h1>PAMPA</h1>
+<p class="full">Photos And Multilingual Polygon Annotations</p>
+<p class="authors"><a href="https://scholar.google.com/citations?user=NOvshPMAAAAJ">Noé Y. Flandre</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=fQvQIsUAAAAJ">Ananthu Aniraj</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=GWACYGoAAAAJ">Roberto Interdonato</a><sup>2</sup>, <a href="https://scholar.google.com/citations?user=LySAkWIAAAAJ">Hugo Riffaud de Turckheim</a><sup>1</sup>, <a href="https://scholar.google.com/citations?user=Hbr4c10AAAAJ">Sara Beery</a><sup>3</sup>, <a href="https://scholar.google.com/citations?user=lNk1tooAAAAJ">Sylvain Lobry</a><sup>4</sup>, <a href="https://scholar.google.com/citations?user=IUqydU0AAAAJ">Diego Marcos</a><sup>1</sup></p>
+<p class="aff"><span><sup>1</sup>EVERGREEN, Inria, Univ. Montpellier</span> <span><sup>2</sup>CIRAD, UMR TETIS, Montpellier</span> <span><sup>3</sup>MIT CSAIL, Cambridge, MA</span> <span><sup>4</sup>Université Paris Cité, LIPADE, Paris</span></p>
+</header>
+
+<h2>Welcome</h2>
+<p><a href="assets/corpus-map-grid.webp"><img class="logo" src="assets/corpus-map-grid.webp" alt="World map of corpus sentences per H3 cell"></a>PAMPA is a corpus of geolocated text and photos that describe the Earth's surface, in 88 languages. Each sentence and each photo is tied to the place it describes.</p>
+<p>Text comes from websites, OpenStreetMap descriptions and Wikipedia or Wikivoyage, each linked to its OpenStreetMap polygon. Photos come from eight platforms, each with two independent captions. A third dataset measures how much a text tells about its place.</p>
+<p class="stats">99.9M sentences, 88 languages, 2.6M places, 8.9M photos. All data is on <a href="https://huggingface.co/collections/NoeFlandre/pampa-6b191e5f89a667f7cd52688e">Hugging Face</a> and all code is on <a href="https://github.com/NoeFlandre/PAMPA">GitHub</a>.</p>
+
+<h3>Datasets</h3>
+<dl class="ds">
+<dt>Corpus</dt>
+<dd>Sentences tied to OpenStreetMap polygons, labelled for land use, translated to English and embedded. <a href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus">Dataset</a>, <a href="https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer">Explorer</a>.</dd>
+<dt>Photos</dt>
+<dd>Geotagged outdoor photos with an image embedding, a landscape score and two captions. <a href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos">Dataset</a>, <a href="https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer">Explorer</a>.</dd>
+<dt>Assessment</dt>
+<dd>Nearest neighbours and a language model predict the EUNIS habitat and WorldCover land cover of each place from its text, scored by F1. <a href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment">Dataset</a>.</dd>
+</dl>
+
+<h3>Contact</h3>
+<p>Questions, bugs or takedown requests: open an issue on <a href="https://github.com/NoeFlandre/PAMPA/issues">GitHub</a>.</p>
+
+<h3>Timeline</h3>
+<div class="filters">
+<input type="checkbox" id="f-data"><label for="f-data">Data</label><input type="checkbox" id="f-tool"><label for="f-tool">Tools</label>
+</div>
+<ul class="tl">
+<li class="data"><b>12.2026</b>: 🗂️ <a href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Corpus/tree/v5.0">PAMPA Corpus</a> v5.0 on Hugging Face</li>
+<li class="data"><b>12.2026</b>: 🗂️ <a href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Photos/tree/v4.1.1">PAMPA Photos</a> v4.1.1 on Hugging Face</li>
+<li class="data"><b>12.2026</b>: 🗂️ <a href="https://huggingface.co/datasets/NoeFlandre/PAMPA-Assessment/tree/v1.4">PAMPA Assessment</a> v1.4 on Hugging Face</li>
+<li class="tool"><b>12.2026</b>: ⚙️ <a href="https://huggingface.co/spaces/NoeFlandre/PAMPA-Corpus-Explorer">Corpus Explorer</a> and <a href="https://huggingface.co/spaces/NoeFlandre/PAMPA-Photos-Explorer">Photos Explorer</a> Spaces</li>
+<li class="tool"><b>12.2026</b>: ⚙️ <a href="https://github.com/NoeFlandre/PAMPA/releases/tag/v2.0.0">Code</a> v2.0.0, one monorepo for every dataset</li>
+</ul>
+
+<h4>Cite</h4>
+<pre class="bib">@misc{flandre2026pampa,
+  title        = {PAMPA: geolocated text and photos that
+                  describe the Earth's surface},
+  author       = {Flandre, No{\'e} Y. and Aniraj, Ananthu and
+                  Interdonato, Roberto and Riffaud de Turckheim, Hugo and
+                  Beery, Sara and Lobry, Sylvain and Marcos, Diego},
   year         = {2026},
   howpublished = {\url{https://noeflandre.github.io/PAMPA/}}
-}</pre></div>
-<footer></footer></div>
-<script>
-const BIG="                                                  \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7        ++                   \u00b7 \u00b7\u00b7                                               \n                            \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7 \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7    :+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7         +**+++     \u00b7\u00b7  \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7 \u00b7\u00b7\u00b7                         \n                      \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7  \u00b7\u00b7\u00b7\u00b7  ::\u00b7\u00b7\u00b7    ++:      *******+:+\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7                     \n                       \u00b7\u00b7\u00b7\u00b7++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7     \u00b7\u00b7\u00b7\u00b7\u00b7     +           **  ***#****++++++*+*++:\u00b7:+\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7  \u00b7\u00b7\u00b7                      \n                               :::+++:+::\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7 :\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7               **## #######**+**++**+++++++++++++++++++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7   \u00b7\u00b7                      \n                              +***+++::+++++***++++:\u00b7\u00b7\u00b7+                 ####%%####*******+:+:+:\u00b7:++++++++++\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++\u00b7\u00b7\u00b7\u00b7\u00b7                         \n                             +*+++++++++********#*+*+                  *#*########*****+**++ \u00b7\u00b7\u00b7+\u00b7++++++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7 +**                      \n                            +*+++++++++***##*####                      #*#*# **#*****++++++*+ \u00b7\u00b7+\u00b7\u00b7+++++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++:++\u00b7   **                      \n                            **++++++++*********                        ***+++++** **+*++++++:++\u00b7\u00b7\u00b7\u00b7++:\u00b7:\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7+:+\u00b7:+** **#                      \n                            +*+*+++++**++****                          ++\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7  \u00b7  + *\u00b7\u00b7+\u00b7++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7:+\u00b7+:++ +***+                      \n                             \u00b7\u00b7\u00b7\u00b7\u00b7++*******                         * \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+:+\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7:\u00b7++++*++\u00b7\u00b7\u00b7\u00b7++\u00b7:++:+                           \n                              \u00b7\u00b7\u00b7\u00b7\u00b7+      *\u00b7                        \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7:+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7++\u00b7\u00b7\u00b7\u00b7\u00b7++\u00b7\u00b7\u00b7+++++\u00b7++:\u00b7\u00b7\u00b7+++* +                        \n           +                    :++   ++ :::                        \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7   +++:+\u00b7++++++\u00b7\u00b7\u00b7++:*  *                          \n                                \u00b7+++\u00b7++      +++                    \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7      +::++    ::+::\u00b7     +                         \n                                    +++::                          \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7         +++       +++\u00b7+    ++                        \n                                      +++  +\u00b7\u00b7+\u00b7\u00b7                   \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++:\u00b7          ++       :++++    +++                       \n                                        +::++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7                  \u00b7\u00b7\u00b7\u00b7:++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++:         +*++      +++     +  ++                      \n                                          :+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+                         \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+++          +         +++++  +\u00b7+                         \n                                         +:\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7                        \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7:\u00b7\u00b7++++\u00b7+                       +:+ +\u00b7\u00b7\u00b7 \u00b7  \u00b7\u00b7                    \n                                         +\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+                    \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++:++\u00b7                         :\u00b7  \u00b7\u00b7\u00b7\u00b7\u00b7   \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7   \u00b7           \n                                         \u00b7:\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7:+                    \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7                           +++++         \u00b7\u00b7::\u00b7\u00b7            \n                                          ++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7:                    \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7                                         \u00b7  :+            \n                                           :+:\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+                     \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++\u00b7\u00b7  \u00b7                               \u00b7\u00b7\u00b7\u00b7\u00b7  \u00b7                \n                                             \u00b7+:+\u00b7\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7+                    \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7 \u00b7\u00b7\u00b7                             \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+            :  \n                                              :+\u00b7\u00b7\u00b7\u00b7\u00b7++**++                     \u00b7+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7   \u00b7\u00b7                           :\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7      +        \n                                              \u00b7+\u00b7\u00b7\u00b7++:++*                       \u00b7\u00b7\u00b7\u00b7\u00b7+++\u00b7   \u00b7\u00b7                          \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++              \n                                              +\u00b7\u00b7\u00b7\u00b7++:++                         \u00b7\u00b7\u00b7\u00b7:::                               \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++*              \n                                              ++\u00b7+:++\u00b7+                          +++++                                 +:\u00b7\u00b7\u00b7\u00b7\u00b7:++\u00b7\u00b7+++                \n                                               +\u00b7\u00b7\u00b7\u00b7+                                                                  +      ++++++        *+        \n                                               +:\u00b7\u00b7\u00b7                                                                            ++       +*+*         \n                                                +\u00b7\u00b7                                                                             *     ++**            \n                                                \u00b7\u00b7\u00b7                                                                                                   \n                                                 ++\u00b7: +                                                                                               \n                                                                                                                                                      ",SMALL="                     \u00b7\u00b7 \u00b7\u00b7\u00b7\u00b7 \u00b7:\u00b7\u00b7\u00b7\u00b7     ++      \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7                 \n           \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7  :\u00b7  ++ *****++++++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7           \n               ++++:++*++++\u00b7        *#####****++++++++++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7 \u00b7           \n              *+++++***##**         #####**+++*\u00b7\u00b7\u00b7+++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++\u00b7\u00b7+*           \n              *++++*****            **\u00b7+* *+++++\u00b7\u00b7\u00b7:+\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+++***           \n               \u00b7\u00b7+****             \u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7+\u00b7\u00b7+\u00b7\u00b7\u00b7\u00b7+++++\u00b7+\u00b7+++             \n                ++\u00b7+ + +          \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7  ++:++++++               \n                   ++             \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7     ++   +++  +            \n                    +:+\u00b7\u00b7\u00b7\u00b7        \u00b7\u00b7:\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++     ++   ++  + +           \n                    ++\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7           \u00b7\u00b7\u00b7\u00b7+++            + \u00b7\u00b7\u00b7  \u00b7\u00b7        \n                     +\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7++         \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7              ++     \u00b7:+      \n                      \u00b7+:\u00b7\u00b7\u00b7\u00b7\u00b7          \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7 \u00b7               \u00b7\u00b7\u00b7\u00b7\u00b7        \n                       \u00b7\u00b7\u00b7++*+          \u00b7\u00b7\u00b7++  \u00b7             \u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7+       \n                       +\u00b7+++             +\u00b7+                +\u00b7\u00b7\u00b7+\u00b7+++       \n                       ++\u00b7\u00b7                                     +++   +*    \n                        +\u00b7                                          +       \n                         +                                                  ";let A,rows;const map={" ":0,"·":1,".":2,":":3,"+":4,"*":5,"#":6,"%":7};
-const G=[" ","·","·",":","+","*","#","%"],POOL=["·",":","+","*","=","x","o","#","%","@","$"];
-const el=document.getElementById('a');function pick(){A=el.clientWidth<600?SMALL:BIG;rows=A.split("\n").map(r=>[...r].map(c=>map[c]??0));el.style.setProperty('--cols',rows[0].length)}pick();addEventListener('resize',()=>{pick();draw()});
-let t=0;function draw(){t+=1;let h="";for(let y=0;y<rows.length;y++){for(let x=0;x<rows[y].length;x++){const v=rows[y][x];
-if(v<2){h+=v?"·":" ";continue}const w=Math.sin(x*.18-t*.12+y*.07)*.5+.5;const lvl=Math.min(7,Math.max(2,v+(w>.85?1:0)));
-const ch=POOL[(v*3+Math.floor(w*4)+((x*7+y*13+t)>>3))%POOL.length];h+='<span class="d'+lvl+'">'+ch+'</span>'}h+="\n"}el.innerHTML=h}
-draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(draw,90);
-</script><script>document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const t=document.getElementById(b.dataset.copy).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1500)}));</script></body></html>
+}</pre>
+
+
+</body>
+</html>
