@@ -17,7 +17,7 @@ from pampa_assessment.card import (
     render_worldcover_card,
 )
 from pampa_assessment.comparison import Variant, render_comparison
-from pampa_assessment.comparison.figures import SIGNAL_FIGURE, TEXTS_FIGURE
+from pampa_assessment.comparison.figures import BY_K_FIGURE, SIGNAL_FIGURE, TEXTS_FIGURE
 from pampa_assessment.comparison.headline import text_takeaways
 from pampa_assessment.legend import Legend
 from pampa_assessment.root_card import (
@@ -185,6 +185,14 @@ def write_photo_folder(folder: Path, legend: Legend) -> None:
     knn.regions.write_parquet(folder / "knn" / "regions.parquet")
 
 
+def with_intervals(scores: Path) -> None:
+    """Give every F1 in the table at ``scores`` an interval, as the published tables have."""
+    columns = [column for column in pl.read_parquet_schema(scores) if column.endswith("_f1")]
+    pl.read_parquet(scores).with_columns(
+        *(pl.col(column).alias(f"{column}_{end}") for column in columns for end in ("low", "high"))
+    ).write_parquet(scores)
+
+
 def test_one_refresh_redraws_the_figures_and_every_folder_card_but_keeps_the_root_card(
     tmp_path: Path, legend: Legend
 ) -> None:
@@ -204,11 +212,7 @@ def test_one_refresh_redraws_the_figures_and_every_folder_card_but_keeps_the_roo
             "assets/knn_split.png",
         )
     ]
-    knn = tmp_path / name / "knn" / "metrics.parquet"
-    scores = [column for column in pl.read_parquet_schema(knn) if column.endswith("_f1")]
-    pl.read_parquet(knn).with_columns(
-        *(pl.col(score).alias(f"{score}_{end}") for score in scores for end in ("low", "high"))
-    ).write_parquet(knn)
+    with_intervals(tmp_path / name / "knn" / "metrics.parquet")
 
     operations = refresh_operations(tmp_path, [*files, "assets/quality/corpus_length.png"])
 
@@ -232,6 +236,19 @@ def test_one_refresh_redraws_the_figures_and_every_folder_card_but_keeps_the_roo
     folder = uploads[f"{name}/README.md"]
     assert isinstance(folder, bytes)
     assert folder.startswith(b"# WorldCover land cover from Gemma 4 E4B-it photo captions\n")
+
+
+def test_a_refresh_uploads_only_the_figures_the_live_root_card_shows(tmp_path: Path, legend: Legend) -> None:
+    write_photo_folder(tmp_path / "worldcover/photos/gemma4", legend)
+    with_intervals(tmp_path / "worldcover/photos/gemma4/knn/metrics.parquet")
+    for shown in ([SIGNAL_FIGURE], [SIGNAL_FIGURE, BY_K_FIGURE]):
+        (tmp_path / "README.md").write_text(
+            "".join(f"![x]({path})\n" for path in ["assets/pipeline.png", *shown])
+        )
+
+        operations = refresh_operations(tmp_path, ["README.md"])
+
+        assert [op.path_in_repo for op in operations if op.path_in_repo.startswith("assets/")] == shown
 
 
 def test_a_refresh_is_refused_when_the_root_card_links_a_missing_file(tmp_path: Path, legend: Legend) -> None:

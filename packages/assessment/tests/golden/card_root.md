@@ -45,6 +45,12 @@ Each eval is run on several *pools*, samples of up to 100,000 texts that differ 
 
 **A like-for-like comparison.** All four score the very same texts: those of the held-out regions (20% of the H3 resolution-2 cells), against the same truth, with the same F1 and bootstrap. Nearest neighbours learn only from texts outside those regions, both with k = 25 fixed in advance (not tuned on these texts), and the language model learns from none; the majority class is the most common true class of those same texts. The language model's scores on them are in `llm/held_out.parquet`.
 
+**Not an artefact of one k.** The same pools at every k the nearest neighbours run at:
+
+![Level-1 micro and macro F1 of each eval's best pool against the number of nearest neighbours k, for nearest neighbours by text and by location alone, with the language model and the majority class as flat lines, each with its 95% interval.](assets/results/by_k.png)
+
+*Figure: one panel per eval; solid lines are micro F1, dashed lines macro F1, bands their 95% bootstrap intervals. The language model and the majority class do not depend on k. Each method's scores at every k are in its `knn/` and `location/` `metrics.parquet`.*
+
 **Pools shown:** EUNIS habitats, corpus sentences: *LFM2.5-2.6B, describes land use*; EUNIS habitats, photo captions: *LFM3-VL-2B captions*; WorldCover land cover, corpus sentences: *LFM2.5-2.6B, describes land use*.
 
 - **The texts carry signal about the land.** On macro F1, which weighs every class alike, the language model beats the majority class in 0 of 3 evals, nearest neighbours in 0 of 2.
