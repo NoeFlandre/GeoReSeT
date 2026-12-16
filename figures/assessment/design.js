@@ -1,37 +1,12 @@
-// Assessment: pool, round-robin sample, LLM labels, regional split, kNN, scores, fair text groups. Width 454 pt.
+// Assessment: round-robin sample, regional test split, LLM and kNN scored on the same test texts. Width 454 pt.
 const W = 454;
 const M = { width: 0.8, color: C.muted };
 const A = { width: 0.9, color: C.accent };
 
-// flat-top hexagon
-const hexPts = (cx, cy, r) => [0, 1, 2, 3, 4, 5].map((i) => [cx + r * Math.cos(i * Math.PI / 3), cy + r * Math.sin(i * Math.PI / 3)]);
-function hex(S, cx, cy, r, o = {}) { return S.add(S.rc.polygon(hexPts(cx, cy, r), { stroke: C.ink, strokeWidth: 0.8, roughness: 0.6, ...o })); }
-// centres of a 7-cell flower
-function flower(cx, cy, r) {
-  const dx = 1.5 * r, dy = Math.sqrt(3) / 2 * r;
-  return [[cx, cy - 2 * dy], [cx - dx, cy - dy], [cx + dx, cy - dy], [cx, cy], [cx - dx, cy + dy], [cx + dx, cy + dy], [cx, cy + 2 * dy]];
-}
-const head = (S, x, y, s, o = {}) => text(S, x, y, s, { size: 6.5, weight: 500, anchor: 'middle', color: C.muted, ...o });
 function stat(S, x, y, big, small, o = {}) {
   text(S, x, y, big, { size: o.size || 10, weight: 600, color: C.accent, anchor: 'middle' });
   if (small) text(S, x, y + (o.size || 10) * 0.95, small, { size: 6.5, color: C.muted, anchor: 'middle' });
 }
-const dot = (S, x, y, kind) => S.add(el('circle', kind === 'hollow'
-  ? { cx: x, cy: y, r: 1.15, fill: C.white, stroke: C.muted, 'stroke-width': 0.55 }
-  : { cx: x, cy: y, r: 1.25, fill: kind === 'light' ? C.light : kind === 'ink' ? C.ink : C.accent }));
-function tag(S, x, y, s, o = {}) {
-  const w = o.w || 34;
-  S.add(S.rc.rectangle(x, y, w, 10, { fill: o.fill || C.accent, fillStyle: 'solid', stroke: 'none', roughness: 0.4 }));
-  text(S, x + w / 2, y + 5.3, s, { size: 6, weight: 600, color: o.color || C.white, anchor: 'middle' });
-}
-function cross(S, x, y, s = 3) {
-  S.add(el('path', { d: `M${x - s},${y - s} L${x + s},${y + s} M${x + s},${y - s} L${x - s},${y + s}`, stroke: C.accent, 'stroke-width': 1.1, 'stroke-linecap': 'round' }));
-}
-function tick(S, x, y, s = 1) {
-  S.add(el('path', { d: `M${x - 2.6 * s},${y} l${2 * s},${2.2 * s} l${3.4 * s},${-4.6 * s}`, stroke: C.accent, 'stroke-width': 1.3, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-}
-// class-set swatches (stand-ins for EUNIS / WorldCover classes)
-function classes(S, x, y, ks, s = 7) { ks.forEach((k, i) => swatch(S, k, x + i * (s + 2.5), y, s, s)); }
 
 // 1. pool: texts tied to one polygon, true classes from EUNIS and WorldCover
 function pool(S, cx, cy) {
@@ -105,29 +80,6 @@ function methods(S, x, y0, w) {
   });
 }
 
-// fair text groups: cells with both groups kept, then the class mix evened out
-function groups(S, x0, cy, r) {
-  const cells = [[x0, cy - 13, ['dark', 'light', 'dark'], true], [x0, cy + 13, ['dark', 'dark'], false], [x0 + 22, cy, ['light', 'dark', 'light'], true]];
-  for (const [x, y, ds, keep] of cells) {
-    hex(S, x, y, r, keep ? { fill: C.white, fillStyle: 'solid' } : { stroke: C.muted });
-    ds.forEach((k, j) => dot(S, x - 3.5 + j * 3.5, y + (j % 2 ? 2 : -2), k));
-    if (!keep) cross(S, x + r * 0.9, y - r * 0.6, 2.6);
-  }
-}
-// balance: two pans with the same class mix
-function balance(S, cx, cy) {
-  S.add(S.rc.line(cx, cy - 12, cx, cy + 12, { stroke: C.ink, strokeWidth: 1, roughness: 0.4 }));
-  S.add(S.rc.line(cx - 6, cy + 12, cx + 6, cy + 12, { stroke: C.ink, strokeWidth: 1, roughness: 0.4 }));
-  S.add(S.rc.line(cx - 18, cy - 10, cx + 18, cy - 10, { stroke: C.ink, strokeWidth: 1, roughness: 0.4 }));
-  for (const [s, k] of [[-1, 'dark'], [1, 'light']]) {
-    const px = cx + s * 16;
-    S.add(el('path', { d: `M${px},${cy - 10} L${px - 6},${cy - 1} M${px},${cy - 10} L${px + 6},${cy - 1}`, stroke: C.muted, 'stroke-width': 0.6 }));
-    S.add(el('path', { d: `M${px - 8},${cy - 1} Q${px},${cy + 5} ${px + 8},${cy - 1} Z`, fill: C.white, stroke: C.ink, 'stroke-width': 0.8 }));
-    classes(S, px - 6.5, cy - 8, ['tree', 'grass'], 5);
-    dot(S, px, cy + 6.5, k);
-  }
-}
-
 function twoRows() {
   const H = 274, S = mkSvg(W, H), cy = 62, hy = 10;
   // row 1: pool -> sample -> LLM -> split
@@ -187,10 +139,51 @@ function twoRows() {
   return S;
 }
 
+// B. Light: one row, sample -> test regions -> LLM and kNN -> F1 against EUNIS / WorldCover.
+function light() {
+  const H = 122, S = mkSvg(W, H), cy = 54, hy = 10;
+  const s = 52, t = 168, p = 292, f = 398;
+  head(S, s, hy, 'round robin, H3 res-5 cells');
+  sample(S, s, cy - 4, 10.5);
+  stat(S, s, H - 20, '100k', 'sampled texts');
+  arrow(S, s + 34, cy - 4, t - 46, cy - 4, M);
+  head(S, t, hy, '20% of res-2 regions as test');
+  split(S, t, cy - 4, 14);
+  stat(S, t, H - 20, '~18k', 'test texts');
+  // two predictors
+  const ly = cy - 24, ky = cy + 22;
+  arrow(S, t + 44, cy - 12, p - 26, ly, M);
+  arrow(S, t + 44, cy + 4, p - 26, ky, M);
+  docIcon(S, p - 18, ly - 11, 36, 22, { lines: 2 });
+  tag(S, p - 4, ly - 16, 'LLM', { w: 22 });
+  S.add(el('circle', { cx: p, cy: ky, r: 13, fill: 'none', stroke: C.muted, 'stroke-width': 0.8, 'stroke-dasharray': '2.5 2' }));
+  for (const [u, v, k] of [[-8, -6, 'dark'], [7, -8, 'dark'], [9, 4, 'light'], [-2, 10, 'dark'], [-10, 5, 'light']]) {
+    S.add(el('line', { x1: p, y1: ky, x2: p + u, y2: ky + v, stroke: C.muted, 'stroke-width': 0.5 }));
+    dot(S, p + u, ky + v, k);
+  }
+  S.add(S.rc.circle(p, ky, 5, { fill: C.white, fillStyle: 'solid', stroke: C.accent, strokeWidth: 1.2, roughness: 0.4 }));
+  text(S, p + 18, ky + 1, 'kNN', { size: 7, weight: 600, color: C.accent });
+  text(S, p, H - 20, 'k = 25 Harrier neighbours', { size: 6.3, color: C.muted, anchor: 'middle' });
+  text(S, p, H - 11, 'from train regions', { size: 6.3, color: C.muted, anchor: 'middle' });
+  // F1 against the truth
+  arrow(S, p + 22, ly, f - 26, cy - 6, M);
+  arrow(S, p + 34, ky, f - 26, cy + 2, M);
+  head(S, f, hy, 'same test texts');
+  scoreBox(S, f, cy - 2);
+  tag(S, f - 31, cy + 20, 'EUNIS', { w: 28 });
+  tag(S, f + 0, cy + 20, 'WorldCover', { w: 38 });
+  text(S, f, H - 20, 'micro and macro', { size: 6.3, color: C.muted, anchor: 'middle' });
+  return S;
+}
+
+
 const DESIGNS = {
   // A. Sampling on top, the two comparisons below.
+  // B. Light, one row: the LLM vs kNN part only (the text groups are ../text-groups).
+  B_light() { return light(); },
+
   A_two_rows() { return twoRows(); },
 };
 
 // The design used in the published figure; render.mjs writes it as figure.pdf / .svg / .png.
-const FINAL = 'A_two_rows';
+const FINAL = 'B_light';
