@@ -483,7 +483,7 @@ def test_english_step_follows_every_earlier_step(more, step):
 
 
 def _english():
-    return card.English(embedded=4, model="me/embedder", prompt="Instruct: what\nQuery: ", tokens=512)
+    return card.English(embedded=4)
 
 
 def _with_english(**more):

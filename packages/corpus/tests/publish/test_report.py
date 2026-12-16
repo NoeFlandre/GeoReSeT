@@ -22,6 +22,7 @@ def test_build_card(layout):
     for name in ["map.png", *report.SENTENCE_MAPS]:
         assert (layout.out / "assets" / name).exists()
     assert (layout.out / "assets" / "languages.png").exists()
+    assert (layout.out / "assets" / "areas.png").exists()
     assert json.loads((layout.out / stac.PATH).read_text())["id"] == "me-data"
     assert f"]({stac.PATH})" in text
     assert (layout.out / "assets" / "pipeline.png").read_bytes()[:4] == b"\x89PNG"
@@ -178,9 +179,7 @@ def test_english_context_counts_the_vectors(tmp_path, monkeypatch):
     pl.DataFrame({"id": ["a", "b"]}).write_parquet(out / "embeddings_en" / "train-0.parquet")
     scanned, scan = [], pl.scan_parquet
     monkeypatch.setattr(pl, "scan_parquet", lambda path: scanned.append(path) or scan(path))
-    assert report.english_context(out) == report.card.English(
-        embedded=2, model=report.themes.MODEL, prompt=report.themes.PROMPT, tokens=512
-    )
+    assert report.english_context(out) == report.card.English(embedded=2)
     assert [str(p.relative_to(out)) for p in scanned] == ["embeddings_en/*.parquet"]
 
 
@@ -252,3 +251,27 @@ def test_labels_context_compares_both_rounds_and_writes_their_agreement(tmp_path
 
 def test_labels_context_is_none_without_both_rounds(tmp_path):
     assert report.labels_context(tmp_path) is None
+
+
+def test_build_card_gives_the_card_every_context_read_from_the_release(layout, monkeypatch):
+    calls = {}
+    for name in ("labels", "theme", "translation", "extras", "english", "worldcover"):
+        monkeypatch.setattr(
+            report, f"{name}_context", lambda *paths, name=name: calls.setdefault(name, paths) and name
+        )
+    rendered = []
+    monkeypatch.setattr(card, "render", lambda context: rendered.append(context) or "card")
+    monkeypatch.setattr(report.citation, "write", lambda context, out: None)
+    report.build_card(layout, "me/data")
+    (context,) = rendered
+    assert (context.labels, context.themes, context.translation) == ("labels", "theme", "translation")
+    assert (context.extras, context.english, context.worldcover) == ("extras", "english", "worldcover")
+    out, work = layout.out, layout.work
+    assert calls == {
+        "labels": (out,),
+        "theme": (work, out),
+        "translation": (out, work),
+        "extras": (out,),
+        "english": (out,),
+        "worldcover": (out,),
+    }
