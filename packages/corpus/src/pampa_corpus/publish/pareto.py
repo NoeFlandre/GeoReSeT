@@ -1,0 +1,43 @@
+"""The Pareto frontier of the relevance benchmark: balanced accuracy against model size.
+
+The benchmark (``benchmarks/relevance/`` on the Hub) scores 53 runs. A point is one checkpoint that ran every
+language. A runtime variant (``@sglang``, ``+DSpark``) runs a checkpoint already plotted, so it has no size
+in ``assets/relevance_models.csv`` and no point. A size is every parameter the checkpoint stores, as the Hub
+counts them (``safetensors.total``, or ``gguf.total`` for a GGUF file): vision and audio towers included.
+"""
+
+from importlib.resources import files
+from pathlib import Path
+
+import polars as pl
+
+REPORTS = "benchmarks/relevance/reports"
+AGGREGATES = f"{REPORTS}/aggregates.csv"  # macro metrics per run, read from the Hub
+FIGURE = f"{REPORTS}/pareto-frontier.png"
+MODELS = files("pampa_corpus").joinpath("publish/assets/relevance_models.csv")
+
+
+def read_models() -> pl.DataFrame:
+    """The size and kind of each benchmarked checkpoint: ``model_id``, ``parameters``, ``generative``."""
+    return pl.read_csv(MODELS.read_bytes())
+
+
+def read_points(aggregates: Path) -> pl.DataFrame:
+    """The plotted points of the benchmark's ``aggregates.csv``."""
+    return points(pl.read_csv(aggregates), read_models())
+
+
+def points(aggregates: pl.DataFrame, models: pl.DataFrame) -> pl.DataFrame:
+    """One row per sized checkpoint that ran every language, smallest first."""
+    complete = aggregates.filter(pl.col("language_count") == pl.col("language_count").max())
+    return (
+        complete.join(models, on="model_id")
+        .select("model_id", "parameters", "generative", balanced_accuracy="balanced_accuracy_macro")
+        .sort("parameters", pl.col("balanced_accuracy"), "model_id", descending=[False, True, False])
+    )
+
+
+def frontier(points: pl.DataFrame) -> pl.DataFrame:
+    """The points no smaller or equal model matches on balanced accuracy, smallest first."""
+    best = pl.col("balanced_accuracy").cum_max().shift(1, fill_value=float("-inf"))
+    return points.filter(pl.col("balanced_accuracy") > best)

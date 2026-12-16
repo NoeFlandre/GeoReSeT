@@ -335,3 +335,15 @@ dropped (see the module's notes).
 pampa-corpus geofabrik-fetch --out pbf/ --region albania-latest
 pampa-corpus extract --source website pbf/albania-latest.osm.pbf website/albania-latest.parquet
 ```
+
+## Draw the relevance benchmark's Pareto frontier
+
+`benchmarks/relevance/reports/pareto-frontier.png` plots each checkpoint's balanced accuracy, averaged over the 85
+languages of the benchmark, against its total parameters. `pampa-corpus relevance-pareto` reads
+`reports/aggregates.csv` from the Hub and writes the PNG (`src/pampa_corpus/publish/pareto.py`). A size is every
+parameter the checkpoint stores, as the Hub counts them, kept in `publish/assets/relevance_models.csv`. Runtime
+variants (`@sglang`, `+DSpark`) repeat a checkpoint and have no point.
+
+```bash
+pampa-corpus relevance-pareto --out pareto-frontier.png  # a few seconds, no GPU
+```

@@ -241,3 +241,16 @@ def test_texts_tidy_tidies_texts_at_v5_and_prints_the_pull_request(monkeypatch):
     assert result.exit_code == 0, result.output
     assert calls == [("v5.0", Path("/tmp/pampa-texts"))]
     assert result.output == "https://pr\n"
+
+
+def test_relevance_pareto_draws_the_hub_aggregates(tmp_path, monkeypatch):
+    aggregates = tmp_path / "aggregates.csv"
+    aggregates.write_text(
+        "model_id,language_count,balanced_accuracy_macro\nQwen/Qwen3.5-9B,85,0.78\nQwen/Qwen3-0.6B,85,0.5\n"
+    )
+    monkeypatch.setattr(cli.hub, "revision", lambda repo: "abc")
+    monkeypatch.setattr(cli.hub, "download", lambda repo, path, rev: aggregates)
+    out = tmp_path / "pareto.png"
+    result = runner.invoke(cli.app, ["relevance-pareto", "--out", str(out)])
+    assert result.output == f"{out}\n"
+    assert out.read_bytes().startswith(b"\x89PNG")

@@ -14,7 +14,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
 from pampa_common.worldmap import ACCENT as BAR
-from pampa_common.worldmap import SURFACE, TEXT_SECONDARY
+from pampa_common.worldmap import RAMP, SURFACE, TEXT_SECONDARY
 
 from pampa_corpus.normalize.languages import display_name
 
@@ -106,3 +106,105 @@ def area_histogram(bins: pl.DataFrame, median_m2: float, path: Path) -> Path:
     ax.spines[["top", "right"]].set_visible(False)
     ax.spines[["bottom", "left"]].set_color(TEXT_SECONDARY)
     return _save(fig, path)
+
+
+SCORING = "#898781"  # scoring models are context: neutral grey under the green generative ones
+GRID = "#e1e0d9"
+FRONTIER_LINE = RAMP[-2]
+CROWD = 0.55  # frontier models below this accuracy sit too close together to name beside their point
+DROP_TOP, DROP_STEP = 0.484, 0.0112  # their names, in rows under the chance line, in data units
+NEAR = 0.02  # a frontier name goes above its point when the previous one is this close in accuracy
+
+
+def pareto_frontier(points: pl.DataFrame, frontier: pl.DataFrame, path: Path) -> Path:
+    """Balanced accuracy against total parameters, the frontier joined by a line and named in a column."""
+    fig, ax = _figure(7.2, 5.4)
+    for generative, colour, label in ((False, SCORING, "Scoring"), (True, BAR, "Generative")):
+        group = points.filter(pl.col("generative") == generative)
+        ax.scatter(
+            group["parameters"] / 1e9,
+            group["balanced_accuracy"],
+            s=46,
+            color=colour,
+            edgecolors=SURFACE,
+            linewidths=1.0,
+            zorder=3,
+            label=label,
+        )
+    ax.plot(
+        frontier["parameters"] / 1e9,
+        frontier["balanced_accuracy"],
+        color=FRONTIER_LINE,
+        linewidth=1.4,
+        zorder=2,
+        label="Pareto frontier",
+    )
+    _pareto_axes(ax)
+    _name_frontier(ax, frontier)
+    return _save(fig, path)
+
+
+def _pareto_axes(ax: Axes) -> None:
+    ax.set_xscale("log")
+    ax.set_xlim(0.1, 40)
+    ax.set_xticks([0.1, 0.3, 1, 3, 10, 30], ["0.1B", "0.3B", "1B", "3B", "10B", "30B"])
+    ax.minorticks_off()
+    ax.set_ylim(0.425, 0.88)
+    ax.set_yticks([0.5, 0.6, 0.7, 0.8], ["0.5", "0.6", "0.7", "0.8"])
+    ax.grid(axis="y", color=GRID, linewidth=0.6, zorder=0)
+    ax.axhline(0.5, color=SCORING, linewidth=0.8, zorder=1)
+    ax.text(
+        0.99,
+        0.5,
+        "chance",
+        transform=ax.get_yaxis_transform(),
+        ha="right",
+        va="bottom",
+        fontsize=8,
+        color=SCORING,
+    )
+    ax.set_xlabel("Total parameters (log scale)", color=TEXT_SECONDARY, fontsize=9)
+    ax.set_ylabel("Balanced accuracy, mean over 85 languages", color=TEXT_SECONDARY, fontsize=9)
+    ax.tick_params(colors=TEXT_SECONDARY, labelsize=8.5, length=0)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(GRID)
+    ax.legend(loc="upper right", frameon=False, fontsize=8.5, labelcolor=TEXT_SECONDARY)
+
+
+def _name_frontier(ax: Axes, frontier: pl.DataFrame) -> None:
+    """Name each frontier model beside its point, or for the crowded low end on a line dropped from it.
+
+    The crowded names go in rows under the chance line, the largest model on top, each just right of its
+    drop line: drop lines are vertical, so they cross neither each other nor a name.
+    """
+    _name_crowd(ax, frontier.filter(pl.col("balanced_accuracy") < CROWD))
+    _name_beside(ax, frontier)
+
+
+def _name_crowd(ax: Axes, crowd: pl.DataFrame) -> None:
+    for row, point in enumerate(crowd.sort("parameters", descending=True).iter_rows(named=True)):
+        x, y = point["parameters"] / 1e9, DROP_TOP - row * DROP_STEP
+        ax.plot([x, x], [y, point["balanced_accuracy"]], color=SCORING, linewidth=0.6, zorder=1.5)
+        ax.text(x * 1.03, y, _short(point["model_id"]), ha="left", va="center", fontsize=7.5, color=TEXT)
+
+
+def _name_beside(ax: Axes, frontier: pl.DataFrame) -> None:
+    previous = CROWD
+    for point in frontier.filter(pl.col("balanced_accuracy") >= CROWD).iter_rows(named=True):
+        accuracy = point["balanced_accuracy"]
+        above = accuracy - previous < NEAR or accuracy == frontier["balanced_accuracy"].max()
+        ax.annotate(
+            _short(point["model_id"]),
+            xy=(point["parameters"] / 1e9, accuracy),
+            xytext=(-2, 6) if above else (-7, 0),
+            textcoords="offset points",
+            ha="right",
+            va="bottom" if above else "center",
+            fontsize=7.5,
+            color=TEXT,
+        )
+        previous = accuracy
+
+
+def _short(model_id: str) -> str:
+    return model_id.rpartition("/")[2]
