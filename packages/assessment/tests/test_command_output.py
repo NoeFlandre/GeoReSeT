@@ -244,7 +244,7 @@ def test_embedding_reports_its_record_as_progress(
     record = {"embedded": 2}
     monkeypatch.setattr(embedding, "VllmEncoder", MagicMock(), raising=False)
     _stub(monkeypatch, embedding, (pl.DataFrame({"id": ["a"]}), record), "embed_missing")
-    _stub(monkeypatch, neighbours, None, "knn_pool")
+    pl.DataFrame({"id": ["a"], "text": ["x"]}).write_parquet(tmp_path / "order.parquet")
 
     neighbours._knn_embed(tmp_path, tmp_path)
 

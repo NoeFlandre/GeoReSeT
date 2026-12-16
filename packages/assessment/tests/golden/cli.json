@@ -215,7 +215,7 @@
   },
   "knn-embed": {
    "handler": "_knn_embed",
-   "help": "Embed the pool sentences with no stored vector (GPU)",
+   "help": "Embed the sample sentences with no stored vector (GPU)",
    "max_tokens": {
     "default": "512",
     "flags": [
@@ -293,7 +293,7 @@
   },
   "knn-vectors": {
    "handler": "_knn_vectors",
-   "help": "Keep the pool's vectors",
+   "help": "Keep the sample's vectors",
    "root": {
     "default": "None",
     "flags": [

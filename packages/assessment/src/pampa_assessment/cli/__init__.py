@@ -5,9 +5,9 @@
   pool matched to the same cells, from a local copy of the corpus (CPU job).
 - ``work``: answer queued items on one GPU (worker job).
 - ``control``: run the controller loop until every item is done (CPU job).
-- ``knn-vectors``: keep the corpus embeddings of the pool sentences (CPU job).
+- ``knn-vectors``: keep the corpus embeddings of the sample sentences (CPU job).
 - ``sample-shapes``: keep the polygons of the sample, for the map of places (CPU job).
-- ``knn-embed``: embed the pool sentences the corpus has no vector for (GPU job).
+- ``knn-embed``: embed the sample sentences the corpus has no vector for (GPU job).
 - ``knn``: experiment 2, split by region, search neighbours on one GPU, vote and score.
 - ``knn-places``: experiment 3, the same per place (all its sentences pooled).
 - ``knn-geo``: the location-only baseline of experiments 2 and 3, published (CPU job).

@@ -20,8 +20,8 @@ def write_atomic(path: Path, text: str) -> None:
         temporary.write_text(text, encoding="utf-8")
 
 
-def knn_pool(root: Path, columns: list[str] | None = None) -> pl.DataFrame:
-    """Return the run's neighbour pool: its ``pool.parquet``, else its sample.
+def run_pool(root: Path, columns: list[str] | None = None) -> pl.DataFrame:
+    """Return the run's pool, the texts its sample was drawn from: its ``pool.parquet``, else its sample.
 
     The WorldCover sentence runs label only their sample, so it is their pool.
     """

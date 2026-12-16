@@ -118,7 +118,7 @@ No language model: each test sentence takes the habitat classes of the most simi
 The same test as experiment 2, but per place instead of per sentence: a place is one OpenStreetMap polygon, described by **all** its sentences.
 
 - **Places:** a place's vector is the mean of its sentences' vectors. Its true classes are the polygon's.
-- **Test:** the 30 test places are the polygons of experiment 2's test sentences, each with every pool sentence it has in the test regions.
+- **Test:** the 30 test places are the polygons of experiment 2's test sentences, each built from its sample sentences.
 - **Neighbours:** 900 places in the other regions, built the same way; a test place is never a neighbour.
 - **Vote and scoring:** as in experiment 2.
 

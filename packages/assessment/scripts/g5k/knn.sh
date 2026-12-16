@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # OAR GPU job: experiments 2 and 3 (nearest neighbours) of one root, in node-local
 # storage, for pools and vectors too big for the 25 GB home. For example:
-#   GR_ROOT=<root> POOL=lyon.grid5000.fr:<folder>/pool.parquet oarsub -q abaca \
+#   GR_ROOT=<root> oarsub -q abaca \
 #     -p "cluster='granite'" -l gpu=1,walltime=8:00 -n gr-knn \
 #     -O pampa-logs/PAMPA-Assessment/%jobid%.out -E pampa-logs/PAMPA-Assessment/%jobid%.err "bash <root>/code/scripts/g5k/knn.sh"
-# POOL, when set, is where the neighbour pool lives (see stage.sh). The vectors come from one copy of the corpus folder,
+# The sample is staged (see stage.sh). The vectors come from one copy of the corpus folder,
 # the missing ones are embedded here, and only knn/ and knn_places/ go back home.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"

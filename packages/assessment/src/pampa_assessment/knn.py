@@ -1,11 +1,12 @@
-"""K-nearest-neighbour evaluation over a geographic train/test split.
+"""K-nearest-neighbour evaluation over a geographic train/test split of the sample.
 
 Each sentence's H3 resolution-5 cell has one resolution-2 parent (about
-87,000 km²). A seeded share of those parents is the test area: test sentences
-are the LLM-eval sentences inside it, training sentences are every pool
-sentence outside it, so no test place has a training neighbour in its region.
-Training sentences whose text also appears in test are dropped, so a test
-answer never comes from a copy of itself. A test sentence takes every class
+87,000 km²). A seeded share of the sample's parents is the test area: test
+sentences are the sample sentences inside it, training sentences are the other
+sample sentences, so no test place has a training neighbour in its region and
+every method learns from the texts the language model reads. Training sentences
+whose text also appears in test are dropped, so a test answer never comes from
+a copy of itself. A test sentence takes every class
 held by at least a share of its k nearest training sentences, or the most held
 class when none reaches that share.
 """
@@ -69,24 +70,18 @@ def with_parent(frame: pl.DataFrame) -> pl.DataFrame:
 
 @dataclass(frozen=True)
 class Split:
-    """Training pool rows, test order rows, and the training copies dropped."""
+    """Training rows, test rows, and the training copies dropped."""
 
     train: pl.DataFrame
     test: pl.DataFrame
     dropped_copies: int
 
 
-def split(pool: pl.DataFrame, order: pl.DataFrame, area: frozenset[Cell]) -> Split:
-    """Return the training pool rows outside the test area and the test order rows.
-
-    A pool without texts (the photo pools keep only places, for the location baseline)
-    has no copies to drop.
-    """
+def split(sample: pl.DataFrame, area: frozenset[Cell]) -> Split:
+    """Return the sample rows outside the test area, without copies of a test text, and those inside."""
     in_test = pl.col("parent").is_in(list(area))
-    test = with_parent(order).filter(in_test)
-    outside = with_parent(pool).filter(~in_test)
-    if "text" not in outside.columns:
-        return Split(outside, test, 0)
+    rows = with_parent(sample)
+    test, outside = rows.filter(in_test), rows.filter(~in_test)
     train = outside.filter(~pl.col("text").is_in(test["text"].unique().to_list()))
     return Split(train, test, outside.height - train.height)
 
@@ -226,15 +221,10 @@ class Nearest(Protocol):  # pragma: no mutate block (signatures only)
 
 @dataclass(frozen=True)
 class Sets:
-    """The sentences of one split, each with its vector and gold classes.
-
-    ``test_area`` holds every pool sentence inside the test regions, so a test
-    place can be rebuilt from all its sentences.
-    """
+    """The sentences of one split, each with its vector and gold classes."""
 
     train: pl.DataFrame
     test: pl.DataFrame
-    test_area: pl.DataFrame
     summary: dict[str, int]
     regions: pl.DataFrame
 
@@ -248,22 +238,21 @@ class Report:
     metrics: pl.DataFrame
 
 
-def regions(pool: pl.DataFrame, area: frozenset[str]) -> pl.DataFrame:
-    """Return every parent cell of the pool and whether it is a test region."""
-    parents = sorted(set(with_parent(pool)["parent"].to_list()))
+def regions(sample: pl.DataFrame, area: frozenset[str]) -> pl.DataFrame:
+    """Return every parent cell of the sample and whether it is a test region."""
+    parents = sorted(set(with_parent(sample)["parent"].to_list()))
     return pl.DataFrame({"parent": parents, "test": [p in area for p in parents]})
 
 
 def build_sets(
-    pool: pl.DataFrame,
-    order: pl.DataFrame,
+    sample: pl.DataFrame,
     vectors: pl.DataFrame,
     *,
     legend: Legend,
     area: frozenset[Cell],
     by_text: bool = True,
 ) -> Sets:
-    """Split by region and attach each sentence's vector from ``vectors``.
+    """Split the sample by region and attach each sentence's vector from ``vectors``.
 
     ``by_text``: the vectors are stored once per text (``fill_by_text``); otherwise
     every row has its own, as a place does.
@@ -272,16 +261,15 @@ def build_sets(
     smaller than the sample's texts in the test regions, so it is refused, and
     ``knn-embed`` must run first. Neighbours without one are only counted.
     """
-    pool, order = _with_gold(pool, legend), _with_gold(order, legend)
-    parts = split(pool, order, area)
-    filled = fill_by_text(pool.select("id", "text"), vectors) if by_text else vectors.select("id", "vector")
+    sample = _with_gold(sample, legend)
+    parts = split(sample, area)
+    filled = fill_by_text(sample.select("id", "text"), vectors) if by_text else vectors.select("id", "vector")
     train, test = parts.train.join(filled, on="id"), parts.test.join(filled, on="id")
     missing = parts.test.height - test.height
     if missing:
         noun = "text has" if missing == 1 else "texts have"
         message = f"{missing:,} test {noun} no vector: run knn-embed first"
         raise ValueError(message)
-    test_area = with_parent(pool).filter(pl.col("parent").is_in(list(area)))
     summary = {
         "test_sentences": test.height,
         "train_sentences": train.height,
@@ -290,7 +278,7 @@ def build_sets(
         "test_cells": parts.test["parent"].n_unique(),
         "train_cells": parts.train["parent"].n_unique(),
     }
-    return Sets(train, test, test_area.join(filled, on="id"), summary, regions(pool, area))
+    return Sets(train, test, summary, regions(sample, area))
 
 
 def evaluate(

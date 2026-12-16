@@ -115,7 +115,6 @@ def test_build_sets_by_row_keeps_each_copy_of_a_text_at_its_own_place(legend: Le
     rome = parent_cell(pool["cell"][2])
     sets = build_sets(
         pool,
-        pool.filter(pl.col("id") == "r1"),
         sphere_vectors(pool),
         legend=legend,
         area=frozenset({rome}),
@@ -139,8 +138,7 @@ def test_location_only_neighbours_are_the_closest_places_whatever_they_say(legen
     )
     test_area = frozenset(parent_cell(c) for c in pool.filter(pl.col("id").is_in(["p1", "r1"]))["cell"])
     assert not {parent_cell(c) for c in pool["cell"][:3]} & test_area
-    order = pool.filter(pl.col("id").is_in(["p1", "r1"]))
-    sets = build_sets(pool, order, sphere_vectors(pool), legend=legend, area=test_area, by_text=False)
+    sets = build_sets(pool, sphere_vectors(pool), legend=legend, area=test_area, by_text=False)
     report = run_knn(sets, legend=legend, nearest=SphereNearest(), ks=(1,))
     predicted = dict(zip(report.predictions["id"], report.predictions["predicted"].to_list(), strict=True))
     assert predicted == {"p1": ["MA211"], "r1": ["URBAN"]}
@@ -309,9 +307,8 @@ def test_run_located_writes_the_baseline_of_a_root(
     tmp_path: Path, legend: Legend, folders: list[str]
 ) -> None:
     pool = capital_pool()
-    test = pool.filter(pl.col("id").is_in(["p1", "r1"]))
-    area = frozenset(parent_cell(c) for c in test["cell"])
-    sets = build_sets(pool, test, sphere_vectors(pool), legend=legend, area=area, by_text=False)
+    area = frozenset(parent_cell(c) for c in pool.filter(pl.col("id").is_in(["p1", "r1"]))["cell"])
+    sets = build_sets(pool, sphere_vectors(pool), legend=legend, area=area, by_text=False)
     written = run_located(sets, legend, tmp_path, places="location_places" in folders, ks=(1,))
     assert sorted({path.parent.name for path in written}) == folders
     assert {path.name for path in written} == {"predictions.parquet", "metrics.parquet", "summary.json"}
