@@ -136,7 +136,7 @@ def test_check_counts_the_rows_left_out_and_finds_nothing_lost():
     report = texts.check(PAGES, frame, texts.tidy(PAGES, frame))
     assert report.ok
     assert (report.rows_in, report.rows_out, report.duplicates, report.differing) == (3, 2, 1, 1)
-    assert report.dropped == ["extracts"]
+    assert (report.table, report.old, report.dropped) == ("website/pages", "website/pages", ["extracts"])
 
 
 def test_check_counts_a_duplicate_equal_to_the_kept_row_as_not_differing():
@@ -226,14 +226,13 @@ def test_merge_adds_the_counts_of_every_file():
         1,
         1,
     )
-    assert total.dropped == ["extracts", "x"]
+    assert (total.table, total.old, total.dropped) == ("website/pages", "website/pages", ["extracts", "x"])
 
 
 def test_the_readme_lists_every_table_with_its_rows_and_no_semicolon(tmp_path):
     reports = texts.tidy_all(_v5(tmp_path), tmp_path / "new")
     text = texts.readme(reports)
-    assert "| `website/pages` | `url`, `field` | 2 |" in text
-    assert all(f"`{t.path}`" in text for t in texts.TABLES)
+    assert text == (Path(__file__).parent / "data/texts_readme_snapshot.md").read_text()
     assert ";" not in text
 
 

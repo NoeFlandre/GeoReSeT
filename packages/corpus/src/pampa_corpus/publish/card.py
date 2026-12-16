@@ -215,9 +215,6 @@ class English:
     """The vectors of the English translations (``embeddings_en``)."""
 
     embedded: int  # distinct translations with a vector
-    model: str
-    prompt: str
-    tokens: int  # longest input, in tokens
 
 
 @dataclass(frozen=True)
@@ -492,13 +489,8 @@ def english_parts(ctx: Context) -> dict[str, str]:
     """The English vectors' text, or empty strings for a card without them."""
     if ctx.english is None:
         return dict.fromkeys(ENGLISH_PARTS, "")
-    english = ctx.english
     values = {
-        "embedded": fmt(english.embedded),
-        "model": english.model,
-        "prompt": english.prompt.replace("\n", "\\n"),
-        "tokens": fmt(english.tokens),
-        "code_url": ctx.code_url,
+        "embedded": fmt(ctx.english.embedded),
         "step": str(english_step(ctx)),
         "english_path": vectors_path("embeddings_en"),
     }

@@ -111,12 +111,7 @@ def english_context(out: Path) -> card.English | None:
     folder = out / "embeddings_en"
     if not folder.is_dir():
         return None
-    return card.English(
-        embedded=_rows(pl.scan_parquet(folder / "*.parquet")),
-        model=themes.MODEL,
-        prompt=themes.PROMPT,
-        tokens=themes.MAX_TOKENS,
-    )
+    return card.English(embedded=_rows(pl.scan_parquet(folder / "*.parquet")))
 
 
 def labels_context(out: Path) -> agreement.Agreement | None:

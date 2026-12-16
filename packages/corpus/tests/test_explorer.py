@@ -558,3 +558,51 @@ def test_build_keeps_to_its_target_and_can_rebuild_into_a_new_nested_folder(rele
     assert (out / "manifest.json").read_text() == json.dumps(manifest, indent=1)
     assert manifest["areas"] == {str(r): geo.cell_area_km2(r) for r in explorer.RESOLUTIONS}
     assert list(manifest["areas"]) == ["2", "3", "4", "5", "6"]
+
+
+def test_a_text_of_exactly_min_chars_is_sampled(release):
+    rows = explorer.relevant(release).with_columns(text=pl.lit("x" * explorer.MIN_CHARS))
+    assert explorer.sample(rows, release / "embeddings", target=5).height > 0
+
+
+def test_the_map_s_own_resolution_is_the_cell_column():
+    assert explorer.cell_column(explorer.RESOLUTION) == "cell"
+    assert explorer.cell_column(explorer.RESOLUTION - 1) == f"cell_r{explorer.RESOLUTION - 1}"
+
+
+def test_principal_axes_centre_the_vectors_and_come_main_axis_first():
+    # Far from the origin, spread along x: centred, the main axis is x, not the offset's y.
+    vectors = np.array([[-5.0, 100.0], [5.0, 100.0], [0.0, 100.5]])
+    centre, axes = explorer.principal_axes(vectors)
+    assert np.allclose(centre, [0.0, 100.0 + 0.5 / 3])
+    assert np.allclose(np.abs(axes[:, 0]), [1.0, 0.0])
+    assert axes.dtype == np.float32
+
+
+def test_running_means_are_float32_and_need_place_min_vectors():
+    running = explorer._Running([4])
+    keys = np.array(["a"] * explorer.PLACE_MIN + ["b"])
+    running.add(4, keys, np.ones((len(keys), 2)))
+    kept, means = running.means(4)
+    assert kept == ["a"]
+    assert means.dtype == np.float32
+    assert np.allclose(means, [[1.0, 1.0]])
+    assert explorer._Running([4]).means(4)[1].dtype == np.float32
+
+
+def test_publish_data_writes_its_readme_and_names_the_revision(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(hub, "publish_snapshot", lambda *args, **options: sent.append(args) or "url")
+    manifest = {"revision": "b9975a6eb6a3", "resolution": 4, "sentences": 7}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    assert explorer.publish_data(tmp_path) == "url"
+    card = explorer.DATA_CARD.format(revision="b9975a6", resolution=4, sentences=7)
+    assert (tmp_path / "README.md").read_text() == card
+    assert sent == [(tmp_path, explorer.DATA_REPO, "explorer/: Space data from the corpus at b9975a6")]
+
+
+def test_publish_app_sends_the_app_folder(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(hub, "publish_space", lambda *args: sent.append(args) or "url")
+    assert explorer.publish_app(tmp_path) == "url"
+    assert sent == [(tmp_path, explorer.SPACE, explorer.APP)]
