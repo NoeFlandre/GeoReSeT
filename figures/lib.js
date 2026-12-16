@@ -187,3 +187,54 @@ function chip(S, k, x, y, o = {}) {
   if (off) S.add(S.rc.line(x - 2, y + h / 2, x + w + 2, y + h / 2, { stroke: C.accent, strokeWidth: 0.8, roughness: 1, disableMultiStroke: true }));
   return w;
 }
+
+// ---------- assessment figures: H3 cells, dots, tags, text groups ----------
+// flat-top hexagon
+const hexPts = (cx, cy, r) => [0, 1, 2, 3, 4, 5].map((i) => [cx + r * Math.cos(i * Math.PI / 3), cy + r * Math.sin(i * Math.PI / 3)]);
+function hex(S, cx, cy, r, o = {}) { return S.add(S.rc.polygon(hexPts(cx, cy, r), { stroke: C.ink, strokeWidth: 0.8, roughness: 0.6, ...o })); }
+// centres of a 7-cell flower
+function flower(cx, cy, r) {
+  const dx = 1.5 * r, dy = Math.sqrt(3) / 2 * r;
+  return [[cx, cy - 2 * dy], [cx - dx, cy - dy], [cx + dx, cy - dy], [cx, cy], [cx - dx, cy + dy], [cx + dx, cy + dy], [cx, cy + 2 * dy]];
+}
+const head = (S, x, y, s, o = {}) => text(S, x, y, s, { size: 6.5, weight: 500, anchor: 'middle', color: C.muted, ...o });
+const dot = (S, x, y, kind) => S.add(el('circle', kind === 'hollow'
+  ? { cx: x, cy: y, r: 1.15, fill: C.white, stroke: C.muted, 'stroke-width': 0.55 }
+  : { cx: x, cy: y, r: 1.25, fill: kind === 'light' ? C.light : kind === 'ink' ? C.ink : C.accent }));
+function tag(S, x, y, s, o = {}) {
+  const w = o.w || 34;
+  S.add(S.rc.rectangle(x, y, w, 10, { fill: o.fill || C.accent, fillStyle: 'solid', stroke: 'none', roughness: 0.4 }));
+  text(S, x + w / 2, y + 5.3, s, { size: 6, weight: 600, color: o.color || C.white, anchor: 'middle' });
+}
+function cross(S, x, y, s = 3) {
+  S.add(el('path', { d: `M${x - s},${y - s} L${x + s},${y + s} M${x + s},${y - s} L${x - s},${y + s}`, stroke: C.accent, 'stroke-width': 1.1, 'stroke-linecap': 'round' }));
+}
+// class-set swatches (stand-ins for EUNIS / WorldCover classes)
+function classes(S, x, y, ks, s = 7) { ks.forEach((k, i) => swatch(S, k, x + i * (s + 2.5), y, s, s)); }
+// fair text groups: cells with both groups kept, then the class mix evened out
+function groups(S, x0, cy, r) {
+  const cells = [[x0, cy - 13, ['dark', 'light', 'dark'], true], [x0, cy + 13, ['dark', 'dark'], false], [x0 + 22, cy, ['light', 'dark', 'light'], true]];
+  for (const [x, y, ds, keep] of cells) {
+    hex(S, x, y, r, keep ? { fill: C.white, fillStyle: 'solid' } : { stroke: C.muted });
+    ds.forEach((k, j) => dot(S, x - 3.5 + j * 3.5, y + (j % 2 ? 2 : -2), k));
+    if (!keep) cross(S, x + r * 0.9, y - r * 0.6, 2.6);
+  }
+}
+// balance: two pans with the same class mix
+function balance(S, cx, cy) {
+  S.add(S.rc.line(cx, cy - 12, cx, cy + 12, { stroke: C.ink, strokeWidth: 1, roughness: 0.4 }));
+  S.add(S.rc.line(cx - 6, cy + 12, cx + 6, cy + 12, { stroke: C.ink, strokeWidth: 1, roughness: 0.4 }));
+  S.add(S.rc.line(cx - 18, cy - 10, cx + 18, cy - 10, { stroke: C.ink, strokeWidth: 1, roughness: 0.4 }));
+  for (const [s, k] of [[-1, 'dark'], [1, 'light']]) {
+    const px = cx + s * 16;
+    S.add(el('path', { d: `M${px},${cy - 10} L${px - 6},${cy - 1} M${px},${cy - 10} L${px + 6},${cy - 1}`, stroke: C.muted, 'stroke-width': 0.6 }));
+    S.add(el('path', { d: `M${px - 8},${cy - 1} Q${px},${cy + 5} ${px + 8},${cy - 1} Z`, fill: C.white, stroke: C.ink, 'stroke-width': 0.8 }));
+    classes(S, px - 6.5, cy - 8, ['tree', 'grass'], 5);
+    dot(S, px, cy + 6.5, k);
+  }
+}
+// a score box: F1 on a panel
+function scoreBox(S, x, y) {
+  S.add(S.rc.rectangle(x - 22, y - 13, 44, 26, { fill: C.panel, fillStyle: 'solid', stroke: C.ink, strokeWidth: 1 }));
+  text(S, x, y + 0.5, 'F1', { size: 11, weight: 600, color: C.accent, anchor: 'middle' });
+}
