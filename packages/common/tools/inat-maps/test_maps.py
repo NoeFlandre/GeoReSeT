@@ -29,11 +29,29 @@ def test_every_map_says_resolution_5_only(name):
     assert "all " in text  # says it covers all photos, not a threshold subset
 
 
-def test_draw_writes_the_three_maps(tmp_path, monkeypatch):
+def test_config_names_match_the_hub():
+    assert [maps.config(t) for t in maps.THRESHOLDS] == [
+        "landscape_min_0_04",
+        "landscape_min_0_06",
+        "landscape_min_0_08",
+    ]
+
+
+def test_score_histogram_counts_every_score_in_range():
+    scores = np.array([-0.3, -0.1, 0.0, 0.05, 0.3])
+    counts = maps.score_histogram([scores[:2], scores[2:]])
+    assert len(counts) == len(maps.SCORE_BINS) - 1
+    assert counts.sum() == 3  # the two scores outside the bins are left out
+
+
+def test_draw_writes_the_three_maps_and_the_scores(tmp_path, monkeypatch):
     monkeypatch.setattr(maps.worldmap, "_land_rings", lambda resolution: [])
     cells = np.array([599686042433355775, 599686042433355775, 599718752904282111], np.uint64)
     rng = np.random.default_rng(0)
     diversity = {"h3_cell": np.unique(cells), "diversity": np.array([0.2, 0.4])}
     diversity |= {f"pc{i}": rng.normal(size=2) for i in (1, 2, 3)}
-    maps.draw(tmp_path, cells, diversity)
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["diversity.png", "look.png", "map.png"]
+    scores = maps.score_histogram([rng.normal(-0.07, 0.04, 1000)])
+    kept = {0.04: 300, 0.06: 200, 0.08: 100}
+    maps.draw(tmp_path, cells, diversity, scores, kept)
+    names = sorted(path.name for path in tmp_path.iterdir())
+    assert names == ["diversity.png", "look.png", "map.png", "scores.png"]
