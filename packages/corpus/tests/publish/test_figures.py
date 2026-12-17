@@ -1,4 +1,5 @@
 import polars as pl
+from PIL import Image
 
 from pampa_corpus.publish import figures, pareto, stats
 
@@ -24,6 +25,17 @@ def test_area_histogram_draws_a_png(tmp_path):
     bins = stats.area_histogram(pl.LazyFrame({"area_m2": [3.0, 50.0, 2e4, 7e6]}))
     path = figures.area_histogram(bins, 50.0, tmp_path / "areas.png")
     assert path.read_bytes().startswith(b"\x89PNG")
+
+
+def test_the_charts_are_on_pure_white(tmp_path):
+    """The charts go on a white page (the preprint), so their background is #ffffff, not an off-white."""
+    bins = stats.area_histogram(pl.LazyFrame({"area_m2": [3.0, 50.0, 2e4, 7e6]}))
+    top = pl.DataFrame({"language": ["fra_Latn", "eng_Latn"], "sentences": [10, 5]})
+    for path in (
+        figures.area_histogram(bins, 50.0, tmp_path / "areas.png"),
+        figures.language_bars(top, tmp_path / "languages.png"),
+    ):
+        assert Image.open(path).convert("RGB").getpixel((0, 0)) == (255, 255, 255)
 
 
 def test_pareto_frontier_names_every_frontier_model(tmp_path, monkeypatch):

@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.colorbar import Colorbar
 
-SURFACE = "#fcfcfb"  # the paper: background and sea
+SURFACE = "#ffffff"  # the paper (the white of the page): background and sea
 LAND = "#e3e2de"  # land with no value
 TEXT_SECONDARY = "#52514e"  # keys and captions
 ACCENT = "#4e7a2c"  # the one flat colour (the pampas green of the site), near the middle of the ramp
