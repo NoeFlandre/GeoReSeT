@@ -484,7 +484,7 @@ def blocks(explorer: Explorer) -> gr.Blocks:
 
 
 THEME = gr.themes.Base(
-    primary_hue="amber",
+    primary_hue="lime",
     neutral_hue="zinc",
     font=[gr.themes.GoogleFont("Inter"), "system-ui", "sans-serif"],
     font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "monospace"],
