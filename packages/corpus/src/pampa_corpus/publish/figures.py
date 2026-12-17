@@ -16,8 +16,6 @@ from matplotlib.ticker import FuncFormatter
 from pampa_common.worldmap import ACCENT as BAR
 from pampa_common.worldmap import RAMP, SURFACE, TEXT_SECONDARY
 
-from pampa_corpus.normalize.languages import display_name
-
 TEXT = "#0b0b0b"
 
 
@@ -39,30 +37,35 @@ MILLION = 1_000_000
 THOUSAND = 1_000
 
 
+def _count(value: float) -> str:
+    """A count in a few characters: 26.1M, 929k, 52."""
+    if value >= MILLION:
+        return f"{value / MILLION:.1f}M"
+    return f"{value / THOUSAND:.0f}k" if value >= THOUSAND else f"{value:,.0f}"
+
+
 def language_bars(top: pl.DataFrame, path: Path) -> Path:
-    """Horizontal bars of sentences per language label (language + script), largest on top."""
-    fig, ax = _figure(8, 0.32 * top.height + 1.1)
-    labels = [display_name(c) for c in top["language"]][::-1]
-    values = top["sentences"].to_list()[::-1]
-    ax.barh(labels, values, color=BAR, height=0.7)
-    for y, value in enumerate(values):
-        ax.text(value, y, f" {value:,}", va="center", fontsize=8, color=TEXT_SECONDARY)
+    """Columns of sentences per language label (language + script), largest first, each named by its code."""
+    fig, ax = _figure(8, 3)
+    codes, values = top["language"].to_list(), top["sentences"].to_list()
+    ax.bar(range(top.height), values, color=BAR, width=0.72)
+    for x, value in enumerate(values):
+        ax.text(x, value, _count(value), ha="center", va="bottom", fontsize=6.5, color=TEXT_SECONDARY)
+    ax.set_xticks(range(top.height), codes, rotation=45, ha="right", fontsize=7.5, color=TEXT)
+    ax.set_xlim(-0.6, top.height - 0.4)
     ax.set_title(
         f"Sentences per language label (language + script), top {top.height}",
         loc="left",
         fontsize=10,
         color=TEXT,
     )
-    ax.set_xlabel("sentences", fontsize=8, color=TEXT_SECONDARY)
-    ax.xaxis.set_major_formatter(
-        FuncFormatter(lambda x, _: f"{x / MILLION:g}M" if x >= MILLION else f"{x:,.0f}")
+    ax.yaxis.set_major_formatter(
+        FuncFormatter(lambda y, _: f"{y / MILLION:g}M" if y >= MILLION else f"{y:,.0f}")
     )
-    ax.tick_params(axis="x", colors=TEXT_SECONDARY, labelsize=7)
-    ax.tick_params(axis="y", colors=TEXT, labelsize=9, length=0)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(TEXT_SECONDARY)
-    ax.set_xlim(0, max(values) * 1.18)
+    ax.tick_params(axis="y", colors=TEXT_SECONDARY, labelsize=7)
+    ax.tick_params(axis="x", length=0)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(TEXT_SECONDARY)
     return _save(fig, path)
 
 
