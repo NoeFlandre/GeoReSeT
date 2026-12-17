@@ -7,7 +7,6 @@ LiquidAI/LFM2.5-2.6B,2697198592,true
 LiquidAI/LFM2.5-2.6B@logprob,2697198592,false
 LiquidAI/LFM2.5-350M,354483968,true
 LiquidAI/LFM2.5-8B-A1B,8467856832,true
-LiquidAI/LFM2.5-Encoder-350M,354483968,false
 LiquidAI/LFM2.5-VL-3B,3123483888,true
 LiquidAI/d1-3B,3123483888,false
 MoritzLaurer/bge-m3-zeroshot-v2.0,567756802,false

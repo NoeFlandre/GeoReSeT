@@ -1,4 +1,5 @@
 import polars as pl
+import pytest
 
 from pampa_corpus.publish import pareto
 
@@ -11,14 +12,20 @@ def _models(*rows: tuple[str, int, bool]) -> pl.DataFrame:
     return pl.DataFrame(rows, schema=["model_id", "parameters", "generative"], orient="row")
 
 
-def test_points_keep_the_models_with_a_size_that_ran_every_language():
-    aggregates = _aggregates(("a", 85, 0.6), ("a@sglang", 85, 0.6), ("partial", 15, 0.9), ("b", 85, 0.7))
-    models = _models(("a", 100, True), ("partial", 50, False), ("b", 200, False))
+def test_points_keep_the_models_with_a_size():
+    aggregates = _aggregates(("a", 85, 0.6), ("a@sglang", 85, 0.6), ("b", 85, 0.7))
+    models = _models(("a", 100, True), ("b", 200, False))
     points = pareto.points(aggregates, models)
     assert points.to_dicts() == [
         {"model_id": "a", "parameters": 100, "generative": True, "balanced_accuracy": 0.6},
         {"model_id": "b", "parameters": 200, "generative": False, "balanced_accuracy": 0.7},
     ]
+
+
+def test_a_run_that_missed_a_language_is_refused():
+    aggregates = _aggregates(("a", 85, 0.6), ("partial", 15, 0.9))
+    with pytest.raises(ValueError, match="partial"):
+        pareto.points(aggregates, _models(("a", 100, True), ("partial", 50, False)))
 
 
 def test_the_frontier_holds_each_model_no_smaller_one_matches():
@@ -43,7 +50,7 @@ def test_the_frontier_breaks_a_tie_in_size_by_accuracy_then_name():
 
 def test_the_published_sizes_cover_every_benchmarked_checkpoint():
     models = pareto.read_models()
-    assert models.height == models["model_id"].n_unique() == 45
+    assert models.height == models["model_id"].n_unique() == 44
     assert models.filter(pl.col("parameters") <= 0).is_empty()
     assert models.filter(pl.col("model_id").str.contains(r"@sglang|\+DSpark")).is_empty()
 
@@ -52,3 +59,7 @@ def test_a_size_is_every_parameter_the_checkpoint_stores_not_its_effective_size(
     models = pareto.read_models()
     gemma = models.filter(pl.col("model_id") == "google/gemma-4-E4B-it")["parameters"].item()
     assert gemma == 7_996_156_490
+
+
+def test_every_sized_checkpoint_ran_the_whole_benchmark():
+    assert "LiquidAI/LFM2.5-Encoder-350M" not in pareto.read_models()["model_id"].to_list()
