@@ -11,7 +11,6 @@ Qwen/Qwen3.5-0.8B,85,0.5882
 LiquidAI/LFM2.5-8B-A1B,85,0.7056
 LiquidAI/LFM2.5-8B-A1B+DSpark-throughput-b16,85,0.7047
 LiquidAI/LFM2.5-2.6B@logprob,85,0.5022
-LiquidAI/LFM2.5-Encoder-350M,15,0.5007
 LiquidAI/LFM2.5-350M,85,0.5
 Qwen/Qwen3-0.6B,85,0.5
 MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7,85,0.5001
