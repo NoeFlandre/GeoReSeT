@@ -63,3 +63,5 @@ def test_pareto_frontier_names_every_frontier_model(tmp_path, monkeypatch):
     assert "off" not in names
     assert names["low"].get_position()[1] > names["tiny"].get_position()[1]  # the larger crowded model on top
     assert names["mid"].get_horizontalalignment() == "right"
+    width, height = saved[0].get_size_inches()
+    assert height <= 4 < width  # a wide, short figure: it fits a page column without taking half of it

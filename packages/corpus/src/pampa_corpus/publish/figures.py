@@ -112,13 +112,13 @@ SCORING = "#898781"  # scoring models are context: neutral grey under the green 
 GRID = "#e1e0d9"
 FRONTIER_LINE = RAMP[-2]
 CROWD = 0.55  # frontier models below this accuracy sit too close together to name beside their point
-DROP_TOP, DROP_STEP = 0.484, 0.0112  # their names, in rows under the chance line, in data units
+DROP_TOP, DROP_STEP = 0.484, 0.0142  # their names, in rows under the chance line, in data units
 NEAR = 0.02  # a frontier name goes above its point when the previous one is this close in accuracy
 
 
 def pareto_frontier(points: pl.DataFrame, frontier: pl.DataFrame, path: Path) -> Path:
     """Balanced accuracy against total parameters, the frontier joined by a line and named in a column."""
-    fig, ax = _figure(7.2, 5.4)
+    fig, ax = _figure(8, 3.6)
     for generative, colour, label in ((False, SCORING, "Scoring"), (True, BAR, "Generative")):
         group = points.filter(pl.col("generative") == generative)
         ax.scatter(
@@ -149,7 +149,7 @@ def _pareto_axes(ax: Axes) -> None:
     ax.set_xlim(0.1, 40)
     ax.set_xticks([0.1, 0.3, 1, 3, 10, 30], ["0.1B", "0.3B", "1B", "3B", "10B", "30B"])
     ax.minorticks_off()
-    ax.set_ylim(0.425, 0.88)
+    ax.set_ylim(0.41, 0.82)
     ax.set_yticks([0.5, 0.6, 0.7, 0.8], ["0.5", "0.6", "0.7", "0.8"])
     ax.grid(axis="y", color=GRID, linewidth=0.6, zorder=0)
     ax.axhline(0.5, color=SCORING, linewidth=0.8, zorder=1)
@@ -164,11 +164,11 @@ def _pareto_axes(ax: Axes) -> None:
         color=SCORING,
     )
     ax.set_xlabel("Total parameters (log scale)", color=TEXT_SECONDARY, fontsize=9)
-    ax.set_ylabel("Balanced accuracy, mean over 85 languages", color=TEXT_SECONDARY, fontsize=9)
+    ax.set_ylabel("Balanced accuracy\n(mean of 85 languages)", color=TEXT_SECONDARY, fontsize=9)
     ax.tick_params(colors=TEXT_SECONDARY, labelsize=8.5, length=0)
     ax.spines[["top", "right"]].set_visible(False)
     ax.spines[["left", "bottom"]].set_color(GRID)
-    ax.legend(loc="upper right", frameon=False, fontsize=8.5, labelcolor=TEXT_SECONDARY)
+    ax.legend(loc="lower right", frameon=False, fontsize=8.5, labelcolor=TEXT_SECONDARY, ncols=3)
 
 
 def _name_frontier(ax: Axes, frontier: pl.DataFrame) -> None:
