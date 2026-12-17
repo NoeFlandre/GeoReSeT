@@ -8,7 +8,7 @@ in name order. The gap between the two is the agreement.
 
 `summary` gathers what the card shows: the photos, both means (all platforms pooled) and a table per
 platform. `main` writes it to dataset/caption_agreement.json, with two figures: a histogram of both cosines,
-each mean a red line, and a world map of the mean per H3 cell. The card reads them.
+each mean a purple line, and a world map of the mean per H3 cell. The card reads them.
 
 Run:  HF_TOKEN=... PHOTOS_WORK=... python -m pampa_photos caption-agreement
       (downloads both caption embedding folders and the index at one revision)
@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import polars as pl
 from matplotlib.figure import Figure
-from matplotlib.ticker import StrMethodFormatter
+from matplotlib.ticker import FuncFormatter
 from pampa_common import worldmap
 from pampa_common.log import say
 
@@ -34,11 +34,16 @@ from pampa_photos.config import work_root
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from matplotlib.axes import Axes
+
 SEED = 0
 MIN_PHOTOS = 5  # photos an H3 cell (resolution 5) needs to be drawn on the map
 SAME_COLOUR = worldmap.ACCENT
 RANDOM_COLOUR = "#b4b2ac"
 MEAN_COLOUR = worldmap.CONTRAST
+GRID = "#e1e0d9"  # the faint grid and spines of the card charts
+TAIL = 0.0005  # share of the photos below the left end of the histogram's axis
+CHART_SIZE, CHART_DPI = (8.0, 3.0), 200  # inches and dots per inch: wide and short, for a page column
 SCHEMA = pl.Schema(
     {
         "platform": pl.String,
@@ -104,10 +109,13 @@ def write_summary(data: dict[str, Any], path: Path) -> Path:
 
 
 def histogram(scores: pl.DataFrame, path: Path) -> Path:
-    """Both cosines of every photo, all platforms pooled, as two overlaid histograms, each mean a red line."""
+    """Both cosines of every photo, all platforms pooled, as two overlaid histograms in a wide, short chart.
+
+    Each mean is a purple line, named at its top: dashed for the random pairs, solid for the same photo.
+    """
     low = _value(scores, pl.min_horizontal(pl.col("caption_similarity", "random_pair").min()))
     bins = np.linspace(np.floor(low * 20) / 20, 1.0, 121).tolist()
-    fig = Figure(figsize=(8, 4.5), dpi=worldmap.DPI, facecolor=worldmap.SURFACE)
+    fig = Figure(figsize=CHART_SIZE, dpi=CHART_DPI, facecolor=worldmap.SURFACE)
     ax = fig.add_subplot()
     ax.set_facecolor(worldmap.SURFACE)
     for column, colour, label, line in (
@@ -115,14 +123,35 @@ def histogram(scores: pl.DataFrame, path: Path) -> Path:
         ("caption_similarity", SAME_COLOUR, "same photo", "-"),
     ):
         mean = _value(scores, pl.col(column).mean())
-        ax.hist(scores[column].to_numpy(), bins=bins, color=colour, alpha=0.85, label=label)
-        ax.axvline(mean, color=MEAN_COLOUR, linestyle=line, linewidth=1.5, label=f"{label}, mean {mean:.3f}")
-    ax.set_xlabel("cosine of the Gemma and LFM caption embeddings")
-    ax.set_ylabel("photos")
-    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
-    ax.legend(frameon=False)
-    ax.spines[["top", "right"]].set_visible(False)
+        ax.hist(scores[column].to_numpy(), bins=bins, color=colour, alpha=0.85, label=label, zorder=2)
+        ax.axvline(mean, color=MEAN_COLOUR, linestyle=line, linewidth=1.2, zorder=3)
+        ax.annotate(
+            f"mean {mean:.3f}",
+            (mean, 1.0),
+            xycoords=("data", "axes fraction"),
+            xytext=(-4, 0),
+            textcoords="offset points",
+            ha="right",
+            va="top",
+            fontsize=8.5,
+            color=MEAN_COLOUR,
+        )
+    tail = _value(scores, pl.min_horizontal(pl.col("caption_similarity", "random_pair").quantile(TAIL)))
+    ax.set_xlim(np.floor(tail * 20) / 20, 1.0)  # the empty far left tail (TAIL of the photos) is left out
+    _chart_axes(ax)
     return worldmap.save(fig, path)
+
+
+def _chart_axes(ax: Axes) -> None:
+    """Light axes in the style of the other card charts: grey text, a faint grid, no top or right spine."""
+    ax.set_xlabel("Cosine of the Gemma and LFM caption embeddings", color=worldmap.TEXT_SECONDARY, fontsize=9)
+    ax.set_ylabel("Photos", color=worldmap.TEXT_SECONDARY, fontsize=9)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value / 1000:,.0f}k" if value else "0"))
+    ax.tick_params(colors=worldmap.TEXT_SECONDARY, labelsize=8.5, length=0)
+    ax.grid(axis="y", color=GRID, linewidth=0.6, zorder=0)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(GRID)
+    ax.legend(loc="upper left", frameon=False, fontsize=8.5, labelcolor=worldmap.TEXT_SECONDARY)
 
 
 def cell_means(scores: pl.DataFrame, points: pl.DataFrame, min_photos: int = MIN_PHOTOS) -> pl.DataFrame:
