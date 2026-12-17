@@ -297,7 +297,7 @@ How alike the two captions of a photo are, against those of two random photos:
 
 ![Histogram of the cosine between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform](assets/charts/caption_similarity.png)
 
-*Figure: histogram of the cosine (−1 to 1) between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform, all platforms pooled; the red lines are the two means (solid: same photo; dashed: random pairs).*
+*Figure: histogram of the cosine (−1 to 1) between the Gemma and LFM caption embeddings of each photo, against random pairs of photos of the same platform, all platforms pooled. The purple lines are the two means, solid for the same photo and dashed for random pairs.*
 
 Over {agreement_photos} photos (all platforms pooled, revision `{agreement_revision}`), the two captions of a photo
 score {agreement_mean} on average, against {agreement_random_mean} for the captions of two random photos of the same

@@ -120,6 +120,17 @@ def test_histogram_and_map_are_written(tmp_path):
     assert world.stat().st_size > 0
 
 
+def test_histogram_is_a_wide_short_chart_on_white(tmp_path, monkeypatch):
+    """The chart goes in a page column of the preprint: wide, at most 4 in tall, on the white of the page."""
+    saved = []
+    monkeypatch.setattr(caption_agreement.worldmap, "save", lambda fig, path: saved.append(fig) or path)
+    scores = _scores(["p"] * 20, list(np.linspace(0.4, 1.0, 20)), list(np.linspace(0.5, 0.8, 20)))
+    caption_agreement.histogram(scores, tmp_path / "histogram.png")
+    width, height = saved[0].get_size_inches()
+    assert height <= 4 < width
+    assert saved[0].get_facecolor()[:3] == (1.0, 1.0, 1.0)
+
+
 def test_cell_means_keep_only_cells_with_enough_photos():
     scores = _scores(["p"] * 3, [0.2, 0.4, 0.9])
     points = pl.DataFrame(
