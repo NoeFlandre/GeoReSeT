@@ -10,15 +10,17 @@ def test_language_bars_writes_png(tmp_path):
     assert path.read_bytes()[:4] == b"\x89PNG"
 
 
-def test_language_bars_say_what_they_count(tmp_path, monkeypatch):
+def test_language_bars_are_short_columns_named_by_code(tmp_path, monkeypatch):
     saved = []
     monkeypatch.setattr(figures, "_save", lambda fig, path: saved.append(fig) or path)
-    top = pl.DataFrame({"language": ["srp_Cyrl", "srp_Latn"], "sentences": [10, 5]})
+    top = pl.DataFrame({"language": ["srp_Cyrl", "srp_Latn"], "sentences": [2_500_000, 5_000]})
     figures.language_bars(top, tmp_path / "languages.png")
     ax = saved[0].axes[0]
     assert ax.get_title(loc="left") == "Sentences per language label (language + script), top 2"
-    assert ax.get_xlabel() == "sentences"
-    assert ax.xaxis.get_visible()
+    assert [bar.get_height() for bar in ax.patches] == [2_500_000, 5_000]  # vertical, largest first
+    assert [label.get_text() for label in ax.get_xticklabels()] == ["srp_Cyrl", "srp_Latn"]
+    assert [text.get_text() for text in ax.texts] == ["2.5M", "5k"]
+    assert saved[0].get_size_inches()[1] <= 3.5
 
 
 def test_area_histogram_draws_a_png(tmp_path):
