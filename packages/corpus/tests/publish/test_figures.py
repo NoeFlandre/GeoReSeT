@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import polars as pl
 from PIL import Image
 
@@ -67,3 +69,20 @@ def test_pareto_frontier_names_every_frontier_model(tmp_path, monkeypatch):
     assert names["mid"].get_horizontalalignment() == "right"
     width, height = saved[0].get_size_inches()
     assert height <= 4 < width  # a wide, short figure: it fits a page column without taking half of it
+
+
+def test_pareto_frontier_names_and_legend_never_overlap(tmp_path, monkeypatch):
+    saved = []
+    monkeypatch.setattr(figures, "_save", lambda fig, path: saved.append(fig) or path)
+    models = pl.read_csv(pareto.MODELS.read_bytes())
+    aggregates = pl.read_csv(Path(__file__).parent / "data" / "relevance_aggregates.csv")
+    points = pareto.points(aggregates, models)
+    figures.pareto_frontier(points, pareto.frontier(points), tmp_path / "pareto.png")
+    fig = saved[0]
+    renderer = fig.canvas.get_renderer()
+    ax = fig.axes[0]
+    boxes = [text.get_window_extent(renderer) for text in ax.texts]
+    boxes.append(ax.get_legend().get_window_extent(renderer))
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1 :]:
+            assert not a.overlaps(b), (a, b)
