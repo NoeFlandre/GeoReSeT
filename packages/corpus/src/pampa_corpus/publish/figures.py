@@ -274,9 +274,10 @@ def translation_pareto(
         labelcolor=TEXT_SECONDARY,
     )
     fig.tight_layout(w_pad=1.6)
+    legend = fig.legends[0].get_window_extent(fig.canvas.get_renderer())  # ty: ignore[missing-attribute]
     for ax, metric in zip(axes, TRANSLATION_PANELS, strict=True):
         named = points.filter(pl.col("model").is_in(frontiers[metric]["model"]) | pl.col("chosen"))
-        _place_names(ax, named, points, frontiers[metric], metric)
+        _place_names(ax, named, points, frontiers[metric], metric, legend=legend)
     return _save(fig, path)
 
 
@@ -311,15 +312,17 @@ def _translation_panel(
 
 
 def _place_names(
-    ax: Axes, named: pl.DataFrame, points: pl.DataFrame, frontier: pl.DataFrame, metric: str
+    ax: Axes, named: pl.DataFrame, points: pl.DataFrame, frontier: pl.DataFrame, metric: str, *, legend: Bbox
 ) -> None:
-    """Name each model of ``named`` at the first place around its point clear of names, points and the line.
+    """Name each model of ``named`` at the first free place around its point.
+
+    Free: clear of other names, points, the frontier line and the ``legend``.
 
     A name must also stay inside the panel. The places are tried nearest first, so a name sits by its point.
     """
     renderer = ax.figure.canvas.get_renderer()  # ty: ignore[missing-attribute]  (every figure here is Agg's)
     frame = ax.get_window_extent(renderer)
-    taken = [_box(ax, x, y, MARKER) for x, y in _xy(points, metric)]
+    taken = [legend, *(_box(ax, x, y, MARKER) for x, y in _xy(points, metric))]
     taken += [_box(ax, x, y, RING) for x, y in _xy(points.filter("chosen"), metric)]
     taken += [_box(ax, x, y, LINE) for x, y in _along(_xy(frontier, metric))]
     for row in named.sort("parameters", descending=True).iter_rows(named=True):  # the crowded top right first
