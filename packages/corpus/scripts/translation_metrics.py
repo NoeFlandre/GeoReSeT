@@ -134,7 +134,9 @@ def score(source: Path, target: Path) -> None:
         for r, n in zip(table.select(["source", "hypothesis", "reference"]).to_pylist(), neural, strict=True)
         if n
     ]
-    for name, scores in (("comet22", comet(rows)), ("metricx24", metricx(rows))):
+    # A shard of a language neither metric covers has no row to score, and COMET fails on none.
+    scored = (comet(rows), metricx(rows)) if rows else ([], [])
+    for name, scores in zip(("comet22", "metricx24"), scored, strict=True):
         values = iter(scores)
         column = pa.array([next(values) if n else None for n in neural], pa.float64())
         table = table.drop_columns([c for c in [name] if c in table.column_names]).append_column(name, column)
