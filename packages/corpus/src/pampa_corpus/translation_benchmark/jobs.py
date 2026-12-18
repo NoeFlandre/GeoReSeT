@@ -16,6 +16,7 @@ joins the kept rows and the new ones into the benchmark's folder and opens a pul
 import shutil
 from collections.abc import Sequence
 from functools import partial
+from itertools import chain
 from pathlib import Path
 
 import polars as pl
@@ -99,17 +100,24 @@ def plan(scratch: Path, bucket: Bucket | None = None) -> dict[str, int]:  # prag
     for name in config.read_models()["model"].to_list():
         left = todo(segments, keys, name)
         planned[name] = len(left)
-        for (benchmark, language), part in left.group_by("benchmark", "corpus_lang", maintain_order=True):
-            path = f"work/{name}/{benchmark}.{language}.parquet"
-            if path in existing or path.replace("work/", "results/", 1) in existing:
-                continue
-            local = scratch / path
-            local.parent.mkdir(parents=True, exist_ok=True)
-            part.write_parquet(local)
-            bucket.put([(local, path)])
+        _put_shards(left, f"work/{name}", existing, scratch, bucket)
         say(f"{name}: {len(left)} segments to translate")
     shutil.rmtree(scratch)
     return planned
+
+
+def _put_shards(  # pragma: no cover (bucket)
+    segments: pl.DataFrame, folder: str, existing: set[str], scratch: Path, bucket: Bucket
+) -> None:
+    """Upload one shard per test set and language of ``segments``, unless it is already to do or done."""
+    for (benchmark, language), part in segments.group_by("benchmark", "corpus_lang", maintain_order=True):
+        path = f"{folder}/{benchmark}.{language}.parquet"
+        if path in existing or path.replace("work/", "results/", 1) in existing:
+            continue
+        local = scratch / path
+        local.parent.mkdir(parents=True, exist_ok=True)
+        part.write_parquet(local)
+        bucket.put([(local, path)])
 
 
 def _neural() -> dict[str, bool]:
@@ -154,12 +162,23 @@ def fetch(prefix: str, models: Sequence[str], dest: Path, bucket: Bucket | None 
     For ``results``, only the shards not yet ``scored``: the metrics job's input.
     """
     bucket = bucket or Bucket(BUCKET)
-    paths = [p for m in models or [""] for p in bucket.files(f"{prefix}/{m}")]
-    if prefix == "results":
-        scored = {p.replace("scored/", "results/", 1) for p in bucket.files("scored/")}
-        paths = [p for p in paths if p not in scored]
-    bucket.get([(p, dest / p) for p in paths])
-    return [dest / p for p in paths]
+    pairs = [(p, dest / p) for p in _wanted(prefix, models, bucket)]
+    bucket.get(pairs)
+    return [local for _, local in pairs]
+
+
+def _wanted(prefix: str, models: Sequence[str], bucket: Bucket) -> list[str]:
+    folders = [f"{prefix}/{m}" for m in models] or [f"{prefix}/"]
+    paths = list(chain.from_iterable(map(bucket.files, folders)))
+    done = _done(prefix, bucket)
+    return [p for p in paths if p not in done]
+
+
+def _done(prefix: str, bucket: Bucket) -> set[str]:
+    """The shards of ``prefix`` to skip: for ``results``, those already scored."""
+    if prefix != "results":
+        return set()
+    return {p.replace("scored/", "results/", 1) for p in bucket.files("scored/")}
 
 
 def put(folder: Path, prefix: str, bucket: Bucket | None = None) -> None:

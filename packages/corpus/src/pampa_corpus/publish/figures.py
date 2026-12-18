@@ -16,7 +16,7 @@ import polars as pl
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
-from matplotlib.text import Text
+from matplotlib.text import Annotation, Text
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 from matplotlib.transforms import Bbox
 from pampa_common.worldmap import ACCENT as BAR
@@ -321,43 +321,72 @@ def _place_names(
 
     A name must also stay inside the panel. The places are tried nearest first, so a name sits by its point.
     """
-    renderer = ax.figure.canvas.get_renderer()  # ty: ignore[missing-attribute]  (every figure here is Agg's)
-    frame = ax.get_window_extent(renderer)
-    taken = [legend, *(_box(ax, x, y, MARKER) for x, y in _xy(points, metric))]
-    taken += [_box(ax, x, y, RING) for x, y in _xy(points.filter("chosen"), metric)]
-    taken += [_box(ax, x, y, LINE) for x, y in _along(_xy(frontier, metric))]
+    taken = [legend, *_obstacles(ax, points, frontier, metric)]
     names = [legend]  # what a name with its line must keep clear of
     for row in named.sort("parameters", descending=True).iter_rows(named=True):  # the crowded top right first
         xy = (row["parameters"] / 1e9, row[metric])
-        for dx, dy, angle in PLACES:
-            text = ax.annotate(
-                row["label"],
-                xy=xy,
-                xytext=(dx, dy),
-                textcoords="offset points",
-                ha="left" if abs(angle) < VERTICAL else "right" if abs(angle) > VERTICAL else "center",
-                va="center" if angle in (0, 180) else "bottom" if angle > 0 else "top",
-                fontsize=6.5,
-                color=TEXT,
-                arrowprops={"arrowstyle": "-", "color": SCORING, "linewidth": 0.5, "shrinkA": 1, "shrinkB": 4}
-                if math.hypot(dx, dy) > RADII[0]
-                else None,
-            )
-            text.update_positions(renderer)
-            box = Text.get_window_extent(text, renderer)  # the name alone, not its line back to the point
-            whole = text.get_window_extent(renderer)  # the name and its line
-            inside = frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
-            if (
-                inside
-                and not any(box.overlaps(other) for other in taken)
-                and not any(whole.overlaps(other) for other in names)
-            ):
-                taken.append(box)
-                names.append(whole)
-                break
-            text.remove()
-        else:
+        if not any(_name(ax, row["label"], xy, place, taken=taken, names=names) for place in PLACES):
             raise ValueError(f"no free place to name {row['label']} on {metric}")
+
+
+def _obstacles(ax: Axes, points: pl.DataFrame, frontier: pl.DataFrame, metric: str) -> list[Bbox]:
+    """The boxes of the points, the ring of the corpus's model and the frontier line."""
+    boxes = [_box(ax, x, y, MARKER) for x, y in _xy(points, metric)]
+    boxes += [_box(ax, x, y, RING) for x, y in _xy(points.filter("chosen"), metric)]
+    return boxes + [_box(ax, x, y, LINE) for x, y in _along(_xy(frontier, metric))]
+
+
+def _name(
+    ax: Axes,
+    label: str,
+    xy: tuple[float, float],
+    place: tuple[float, float, float],
+    *,
+    taken: list[Bbox],
+    names: list[Bbox],
+) -> bool:
+    """Name ``xy`` at ``place`` if it is free, then mark it taken. Tells whether it was."""
+    renderer = ax.figure.canvas.get_renderer()  # ty: ignore[missing-attribute]  (every figure here is Agg's)
+    text = _annotation(ax, label, xy, place)
+    text.update_positions(renderer)
+    box = Text.get_window_extent(text, renderer)  # the name alone, not its line back to the point
+    whole = text.get_window_extent(renderer)  # the name and its line
+    if _within(box, ax.get_window_extent(renderer)) and _clear(box, taken) and _clear(whole, names):
+        taken.append(box)
+        names.append(whole)
+        return True
+    text.remove()
+    return False
+
+
+def _annotation(
+    ax: Axes, label: str, xy: tuple[float, float], place: tuple[float, float, float]
+) -> Annotation:
+    dx, dy, angle = place
+    line = {"arrowstyle": "-", "color": SCORING, "linewidth": 0.5, "shrinkA": 1, "shrinkB": 4}
+    return ax.annotate(
+        label,
+        xy=xy,
+        xytext=(dx, dy),
+        textcoords="offset points",
+        ha=_side(angle),
+        va="center" if angle in (0, 180) else "bottom" if angle > 0 else "top",
+        fontsize=6.5,
+        color=TEXT,
+        arrowprops=line if math.hypot(dx, dy) > RADII[0] else None,
+    )
+
+
+def _side(angle: float) -> str:
+    return "left" if abs(angle) < VERTICAL else "right" if abs(angle) > VERTICAL else "center"
+
+
+def _within(box: Bbox, frame: Bbox) -> bool:
+    return frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
+
+
+def _clear(box: Bbox, others: list[Bbox]) -> bool:
+    return not any(box.overlaps(other) for other in others)
 
 
 MARKER, RING, LINE = 3.5, 5.5, 1.0

@@ -79,20 +79,42 @@ def with_vllm(
 ) -> pl.DataFrame:
     """Translate ``segments`` with ``llm``, ``codes`` giving each language's prompt code."""
     tokenizer = llm.get_tokenizer()
-    rows = segments.select("corpus_lang", "source").iter_rows()
-    made = [prompts.prompt(model.prompt, tokenizer, source, codes.get(lang)) for lang, source in rows]
+    made = _prompts(model, tokenizer, segments, codes)
     budgets = [prompts.budget(tokenizer, source) for source in segments["source"]]
-    ids = [{"prompt_token_ids": tokenizer.encode(p.text, add_special_tokens=p.special_tokens)} for p in made]
-    params = [sampling(b, p.stop) for b, p in zip(budgets, made, strict=True)]
-    outputs = [request.outputs[0] for request in llm.generate(ids, params, use_tqdm=False)]
-    generated = {
-        "hypothesis": [prompts.clean(o.text) for o in outputs],
-        "raw_hypothesis": [o.text for o in outputs],
-        "finish_reason": [o.finish_reason or "" for o in outputs],
-        "output_tokens": [len(o.token_ids) for o in outputs],
-        "max_new_tokens": budgets,
-        "prompt_sha256": [p.sha256 for p in made],
-    }
+    params = list(map(sampling, budgets, [p.stop for p in made]))
+    outputs = [
+        request.outputs[0] for request in llm.generate(_token_ids(tokenizer, made), params, use_tqdm=False)
+    ]
+    return _with_outputs(segments, outputs, budgets, [p.sha256 for p in made])
+
+
+def _prompts(
+    model: Model, tokenizer: prompts.Tokenizer, segments: pl.DataFrame, codes: dict[str, str]
+) -> list[prompts.Prompt]:
+    rows = segments.select("corpus_lang", "source").iter_rows()
+    return [prompts.prompt(model.prompt, tokenizer, source, codes.get(lang)) for lang, source in rows]
+
+
+def _token_ids(tokenizer: prompts.Tokenizer, made: list[prompts.Prompt]) -> list[dict[str, list[int]]]:
+    return [{"prompt_token_ids": tokenizer.encode(p.text, add_special_tokens=p.special_tokens)} for p in made]
+
+
+def _with_outputs(
+    segments: pl.DataFrame, outputs: list[Any], budgets: list[int], shas: list[str]
+) -> pl.DataFrame:
+    texts = [o.text for o in outputs]
+    return _with_generated(
+        segments,
+        hypothesis=list(map(prompts.clean, texts)),
+        raw_hypothesis=texts,
+        finish_reason=[o.finish_reason or "" for o in outputs],
+        output_tokens=[len(o.token_ids) for o in outputs],
+        max_new_tokens=budgets,
+        prompt_sha256=shas,
+    )
+
+
+def _with_generated(segments: pl.DataFrame, **generated: list[Any]) -> pl.DataFrame:
     return segments.with_columns(pl.DataFrame(generated, schema=GENERATED))
 
 
@@ -102,21 +124,32 @@ def with_nllb(nllb: worker.Engine, segments: pl.DataFrame) -> pl.DataFrame:
         code=languages.nllb(pl.col("corpus_lang"), pl.col("source")),
         text=languages.model_text(pl.col("corpus_lang"), pl.col("source")),
     ).filter(pl.col("code").is_not_null())
-    parts = []
-    for (code,), group in coded.group_by("code", maintain_order=True):
-        texts = group["text"].to_list()
-        outputs, budgets, _ = worker.translate_group(nllb, texts, str(code))
-        tokens = [o.tokens for o in outputs]
-        generated = {
-            "hypothesis": [o.text for o in outputs],
-            "raw_hypothesis": [o.text for o in outputs],
-            "finish_reason": ["length" if t >= b else "stop" for t, b in zip(tokens, budgets, strict=True)],
-            "output_tokens": tokens,
-            "max_new_tokens": budgets,
-            "prompt_sha256": [prompts.Prompt(f"{code}\n{text}").sha256 for text in texts],
-        }
-        parts.append(group.drop("code", "text").with_columns(pl.DataFrame(generated, schema=GENERATED)))
+    parts = [
+        _nllb_group(nllb, str(code), group) for (code,), group in coded.group_by("code", maintain_order=True)
+    ]
     return pl.concat(parts) if parts else segments.clear().with_columns(pl.DataFrame(schema=GENERATED))
+
+
+def _nllb_group(nllb: worker.Engine, code: str, group: pl.DataFrame) -> pl.DataFrame:
+    """Translate the segments of one NLLB language code."""
+    texts = group["text"].to_list()
+    outputs, budgets, _ = worker.translate_group(nllb, texts, code)
+    tokens = [o.tokens for o in outputs]
+    hypotheses = [o.text for o in outputs]
+    return _with_generated(
+        group.drop("code", "text"),
+        hypothesis=hypotheses,
+        raw_hypothesis=hypotheses,
+        finish_reason=_finish_reasons(tokens, budgets),
+        output_tokens=tokens,
+        max_new_tokens=budgets,
+        prompt_sha256=[prompts.Prompt(f"{code}\n{text}").sha256 for text in texts],
+    )
+
+
+def _finish_reasons(tokens: list[int], budgets: list[int]) -> list[str]:
+    """``length`` where the output used its whole budget, as vLLM says."""
+    return ["length" if t >= b else "stop" for t, b in zip(tokens, budgets, strict=True)]
 
 
 def provenance(model: Model, gpu: str, software: Sequence[str]) -> dict[str, Any]:

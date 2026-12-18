@@ -111,17 +111,20 @@ READERS: dict[str, Callable[[Path, str], list[tuple[str, str, str]]]] = {
 }
 
 
+# Each test set's files for a language code ``c``, and the English codes whose files pair with them.
+FILES = {
+    "flores_plus_devtest": ("devtest/{c}.jsonl",),
+    "ntrex_128": ("data/{c}/*",),
+    "tatoeba_xen": ("data/test/tatoeba-test.{c}-eng.tsv", "data/test/tatoeba-test.eng-{c}.tsv"),
+    "wmt22_xen": (f"{{c}}-{WMT_ENGLISH}/*",),
+    "wmt23_xen": (f"{{c}}-{WMT_ENGLISH}/*",),
+}
+ENGLISH = {"flores_plus_devtest": [FLORES_ENGLISH], "ntrex_128": [NTREX_ENGLISH]}
+
+
 def patterns(benchmark: str, codes: list[str]) -> list[str]:
     """The files of ``benchmark`` that hold ``codes`` and English."""
-    match benchmark:
-        case "flores_plus_devtest":
-            return [f"devtest/{c}.jsonl" for c in [*codes, FLORES_ENGLISH]]
-        case "ntrex_128":
-            return [f"data/{c}/*" for c in [*codes, NTREX_ENGLISH]]
-        case "tatoeba_xen":
-            return [f"data/test/tatoeba-test.{p}.tsv" for c in codes for p in (f"{c}-eng", f"eng-{c}")]
-        case _:
-            return [f"{c}-{WMT_ENGLISH}/*" for c in codes]
+    return [f.format(c=c) for c in [*codes, *ENGLISH.get(benchmark, [])] for f in FILES[benchmark]]
 
 
 def download(folder: Path) -> None:
