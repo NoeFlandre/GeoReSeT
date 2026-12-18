@@ -119,16 +119,16 @@ def _sentence_regions(pools: list[Variant]) -> dict[str, pl.DataFrame]:
 
 
 def by_k_figure(pools: list[Variant]) -> bytes:
-    """Draw each eval's best pool against k: one panel per eval, EUNIS above WorldCover, sentences left."""
-    figure = Figure(figsize=(11.0, 8.2), dpi=DPI, facecolor=WHITE)
-    grid = figure.subplots(2, 2, gridspec_kw={"hspace": 0.42, "wspace": 0.16})
+    """Draw each eval's best pool against k: one row of panels, one per eval, in the order of ``EVALS``."""
     headings = [heading for _, _, heading in EVALS]
+    figure = Figure(figsize=(14.0, 3.7), dpi=DPI, facecolor=WHITE)
+    row = figure.subplots(1, len(headings), gridspec_kw={"wspace": 0.22})
     for heading, pool in best_pools(pools):
-        _k_panel(grid.flat[headings.index(heading)], f"{heading}\n{short_name(pool)}", pool)
-    for axes in grid[1]:
-        axes.set_xlabel("Nearest neighbours k (log scale)", color=TEXT, fontsize=FONT)
-    for axes in grid[:, 0]:
-        axes.set_ylabel("F1, level 1", color=TEXT, fontsize=FONT)
+        _k_panel(row[headings.index(heading)], f"{heading}\n{short_name(pool)}", pool)
+    for axes in row:
+        axes.set_xlabel("Neighbours k (log scale)", color=TEXT, fontsize=FONT)
+    row[0].set_ylabel("F1, level 1", color=TEXT, fontsize=FONT)
+    figure.subplots_adjust(left=0.05, right=0.99, bottom=0.17, top=0.72)
     _k_legend(figure)
     return _png(figure)
 
@@ -214,12 +214,12 @@ def _k_legend(figure: Figure) -> None:
     figure.legend(
         handles,
         names,
-        loc="lower center",
-        ncols=3,
+        loc="upper center",
+        ncols=len(names),
         frameon=False,
         labelcolor=TEXT,
         fontsize=FONT,
-        bbox_to_anchor=(0.5, 0.935),
+        bbox_to_anchor=(0.5, 1.0),
     )
 
 
