@@ -20,6 +20,7 @@ from pampa_assessment.comparison.figures import (
     LANDUSE_SERIES,
     SIGNAL_FIGURE,
     TEXTS_FIGURE,
+    by_k_figure,
     card_figures,
     held_out_panels,
 )
@@ -174,3 +175,13 @@ def test_the_held_out_map_shows_the_best_sentence_pool_of_each_task_worldcover_f
 
 def test_the_card_shows_the_held_out_map(legend: Legend) -> None:
     assert f"]({HELD_OUT_FIGURE})" in render_comparison([make_variant(legend, "yes", 10)])
+
+
+def test_the_k_chart_is_one_row_of_panels_for_a_page_width_figure(legend: Legend) -> None:
+    yes = make_variant(legend, "yes", 10)
+    photos = replace(yes, unit="photo", captioner="gemma4", folder="p/")
+
+    image = by_k_figure([yes, photos])
+    width, height = int.from_bytes(image[16:20], "big"), int.from_bytes(image[20:24], "big")
+
+    assert height * 3 < width
