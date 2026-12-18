@@ -82,7 +82,7 @@ def split(sample: pl.DataFrame, area: frozenset[Cell]) -> Split:
     in_test = pl.col("parent").is_in(list(area))
     rows = with_parent(sample)
     test, outside = rows.filter(in_test), rows.filter(~in_test)
-    train = outside.filter(~pl.col("text").is_in(test["text"].unique().to_list()))
+    train = outside.join(test.select("text").unique(), on="text", how="anti", maintain_order="left")
     return Split(train, test, outside.height - train.height)
 
 

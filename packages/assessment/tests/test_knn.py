@@ -73,6 +73,19 @@ def test_split_drops_training_rows_whose_text_is_in_test() -> None:
     assert parts.dropped_copies == 1
 
 
+def test_split_keeps_the_sample_order_and_every_row_whose_text_is_not_in_test() -> None:
+    rome, paris = cell("rome"), cell("paris")
+    texts = [f"t{i % 9}" for i in range(60)]
+    cells = [rome if i < 20 and i % 5 == 0 else paris for i in range(60)]
+    sample = pl.DataFrame({"id": [str(i) for i in range(60)], "text": texts, "cell": cells})
+    parts = split(sample, frozenset({parent_cell(rome)}))
+    tested = set(parts.test["text"].to_list())
+    expected = [str(i) for i in range(60) if cells[i] == paris and texts[i] not in tested]
+    assert len(expected) == 33
+    assert parts.train["id"].to_list() == expected
+    assert parts.test["id"].to_list() == [str(i) for i in range(60) if cells[i] == rome]
+
+
 def test_fill_by_text_gives_repeated_texts_the_stored_vector() -> None:
     texts = pl.DataFrame({"id": ["a", "b", "c"], "text": ["x", "x", "y"]})
     vectors = pl.DataFrame({"id": ["a"], "vector": [[1.0, 0.0]]})
