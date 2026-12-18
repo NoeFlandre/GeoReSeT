@@ -9,9 +9,10 @@
 # ///
 """COMET-22 and MetricX-24 for the translation benchmark's rows (GPU job, on Grid'5000).
 
-    uv run --locked --script scripts/translation_metrics.py IN.parquet OUT.parquet
+    uv run --locked --script scripts/translation_metrics.py IN OUT
 
-Adds ``comet22`` and ``metricx24`` to every row of IN whose ``neural_covered`` is true (null elsewhere), from
+Writes each Parquet file under the folder IN to the same place under OUT, with ``comet22`` and ``metricx24``
+added to every row whose ``neural_covered`` is true (null elsewhere), from
 its ``source``, ``hypothesis`` and ``reference``. A script with its own locked environment
 (``translation_metrics.py.lock``), not part of ``pampa-corpus``: COMET pins numpy below 2, transformers
 below 5 and huggingface-hub below 1, which the package cannot share.
@@ -27,6 +28,9 @@ below 5 and huggingface-hub below 1, which the package cannot share.
 
 import copy
 import sys
+from functools import cache
+from pathlib import Path
+from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -73,9 +77,20 @@ class MT5ForRegression(modeling_mt5.MT5PreTrainedModel):
         return torch.clamp(self.lm_head(output)[:, 0, SCORE_TOKEN], 0, 25)
 
 
+@cache
+def _comet() -> Any:  # noqa: ANN401 (COMET's model class)
+    return load_from_checkpoint(download_model(COMET))
+
+
+@cache
+def _metricx() -> tuple[Any, MT5ForRegression]:
+    tokenizer = transformers.AutoTokenizer.from_pretrained(METRICX_TOKENIZER, use_fast=False)
+    return tokenizer, MT5ForRegression.from_pretrained(METRICX, torch_dtype="auto").to("cuda").eval()
+
+
 def comet(rows: list[dict[str, str]]) -> list[float]:
     """COMET-22 of each row."""
-    model = load_from_checkpoint(download_model(COMET))
+    model = _comet()
     data = [{"src": r["source"], "mt": r["hypothesis"], "ref": r["reference"]} for r in rows]
     return [float(s) for s in model.predict(data, batch_size=COMET_BATCH, gpus=1, progress_bar=False).scores]
 
@@ -96,8 +111,7 @@ def _metricx_batch(model: MT5ForRegression, rows: list[list[int]], pad: int) -> 
 
 def metricx(rows: list[dict[str, str]]) -> list[float]:
     """MetricX-24 of each row, lower is better."""
-    tokenizer = transformers.AutoTokenizer.from_pretrained(METRICX_TOKENIZER, use_fast=False)
-    model = MT5ForRegression.from_pretrained(METRICX, torch_dtype="auto").to("cuda").eval()
+    tokenizer, model = _metricx()
     texts = [f"source: {r['source']} candidate: {r['hypothesis']} reference: {r['reference']}" for r in rows]
     ids = [tokenizer(t, max_length=METRICX_LENGTH, truncation=True)["input_ids"][:-1] for t in texts]
     order = sorted(range(len(ids)), key=lambda i: len(ids[i]))
@@ -111,7 +125,7 @@ def metricx(rows: list[dict[str, str]]) -> list[float]:
     return scores
 
 
-def main(source: str, target: str) -> None:
+def score(source: Path, target: Path) -> None:
     """Score the rows of ``source`` into ``target``."""
     table = pq.read_table(source)
     neural = table.column("neural_covered").to_pylist()
@@ -124,8 +138,16 @@ def main(source: str, target: str) -> None:
         values = iter(scores)
         column = pa.array([next(values) if n else None for n in neural], pa.float64())
         table = table.drop_columns([c for c in [name] if c in table.column_names]).append_column(name, column)
+    target.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(table, target, compression="zstd")
 
 
+def main(source: Path, target: Path) -> None:
+    """Score every file under ``source`` into ``target``, the models loaded once."""
+    for path in sorted(source.rglob("*.parquet")):
+        score(path, target / path.relative_to(source))
+        print(f"scored {path.relative_to(source)}", flush=True)  # noqa: T201 (the job's log)
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main(Path(sys.argv[1]), Path(sys.argv[2]))
