@@ -188,8 +188,6 @@ ignore_decorators = ["@app.command"]  # the CLI's commands, reached by name
 ignore_names = [
     # parameters of vLLM's LLM.generate and of the transformers tokenizer, named in the protocols that stand for them
     "use_tqdm", "conversation", "add_special_tokens",
-    # counts of a texts/ table, written to provenance/texts/tidy.json from the dataclass
-    "rows_in", "duplicates", "differing",
     # columns of the labelling run's rows, written to Parquet from the dataclass and never read in code
     "generated_tokens", "accepted_drafts", "proposed_drafts", "finish_reason", "verify_steps", "latency_s",
     # settings of library objects (sentence-transformers, the NLLB tokenizer) and enum values parsed from text
@@ -251,7 +249,7 @@ layers = [
     "pampa_corpus.cli",
     "pampa_corpus.rebuild",
     "pampa_corpus.extract",
-    "pampa_corpus.embedding | pampa_corpus.explorer | pampa_corpus.geofabrik | pampa_corpus.pca | pampa_corpus.reshard | pampa_corpus.texts",
+    "pampa_corpus.embedding | pampa_corpus.explorer | pampa_corpus.geofabrik | pampa_corpus.pca",
     "pampa_corpus.next_release | pampa_corpus.leftovers",
     "pampa_corpus.publish",
     "pampa_corpus.label | pampa_corpus.translate",
@@ -280,7 +278,7 @@ type = "forbidden"
 source_modules = [
     "pampa_corpus.cli", "pampa_corpus.embedding", "pampa_corpus.explorer", "pampa_corpus.pca", "pampa_corpus.next_release",
     "pampa_corpus.translate", "pampa_corpus.workqueue", "pampa_corpus.build", "pampa_corpus.normalize",
-    "pampa_corpus.geofabrik", "pampa_corpus.extract", "pampa_corpus.texts", "pampa_corpus.rebuild",
+    "pampa_corpus.geofabrik", "pampa_corpus.extract", "pampa_corpus.rebuild",
 ]
 forbidden_modules = ["huggingface_hub"]
 allow_indirect_imports = true
@@ -290,7 +288,7 @@ name = "GPU libraries are imported only by the GPU workers"
 type = "forbidden"
 source_modules = [
     "pampa_corpus.build", "pampa_corpus.publish", "pampa_corpus.normalize", "pampa_corpus.hub",
-    "pampa_corpus.bucket", "pampa_corpus.workqueue", "pampa_corpus.next_release", "pampa_corpus.reshard", "pampa_corpus.cli",
+    "pampa_corpus.bucket", "pampa_corpus.workqueue", "pampa_corpus.next_release", "pampa_corpus.cli",
 ]
 forbidden_modules = ["torch", "sglang", "ctranslate2", "transformers", "sentence_transformers", "faiss"]
 allow_indirect_imports = true

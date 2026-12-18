@@ -106,44 +106,6 @@ def test_pca_commands_call_their_jobs(monkeypatch):
     ]
 
 
-def test_reshard_command_calls_its_job(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        cli.reshard, "run", lambda *a, **k: calls.append((a, k)) or ["train-00000-of-00002.parquet"]
-    )
-    result = runner.invoke(
-        cli.app,
-        [
-            "reshard",
-            "--folder",
-            "labels/x/raw",
-            "--pr",
-            "37",
-            "--target-mb",
-            "250",
-            "--group-mb",
-            "8",
-            "--work",
-            "w",
-        ],
-    )
-    assert result.output == "train-00000-of-00002.parquet\n"
-    assert calls == [
-        (
-            (cli.REPO, "labels/x/raw", Path("w")),
-            {"pr": 37, "target_bytes": 250_000_000, "group_bytes": 8_000_000},
-        )
-    ]
-
-
-def test_multipolygons_command_prints_its_pull_request(monkeypatch):
-    calls = []
-    monkeypatch.setattr(cli.multipolygons, "run", lambda *a: calls.append(a) or 37)
-    result = runner.invoke(cli.app, ["multipolygons", "--work", "w"])
-    assert result.output == "37\n"
-    assert calls == [(cli.REPO, Path("w"))]
-
-
 def test_repair_commands_call_their_jobs(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(hub, "open_pull_request", lambda repo, title: calls.append(("open", repo)) or 9)
@@ -232,15 +194,6 @@ def test_text_lengths_reads_texts_at_the_revision_and_writes_the_json(tmp_path, 
     result = runner.invoke(cli.app, ["text-lengths", "--revision", "refs/pr/31", "--out", str(out)])
     assert result.exit_code == 0, result.output
     assert calls == [("refs/pr/31", out, Path("/tmp/pampa-text-lengths"))]
-
-
-def test_texts_tidy_tidies_texts_at_v5_and_prints_the_pull_request(monkeypatch):
-    calls = []
-    monkeypatch.setattr(cli.texts, "publish", lambda *a: calls.append(a) or "https://pr")
-    result = runner.invoke(cli.app, ["texts-tidy"])
-    assert result.exit_code == 0, result.output
-    assert calls == [("v5.0", Path("/tmp/pampa-texts"))]
-    assert result.output == "https://pr\n"
 
 
 def test_relevance_pareto_draws_the_hub_aggregates(tmp_path, monkeypatch):

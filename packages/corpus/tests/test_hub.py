@@ -97,55 +97,6 @@ def test_upload_units_publish_the_labels_after_the_data(tmp_path):
     assert hub.upload_units(out)[:3] == ["data/website", "data/wikipedia", "labels"]
 
 
-def test_publish_creates_public_repo_uploads_units_then_card(tmp_path, monkeypatch):
-    api = _FakeApi()
-    monkeypatch.setattr(hub, "HfApi", lambda: api)
-    out = _out(tmp_path)
-    assert hub.publish(out, "me/d") == "https://hf.co/datasets/me/d"
-    assert api.calls[0] == (
-        "create_repo",
-        ("me/d",),
-        {"repo_type": "dataset", "private": False, "exist_ok": True},
-    )
-    folders = [call for call in api.calls if call[0] == "upload_folder"]
-    assert folders[0] == (
-        "upload_folder",
-        (),
-        {
-            "repo_id": "me/d",
-            "repo_type": "dataset",
-            "folder_path": out / "data/website",
-            "path_in_repo": "data/website",
-            "delete_patterns": "*",
-            "commit_message": "Upload data/website",
-            "revision": None,
-        },
-    )
-    assert [c[2]["path_in_repo"] for c in folders] == hub.upload_units(out)
-    assert api.calls[-1] == (
-        "create_commit",
-        (),
-        {
-            "repo_id": "me/d",
-            "repo_type": "dataset",
-            "operations": [
-                ("CommitOperationAdd", "README.md", str(out / "README.md")),
-                ("CommitOperationAdd", "CITATION.cff", str(out / "CITATION.cff")),
-            ],
-            "commit_message": "Update dataset card and citation",
-            "revision": None,
-        },
-    )
-    assert len(api.calls) == 6
-
-
-def test_publish_private(tmp_path, monkeypatch):
-    api = _FakeApi()
-    monkeypatch.setattr(hub, "HfApi", lambda: api)
-    hub.publish(_out(tmp_path), "me/d", private=True)
-    assert api.calls[0][2]["private"] is True
-
-
 def test_snapshot(tmp_path, monkeypatch):
     seen = {}
 
@@ -307,7 +258,7 @@ def test_labels_upload_keeps_the_rounds_already_on_the_hub(tmp_path, monkeypatch
     monkeypatch.setattr(hub, "HfApi", lambda: api)
     out = _out(tmp_path)
     (out / "labels" / "lfm25-dspark-p2fb4856").mkdir(parents=True)
-    hub.publish(out, "me/d")
+    hub.propose(out, "me/d", "Add")
     uploads = [c for c in api.calls if c[0] == "upload_folder" and c[2]["path_in_repo"] == "labels"]
     assert uploads[0][2]["delete_patterns"] is None
 
@@ -378,14 +329,11 @@ def _broken(out):
     return out
 
 
-@pytest.mark.parametrize(
-    "push", [lambda out: hub.publish(out, "me/d"), lambda out: hub.propose(out, "me/d", "Add")]
-)
-def test_a_release_that_breaks_its_contracts_is_never_pushed(tmp_path, monkeypatch, push):
+def test_a_release_that_breaks_its_contracts_is_never_pushed(tmp_path, monkeypatch):
     api = _FakeApi()
     monkeypatch.setattr(hub, "HfApi", lambda: api)
     with pytest.raises(contracts.ContractError, match="data/website/eng_Latn: lat: 1 null"):
-        push(_broken(_out(tmp_path)))
+        hub.propose(_broken(_out(tmp_path)), "me/d", "Add")
     assert api.calls == []
 
 
