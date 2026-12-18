@@ -87,6 +87,12 @@ def test_fetch_gives_the_results_not_yet_scored(tmp_path):
     assert paths[0].read_bytes() == b"x"
 
 
+def test_fetch_gives_every_model_when_none_is_named(tmp_path):
+    names = ["scored/a/t.fra.parquet", "scored/b/t.fra.parquet"]
+    paths = jobs.fetch("scored", [], tmp_path, FakeBucket(dict.fromkeys(names, b"x")))
+    assert paths == [tmp_path / n for n in names]
+
+
 def test_put_keeps_the_relative_paths(tmp_path):
     (tmp_path / "a").mkdir()
     (tmp_path / "a" / "t.fra.parquet").write_bytes(b"")
