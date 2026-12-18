@@ -33,6 +33,7 @@ import numpy as np
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
+from pampa_common.digest import sha256_text
 from pampa_common.layout import code_commit, provenance, shard_file
 from pampa_common.log import say
 
@@ -41,7 +42,7 @@ from pampa_corpus.bucket import Bucket
 from pampa_corpus.build.release import REPO
 from pampa_corpus.build.write import VECTOR_ROW_GROUP, write_table
 from pampa_corpus.label import attach
-from pampa_corpus.label.text import KEY_COLUMN, sha256_text
+from pampa_corpus.label.text import KEY_COLUMN
 from pampa_corpus.publish import themes
 
 BUCKET = "NoeFlandre/georeset-embeddings"

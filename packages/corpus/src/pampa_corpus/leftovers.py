@@ -27,12 +27,12 @@ from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 
 import polars as pl
+from pampa_common.digest import sha256_text
 
 from pampa_corpus import hub
 from pampa_corpus.build.assemble import hashed
 from pampa_corpus.build.release import REPO
 from pampa_corpus.label import repair
-from pampa_corpus.label.text import sha256_text
 from pampa_corpus.normalize.languages import UNDETERMINED
 from pampa_corpus.normalize.osm import has_letters
 from pampa_corpus.translate import models, route

@@ -2,11 +2,11 @@ from pathlib import Path
 from typing import override
 
 import polars as pl
+from pampa_common.digest import sha256_text
+from pampa_common.digest import sha256_text as hash_text
 
 from pampa_corpus import bucket as store
 from pampa_corpus import pca
-from pampa_corpus.label.text import sha256_text
-from pampa_corpus.label.text import sha256_text as hash_text
 from pampa_corpus.publish import themes
 
 

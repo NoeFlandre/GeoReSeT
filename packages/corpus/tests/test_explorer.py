@@ -10,13 +10,14 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from huggingface_hub.errors import EntryNotFoundError
+from pampa_common.digest import sha256_text
 from typer.testing import CliRunner
 
 from pampa_corpus import cli, contracts, explorer, hub
 from pampa_corpus.embedding import vector_column
 from pampa_corpus.hub import Revision
 from pampa_corpus.label import attach
-from pampa_corpus.label.text import KEY_COLUMN, sha256_text
+from pampa_corpus.label.text import KEY_COLUMN
 from pampa_corpus.publish import geo, stats
 
 SPACE_TESTS = Path(__file__).parents[1] / "space" / "tests"

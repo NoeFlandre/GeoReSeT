@@ -1,4 +1,3 @@
-import hashlib
 import io
 import sys
 import types
@@ -7,6 +6,7 @@ from typing import Any
 import pyarrow.parquet as pq
 import pytest
 from fakes import FakeHub
+from pampa_common.digest import sha256_text
 from PIL import Image
 from tables import photo_table, put
 
@@ -68,10 +68,6 @@ def test_load_prompt_drops_the_newline_at_the_end(tmp_path):
     assert caption.load_prompt("caption-test", tmp_path) == "one\ntwo"
 
 
-def test_prompt_sha256_is_the_hash_of_the_text():
-    assert caption.prompt_sha256("abc") == hashlib.sha256(b"abc").hexdigest()
-
-
 def test_seed_depends_on_the_photo_only():
     seed = caption.seed_for("flickr", "1")
     assert seed == caption.seed_for("flickr", "1")
@@ -96,7 +92,7 @@ def test_a_caption_that_stops_keeps_the_first_budget():
     assert row["finish_reason"] == "stop"
     assert row["seed"] == caption.seed_for("flickr", "1")
     assert row["prompt_version"] == "caption-v1"
-    assert row["prompt_sha256"] == caption.prompt_sha256("P")
+    assert row["prompt_sha256"] == sha256_text("P")
     assert row["model"] == caption.MODEL
     assert row["model_revision"] == caption.MODEL_REVISION
     assert row["code_commit"] == "abc"

@@ -13,7 +13,6 @@ class when none reaches that share.
 
 from __future__ import annotations
 
-import hashlib
 from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
@@ -21,6 +20,7 @@ from typing import TYPE_CHECKING, Protocol
 import h3
 import numpy as np
 import polars as pl
+from pampa_common.digest import sha256_text
 
 from pampa_assessment.identifiers import Cell
 from pampa_assessment.sampling import stable_key
@@ -90,12 +90,7 @@ def text_keys(texts: pl.DataFrame) -> pl.DataFrame:
     """Return ``id`` and ``key``, the SHA-256 (hex) of each sentence's ``text``."""
     return texts.select(
         "id",
-        pl.col("text")
-        .map_elements(
-            lambda text: hashlib.sha256(text.encode()).hexdigest(),
-            return_dtype=pl.String,
-        )
-        .alias("key"),
+        pl.col("text").map_elements(sha256_text, return_dtype=pl.String).alias("key"),
     )
 
 

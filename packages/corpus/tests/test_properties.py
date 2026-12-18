@@ -13,10 +13,11 @@ import numpy as np
 import polars as pl
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pampa_common.digest import sha256_text
 
 from pampa_corpus import contracts, explorer
 from pampa_corpus.build import assemble, write
-from pampa_corpus.label.text import has_no_letters, sha256_text
+from pampa_corpus.label.text import has_no_letters
 from pampa_corpus.publish import geo
 
 latitudes = st.floats(-89.9, 89.9, allow_nan=False)

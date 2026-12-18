@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from pampa_common.digest import sha256_text
 
 from pampa_corpus import hub
 from pampa_corpus.build.release import REPO
@@ -40,7 +41,6 @@ from pampa_corpus.label.parse import (
     parse_generation,
 )
 from pampa_corpus.label.records import Generation
-from pampa_corpus.label.text import sha256_text
 from pampa_corpus.label.tokenizer import Encoder
 from pampa_corpus.label.worker import AsyncEngine, Item, label
 
