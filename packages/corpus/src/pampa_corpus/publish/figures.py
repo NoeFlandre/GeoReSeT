@@ -316,7 +316,8 @@ def _place_names(
 ) -> None:
     """Name each model of ``named`` at the first free place around its point.
 
-    Free: clear of other names, points, the frontier line and the ``legend``.
+    Free: clear of other names, points, the frontier line and the ``legend``, and the line back to the point
+    clear of other names and the ``legend``.
 
     A name must also stay inside the panel. The places are tried nearest first, so a name sits by its point.
     """
@@ -325,6 +326,7 @@ def _place_names(
     taken = [legend, *(_box(ax, x, y, MARKER) for x, y in _xy(points, metric))]
     taken += [_box(ax, x, y, RING) for x, y in _xy(points.filter("chosen"), metric)]
     taken += [_box(ax, x, y, LINE) for x, y in _along(_xy(frontier, metric))]
+    names = [legend]  # what a name with its line must keep clear of
     for row in named.sort("parameters", descending=True).iter_rows(named=True):  # the crowded top right first
         xy = (row["parameters"] / 1e9, row[metric])
         for dx, dy, angle in PLACES:
@@ -343,9 +345,15 @@ def _place_names(
             )
             text.update_positions(renderer)
             box = Text.get_window_extent(text, renderer)  # the name alone, not its line back to the point
+            whole = text.get_window_extent(renderer)  # the name and its line
             inside = frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
-            if inside and not any(box.overlaps(other) for other in taken):
+            if (
+                inside
+                and not any(box.overlaps(other) for other in taken)
+                and not any(whole.overlaps(other) for other in names)
+            ):
                 taken.append(box)
+                names.append(whole)
                 break
             text.remove()
         else:
