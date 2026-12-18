@@ -45,11 +45,13 @@ from pampa_common.world import EXPLORER_RESOLUTION, EXPLORER_RESOLUTIONS
 if TYPE_CHECKING:
     import faiss
 
+from pampa_common.digest import sha256_text
+
 from pampa_corpus import hub
 from pampa_corpus.build.release import EXPLORER_SPACE, REPO
 from pampa_corpus.hub import Revision
 from pampa_corpus.label import attach
-from pampa_corpus.label.text import KEY_COLUMN, sha256_text
+from pampa_corpus.label.text import KEY_COLUMN
 from pampa_corpus.publish import geo, stats, themes
 
 RESOLUTION = EXPLORER_RESOLUTION  # the map opens at cells of about 1,770 km²: coarser than the card maps

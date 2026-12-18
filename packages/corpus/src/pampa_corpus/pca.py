@@ -12,13 +12,14 @@ render    (CPU job) the card of a release's pull request, with the two maps, com
 from pathlib import Path
 
 import polars as pl
+from pampa_common.digest import sha256_text
 
 from pampa_corpus import hub, next_release
 from pampa_corpus.bucket import Bucket
 from pampa_corpus.build.pipeline import Layout
 from pampa_corpus.build.release import REPO
 from pampa_corpus.label import attach
-from pampa_corpus.label.text import KEY_COLUMN, sha256_text
+from pampa_corpus.label.text import KEY_COLUMN
 from pampa_corpus.publish import report, stats, themes
 
 BUCKET = "NoeFlandre/georeset-pca"

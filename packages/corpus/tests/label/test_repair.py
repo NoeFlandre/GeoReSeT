@@ -2,11 +2,11 @@ import asyncio
 
 import polars as pl
 import pytest
+from pampa_common.digest import sha256_text
 
 from pampa_corpus.label import attach, config, prompt, repair
 from pampa_corpus.label.engine import ContextLengthExceededError
 from pampa_corpus.label.parse import GEMMA
-from pampa_corpus.label.text import sha256_text
 
 from .fakes import FakeEngine, completion
 

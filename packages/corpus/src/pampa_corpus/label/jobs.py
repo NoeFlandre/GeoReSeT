@@ -16,6 +16,7 @@ from typing import Any
 
 import polars as pl
 from huggingface_hub import HfApi
+from pampa_common.digest import sha256_text
 
 from pampa_corpus import hub
 from pampa_corpus.bucket import Bucket
@@ -24,7 +25,6 @@ from pampa_corpus.label import config, prompt, tokenizer, worker
 from pampa_corpus.label.engine import SGLangEngine
 from pampa_corpus.label.parse import parse_generation
 from pampa_corpus.label.records import Generation
-from pampa_corpus.label.text import sha256_text
 
 SAMPLE = "work/sample.parquet"  # id, text_sha256, landuse of every sampled row
 TEXTS = "work/texts.parquet"  # text_sha256, text, input_ids of every distinct sampled text

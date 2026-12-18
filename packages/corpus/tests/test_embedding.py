@@ -14,11 +14,11 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from pampa_common.digest import sha256_text
 from pampa_common.layout import read_provenance
 
 from pampa_corpus import embedding
 from pampa_corpus.hub import Revision
-from pampa_corpus.label.text import sha256_text
 from pampa_corpus.publish import themes
 
 

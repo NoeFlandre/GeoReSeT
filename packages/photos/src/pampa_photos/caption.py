@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import pyarrow as pa
 import pyarrow.parquet as pq
 from pampa_common import retry
+from pampa_common.digest import sha256_text
 from pampa_common.log import say
 from PIL import Image
 
@@ -176,7 +177,7 @@ class Settings:
             "photo_id": photo_id,
             "caption": done.text.strip(),
             "prompt_version": self.prompt_version,
-            "prompt_sha256": prompt_sha256(self.prompt),
+            "prompt_sha256": sha256_text(self.prompt),
             "model": self.model,
             "model_revision": self.model_revision,
             "code_commit": self.code_commit,
@@ -195,11 +196,6 @@ class Settings:
 def load_prompt(version: str, directory: Path = PROMPT_DIR) -> str:
     """The prompt text of a version: its file, without the newline at its end."""
     return (directory / f"{version}.md").read_text(encoding="utf-8").strip()
-
-
-def prompt_sha256(prompt: str) -> str:
-    """The sha256 of a prompt's text, recorded with each caption."""
-    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
 
 
 def seed_for(platform: str, photo_id: str) -> int:
