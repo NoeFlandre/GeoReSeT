@@ -176,3 +176,10 @@ def test_worker_writes_arrow_tables_as_they_are(bucket, tmp_path):
     )
     assert run.run() == 1
     assert pl.read_parquet(io.BytesIO(bucket.data["results/a/00000.parquet"])).rows() == [(1,)]
+
+
+def test_worker_with_a_folder_takes_only_the_shards_under_it(bucket, tmp_path):
+    _bucket_with(bucket, {"m1/t.fra": [(b"k", "fra_Latn", "x")], "m2/t.fra": [(b"j", "fra_Latn", "y")]})
+    run = workqueue.Worker(bucket, _upper, tmp_path, 0, budget_s=1e6, clock=Clock(1.0), folder="m2/")
+    assert run.run() == 1
+    assert sorted(bucket.data) == ["results/m2/t.fra.parquet", "work/m1/t.fra.parquet"]

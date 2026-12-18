@@ -254,3 +254,22 @@ def test_relevance_pareto_draws_the_hub_aggregates(tmp_path, monkeypatch):
     result = runner.invoke(cli.app, ["relevance-pareto", "--out", str(out)])
     assert result.output == f"{out}\n"
     assert out.read_bytes().startswith(b"\x89PNG")
+
+
+def test_benchmark_commands_call_their_jobs(tmp_path, monkeypatch):
+    calls = []
+    benchmark = cli.benchmark
+    monkeypatch.setattr(benchmark, "plan", lambda scratch: {"m": 3})
+    monkeypatch.setattr(benchmark, "translate", lambda *a: calls.append(("translate", *a)) or 2)
+    monkeypatch.setattr(benchmark, "fetch", lambda prefix, models, dest: [dest / prefix / m for m in models])
+    monkeypatch.setattr(benchmark, "put", lambda folder, prefix: calls.append(("put", folder, prefix)))
+    monkeypatch.setattr(benchmark, "assemble", lambda scratch, out: "https://pr")
+    assert runner.invoke(cli.app, ["benchmark-plan"]).output == "m: 3\n"
+    result = runner.invoke(cli.app, ["benchmark-translate", "--model", "m", "--minutes", "1", "--nllb", "x"])
+    assert result.output == "2 shards translated\n"
+    assert calls[0] == ("translate", "m", Path("/tmp/pampa-benchmark"), 0, 60.0, Path("x"))
+    result = runner.invoke(cli.app, ["benchmark-fetch", "results", str(tmp_path), "--model", "a"])
+    assert result.output == f"{tmp_path / 'results' / 'a'}\n"
+    runner.invoke(cli.app, ["benchmark-put", str(tmp_path), "scored"])
+    assert calls[1] == ("put", tmp_path, "scored")
+    assert runner.invoke(cli.app, ["benchmark-assemble"]).output == "https://pr\n"

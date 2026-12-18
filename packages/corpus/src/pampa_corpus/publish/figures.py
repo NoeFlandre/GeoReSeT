@@ -3,6 +3,9 @@
 Excluded from mutation testing; the figures are checked by looking at them.
 """
 
+import math
+from collections.abc import Mapping
+from itertools import pairwise
 from pathlib import Path
 
 import matplotlib as mpl
@@ -12,7 +15,10 @@ import matplotlib.pyplot as plt
 import polars as pl
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
-from matplotlib.ticker import FuncFormatter
+from matplotlib.lines import Line2D
+from matplotlib.text import Annotation, Text
+from matplotlib.ticker import FuncFormatter, MaxNLocator
+from matplotlib.transforms import Bbox
 from pampa_common.worldmap import ACCENT as BAR
 from pampa_common.worldmap import RAMP, SURFACE, TEXT_SECONDARY
 
@@ -211,3 +217,197 @@ def _name_beside(ax: Axes, frontier: pl.DataFrame) -> None:
 
 def _short(model_id: str) -> str:
     return model_id.rpartition("/")[2]
+
+
+TRANSLATION_PANELS = {"chrf_pp": "chrF++", "comet22": "COMET-22", "metricx24": "MetricX-24 (lower is better)"}
+# Where a name may go from its point: rings of growing radius (points), each tried at these angles (degrees),
+# beside first, then above and below. A name beyond the first ring gets a thin line back to its point.
+RADII, ANGLES = (6, 11, 17), (0, 180, 35, 145, -35, -145, 90, -90)
+PLACES = tuple(
+    (radius * math.cos(math.radians(angle)), radius * math.sin(math.radians(angle)), angle)
+    for radius in RADII
+    for angle in ANGLES
+)
+
+
+def translation_pareto(
+    points: pl.DataFrame, frontiers: Mapping[str, pl.DataFrame], higher: Mapping[str, bool], path: Path
+) -> Path:
+    """One panel per metric of the translation benchmark against model size, better always upward.
+
+    ``higher`` tells whether more is better on each metric. Every model is a grey point, the frontier a green
+    line through green points, and the corpus's model (``chosen`` in ``points``) a ring. The frontier models
+    and the corpus's model are named where the name overlaps no other name or point.
+    """
+    fig, axes = plt.subplots(1, len(TRANSLATION_PANELS), figsize=(8, 2.9), dpi=200)
+    fig.patch.set_facecolor(SURFACE)
+    for ax, (metric, label) in zip(axes, TRANSLATION_PANELS.items(), strict=True):
+        _translation_panel(ax, points, frontiers[metric], metric, label, higher=higher[metric])
+    fig.legend(
+        handles=[
+            Line2D([], [], marker="o", linestyle="", color=SCORING, markersize=5, label="Model"),
+            Line2D(
+                [],
+                [],
+                marker="o",
+                color=FRONTIER_LINE,
+                markerfacecolor=BAR,
+                markersize=5,
+                label="Pareto frontier",
+            ),
+            Line2D(
+                [],
+                [],
+                marker="o",
+                linestyle="",
+                markerfacecolor="none",
+                markeredgecolor=TEXT,
+                markersize=8,
+                label="Model used for the corpus",
+            ),
+        ],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.0),
+        ncol=3,
+        frameon=False,
+        fontsize=8,
+        labelcolor=TEXT_SECONDARY,
+    )
+    fig.tight_layout(w_pad=1.6)
+    legend = fig.legends[0].get_window_extent(fig.canvas.get_renderer())  # ty: ignore[missing-attribute]
+    for ax, metric in zip(axes, TRANSLATION_PANELS, strict=True):
+        named = points.filter(pl.col("model").is_in(frontiers[metric]["model"]) | pl.col("chosen"))
+        _place_names(ax, named, points, frontiers[metric], metric, legend=legend)
+    return _save(fig, path)
+
+
+def _translation_panel(
+    ax: Axes, points: pl.DataFrame, frontier: pl.DataFrame, metric: str, label: str, *, higher: bool
+) -> None:
+    ax.set_facecolor(SURFACE)
+    size = points["parameters"] / 1e9
+    ax.scatter(size, points[metric], s=22, color=SCORING, edgecolors=SURFACE, linewidths=0.6, zorder=3)
+    ax.plot(frontier["parameters"] / 1e9, frontier[metric], color=FRONTIER_LINE, linewidth=1.2, zorder=2)
+    ax.scatter(frontier["parameters"] / 1e9, frontier[metric], s=24, color=BAR, edgecolors=SURFACE,
+               linewidths=0.6, zorder=4)  # fmt: skip
+    chosen = points.filter("chosen")
+    ax.scatter(chosen["parameters"] / 1e9, chosen[metric], s=80, facecolors="none", edgecolors=TEXT,
+               linewidths=0.9, zorder=5)  # fmt: skip
+    ax.set_xscale("log")
+    ax.set_xlim(0.8, 50)
+    ax.set_xticks([1, 3, 10, 30], ["1B", "3B", "10B", "30B"])
+    ax.minorticks_off()
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+    low, high = float(points[metric].min()), float(points[metric].max())  # ty: ignore[invalid-argument-type]
+    pad = (high - low) * 0.1
+    worst, best = (low - 3 * pad, high + 2 * pad) if higher else (high + 3 * pad, low - 2 * pad)
+    ax.set_ylim(worst, best)  # room around the models for their names, and better is up on every panel
+    ax.grid(axis="y", color=GRID, linewidth=0.6, zorder=0)
+    ax.set_title(label, loc="left", fontsize=8.5, color=TEXT)
+    ax.set_xlabel("Total parameters (log scale)", color=TEXT_SECONDARY, fontsize=7.5)
+    ax.tick_params(colors=TEXT_SECONDARY, labelsize=7.5, length=0)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(GRID)
+
+
+def _place_names(
+    ax: Axes, named: pl.DataFrame, points: pl.DataFrame, frontier: pl.DataFrame, metric: str, *, legend: Bbox
+) -> None:
+    """Name each model of ``named`` at the first free place around its point.
+
+    Free: clear of other names, points, the frontier line and the ``legend``, and the line back to the point
+    clear of other names and the ``legend``.
+
+    A name must also stay inside the panel. The places are tried nearest first, so a name sits by its point.
+    """
+    taken = [legend, *_obstacles(ax, points, frontier, metric)]
+    names = [legend]  # what a name with its line must keep clear of
+    for row in named.sort("parameters", descending=True).iter_rows(named=True):  # the crowded top right first
+        xy = (row["parameters"] / 1e9, row[metric])
+        if not any(_name(ax, row["label"], xy, place, taken=taken, names=names) for place in PLACES):
+            raise ValueError(f"no free place to name {row['label']} on {metric}")
+
+
+def _obstacles(ax: Axes, points: pl.DataFrame, frontier: pl.DataFrame, metric: str) -> list[Bbox]:
+    """The boxes of the points, the ring of the corpus's model and the frontier line."""
+    boxes = [_box(ax, x, y, MARKER) for x, y in _xy(points, metric)]
+    boxes += [_box(ax, x, y, RING) for x, y in _xy(points.filter("chosen"), metric)]
+    return boxes + [_box(ax, x, y, LINE) for x, y in _along(_xy(frontier, metric))]
+
+
+def _name(
+    ax: Axes,
+    label: str,
+    xy: tuple[float, float],
+    place: tuple[float, float, float],
+    *,
+    taken: list[Bbox],
+    names: list[Bbox],
+) -> bool:
+    """Name ``xy`` at ``place`` if it is free, then mark it taken. Tells whether it was."""
+    renderer = ax.figure.canvas.get_renderer()  # ty: ignore[missing-attribute]  (every figure here is Agg's)
+    text = _annotation(ax, label, xy, place)
+    text.update_positions(renderer)
+    box = Text.get_window_extent(text, renderer)  # the name alone, not its line back to the point
+    whole = text.get_window_extent(renderer)  # the name and its line
+    if _within(box, ax.get_window_extent(renderer)) and _clear(box, taken) and _clear(whole, names):
+        taken.append(box)
+        names.append(whole)
+        return True
+    text.remove()
+    return False
+
+
+def _annotation(
+    ax: Axes, label: str, xy: tuple[float, float], place: tuple[float, float, float]
+) -> Annotation:
+    dx, dy, angle = place
+    line = {"arrowstyle": "-", "color": SCORING, "linewidth": 0.5, "shrinkA": 1, "shrinkB": 4}
+    return ax.annotate(
+        label,
+        xy=xy,
+        xytext=(dx, dy),
+        textcoords="offset points",
+        ha=_side(angle),
+        va="center" if angle in (0, 180) else "bottom" if angle > 0 else "top",
+        fontsize=6.5,
+        color=TEXT,
+        arrowprops=line if math.hypot(dx, dy) > RADII[0] else None,
+    )
+
+
+def _side(angle: float) -> str:
+    return "left" if abs(angle) < VERTICAL else "right" if abs(angle) > VERTICAL else "center"
+
+
+def _within(box: Bbox, frame: Bbox) -> bool:
+    return frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
+
+
+def _clear(box: Bbox, others: list[Bbox]) -> bool:
+    return not any(box.overlaps(other) for other in others)
+
+
+MARKER, RING, LINE = 3.5, 5.5, 1.0
+VERTICAL = 90  # half-widths, in points, of what a name must keep clear of
+
+
+def _xy(points: pl.DataFrame, metric: str) -> list[tuple[float, float]]:
+    return list(zip((points["parameters"] / 1e9).to_list(), points[metric].to_list(), strict=True))
+
+
+def _along(line: list[tuple[float, float]], steps: int = 40) -> list[tuple[float, float]]:
+    """Points along a polyline drawn on a log x axis, ``steps`` per segment."""
+    return [
+        (x0 * (x1 / x0) ** (i / steps), y0 + (y1 - y0) * i / steps)
+        for (x0, y0), (x1, y1) in pairwise(line)
+        for i in range(steps + 1)
+    ]
+
+
+def _box(ax: Axes, x: float, y: float, half: float) -> Bbox:
+    """The screen box ``half`` points around a data point."""
+    cx, cy = ax.transData.transform((x, y))
+    pixels = half * ax.figure.dpi / 72
+    return Bbox.from_extents(cx - pixels, cy - pixels, cx + pixels, cy + pixels)

@@ -1,0 +1,131 @@
+import polars as pl
+import pytest
+from conftest import FakeBucket
+
+from pampa_corpus.translation_benchmark import config, generate, jobs
+
+
+def _published(*rows):
+    names = ("model", "benchmark", "corpus_lang", "segment_id", "prompt_template", "dtype", "backend")
+    return pl.LazyFrame([dict(zip(names, row, strict=True)) for row in rows])
+
+
+def test_kept_drops_rows_made_otherwise_than_the_model_runs_now_and_repeats():
+    published = _published(
+        ("qwen3.8-27b", "t", "fra_Latn", "1", "generic_chat", "bfloat16", "vllm"),  # thinking on (#465)
+        ("qwen3.8-27b", "t", "fra_Latn", "2", "qwen_nothink", "bfloat16", "vllm"),
+        ("qwen3.8-27b", "t", "fra_Latn", "2", "qwen_nothink", "bfloat16", "vllm"),  # stored twice (#466)
+        ("tiny-aya-global", "t", "fra_Latn", "1", "generic_chat", "float16", "vllm"),  # not its dtype
+        (config.NLLB, "t", "fra_Latn", "1", "nllb_tag", "float16", "transformers"),  # not the corpus's NLLB
+        (config.NLLB, "t", "fra_Latn", "2", "nllb_tag", "float16", "ctranslate2"),
+    )
+    kept = jobs.kept(published, config.read_models()).collect()
+    assert kept.select("model", "segment_id").rows() == [("qwen3.8-27b", "2"), (config.NLLB, "2")]
+
+
+def test_todo_is_what_a_model_has_no_kept_row_for():
+    segments = pl.DataFrame(
+        {"benchmark": ["t", "t"], "corpus_lang": ["fra_Latn"] * 2, "segment_id": ["1", "2"]}
+    )
+    keys = pl.DataFrame(
+        {
+            "model": ["a", "b"],
+            "benchmark": ["t", "t"],
+            "corpus_lang": ["fra_Latn"] * 2,
+            "segment_id": ["1", "1"],
+        }
+    )
+    assert jobs.todo(segments, keys, "a")["segment_id"].to_list() == ["2"]
+    assert jobs.todo(segments, keys, "c")["segment_id"].to_list() == ["1", "2"]
+
+
+def test_mismatches_are_published_segments_the_test_sets_do_not_hold_as_they_are():
+    segments = pl.DataFrame(
+        {
+            "benchmark": ["t"] * 2,
+            "corpus_lang": ["fra_Latn"] * 2,
+            "segment_id": ["1", "2"],
+            "source": ["a", "b"],
+            "reference": ["A", "B"],
+        }
+    )
+    published = pl.LazyFrame(
+        {
+            "benchmark": ["t"] * 3,
+            "corpus_lang": ["fra_Latn"] * 3,
+            "segment_id": ["1", "1", "2"],
+            "source": ["a", "a", "b"],
+            "reference": ["A", "A", "X"],
+        }
+    )
+    assert jobs.mismatches(segments, published)["segment_id"].to_list() == ["2"]
+
+
+def test_write_scores_writes_one_sorted_file_per_model_and_test_set(tmp_path):
+    rows = pl.DataFrame(
+        {
+            "model": ["a", "a", "b"],
+            "benchmark": ["t"] * 3,
+            "corpus_lang": ["fra_Latn"] * 3,
+            "segment_id": ["10", "9", "1"],
+        }
+    )
+    paths = jobs.write_scores(rows, tmp_path)
+    assert [p.relative_to(tmp_path).as_posix() for p in paths] == ["scores/a/t.parquet", "scores/b/t.parquet"]
+    assert pl.read_parquet(paths[0])["segment_id"].to_list() == ["9", "10"]
+
+
+def test_fetch_gives_the_results_not_yet_scored(tmp_path):
+    names = [
+        "results/a/t.fra.parquet",
+        "results/a/t.deu.parquet",
+        "scored/a/t.fra.parquet",
+        "results/b/t.fra.parquet",
+    ]
+    paths = jobs.fetch("results", ["a"], tmp_path, FakeBucket(dict.fromkeys(names, b"x")))
+    assert paths == [tmp_path / "results/a/t.deu.parquet"]
+    assert paths[0].read_bytes() == b"x"
+
+
+def test_fetch_gives_every_model_when_none_is_named(tmp_path):
+    names = ["scored/a/t.fra.parquet", "scored/b/t.fra.parquet"]
+    paths = jobs.fetch("scored", [], tmp_path, FakeBucket(dict.fromkeys(names, b"x")))
+    assert paths == [tmp_path / n for n in names]
+
+
+def test_put_keeps_the_relative_paths(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "t.fra.parquet").write_bytes(b"")
+    bucket = FakeBucket()
+    jobs.put(tmp_path, "scored", bucket)
+    assert bucket.calls == [("put", ["scored/a/t.fra.parquet"])]
+
+
+@pytest.mark.parametrize("model", ["qwen3.8-27b", config.NLLB])
+def test_a_row_made_now_is_never_stale(model, monkeypatch):
+    monkeypatch.setenv("CODE_COMMIT", "a" * 40)
+    run = generate.provenance(config.model(model), "GPU", [])
+    row = pl.LazyFrame(
+        [{"model": model, "benchmark": "t", "corpus_lang": "fra_Latn", "segment_id": "1"} | run]
+    )
+    assert len(jobs.kept(row, config.read_models()).collect()) == 1
+
+
+def test_new_rows_check_each_scored_shard_and_name_its_model(tmp_path, monkeypatch):
+    class Lid:
+        def labels(self, texts):
+            return ["eng_Latn"] * len(texts)
+
+    monkeypatch.setattr(jobs.corpus_models, "GlotLid", Lid)
+    shard = tmp_path / "scored" / "m" / "t.fra_Latn.parquet"
+    shard.parent.mkdir(parents=True)
+    rows = {"source": ["Salut"], "reference": ["Hi"], "hypothesis": ["Hi"], "finish_reason": ["stop"]}
+    pl.DataFrame(rows).write_parquet(shard)
+    out = jobs.new_rows([shard])
+    assert out.select("model", "chrf_pp", "wrong_language").row(0) == ("m", 100.0, False)
+
+
+def test_neural_scores_go_to_the_languages_comet_and_metricx_know():
+    neural = jobs._neural()
+    assert neural["fra_Latn"]
+    assert not neural["yor_Latn"]

@@ -1,0 +1,18 @@
+model,hub_id,revision,label,parameters,prompt,thinking,trust_remote_code,max_num_seqs,gpu_memory_utilization,memory_gb
+gemma-3-27b-it,google/gemma-3-27b-it,005ad3404e59d6023443cb575daa05336842228a,Gemma 3 27B,27432406640,generic_chat,not_applicable,false,,,80
+gemma-4-26b-a4b-it,google/gemma-4-26B-A4B-it,4d7ae4984b7db7de8f8457170b3f1a419ee76d52,Gemma 4 26B-A4B,25805936206,generic_chat,off,false,,,80
+gemma-4-31b-it,google/gemma-4-31B-it,842da3794eaa0b77d5f08bae87a17459d91ff475,Gemma 4 31B,31273088876,generic_chat,off,false,,,96
+gemma-4-e4b-it,google/gemma-4-E4B-it,4ecc2ba63bcac23ba4a767fc87025b1450f84c9c,Gemma 4 E4B,7996156490,generic_chat,off,false,256,,24
+hy-mt15-1.8b,tencent/HY-MT1.5-1.8B,dbad03788f49709801014c95d481a514c272ca52,HY-MT1.5 1.8B,2038515712,hy_mt15,not_applicable,false,128,0.7,16
+hy-mt2-30b-a3b,tencent/Hy-MT2-30B-A3B,d3ead4dba61c09aac60a261a96ad1df3e705febb,Hy-MT2 30B-A3B,30064725888,hy_mt2,off,true,,,80
+hy-mt2-7b,tencent/Hy-MT2-7B,9b0eb4e8f001def3e5ff6469a0ac96fdb39ec223,Hy-MT2 7B,8029540352,hy_mt2,off,true,,,24
+nllb-200-3.3b,facebook/nllb-200-3.3B,1a07f7d195896b2114afcb79b7b57ab512e7b43e,NLLB-200 3.3B,3300000000,nllb_tag,not_applicable,false,,,16
+plamo-3-translate-2b,pfnet/plamo-3-translate-2b,cf66d22fbe6202c56b8e5d283691aa1da53d05af,PLaMo 3 Translate 2B,2878595584,plamo3_translate,not_applicable,true,,,12
+plamo-3-translate-8b,pfnet/plamo-3-translate-8b,cc265d585980c39436db5b9c136cd6644f446807,PLaMo 3 Translate 8B,8531750912,plamo3_translate,not_applicable,true,,,24
+qwen3.5-4b,Qwen/Qwen3.5-4B,851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a,Qwen3.5 4B,4659865088,qwen_nothink,off,false,256,,24
+qwen3.8-27b,Qwen/Qwen3.8-27B,37561816e66b5b9153b1b64c10968c18c1e6f4a0,Qwen3.8 27B,27781427952,qwen_nothink,off,false,256,,80
+tiny-aya-global,CohereLabs/tiny-aya-global,af89d219b53ed9b13b8a4645f9c8028973510324,Tiny Aya Global,3349227520,generic_chat,off,false,,,12
+tower-plus-2b,Unbabel/Tower-Plus-2B,4d779ca939174189c0677d4a75642d36d6a33b66,Tower+ 2B,2614341888,generic_chat,not_applicable,false,128,0.7,16
+translategemma-12b-it,google/translategemma-12b-it,d1b225e1caa17f1ddc7e62065d8637d0923f34e2,TranslateGemma 12B,12187325040,translategemma,not_applicable,false,,,40
+translategemma-27b-it,google/translategemma-27b-it,7d10f0b72f89a2d0f268cea30727d8b77c0d25c2,TranslateGemma 27B,27432406640,translategemma,not_applicable,false,,,80
+translategemma-4b-it,google/translategemma-4b-it,10042cb0e6e7fdce748996a71dc3dc432a4e0c89,TranslateGemma 4B,4300079472,translategemma,not_applicable,false,,,12

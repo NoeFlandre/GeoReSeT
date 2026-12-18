@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 # Runtime images of the Grid'5000 jobs (scripts/g5k), pushed by CI (.github/workflows/image.yml) to
-# cr.hf.co/noeflandre/pampa-corpus, tagged with the commit they were built from. Two flavours, as the
-# label extra cannot share an environment with the others (see the conflicts in pyproject.toml):
+# cr.hf.co/noeflandre/pampa-corpus, tagged with the commit they were built from. Three flavours, as the
+# label and vllm extras cannot share an environment with the others (see the conflicts in pyproject.toml):
 #   FLAVOUR=jobs   (tag <sha>)        the translate, embed, split, tokenize and explorer extras
 #   FLAVOUR=label  (tag label-<sha>)  the label extra (SGLang), on the CUDA toolkit that its kernels compile
 #                                     against at run time
+#   FLAVOUR=vllm   (tag vllm-<sha>)   the vllm extra (the translation benchmark's LLMs), on the same CUDA toolkit
 # Model weights are not included: jobs download them at the revisions pinned in the code.
 #   docker build --build-arg FLAVOUR=jobs --build-arg EXTRAS="--extra embed" -t pampa-corpus -f packages/corpus/Dockerfile packages   # from the repository root
 ARG FLAVOUR=jobs
@@ -17,6 +18,8 @@ FROM nvidia/cuda:12.9.1-devel-ubuntu24.04 AS label-base
 ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_PREFERENCE=only-managed CUDA_HOME=/usr/local/cuda \
     SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv uv python install 3.13
+
+FROM label-base AS vllm-base
 
 FROM ${FLAVOUR}-base AS base
 COPY --from=uv /uv /usr/local/bin/uv
