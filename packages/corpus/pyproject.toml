@@ -28,6 +28,7 @@ dependencies = [
     "numpy>=2.3",
     "polars>=2.0.0",
     "pyarrow>=26.0.0",
+    "sacrebleu>=2.6",
     "shapely>=2.2.0",
     "typer>=0.27.3",
 ]
@@ -58,17 +59,24 @@ label = [
     "cuda-tile>=1.6.0rc5",
     "flash-attn-4>=4.0.0b18",
 ]
+# Grid'5000 GPU jobs only: the translation benchmark's LLMs, on the vLLM and transformers of its runs.
+vllm = ["vllm==0.33.0", "transformers==5.20.2"]
 # Grid'5000 job environments only: SaT, the upstream sentence splitter (with torch from embed, GlotLID from translate).
 split = ["wtpsplit>=2.2"]
 # Grid'5000 CPU jobs only: the chat template, to tokenize the prompts before the GPU job.
 tokenize = ["transformers>=5.12.1", "jinja2>=3.1"]
 
 [tool.uv]
-# SGLang pins its own torch and transformers, so these environments cannot share a lock.
+# SGLang and vLLM pin their own torch and transformers, so these environments cannot share a lock.
 conflicts = [
     [{ extra = "label" }, { extra = "translate" }],
     [{ extra = "label" }, { extra = "embed" }],
     [{ extra = "label" }, { extra = "split" }],
+    [{ extra = "vllm" }, { extra = "label" }],
+    [{ extra = "vllm" }, { extra = "translate" }],
+    [{ extra = "vllm" }, { extra = "embed" }],
+    [{ extra = "vllm" }, { extra = "split" }],
+    [{ extra = "vllm" }, { extra = "tokenize" }],
 ]
 
 [tool.uv.sources]
@@ -108,6 +116,7 @@ dev = [
 extend-exclude = ["tests/label/fixtures/*.txt"]  # copies of published cards, quoted as they are
 
 [tool.typos.default.extend-words]
+nothink = "nothink"  # qwen_nothink, the published name of the Qwen prompt template
 # Language and script codes (als_Latn, ben_Beng, yor_Latn, tha_Thai, som_Latn), words of other languages
 # that the code matches (Polish "tak", French "bord", the Corse region), a Grid'5000 cluster, a plural, and
 # an OSM XML element.
@@ -148,7 +157,7 @@ allow-star-arg-any = true  # **kwargs passed through to matplotlib
 # Grid'5000 jobs: progress goes to the job's output.
 "src/pampa_corpus/{translate/jobs,workqueue}.py" = ["T201"]
 # Optional extras (GPU libraries, FAISS) are imported where they are used, so the base install runs.
-"src/pampa_corpus/{embedding,explorer,leftovers,label/engine,label/tokenizer,translate/models,translate/worker}.py" = ["PLC0415"]
+"src/pampa_corpus/{embedding,explorer,leftovers,label/engine,label/tokenizer,translate/models,translate/worker,translation_benchmark/generate,translation_benchmark/jobs}.py" = ["PLC0415"]
 # Wrappers of untyped GPU libraries (transformers, CTranslate2, fastText): their objects are Any.
 "src/pampa_corpus/label/tokenizer.py" = ["ANN401"]
 "src/pampa_corpus/translate/models.py" = ["ANN401"]
@@ -160,7 +169,7 @@ allow-star-arg-any = true  # **kwargs passed through to matplotlib
 # Imported only inside the GPU and CPU job steps, from their extras (`label`, `tokenize`, `translate`, `embed`,
 # `split`): ty passes with or without them installed.
 allowed-unresolved-imports = [
-    "ctranslate2", "fasttext", "sentence_transformers", "sglang", "torch", "transformers", "wtpsplit",
+    "ctranslate2", "fasttext", "sentence_transformers", "sglang", "torch", "transformers", "vllm", "wtpsplit",
 ]
 
 [tool.ty.rules]
@@ -177,6 +186,8 @@ ignore_decorators = ["@app.command"]  # the CLI's commands, reached by name
 # `make dead-code` runs vulture twice: on src and tests, then on src alone, so that code only the tests use is
 # reported too. Names reached from outside the code:
 ignore_names = [
+    # parameters of vLLM's LLM.generate and of the transformers tokenizer, named in the protocols that stand for them
+    "use_tqdm", "conversation", "add_special_tokens",
     # counts of a texts/ table, written to provenance/texts/tidy.json from the dataclass
     "rows_in", "duplicates", "differing",
     # columns of the labelling run's rows, written to Parquet from the dataclass and never read in code

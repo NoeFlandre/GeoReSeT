@@ -30,6 +30,7 @@ from pampa_corpus.label import jobs as labelling
 from pampa_corpus.publish import figures, pareto, report
 from pampa_corpus.translate import fill, recheck
 from pampa_corpus.translate import jobs as translation
+from pampa_corpus.translation_benchmark import jobs as benchmark
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 Work = Annotated[Path, typer.Option(help="Scratch directory for staged data.")]
@@ -196,6 +197,56 @@ def relevance_pareto(
     """Draw the relevance benchmark's Pareto frontier from its aggregates on the Hub (laptop-size job)."""
     points = pareto.read_points(hub.download(REPO, pareto.AGGREGATES, hub.revision(REPO)))
     typer.echo(figures.pareto_frontier(points, pareto.frontier(points), out))
+
+
+Model = Annotated[str, typer.Option(help="A model of the translation benchmark (its folder name).")]
+
+
+@app.command("benchmark-plan")
+def benchmark_plan(scratch: Scratch = Path("/tmp/pampa-benchmark")) -> None:
+    """Check the test sets against the published segments and plan every model's reruns (CPU job)."""
+    for model, segments in benchmark.plan(scratch).items():
+        typer.echo(f"{model}: {segments}")
+
+
+@app.command("benchmark-translate")
+def benchmark_translate(
+    model: Model,
+    scratch: Scratch = Path("/tmp/pampa-benchmark"),
+    offset: Annotated[int, typer.Option(help="Where in the work list to start (the job id).")] = 0,
+    minutes: Annotated[float, typer.Option(help="Time budget.")] = 50,
+    nllb: Annotated[Path | None, typer.Option(help="NLLB converted for CTranslate2.")] = None,
+) -> None:
+    """Translate one model's work shards on the GPU until none is left or time runs out."""
+    typer.echo(f"{benchmark.translate(model, scratch, offset, minutes * 60, nllb)} shards translated")
+
+
+@app.command("benchmark-fetch")
+def benchmark_fetch(
+    prefix: Annotated[str, typer.Argument(help="results (those not yet scored) or scored.")],
+    dest: Path,
+    model: Annotated[
+        list[str] | None, typer.Option(help="Only this model's shards (repeat for several).")
+    ] = None,
+) -> None:
+    """Download shards of the benchmark's bucket into DEST, one path per line."""
+    for path in benchmark.fetch(prefix, model or [], dest):
+        typer.echo(path)
+
+
+@app.command("benchmark-put")
+def benchmark_put(folder: Path, prefix: Annotated[str, typer.Argument(help="Where in the bucket.")]) -> None:
+    """Upload the shards under FOLDER to the benchmark's bucket, at the same relative paths."""
+    benchmark.put(folder, prefix)
+
+
+@app.command("benchmark-assemble")
+def benchmark_assemble(
+    scratch: Scratch = Path("/tmp/pampa-benchmark"),
+    out: Out = Path("/tmp/pampa-benchmark-out"),
+) -> None:
+    """Join kept and new rows, write the card and figure, and propose them to the PAMPA Corpus (CPU job)."""
+    typer.echo(benchmark.assemble(scratch, out))
 
 
 LabelBucket = Annotated[str, typer.Option(help="Private bucket of one labelling check.")]

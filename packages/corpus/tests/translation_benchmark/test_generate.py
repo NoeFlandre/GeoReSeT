@@ -1,0 +1,112 @@
+from types import SimpleNamespace
+
+import polars as pl
+import pytest
+
+from pampa_corpus.translate.worker import Output
+from pampa_corpus.translation_benchmark import config, generate
+
+from .test_prompts import Tokenizer
+
+
+def _segments(*rows):
+    names = ("benchmark", "corpus_lang", "bench_lang", "segment_id", "source", "reference")
+    return pl.DataFrame([dict(zip(names, row, strict=True)) for row in rows])
+
+
+class Llm:
+    def __init__(self):
+        self.calls = []
+
+    def get_tokenizer(self):
+        return Tokenizer()
+
+    def generate(self, prompts, params, *, use_tqdm):
+        self.calls.append((prompts, params))
+        done = SimpleNamespace(text="<think>hmm</think> Hello", token_ids=[1, 2, 3], finish_reason="stop")
+        cut = SimpleNamespace(text="Hello wo", token_ids=[1] * 32, finish_reason="length")
+        return [SimpleNamespace(outputs=[done if i == 0 else cut]) for i in range(len(prompts))]
+
+
+def test_with_vllm_translates_each_segment_greedily_within_its_budget():
+    llm = Llm()
+    segments = _segments(
+        ("flores", "deu_Latn", "deu_Latn", "0", "Hallo", "Hello"),
+        ("flores", "ckb_Arab", "ckb", "1", "Silav", "Hi"),
+    )
+    model = config.model("translategemma-4b-it")
+    out = generate.with_vllm(llm, model, segments, {"deu_Latn": "de"}, sampling=lambda b, s: (b, s))
+    assert out["hypothesis"].to_list() == ["Hello", "Hello wo"]
+    assert out["raw_hypothesis"][0] == "<think>hmm</think> Hello"
+    assert out["finish_reason"].to_list() == ["stop", "length"]
+    assert out["output_tokens"].to_list() == [3, 32]
+    assert out["max_new_tokens"].to_list() == [32, 32]
+    prompts, params = llm.calls[0]
+    assert params == [(32, ()), (32, ())]
+    assert prompts[1]["prompt_token_ids"][0] == len(
+        "<bos><start_of_turn>user"
+    )  # ckb has no code: the plain turn
+
+
+class Nllb:
+    def __init__(self):
+        self.languages = []
+
+    def count(self, texts, language):
+        return [len(t.split()) for t in texts]
+
+    def translate(self, texts, language, budgets):
+        self.languages.append(language)
+        return [Output(f"{language}:{t}", 40 if t == "long" else 5) for t in texts]
+
+
+def test_with_nllb_uses_the_corpus_codes_and_leaves_out_unknown_languages():
+    nllb = Nllb()
+    segments = _segments(
+        ("f", "fas_Arab", "pes", "0", "salam", "hi"),
+        ("f", "srp_Latn", "srp", "1", "ljubav", "love"),
+        ("f", "fry_Latn", "fry", "2", "hoi", "hi"),
+        ("f", "cmn_Hani", "zho", "3", "这个", "this"),
+        ("f", "fas_Arab", "pes", "4", "long", "x"),
+    )
+    out = generate.with_nllb(nllb, segments)
+    assert nllb.languages == ["pes_Arab", "srp_Cyrl", "zho_Hans"]
+    assert out["segment_id"].to_list() == ["0", "4", "1", "3"]
+    assert out["hypothesis"].to_list() == [
+        "pes_Arab:salam",
+        "pes_Arab:long",
+        "srp_Cyrl:љубав",
+        "zho_Hans:这个",
+    ]
+    assert out["finish_reason"].to_list() == ["stop", "length", "stop", "stop"]
+    assert out["max_new_tokens"].to_list() == [32, 32, 32, 32]
+
+
+def test_with_nllb_of_only_unknown_languages_is_empty_with_the_columns():
+    out = generate.with_nllb(Nllb(), _segments(("f", "fry_Latn", "fry", "0", "hoi", "hi")))
+    assert out.is_empty()
+    assert set(generate.GENERATED) <= set(out.columns)
+
+
+def test_provenance_records_the_run(monkeypatch):
+    monkeypatch.setenv("CODE_COMMIT", "a" * 40)
+    monkeypatch.setenv("OAR_JOB_ID", "42")
+    nllb = generate.provenance(config.model(config.NLLB), "GPU", ["polars"])
+    assert nllb["backend"] == "ctranslate2"
+    assert nllb["dtype"] == "float16"
+    assert nllb["prompt_version"] == "6"
+    assert nllb["budget_ceiling"] == 1020
+    assert nllb["job_id"] == "42"
+    assert nllb["software"].startswith("polars=")
+    qwen = generate.provenance(config.model("qwen3.8-27b"), "GPU", [])
+    assert (qwen["backend"], qwen["dtype"], qwen["prompt_template"], qwen["prompt_version"]) == (
+        "vllm",
+        "bfloat16",
+        "qwen_nothink",
+        "5",
+    )
+
+
+def test_an_unknown_model_is_refused():
+    with pytest.raises(ValueError, match="no model 'gpt'"):
+        config.model("gpt")

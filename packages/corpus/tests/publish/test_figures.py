@@ -1,9 +1,11 @@
 from pathlib import Path
 
 import polars as pl
+import pytest
 from PIL import Image
 
-from pampa_corpus.publish import figures, pareto, stats, translation_pareto
+from pampa_corpus.publish import figures, pareto, stats
+from pampa_corpus.translation_benchmark import results
 
 
 def test_language_bars_writes_png(tmp_path):
@@ -91,12 +93,10 @@ def test_pareto_frontier_names_and_legend_never_overlap(tmp_path, monkeypatch):
 def _translation_figure(monkeypatch, tmp_path):
     saved = []
     monkeypatch.setattr(figures, "_save", lambda fig, path: saved.append(fig) or path)
-    points = pl.read_csv(Path(__file__).parent / "data" / "translation_points.csv")
-    figures.translation_pareto(
-        points,
-        {m: translation_pareto.frontier(points, m) for m in translation_pareto.METRICS},
-        tmp_path / "t.png",
-    )
+    points = pl.read_csv(Path(__file__).parents[1] / "translation_benchmark" / "points.csv")
+    points = points.with_columns(chosen=pl.col("model") == "nllb-200-3.3b")
+    frontiers = {m: results.frontier(points, m) for m in results.METRICS}
+    figures.translation_pareto(points, frontiers, results.METRICS, tmp_path / "t.png")
     return saved[0], points
 
 
@@ -114,8 +114,8 @@ def test_translation_pareto_has_one_panel_per_metric_better_upward(tmp_path, mon
 def test_translation_pareto_names_every_frontier_model_and_nllb(tmp_path, monkeypatch):
     fig, points = _translation_figure(monkeypatch, tmp_path)
     labels = dict(zip(points["model"], points["label"], strict=True))
-    for ax, metric in zip(fig.axes, translation_pareto.METRICS, strict=True):
-        frontier = translation_pareto.frontier(points, metric)["model"].to_list()
+    for ax, metric in zip(fig.axes, results.METRICS, strict=True):
+        frontier = results.frontier(points, metric)["model"].to_list()
         names = {text.get_text() for text in ax.texts}
         assert names == {labels[m] for m in [*frontier, "nllb-200-3.3b"]}
 
@@ -136,3 +136,20 @@ def test_translation_pareto_names_points_and_legend_never_overlap(tmp_path, monk
             assert box.x1 <= frame.x1
             assert frame.y0 <= box.y0
             assert box.y1 <= frame.y1
+
+
+def test_translation_pareto_refuses_names_it_cannot_place(tmp_path, monkeypatch):
+    monkeypatch.setattr(figures, "_save", lambda fig, path: path)
+    points = pl.DataFrame(
+        {
+            "model": [f"m{i}" for i in range(40)],
+            "label": [f"A long model name {i}" for i in range(40)],
+            "parameters": [3e9] * 40,
+            "chosen": [False] * 40,
+        }
+        | {metric: [1.0 + i / 1000 for i in range(40)] for metric in results.METRICS}
+    )
+    with pytest.raises(ValueError, match="no free place to name"):
+        figures.translation_pareto(
+            points, dict.fromkeys(results.METRICS, points), results.METRICS, tmp_path / "t.png"
+        )

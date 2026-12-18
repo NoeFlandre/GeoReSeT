@@ -4,9 +4,9 @@ Excluded from mutation testing; the figures are checked by looking at them.
 """
 
 import math
+from collections.abc import Mapping
 from itertools import pairwise
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
 
 import matplotlib as mpl
 
@@ -21,11 +21,6 @@ from matplotlib.ticker import FuncFormatter, MaxNLocator
 from matplotlib.transforms import Bbox
 from pampa_common.worldmap import ACCENT as BAR
 from pampa_common.worldmap import RAMP, SURFACE, TEXT_SECONDARY
-
-from pampa_corpus.publish.translation_pareto import METRICS
-
-if TYPE_CHECKING:
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
 
 TEXT = "#0b0b0b"
 
@@ -225,7 +220,6 @@ def _short(model_id: str) -> str:
 
 
 TRANSLATION_PANELS = {"chrf_pp": "chrF++", "comet22": "COMET-22", "metricx24": "MetricX-24 (lower is better)"}
-CHOSEN = "nllb-200-3.3b"  # the model that translates the corpus, ringed and named in every panel
 # Where a name may go from its point: rings of growing radius (points), each tried at these angles (degrees),
 # beside first, then above and below. A name beyond the first ring gets a thin line back to its point.
 RADII, ANGLES = (6, 11, 17), (0, 180, 35, 145, -35, -145, 90, -90)
@@ -236,16 +230,19 @@ PLACES = tuple(
 )
 
 
-def translation_pareto(points: pl.DataFrame, frontiers: dict[str, pl.DataFrame], path: Path) -> Path:
+def translation_pareto(
+    points: pl.DataFrame, frontiers: Mapping[str, pl.DataFrame], higher: Mapping[str, bool], path: Path
+) -> Path:
     """One panel per metric of the translation benchmark against model size, better always upward.
 
-    Every model is a grey point, the frontier a green line through green points, the corpus's model a ring.
-    The frontier models and the corpus's model are named where the name overlaps no other name or point.
+    ``higher`` tells whether more is better on each metric. Every model is a grey point, the frontier a green
+    line through green points, and the corpus's model (``chosen`` in ``points``) a ring. The frontier models
+    and the corpus's model are named where the name overlaps no other name or point.
     """
     fig, axes = plt.subplots(1, len(TRANSLATION_PANELS), figsize=(8, 2.9), dpi=200)
     fig.patch.set_facecolor(SURFACE)
     for ax, (metric, label) in zip(axes, TRANSLATION_PANELS.items(), strict=True):
-        _translation_panel(ax, points, frontiers[metric], metric, label)
+        _translation_panel(ax, points, frontiers[metric], metric, label, higher=higher[metric])
     fig.legend(
         handles=[
             Line2D([], [], marker="o", linestyle="", color=SCORING, markersize=5, label="Model"),
@@ -278,13 +275,13 @@ def translation_pareto(points: pl.DataFrame, frontiers: dict[str, pl.DataFrame],
     )
     fig.tight_layout(w_pad=1.6)
     for ax, metric in zip(axes, TRANSLATION_PANELS, strict=True):
-        named = points.filter(pl.col("model").is_in([*frontiers[metric]["model"], CHOSEN]))
+        named = points.filter(pl.col("model").is_in(frontiers[metric]["model"]) | pl.col("chosen"))
         _place_names(ax, named, points, frontiers[metric], metric)
     return _save(fig, path)
 
 
 def _translation_panel(
-    ax: Axes, points: pl.DataFrame, frontier: pl.DataFrame, metric: str, label: str
+    ax: Axes, points: pl.DataFrame, frontier: pl.DataFrame, metric: str, label: str, *, higher: bool
 ) -> None:
     ax.set_facecolor(SURFACE)
     size = points["parameters"] / 1e9
@@ -292,7 +289,7 @@ def _translation_panel(
     ax.plot(frontier["parameters"] / 1e9, frontier[metric], color=FRONTIER_LINE, linewidth=1.2, zorder=2)
     ax.scatter(frontier["parameters"] / 1e9, frontier[metric], s=24, color=BAR, edgecolors=SURFACE,
                linewidths=0.6, zorder=4)  # fmt: skip
-    chosen = points.filter(pl.col("model") == CHOSEN)
+    chosen = points.filter("chosen")
     ax.scatter(chosen["parameters"] / 1e9, chosen[metric], s=80, facecolors="none", edgecolors=TEXT,
                linewidths=0.9, zorder=5)  # fmt: skip
     ax.set_xscale("log")
@@ -303,7 +300,7 @@ def _translation_panel(
     ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
     low, high = float(points[metric].min()), float(points[metric].max())  # ty: ignore[invalid-argument-type]
     pad = (high - low) * 0.1
-    worst, best = (low - 3 * pad, high + 2 * pad) if METRICS[metric] else (high + 3 * pad, low - 2 * pad)
+    worst, best = (low - 3 * pad, high + 2 * pad) if higher else (high + 3 * pad, low - 2 * pad)
     ax.set_ylim(worst, best)  # room around the models for their names, and better is up on every panel
     ax.grid(axis="y", color=GRID, linewidth=0.6, zorder=0)
     ax.set_title(label, loc="left", fontsize=8.5, color=TEXT)
@@ -320,10 +317,10 @@ def _place_names(
 
     A name must also stay inside the panel. The places are tried nearest first, so a name sits by its point.
     """
-    renderer = cast("FigureCanvasAgg", ax.figure.canvas).get_renderer()  # every figure here is drawn by Agg
+    renderer = ax.figure.canvas.get_renderer()  # ty: ignore[missing-attribute]  (every figure here is Agg's)
     frame = ax.get_window_extent(renderer)
     taken = [_box(ax, x, y, MARKER) for x, y in _xy(points, metric)]
-    taken += [_box(ax, x, y, RING) for x, y in _xy(points.filter(pl.col("model") == CHOSEN), metric)]
+    taken += [_box(ax, x, y, RING) for x, y in _xy(points.filter("chosen"), metric)]
     taken += [_box(ax, x, y, LINE) for x, y in _along(_xy(frontier, metric))]
     for row in named.sort("parameters", descending=True).iter_rows(named=True):  # the crowded top right first
         xy = (row["parameters"] / 1e9, row[metric])

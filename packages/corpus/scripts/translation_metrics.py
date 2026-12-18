@@ -1,0 +1,131 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = [
+#     "unbabel-comet==2.2.7",
+#     "pyarrow>=16,<18",
+#     "sentencepiece",
+#     "setuptools<80",
+# ]
+# ///
+"""COMET-22 and MetricX-24 for the translation benchmark's rows (GPU job, on Grid'5000).
+
+    uv run --locked --script scripts/translation_metrics.py IN.parquet OUT.parquet
+
+Adds ``comet22`` and ``metricx24`` to every row of IN whose ``neural_covered`` is true (null elsewhere), from
+its ``source``, ``hypothesis`` and ``reference``. A script with its own locked environment
+(``translation_metrics.py.lock``), not part of ``pampa-corpus``: COMET pins numpy below 2, transformers
+below 5 and huggingface-hub below 1, which the package cannot share.
+
+* COMET-22: ``Unbabel/wmt22-comet-da``, reference-based, batches of 64.
+* MetricX-24: ``google/metricx-24-hybrid-xl-v2p6`` with the ``google/mt5-xl`` tokenizer, reference-based.
+  The input is built as upstream's ``predict.py`` builds it (``source: ... candidate: ... reference: ...``,
+  at most 1,536 tokens, its last token dropped), and scored by ``MT5ForRegression`` below, upstream's model
+  class (github.com/google-research/metricx, ``metricx24/models.py``, Apache-2.0) cut to inference. Rows are
+  batched by length, 32 at a time. A batch that runs out of memory is split, which leaves its scores unchanged
+  since padding is masked.
+"""
+
+import copy
+import sys
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import torch
+import transformers
+from comet import download_model, load_from_checkpoint
+from torch import nn
+from transformers.models.mt5 import modeling_mt5
+
+COMET, COMET_BATCH = "Unbabel/wmt22-comet-da", 64
+METRICX, METRICX_TOKENIZER, METRICX_BATCH, METRICX_LENGTH = (
+    "google/metricx-24-hybrid-xl-v2p6", "google/mt5-xl", 32, 1536,
+)  # fmt: skip
+SCORE_TOKEN = 250089  # <extra_id_10>, whose logit is the score
+
+
+class MT5ForRegression(modeling_mt5.MT5PreTrainedModel):
+    """MetricX-24's model: mT5 whose first decoder step's logit for ``SCORE_TOKEN`` is the score, 0 to 25."""
+
+    def __init__(self, config: modeling_mt5.MT5Config) -> None:
+        super().__init__(config)
+        self.model_dim = config.d_model
+        self.shared = nn.Embedding(config.vocab_size, config.d_model)
+        encoder = copy.deepcopy(config)
+        encoder.is_decoder, encoder.use_cache, encoder.is_encoder_decoder = False, False, False
+        self.encoder = modeling_mt5.MT5Stack(encoder, self.shared)
+        decoder = copy.deepcopy(config)
+        decoder.is_decoder, decoder.is_encoder_decoder = True, False
+        decoder.num_layers = config.num_decoder_layers
+        self.decoder = modeling_mt5.MT5Stack(decoder, self.shared)
+        self.lm_head = nn.Linear(config.d_model, config.vocab_size, bias=False)
+        self.post_init()
+
+    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        """One score per row."""
+        hidden = self.encoder(input_ids=input_ids, attention_mask=attention_mask, return_dict=True)[0]
+        start = torch.zeros((input_ids.size(0), 1), dtype=torch.long, device=input_ids.device)
+        output = self.decoder(
+            input_ids=start, encoder_hidden_states=hidden, encoder_attention_mask=attention_mask,
+            use_cache=False, return_dict=True,
+        )[0]  # fmt: skip
+        if self.config.tie_word_embeddings:
+            output = output * (self.model_dim**-0.5)
+        return torch.clamp(self.lm_head(output)[:, 0, SCORE_TOKEN], 0, 25)
+
+
+def comet(rows: list[dict[str, str]]) -> list[float]:
+    """COMET-22 of each row."""
+    model = load_from_checkpoint(download_model(COMET))
+    data = [{"src": r["source"], "mt": r["hypothesis"], "ref": r["reference"]} for r in rows]
+    return [float(s) for s in model.predict(data, batch_size=COMET_BATCH, gpus=1, progress_bar=False).scores]
+
+
+def _metricx_batch(model: MT5ForRegression, rows: list[list[int]], pad: int) -> list[float]:
+    try:
+        width = max(map(len, rows))
+        ids = torch.tensor([r + [pad] * (width - len(r)) for r in rows], device="cuda")
+        mask = torch.tensor([[1] * len(r) + [0] * (width - len(r)) for r in rows], device="cuda")
+        return model(ids, mask).float().cpu().tolist()
+    except torch.OutOfMemoryError:
+        if len(rows) == 1:
+            raise
+    torch.cuda.empty_cache()
+    half = len(rows) // 2
+    return _metricx_batch(model, rows[:half], pad) + _metricx_batch(model, rows[half:], pad)
+
+
+def metricx(rows: list[dict[str, str]]) -> list[float]:
+    """MetricX-24 of each row, lower is better."""
+    tokenizer = transformers.AutoTokenizer.from_pretrained(METRICX_TOKENIZER, use_fast=False)
+    model = MT5ForRegression.from_pretrained(METRICX, torch_dtype="auto").to("cuda").eval()
+    texts = [f"source: {r['source']} candidate: {r['hypothesis']} reference: {r['reference']}" for r in rows]
+    ids = [tokenizer(t, max_length=METRICX_LENGTH, truncation=True)["input_ids"][:-1] for t in texts]
+    order = sorted(range(len(ids)), key=lambda i: len(ids[i]))
+    scores = [0.0] * len(ids)
+    with torch.no_grad():
+        for start in range(0, len(order), METRICX_BATCH):
+            chunk = order[start : start + METRICX_BATCH]
+            batch = _metricx_batch(model, [ids[i] for i in chunk], tokenizer.pad_token_id)
+            for i, score in zip(chunk, batch, strict=True):
+                scores[i] = score
+    return scores
+
+
+def main(source: str, target: str) -> None:
+    """Score the rows of ``source`` into ``target``."""
+    table = pq.read_table(source)
+    neural = table.column("neural_covered").to_pylist()
+    rows = [
+        r
+        for r, n in zip(table.select(["source", "hypothesis", "reference"]).to_pylist(), neural, strict=True)
+        if n
+    ]
+    for name, scores in (("comet22", comet(rows)), ("metricx24", metricx(rows))):
+        values = iter(scores)
+        column = pa.array([next(values) if n else None for n in neural], pa.float64())
+        table = table.drop_columns([c for c in [name] if c in table.column_names]).append_column(name, column)
+    pq.write_table(table, target, compression="zstd")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

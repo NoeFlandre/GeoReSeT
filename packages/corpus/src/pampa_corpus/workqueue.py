@@ -90,12 +90,15 @@ class Worker:
     offset: int
     budget_s: float
     clock: Callable[[], float] = time.time
+    folder: str = ""  # only the shards under work/<folder>
 
     def next_shard(self) -> str | None:
         """A shard neither claimed nor done, or None."""
-        claimed = claims(self.bucket.files("claims/"), self.clock())
-        done = {shard_name(p.replace("results/", "work/", 1)) for p in self.bucket.files("results/")}
-        return choose(self.bucket.files("work/"), claimed | done, self.offset)
+        claimed = claims(self.bucket.files(f"claims/{self.folder}"), self.clock())
+        done = {
+            shard_name(p.replace("results/", "work/", 1)) for p in self.bucket.files(f"results/{self.folder}")
+        }
+        return choose(self.bucket.files(f"work/{self.folder}"), claimed | done, self.offset)
 
     def run(self) -> int:
         """Process shards while time allows; returns how many were done."""
