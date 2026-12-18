@@ -135,7 +135,8 @@ def translate(  # pragma: no cover (GPU job)
     import torch
 
     model = config.model(name)
-    gpu = torch.cuda.get_device_name()
+    gpus = torch.cuda.device_count()  # a model too large for one GPU is split over the job's GPUs
+    gpu = torch.cuda.get_device_name() if gpus == 1 else f"{gpus} x {torch.cuda.get_device_name()}"
     if name == config.NLLB:
         if nllb is None:
             raise ValueError("NLLB runs from its CTranslate2 conversion: pass its folder")
@@ -144,7 +145,7 @@ def translate(  # pragma: no cover (GPU job)
     else:
         languages = config.read_languages().filter(pl.col("prompt_code").is_not_null())
         codes = dict(zip(languages["corpus_lang"], languages["prompt_code"], strict=True))
-        llm = generate.engine(model)
+        llm = generate.engine(model, gpus)
         run = partial(generate.with_vllm, llm, model, codes=codes)
         software = VLLM_SOFTWARE
     columns = generate.provenance(model, gpu, software)

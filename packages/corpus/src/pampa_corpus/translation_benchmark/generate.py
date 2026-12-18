@@ -48,8 +48,8 @@ class Llm(Protocol):
         ...
 
 
-def engine(model: Model) -> Llm:  # pragma: no cover (needs a GPU)
-    """The model on vLLM, with its settings."""
+def engine(model: Model, gpus: int = 1) -> Llm:  # pragma: no cover (needs a GPU)
+    """The model on vLLM, with its settings, split over ``gpus`` GPUs by tensor parallelism."""
     from vllm import LLM
 
     options = {"max_num_seqs": model.max_num_seqs, "gpu_memory_utilization": model.gpu_memory_utilization}
@@ -60,6 +60,7 @@ def engine(model: Model) -> Llm:  # pragma: no cover (needs a GPU)
         trust_remote_code=model.trust_remote_code,
         seed=SEED,
         max_model_len=MAX_MODEL_LEN,
+        tensor_parallel_size=gpus,
         **{k: v for k, v in options.items() if v is not None},
     )
 

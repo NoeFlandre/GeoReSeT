@@ -3,7 +3,8 @@
 # Usage: MODEL=<model folder, e.g. qwen3.8-27b> benchmark_translate_job.sh
 # The LLMs run from the vllm image (vLLM 0.33.0), on a GPU with bfloat16 and the model's memory_gb
 # (translation_benchmark/assets/models.csv). NLLB runs from the jobs image, converted to CTranslate2 first,
-# exactly as the corpus's translation runs it (convert_model.sh).
+# exactly as the corpus's translation runs it (convert_model.sh). A job given several GPUs (-l gpu=2) splits
+# the model over them, for a model larger than one GPU.
 set -euo pipefail
 MODEL="${MODEL:?set MODEL}"
 [ "$MODEL" = nllb-200-3.3b ] || IMAGE_FLAVOUR=vllm
