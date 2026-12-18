@@ -157,18 +157,18 @@ v5.0 repacked each upstream table into `texts/` without losing a row (the code i
 [`3c9eaf7`](https://github.com/NoeFlandre/PAMPA/blob/3c9eaf704da070d9bdc524cc1fae0e444e0bc626/packages/corpus/src/pampa_corpus/texts.py); its
 checks are in `provenance/texts/<table>.json` at the v5.0 tag).
 
-`texts-tidy` (`pampa_corpus.texts`, v5.1) gives `texts/` one folder per source (`website`, `wikipedia`,
+v5.1 gave `texts/` one folder per source (`website`, `wikipedia`,
 `wikivoyage`, `wikidata`, `osm`) and one row per key. It leaves out the sentence tables (slices of the sections,
 and `data/` holds the sentences), the first LFM2.5 labels (`labels/lfm25` replaces them), the `extracts` column,
-columns that copy another or are always empty, and a second fetch of a key (it keeps the page that loaded, the
-newest article or fact, the longest section). It checks that every key keeps one row, unchanged on the columns
-it keeps, then opens one pull request with `texts/README.md` (the job's log gives the counts). What
-it leaves out stays at the v5.0 tag. `text-lengths` (`pampa_corpus.lengths`) measures each source's text at the
+columns that copy another or are always empty, and a second fetch of a key (it kept the page that loaded, the
+newest article or fact, the longest section). It checked that every key kept one row, unchanged on the columns
+it kept, then opened one pull request with `texts/README.md`. The code of that one-off is at
+[`2a587a1`](https://github.com/NoeFlandre/PAMPA/blob/2a587a1e8cbceaaabb4ee69fdb6c78a9ff570fca/packages/corpus/src/pampa_corpus/texts.py).
+What it left out stays at the v5.0 tag. `text-lengths` (`pampa_corpus.lengths`) measures each source's text at the
 language-identification stage from `texts/`: an OSM description value, a website page, a Wikipedia or
 Wikivoyage article and section (characters, words, percentiles and short-text shares, written to a JSON file).
 
 ```bash
-REF=v5.0 bash scripts/g5k/texts_tidy_job.sh        # CPU job: the pull request that tidies texts/
 PR=<n> WORKERS=16 bash scripts/g5k/rebuild_job.sh  # CPU job: data/ and polygons/shapes/ from the extracts
 ```
 
@@ -260,20 +260,11 @@ to the Space. With `--pr`, the data goes as a pull request for review, and the a
 Without `--data`, only the app goes. `make check` in `space/` runs ruff, ty, pytest at 100% coverage and keeps
 `requirements.txt` in step with `pyproject.toml`.
 
-## Reshard a folder
+## Files and row groups
 
-`pampa-corpus reshard --folder <folder> --pr <n>` rewrites one folder of the dataset as `train-NNNNN-of-MMMMM.parquet`
-files of about `--target-mb` (500 by default), in row groups of about `--group-mb` uncompressed (64 by default)
-with a page index, so a reader holds one small group at a time. Rows keep their order, schema and footer, so
-folders read side by side (sentences and vectors) still line up. The new files are compared with the old ones
-row by row and the data contracts are checked before one commit adds the new files and deletes the old ones in
-the open Hub pull request `<n>` (`hub.open_pull_request`). It streams the files, so a file larger than memory is
-fine; the node needs about twice the folder's size free in `/tmp`.
-
-```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=8:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err -n pampa-reshard \
-  "FOLDER=labels/gemma4/raw PR=<n> bash <repo>/scripts/g5k/reshard_job.sh"
-```
+The dataset's folders are written as `train-NNNNN-of-MMMMM.parquet` files, in row groups a reader holds one at a
+time. The one-off that resharded the published `labels/` raw outputs (v5.1) is at
+[`2a587a1`](https://github.com/NoeFlandre/PAMPA/blob/2a587a1e8cbceaaabb4ee69fdb6c78a9ff570fca/packages/corpus/src/pampa_corpus/reshard.py).
 
 Vector files are written in row groups of 20,000 rows (about 32 MB) by `embedding.py` itself.
 
@@ -284,14 +275,9 @@ readers that dispatch on the type (GeoPandas, DuckDB spatial, QGIS) get a single
 (`build.write.write_stream` with `geometry=`) turns each Polygon into a one-part MultiPolygon, refuses any other
 type and writes row groups of 10,000 rows with a page index, which keeps every group far below the Hub
 viewer's 300 MB. The CRS is left implicit: in GeoParquet that means `OGC:CRS84`, longitude then latitude on
-WGS 84. `pampa-corpus multipolygons` rewrites a shapes table published before that rule: each file keeps its name,
-rows, order and other columns, is read back and checked against its source, and the folder goes in one commit
-to a new Hub pull request, whose number it prints (issue #397). The node needs about 6 GB free in `/tmp`.
+WGS 84. The one-off that rewrote the shapes published before that rule (issue #397) is at
+[`2a587a1`](https://github.com/NoeFlandre/PAMPA/blob/2a587a1e8cbceaaabb4ee69fdb6c78a9ff570fca/packages/corpus/src/pampa_corpus/multipolygons.py).
 
-```bash
-oarsub -q abaca -p "gpu_count=0" -l nodes=1,walltime=2:00 -O pampa-logs/PAMPA-Corpus/%jobid%.out -E pampa-logs/PAMPA-Corpus/%jobid%.err -n pampa-multipolygons \
-  "bash <repo>/scripts/g5k/multipolygons_job.sh"
-```
 
 ## Map the raw OpenStreetMap input
 

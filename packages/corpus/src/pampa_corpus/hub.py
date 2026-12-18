@@ -73,20 +73,6 @@ def snapshot(repo: str, rev: Revision, dest: Path, patterns: list[str]) -> Path:
     )
 
 
-def parquet_files(files: Iterable[str], folder: str) -> list[str]:
-    """The Parquet files directly in ``folder``, sorted by name."""
-    return sorted(f for f in files if f.rpartition("/")[0] == folder and f.endswith(".parquet"))
-
-
-def download_folder(repo: str, folder: str, dest: Path) -> tuple[Revision, list[str], Path]:
-    """The current revision of ``repo``, the Parquet files of ``folder`` there, and ``dest`` holding them."""
-    rev = revision(repo)
-    old = parquet_files(list_files(repo, rev), folder)
-    if not old:
-        raise ValueError(f"{repo} has no Parquet file in {folder}")
-    return rev, old, snapshot(repo, rev, dest, old)
-
-
 EXTRA_UNITS = (
     "labels", "polygons", "embeddings", "embeddings_en", "assets", "stac",
 )  # fmt: skip
@@ -99,19 +85,6 @@ def upload_units(folder: Path) -> list[str]:
     """Commit units: each data source, labels, polygons, vectors, assets, STAC; then the card and citation."""
     dirs = [*sorted(folder.glob("data/*")), *(folder / unit for unit in EXTRA_UNITS)]
     return [str(d.relative_to(folder)) for d in dirs if d.is_dir()]
-
-
-def publish(folder: Path, repo_id: str, *, private: bool = False) -> str:
-    """Create the dataset repo if needed and upload ``folder``, one commit per unit.
-
-    Re-running is cheap: content already on the Hub is deduplicated and not re-sent. A release that breaks its
-    data contracts raises ``contracts.ContractError`` before anything is sent.
-    """
-    contracts.enforce(folder)
-    api = HfApi()
-    url = api.create_repo(repo_id, repo_type="dataset", private=private, exist_ok=True)
-    _upload(api, folder, repo_id, None)
-    return str(url)
 
 
 def _upload(api: HfApi, folder: Path, repo_id: str, revision: str | None) -> None:

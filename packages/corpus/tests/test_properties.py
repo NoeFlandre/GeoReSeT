@@ -11,7 +11,6 @@ from pathlib import Path
 import h3
 import numpy as np
 import polars as pl
-import pyarrow as pa
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -192,16 +191,3 @@ def test_written_shards_hold_every_row_in_order_and_keep_the_contracts(frame_siz
         written = pl.read_parquet(paths) if paths else pl.DataFrame({"id": []}, schema={"id": pl.String})
         assert written["id"].to_list() == [str(i) for i in range(start)]
         assert contracts.problems(Path(folder)) == []
-
-
-@given(st.lists(st.integers(0, 7), max_size=20), st.integers(1, 9))
-def test_rebatch_keeps_every_row_in_order_in_groups_of_the_exact_size(sizes, rows):
-    starts = np.cumsum([0, *sizes])
-    batches = [
-        pa.record_batch({"x": pa.array(range(starts[i], starts[i + 1]), pa.int64())})
-        for i in range(len(sizes))
-    ]
-    tables = list(write.rebatch(batches, rows))
-    assert [x for t in tables for x in t.column("x").to_pylist()] == list(range(sum(sizes)))
-    assert all(t.num_rows == rows for t in tables[:-1])
-    assert not tables or 0 < tables[-1].num_rows <= rows

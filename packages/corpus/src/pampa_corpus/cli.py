@@ -15,11 +15,8 @@ from pampa_corpus import (
     hub,
     leftovers,
     lengths,
-    multipolygons,
     pca,
     rebuild,
-    reshard,
-    texts,
 )
 from pampa_corpus.bucket import Bucket
 from pampa_corpus.build import pipeline
@@ -394,31 +391,6 @@ def explorer_publish(
     typer.echo(explorer.publish_app(app_dir))
 
 
-@app.command("reshard")
-def reshard_cmd(
-    folder: Annotated[str, typer.Option(help="The dataset folder to reshard, e.g. labels/gemma4/raw.")],
-    pr: Annotated[int, typer.Option(help="The open Hub pull request to commit to.")],
-    target_mb: Annotated[
-        int, typer.Option(help="Size of each file, in MB (the Hub advises 100 to 500).")
-    ] = 500,
-    group_mb: Annotated[
-        int, typer.Option(help="Uncompressed size of each row group, in MB (the Hub viewer reads up to 300).")
-    ] = 64,
-    work: Work = Path("/tmp/pampa-reshard"),
-) -> None:
-    """Rewrite one folder as train-NNNNN-of-MMMMM files into a Hub pull request (CPU job)."""
-    for name in reshard.run(
-        REPO, folder, work, pr=pr, target_bytes=target_mb * 10**6, group_bytes=group_mb * 10**6
-    ):
-        typer.echo(name)
-
-
-@app.command("multipolygons")
-def multipolygons_cmd(work: Work = Path("/tmp/pampa-multipolygons")) -> None:
-    """Rewrite polygons/shapes as MultiPolygons in small row groups, into a new Hub pull request (CPU job)."""
-    typer.echo(multipolygons.run(REPO, work))
-
-
 @app.command("geofabrik-fetch")
 def geofabrik_fetch(
     out: Annotated[Path, typer.Option(help="Directory to download into.")],
@@ -471,15 +443,6 @@ def extract_polygons(
 ) -> None:
     """Write the polygons of an extract that one upstream dataset kept (needs osmium)."""
     typer.echo(f"{extract.extract(pbf, source, out):,} {source} polygons")
-
-
-@app.command("texts-tidy")
-def texts_tidy(
-    ref: Annotated[str, typer.Option(help="Tag or commit of the Corpus whose texts/ to tidy.")] = "v5.0",
-    work: Work = Path("/tmp/pampa-texts"),
-) -> None:
-    """Tidy texts/ (one folder per source, no sentences, first labels or build columns) in a pull request."""
-    typer.echo(texts.publish(ref, work))
 
 
 @app.command("text-lengths")

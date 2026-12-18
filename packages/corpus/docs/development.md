@@ -25,7 +25,7 @@ What `make check` enforces, and where each rule is set (`pyproject.toml` unless 
 | CRAP | `pampa_common.crap` | every function under 6 |
 | Docs | mkdocs | `--strict` |
 
-Every push to the Hub (`hub.publish`, `hub.propose`, `reshard`, the explorer's data) first runs
+Every push to the Hub (`hub.propose`, `hub.publish_snapshot`, the explorer's data) first runs
 `pampa_corpus.contracts.enforce` on the folder it uploads: each folder of Parquet files must have all its
 `train-XXXXX-of-YYYYY` shards and one schema, and its `id`, `polygon_id`, `text`, `lat`, `lon` and `license`
 columns, where present, must be non-null, unique (ids), on the globe (coordinates) and known (licences). A
