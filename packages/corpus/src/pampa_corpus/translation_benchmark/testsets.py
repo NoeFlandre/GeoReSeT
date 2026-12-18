@@ -20,7 +20,7 @@ SEGMENT = dict.fromkeys(
 )
 # The repositories at the commits the published runs read (November 2026).
 REPOS = {
-    "flores_plus_devtest": ("openlanguagedata/flores_plus", "FLORES_REVISION"),
+    "flores_plus_devtest": ("openlanguagedata/flores_plus", "1147e2dc59f37fbb5c22fd8478770de02cd399f9"),
     "ntrex_128": ("davidstap/NTREX", "fd20d54141b6da952d5c68a2989472892489da0f"),
     "tatoeba_xen": ("Helsinki-NLP/tatoeba_mt", "f337793bd1dbb50077995b8df53e16bc58451f33"),
     "wmt22_xen": ("haoranxu/WMT22-Test", "07fcdcd4e89a57c5ceb60394e99a578ce36c2794"),
