@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import polars as pl
 
+from pampa_assessment.card import EVALS
 from pampa_assessment.comparison.chart_rows import (
     k_curves,
     landuse_rows,
@@ -20,6 +21,7 @@ from pampa_assessment.comparison.figures import (
     LANDUSE_SERIES,
     SIGNAL_FIGURE,
     TEXTS_FIGURE,
+    by_k_chart,
     by_k_figure,
     card_figures,
     held_out_panels,
@@ -185,3 +187,12 @@ def test_the_k_chart_is_one_row_of_panels_for_a_page_width_figure(legend: Legend
     width, height = int.from_bytes(image[16:20], "big"), int.from_bytes(image[20:24], "big")
 
     assert height * 3 < width
+
+
+def test_the_k_chart_is_also_given_as_a_figure_to_save_in_any_format(legend: Legend) -> None:
+    yes = make_variant(legend, "yes", 10)
+
+    figure = by_k_chart([yes])
+
+    assert len(figure.axes) == len(EVALS)
+    assert figure.axes[0].get_title(loc="left") == LABELS
