@@ -43,6 +43,18 @@ uv run --script build.py                                  # rewrites appendix.te
 uv run --with pytest --with duckdb pytest test_build.py   # tests, no Hub access
 ```
 
+## The k chart
+
+`knn-by-k/build.py` draws the k chart of the report: level-1 micro and macro F1 of each eval's best pool against
+the number of neighbours k, the same chart as `assets/results/by_k.png` on the Assessment card (`by_k_chart` in
+`packages/assessment`). It reads the score files of PAMPA-Assessment at a pinned revision and writes
+`knn-by-k/figure.pdf` (vector, Inter embedded as Type 3) and `knn-by-k/figure.png`.
+
+```bash
+cd figures/knn-by-k
+uv run --project ../../packages/assessment python build.py
+```
+
 ## The teaser example
 
 Every value on `teaser/` was read from the published datasets with DuckDB over `hf://` (2026-12-12):

@@ -119,6 +119,11 @@ def _sentence_regions(pools: list[Variant]) -> dict[str, pl.DataFrame]:
 
 
 def by_k_figure(pools: list[Variant]) -> bytes:
+    """Return ``by_k_chart`` as a PNG."""
+    return _png(by_k_chart(pools))
+
+
+def by_k_chart(pools: list[Variant]) -> Figure:
     """Draw each eval's best pool against k: one row of panels, one per eval, in the order of ``EVALS``."""
     headings = [heading for _, _, heading in EVALS]
     figure = Figure(figsize=(14.0, 3.7), dpi=DPI, facecolor=WHITE)
@@ -130,7 +135,7 @@ def by_k_figure(pools: list[Variant]) -> bytes:
     row[0].set_ylabel("F1, level 1", color=TEXT, fontsize=FONT)
     figure.subplots_adjust(left=0.05, right=0.99, bottom=0.17, top=0.72)
     _k_legend(figure)
-    return _png(figure)
+    return figure
 
 
 def _k_panel(axes: Axes, title: str, pool: Variant) -> None:
