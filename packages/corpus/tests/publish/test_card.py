@@ -787,19 +787,30 @@ def test_card_states_the_v4_repair_and_the_rule_behind_it():
     assert "ADR 0004" in repair
 
 
-def test_changelog_starts_with_the_antimeridian_fix_then_v5_0_from_the_extracts_then_v4_0_2():
+def test_changelog_starts_with_the_benchmark_reruns_then_v5_1_then_the_antimeridian_fix_then_v5_0():
     changelog = card.render(_context()).split("## Changelog\n", 1)[1]
     rows = [line for line in changelog.splitlines() if line.startswith("| v")]
-    assert rows[0].startswith("| v5.0.1 | 2026-12-15 |")
-    assert "cross the antimeridian" in rows[0]
-    assert "issues/432" in rows[0]
-    assert rows[1].startswith("| v5.0 | 2026-12-13 |")
-    assert "built from the Geofabrik extracts" in rows[1]
-    assert "which stays at v4.0.2" in rows[1]
-    assert "H3 resolution 5" in rows[1]
-    assert rows[2].startswith("| v4.0.2 | 2026-12-11 |")
-    assert "`sources/extracts.csv`" in rows[2]
-    assert rows[3].startswith("| v4.0.1 | 2026-12-11 |")
+    assert rows[0].startswith("| v5.2 | 2026-12-19 |")
+    assert "52 runs" in rows[0]
+    assert "730,445 segments" in rows[0]
+    assert "releases/tag/v3.0.0" in rows[0]
+    assert rows[1].startswith("| v5.1 | 2026-12-15 |")
+    assert rows[2].startswith("| v5.0.1 | 2026-12-15 |")
+    assert "cross the antimeridian" in rows[2]
+    assert "issues/432" in rows[2]
+    assert rows[3].startswith("| v5.0 | 2026-12-13 |")
+    assert "built from the Geofabrik extracts" in rows[3]
+    assert "which stays at v4.0.2" in rows[3]
+    assert "H3 resolution 5" in rows[3]
+    assert rows[4].startswith("| v4.0.2 | 2026-12-11 |")
+    assert "`sources/extracts.csv`" in rows[4]
+    assert rows[5].startswith("| v4.0.1 | 2026-12-11 |")
+
+
+def test_translation_section_gives_the_rerun_benchmark_scores():
+    text = card.render(replace(_context(), translation=_translation()))
+    assert "66.4" not in text
+    assert "ranks 2nd on chrF++ (62.5), 4th on COMET-22 (0.877) and 5th on MetricX-24 (3.39)" in text
 
 
 def test_methodology_names_the_website_pages_kept_on_their_release_polygon():

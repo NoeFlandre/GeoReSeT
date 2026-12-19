@@ -176,6 +176,15 @@ def _pools_shown(pools: list[Variant]) -> str:
 # release of the package's former repository, GeoReSeT-Corpus-Assessment, before v2.0).
 CHANGELOG = (
     (
+        "v2.2",
+        "2026-12-19",
+        (
+            "Nearest neighbours and location only learn from the 100,000-text sample alone. "
+            "The card shows the held-out regions and every method against k"
+        ),
+        "v3.0.0",
+    ),
+    (
         "v2.1",
         "2026-12-12",
         (
@@ -211,7 +220,7 @@ def _changelog() -> str:
     """Return the changelog table, folded under one line."""
     rows = [
         [tag, date, change, f"[`{release}`](https://github.com/NoeFlandre/PAMPA/releases/tag/{release})"]
-        if release.startswith("assessment-")
+        if release.startswith(("assessment-", "v3."))
         else [tag, date, change, release or "none"]
         for tag, date, change, release in CHANGELOG
     ]

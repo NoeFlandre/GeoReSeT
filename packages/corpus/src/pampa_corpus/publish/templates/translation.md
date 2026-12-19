@@ -24,7 +24,7 @@ $kinds
 
 *Table: sentences per `translation` value.*
 
-[`benchmarks/translation/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/translation) chose NLLB-200 3.3B from 17 open models (chrF++ 66.4, COMET-22 0.889). Each sentence is translated alone, with greedy decoding.
+[`benchmarks/translation/`](https://huggingface.co/datasets/$repo_id/tree/main/benchmarks/translation) chose NLLB-200 3.3B from 17 open models. On the same 730,445 segments, it ranks 2nd on chrF++ (62.5), 4th on COMET-22 (0.877) and 5th on MetricX-24 (3.39), with 11% of the parameters of the largest model. Each sentence is translated alone, with greedy decoding.
 
 `translation_flags` marks the translations that fail a check:
 
